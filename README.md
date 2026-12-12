@@ -72,6 +72,18 @@ The 8 maps are Backyard Fort, Candy Clouds, Lava Sandbox, Haunted Attic, Bathtub
 - Turns are asynchronous. Play your turn and it is sent when you tap **Deploy**, or when your effects finish resolving. Your opponent sees a recap of your move ("placed Treads (7) on top of your Cosmo…") with the changed spots highlighted.
 - Games update live while the app is open. There are no push notifications, so check the **Your games** list, where your-turn games are highlighted.
 
+## Play by Message (iMessage-style turns, no server)
+
+On the home screen, tap **💬 Play by Message**:
+
+1. Start a game, play your move (or, if your friend goes first, send the invite right away).
+2. Tap **Send in Messages** and pick your friend. They get a preview card with a link.
+3. They tap it: the game opens with the board where you left it. The first time, it asks their name. They play and send their move back the same way.
+
+The whole game travels inside the link, so no accounts or server are needed. Each phone also keeps its own copy (home → Play by Message) and warns if you open an older link. Hands are not truly hidden: someone who decodes a link could see the cards.
+
+Use the GitHub Pages address for this. Links made from the Claude preview page point at a private page your friends can't open.
+
 ## Publishing as a home-screen app (GitHub Pages)
 
 The repo includes `.github/workflows/pages.yml`, which publishes the game on every push.

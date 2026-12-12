@@ -5,6 +5,7 @@ import { TROOPS, cardHTML, troopArt } from './troops.js';
 import { GameView } from './game.js';
 import { botAction } from './bot.js';
 import * as Net from './net.js';
+import * as Msg from './msg.js';
 import { sfx, isMuted, setMuted } from './sfx.js';
 
 const app = document.getElementById('app');
@@ -66,8 +67,8 @@ function home() {
       <h1 class="logo">Toybox<br><span>Tactics</span></h1>
     </div>
     <div class="menu">
-      <button class="btn go big" data-nav="online">⚔️ Play Online</button>
-      ${online ? '' : '<p class="note">Online play needs a one-time Firebase setup. <a href="#" data-nav="settings">Set up</a></p>'}
+      <button class="btn go big" data-nav="msg">💬 Play by Message</button>
+      ${online ? '<button class="btn big" data-nav="online">⚔️ Play Online</button>' : ''}
       <button class="btn big" data-nav="bot">🤖 Practice vs Bot</button>
       ${bot && bot.state.phase !== 'over' ? '<button class="btn small" data-nav="bot-resume">Resume bot game</button>' : ''}
       <button class="btn big" data-nav="local">📱 Pass &amp; Play</button>
@@ -178,9 +179,10 @@ function playLocal(g, fresh = false) {
   void fresh;
 }
 
-function gameMenu(v, { resign }) {
+function gameMenu(v, { resign, send = null }) {
   v.sheet(`<h3>Menu</h3>
     <div class="menu">
+      ${send ? '<button class="btn go" data-act="resend">💬 Send move link again</button>' : ''}
       <button class="btn" data-act="rules-sheet">📖 Quick rules</button>
       <button class="btn" data-act="toggle-sound">${isMuted() ? '🔇 Sound off' : '🔊 Sound on'}</button>
       ${v.s.phase !== 'over' ? '<button class="btn danger" data-act="resign">🏳️ Resign</button>' : ''}
@@ -189,10 +191,144 @@ function gameMenu(v, { resign }) {
   const layer = v.root.querySelector('.sheet-layer');
   layer.onclick = (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
-    if (a === 'toggle-sound') { setMuted(!isMuted()); gameMenu(v, { resign }); ev.stopPropagation(); }
+    if (a === 'toggle-sound') { setMuted(!isMuted()); gameMenu(v, { resign, send }); ev.stopPropagation(); }
+    if (a === 'resend') { ev.stopPropagation(); send(); }
     if (a === 'resign' && confirm('Resign this game?')) { layer.innerHTML = ''; resign(); ev.stopPropagation(); }
     if (a === 'rules-sheet') { v.sheet(rulesHTML(MAPS[v.s.mapId])); ev.stopPropagation(); }
   };
+}
+
+// --------------------------------------------------------------- play by message (links in iMessage)
+function myName() { return store.get('tt.myname') || ''; }
+
+function msgHome() {
+  const games = Object.values(Msg.all()).sort((a, b) => b.updated - a.updated);
+  const el = screen(`
+    <header class="topbar">${backBtn('home')}<h2>Play by Message</h2></header>
+    <p class="note">Take turns over iMessage, like a message game: play your move, send the link, and your friend taps it to play theirs.</p>
+    <button class="btn go big" data-act="new">💬 New game</button>
+    <h3 class="section">Your message games</h3>
+    <div class="game-list">${games.length ? games.map((g) => {
+      const me = g.myColor, op = E.other(me), s = g.state, map = MAPS[s.mapId];
+      const status = s.phase === 'over' ? (s.winner === me ? '🏆 You won' : 'You lost')
+        : s.current === me ? '<b>Your turn!</b>' : `Waiting for ${esc(g.names[op])}`;
+      const hot = s.phase !== 'over' && s.current === me;
+      return `<div class="game-item ${hot ? 'hot' : ''}"><div class="gi-map theme-${map.theme}"></div>
+        <div class="gi-main"><div class="gi-title">vs ${esc(g.names[op])}</div><div class="gi-sub">${map.name} · ${status}</div></div>
+        <div class="gi-btns"><button class="btn small ${hot ? 'go' : ''}" data-act="open" data-id="${g.id}">${hot ? 'Play' : 'View'}</button>
+        <button class="btn small ghosty" data-act="del" data-id="${g.id}">Remove</button></div></div>`;
+    }).join('') : '<p class="note">No message games yet. Start one and send it to a friend.</p>'}</div>`, 'lobby');
+  el.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-act]');
+    if (!b) return;
+    if (b.dataset.act === 'new') mapPicker('Choose a map', (id) => newMsgGame(id), { back: 'msg' });
+    if (b.dataset.act === 'open') playMsg(Msg.get(b.dataset.id));
+    if (b.dataset.act === 'del' && confirm('Remove this game from this phone?')) { Msg.remove(b.dataset.id); msgHome(); }
+  });
+}
+
+function newMsgGame(mapId) {
+  const el = screen(`
+    <header class="topbar">${backBtn('msg')}<h2>${MAPS[mapId].name}</h2></header>
+    <form class="form">
+      <label>Your name<input name="name" maxlength="16" autocomplete="nickname" value="${esc(myName())}" required></label>
+      <p class="note">Colors and who goes first are picked at random. If your friend goes first, you'll send the invite right away.</p>
+      <button class="btn go big">Start game</button>
+    </form>`);
+  el.querySelector('form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const name = new FormData(ev.target).get('name').trim() || 'Player';
+    store.set('tt.myname', name);
+    createMsgGame(mapId, name);
+  });
+}
+
+function createMsgGame(mapId, name) {
+  const myColor = Math.random() < 0.5 ? 'red' : 'blue';
+  const g = { id: Msg.newId(), myColor, names: { [myColor]: name, [E.other(myColor)]: 'Friend' }, state: E.newGame({ mapId }) };
+  Msg.save(g);
+  playMsg(g, { invite: g.state.current !== myColor });
+}
+
+function playMsg(g, { invite = false } = {}) {
+  cleanup();
+  app.innerHTML = '<div class="screen game-screen"></div>';
+  view = new GameView(app.firstElementChild, {
+    state: g.state, names: g.names, mode: 'msg', myColor: g.myColor,
+    onCommit: (s, v) => { g.state = s; Msg.save(g); sendSheet(v, g); },
+    onExit: () => msgHome(),
+    onMenu: (v) => gameMenu(v, {
+      resign: () => { g.state = forfeit(v.s, g.myColor); Msg.save(g); v.setState(g.state); sendSheet(v, g); },
+      send: g.state.current !== g.myColor || g.state.phase === 'over' ? () => sendSheet(v, g) : null,
+    }),
+    onRematch: () => createMsgGame(g.state.mapId, g.names[g.myColor]),
+  });
+  if (invite) sendSheet(view, g, true);
+  else if (g.state.phase !== 'over' && g.state.current !== g.myColor) toast(`Waiting for ${g.names[E.other(g.myColor)]} to send their move back.`);
+}
+
+function sendSheet(v, g, invite = false) {
+  const me = g.names[g.myColor], opp = g.names[E.other(g.myColor)], s = g.state;
+  const over = s.phase === 'over';
+  const title = invite ? `Send the invite` : over ? 'Send the result' : 'Send your move';
+  const desc = invite ? `${esc(opp === 'Friend' ? 'Your friend' : opp)} goes first. Send them the game in Messages.`
+    : over ? 'Let your friend see how it ended.' : `Send it to ${esc(opp)} in Messages. They tap the link to play their turn.`;
+  const text = invite ? `${me} challenged you to Toybox Tactics! Tap to play your move:`
+    : over ? `Game over in Toybox Tactics! Tap to see the result:` : `${me} played their move in Toybox Tactics. Your turn!`;
+  v.sheet(`<h3>💬 ${title}</h3><p>${desc}</p>
+    <button class="btn go big" data-act="msg-send">Send in Messages</button>
+    <button class="btn" data-act="msg-copy">Copy link</button>`);
+  const layer = v.root.querySelector('.sheet-layer');
+  layer.onclick = async (ev) => {
+    const a = ev.target.closest('[data-act]')?.dataset.act;
+    if (a !== 'msg-send' && a !== 'msg-copy') return;
+    ev.stopPropagation();
+    const url = await Msg.linkFor(g, g.myColor);
+    if (a === 'msg-send' && navigator.share) {
+      try { await navigator.share({ title: 'Toybox Tactics', text, url }); layer.innerHTML = ''; v.renderOverlay(); } catch { /* cancelled */ }
+      return;
+    }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Link copied. Paste it into Messages.'); } catch { prompt('Copy this link and send it:', url); }
+  };
+}
+
+async function openFromLink(code) {
+  history.replaceState(null, '', location.pathname + location.search);
+  let env;
+  try { env = await Msg.decode(code); } catch { toast('That game link is damaged or incomplete.'); return home(); }
+  const s = env.s, local = Msg.get(env.id);
+  if (local) {
+    if (Msg.progress(s) < Msg.progress(local.state)) { toast("That's an older move. Opening the latest one."); return playMsg(local); }
+    local.state = s;
+    local.names = { ...env.n, [local.myColor]: local.names[local.myColor] };
+    Msg.save(local);
+    return playMsg(local);
+  }
+  // First time this phone sees the game: ask who is playing here.
+  const mover = s.phase === 'over' ? E.other(env.f) : s.current;
+  const needName = !env.n[mover] || env.n[mover] === 'Friend';
+  const el = screen(`
+    <header class="topbar">${backBtn('home')}<h2>${MAPS[s.mapId].name}</h2></header>
+    <form class="form">
+      <h3>${esc(env.n[env.f])} sent you a game!</h3>
+      <p>${s.phase === 'over' ? 'This game is over.' : `It's ${needName ? 'your' : esc(env.n[mover]) + "'s"} move.`}</p>
+      ${needName ? `<label>Your name<input name="name" maxlength="16" value="${esc(myName())}" required></label>` : ''}
+      <button class="btn go big" name="who" value="play">${s.phase === 'over' ? 'See the result' : needName ? 'Play my move' : `Play as ${esc(env.n[mover])}`}</button>
+      <button class="btn ghosty" name="who" value="watch" formnovalidate>I sent this, just show me the board</button>
+    </form>`);
+  el.querySelector('form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const watch = ev.submitter?.value === 'watch';
+    const myColor = watch ? env.f : mover;
+    const names = { ...env.n };
+    if (!watch && needName) {
+      const name = (new FormData(ev.target).get('name') || '').trim() || 'Player';
+      names[mover] = name; store.set('tt.myname', name);
+    }
+    const g = { id: env.id, myColor, names, state: s };
+    Msg.save(g);
+    playMsg(g);
+  });
 }
 
 // --------------------------------------------------------------- online
@@ -438,6 +574,7 @@ app.addEventListener('click', (ev) => {
   const to = n.dataset.nav;
   if (to === 'home') home();
   else if (to === 'online') lobby();
+  else if (to === 'msg') msgHome();
   else if (to === 'bot') mapPicker('Practice vs Bot', (id) => startBot(id));
   else if (to === 'bot-resume') playBot(store.get('tt.bot'));
   else if (to === 'local') mapPicker('Pass & Play', (id) => setupLocal(id));
@@ -446,9 +583,12 @@ app.addEventListener('click', (ev) => {
   else if (to === 'settings') settings();
 });
 
-// Invite links: ?join=CODE
+// Game links: #g=... (play by message) and ?join=CODE (online invites)
 const params = new URLSearchParams(location.search);
-if (params.get('join')) {
+window.addEventListener('hashchange', () => { const c = Msg.readHash(); if (c) openFromLink(c); });
+if (Msg.readHash()) {
+  openFromLink(Msg.readHash());
+} else if (params.get('join')) {
   sessionStorage.setItem('tt.join', params.get('join'));
   history.replaceState(null, '', location.pathname);
   lobby();

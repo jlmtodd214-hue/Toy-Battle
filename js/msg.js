@@ -1,0 +1,67 @@
+// "Play by message": the whole game travels inside a link that players send
+// each other (e.g. in iMessage). No server. Each phone also keeps its own copy
+// of every message game so it can resume and detect old links.
+
+const KEY = 'tt.msg.games';
+const VERSION = 1;
+
+// ---------------------------------------------------------------- encoding
+const toB64u = (bytes) => {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+const fromB64u = (str) => {
+  const b = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(b, (c) => c.charCodeAt(0));
+};
+const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+
+export async function encode(obj) {
+  const raw = new TextEncoder().encode(JSON.stringify(obj));
+  if (typeof CompressionStream !== 'undefined') return 'z' + toB64u(await pipe(raw, new CompressionStream('deflate-raw')));
+  return 'j' + toB64u(raw);
+}
+
+export async function decode(str) {
+  const kind = str[0], bytes = fromB64u(str.slice(1));
+  const raw = kind === 'z' ? await pipe(bytes, new DecompressionStream('deflate-raw')) : bytes;
+  return JSON.parse(new TextDecoder().decode(raw));
+}
+
+// Keep links short: only recent log entries are needed (for the move recap).
+function slim(state) {
+  const s = JSON.parse(JSON.stringify(state));
+  s.log = s.log.slice(-40);
+  return s;
+}
+
+export async function linkFor(game, fromColor) {
+  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: slim(game.state) };
+  return `${location.origin}${location.pathname}#g=${await encode(env)}`;
+}
+
+export function readHash() {
+  const m = location.hash.match(/^#g=([A-Za-z0-9_-]+)$/);
+  return m ? m[1] : null;
+}
+
+// ---------------------------------------------------------------- local copies
+export function all() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
+}
+export function get(id) { return all()[id] || null; }
+export function save(game) {
+  const games = all();
+  games[game.id] = { ...game, updated: Date.now() };
+  try { localStorage.setItem(KEY, JSON.stringify(games)); } catch { /* storage full or blocked */ }
+}
+export function remove(id) {
+  const games = all();
+  delete games[id];
+  try { localStorage.setItem(KEY, JSON.stringify(games)); } catch { /* ignore */ }
+}
+export const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+// How far along a copy of the game is (links are always sent at the end of a turn).
+export const progress = (s) => s.turn * 2 + (s.phase === 'over' ? 1 : 0);
