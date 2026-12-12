@@ -1,7 +1,13 @@
 // 3D board dioramas, rendered top-down (orthographic) into images.
 // World units = board pixels: x = node.x - 500, z = node.y - 800, y = up.
-import { THREE, TEAM, plastic, matte, metal, glow, mesh, G, group, at, prng, canvasTex, noiseTex } from './lib.js';
-import { renderer, envTex, renderHQ } from './stage.js';
+import { THREE, TEAM, plastic, matte, metal, glow, mesh, G, group, at, prng, canvasTex, noiseTex, photo, preloadPhotos } from './lib.js';
+import { renderer, envTex, renderHQ, ENV } from './stage.js';
+
+// Held draft (square bases for specials + square pool floats): kept but switched off until approved.
+const HELD_SQUARE_BASES = false;
+
+await preloadPhotos(['leafy_grass', 'dirt_floor', 'cobblestone_floor_01', 'aerial_beach_01', 'brown_planks_05', 'brown_planks_04',
+  'dark_rock', 'cobblestone_05', 'old_wood_floor', 'dirty_carpet', 'metal_plate', 'metal_plate_02']);
 import { MAP_LIST, MAPS } from '../../js/maps.js';
 
 export const MAP_IDS = MAP_LIST.map((m) => m.id);
@@ -136,7 +142,7 @@ const dirtTex = noiseTex(256, { blobs: 9000, contrast: 1, repeat: [1, 1], seed: 
 const PATHS = {
   fort: (a, b, r) => [
     strip(a, b, 66, 1, matte('#6e5a36', { opacity: 0.6 })),
-    strip(a, b, 50, 3, plastic('#c9a46a', { rough: 0.95, clearcoat: 0, bump: dirtTex, bumpScale: 3 })),
+    strip(a, b, 50, 3, photo('dirt_floor', { repeat: [edgeFrame(a, b).len / 160, 0.32], normal: 1.4, env: 0.4 })),
     ...along(a, b, 18, (x, z, f) => mesh(G.sphere(2 + r() * 3, 8, 6), matte(['#9c8d78', '#b3a58e', '#7d705e'][Math.floor(r() * 3)]), x + (r() - 0.5) * 40 * f.uz, 3, z - (r() - 0.5) * 40 * f.ux, { s: [1, 0.5, 1] })),
   ],
   clouds: (a, b) => [
@@ -145,12 +151,16 @@ const PATHS = {
   ],
   lava: (a, b) => [
     ...[-1, 1].map((s) => { const f = edgeFrame(a, b); const m = rod({ x: a.x - f.uz * 26 * s, z: a.z + f.ux * 26 * s }, { x: b.x - f.uz * 26 * s, z: b.z + f.ux * 26 * s }, 2.5, matte('#8b6a3f'), 14); return m; }),
-    ...along(a, b, 22, (x, z, f) => mesh(G.box(16, 6, 50, 2.5), plastic(['#b07c45', '#a06e3a', '#c08a50'][Math.floor(Math.random() * 3)], { rough: 0.8, clearcoat: 0 }), x, 8, z, { ry: f.ang }), 20),
+    ...along(a, b, 22, (x, z, f) => mesh(G.box(16, 6, 50, 2.5), photo('brown_planks_04', { repeat: [0.12, 0.5], color: ['#ffffff', '#e9dccd', '#f4e6d2'][Math.floor(Math.random() * 3)], env: 0.4 }), x, 8, z, { ry: f.ang }), 20),
   ],
   attic: (a, b) => {
     const f = edgeFrame(a, b);
     const tex = rugTex.clone(); tex.needsUpdate = true; tex.repeat.set(f.len / 120, 1);
-    return [strip(a, b, 52, 2, matte('#ffffff', { map: tex }))];
+    const rug = photo('dirty_carpet', { repeat: [f.len / 120, 1], env: 0.3 });
+    rug.map = tex;
+    const m = strip(a, b, 52, 2, rug);
+    m.castShadow = false; // a flat rug shouldn't cast (it was producing a huge diagonal shadow artifact)
+    return [m];
   },
   bay: (a, b, r) => [
     rod(a, b, 5, plastic('#d9c08f', { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), 6),
@@ -158,11 +168,11 @@ const PATHS = {
   ],
   trenches: (a, b) => [
     strip(a, b, 62, 2, matte('#6b4a28')),
-    ...along(a, b, 15, (x, z, f) => mesh(G.box(12, 5, 46, 1.5), plastic(['#a8743f', '#986636', '#b5804a'][Math.floor(Math.random() * 3)], { rough: 0.85, clearcoat: 0 }), x, 4, z, { ry: f.ang }), 10),
+    ...along(a, b, 15, (x, z, f) => mesh(G.box(12, 5, 46, 1.5), photo('brown_planks_05', { repeat: [0.1, 0.45], color: ['#ffffff', '#eadbc8', '#f6e8d4'][Math.floor(Math.random() * 3)], env: 0.4 }), x, 4, z, { ry: f.ang }), 10),
   ],
   pool: (a, b) => [rod(a, b, 13, plastic('#f04e98', { rough: 0.35, clearcoat: 0.4 }), 13)],
   rocket: (a, b) => [
-    strip(a, b, 38, 4, metal('#2d3150', 0.45)),
+    strip(a, b, 38, 4, photo('metal_plate_02', { repeat: [edgeFrame(a, b).len / 120, 0.32], color: '#6d7396', metal: 0.85, env: 1 })),
     strip(a, b, 8, 5.5, glow('#7df9ff', 1.8)),
     ...[-1, 1].map((s) => { const f = edgeFrame(a, b); return strip({ x: a.x - f.uz * 17 * s, z: a.z + f.ux * 17 * s }, { x: b.x - f.uz * 17 * s, z: b.z + f.ux * 17 * s }, 4, 7, metal('#8a92b0', 0.3)); }),
   ],
@@ -190,9 +200,9 @@ const spongeBump = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fi
 const waffleBump = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#555'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let i = 0; i <= 6; i++) { g.fillRect(i * 42 - 5, 0, 10, h); g.fillRect(0, i * 42 - 5, w, 10); } }, { srgb: false });
 
 const BASES = {
-  fort: (r) => cobbleSlab('#868b91', '#55595e', ['#b8bcc0', '#a5aaaf', '#c6c9cc', '#9da1a5'], r),
+  fort: () => group(mesh(G.box(BASE, 18, BASE, 8), photo('cobblestone_floor_01', { repeat: [0.55, 0.55], normal: 1.6, env: 0.4 }), 0, 9, 0)),
   clouds: () => group(mesh(G.box(BASE, 18, BASE, 20), plastic('#e9b45a', { rough: 0.6, clearcoat: 0.2, bump: waffleBump, bumpScale: 6 }), 0, 9, 0)),
-  lava: (r) => cobbleSlab('#6e3424', '#331a12', ['#a4553a', '#b8643f', '#93482f', '#c06d47'], r),
+  lava: () => group(mesh(G.box(BASE, 18, BASE, 8), photo('cobblestone_05', { repeat: [0.6, 0.6], color: '#d9937a', normal: 1.6, env: 0.4 }), 0, 9, 0)),
   attic: (r) => { const col = ['#6b2f3a', '#2f4a6b', '#3d5e3a', '#5a3d6b'][Math.floor(r() * 4)];
     return group(mesh(G.box(BASE - 6, 20, BASE - 10, 4), matte('#efe6d0'), 4, 11, 4), mesh(G.box(BASE, 6, BASE - 2, 4), plastic(col, { rough: 0.6 }), 0, 24, 0),
       mesh(G.box(BASE, 6, BASE - 2, 4), plastic(col, { rough: 0.6 }), 0, 3, 0), mesh(G.box(14, 26, BASE - 2, 4), plastic(col, { rough: 0.6 }), -BASE / 2 + 7, 14, 0),
@@ -202,11 +212,14 @@ const BASES = {
     const inner = BASE - 22, plank = inner / 4;
     return group(
       mesh(G.box(BASE, 16, BASE, 10), plastic('#cdb27a', { rough: 0.95, clearcoat: 0, bump: dirtTex, bumpScale: 4 }), 0, 8, 0),
-      ...[0, 1, 2, 3].map((i) => mesh(G.box(inner, 5, plank - 3, 1.5), plastic(['#a8743f', '#986636', '#b5804a'][Math.floor(r() * 3)], { rough: 0.85, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), 0, 18, -inner / 2 + plank / 2 + i * plank)),
+      ...[0, 1, 2, 3].map((i) => mesh(G.box(inner, 5, plank - 3, 1.5), photo('brown_planks_05', { repeat: [0.5, 0.12], color: ['#ffffff', '#eadbc8', '#f6e8d4'][Math.floor(r() * 3)], env: 0.4 }), 0, 18, -inner / 2 + plank / 2 + i * plank)),
       ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(5, 5, 4, 12), metal('#5a4630', 0.5), sx * (inner / 2 - 8), 21, sz * (inner / 2 - 8))));
   },
-  pool: () => group(mesh(G.torus(46, 18), plastic('#2c3040', { rough: 0.25, clearcoat: 1 }), 0, 18, 0, { rx: Math.PI / 2 })),
-  rocket: () => group(mesh(G.box(BASE, 14, BASE, 14), metal('#a9b4c2', 0.42), 0, 7, 0),
+  // square inflatable float (held draft) or the original round inner tube
+  pool: () => !HELD_SQUARE_BASES ? group(mesh(G.torus(46, 18), plastic('#2c3040', { rough: 0.25, clearcoat: 1 }), 0, 18, 0, { rx: Math.PI / 2 })) : group(
+    ...[[0, -46, 128, 36], [0, 46, 128, 36], [-46, 0, 36, 128], [46, 0, 36, 128]].map(([x, z, w, d]) => mesh(G.box(w, 30, d, 15), plastic('#2c3e66', { rough: 0.22, clearcoat: 1 }), x, 15, z)),
+    ...[[-46, -46], [46, -46], [-46, 46], [46, 46]].map(([x, z]) => mesh(G.box(38, 31, 38, 15), plastic('#5fd0e8', { rough: 0.22, clearcoat: 1 }), x, 15.5, z))),
+  rocket: () => group(mesh(G.box(BASE, 14, BASE, 10), photo('metal_plate_02', { repeat: [0.6, 0.6], color: '#c4ccd8', metal: 0.85, env: 1.1 }), 0, 7, 0),
     ...[-22, 0, 22].map((dz) => mesh(G.box(70, 2, 8, 1), metal('#6e7a8c', 0.5), 0, 14.5, dz)),
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(4.5, 4.5, 2, 16), metal('#5d6878', 0.4), sx * 50, 14.6, sz * 50))),
 };
@@ -367,7 +380,8 @@ export function buildBoard(mapId, flip) {
   const r = prng(mapId.length * 977 + 13);
   const P = (n) => (flip ? { x: 500 - n.x, z: 800 - n.y } : { x: n.x - 500, z: n.y - 800 });
   const scene = new THREE.Scene();
-  scene.environment = envTex;
+  scene.environment = ['attic', 'rocket'].includes(m.theme) ? ENV.studio : ENV.outdoor;
+  scene.environmentIntensity = ['attic', 'rocket'].includes(m.theme) ? 1 : 0.65;
   const tex = GROUNDS[m.theme](r);
   // The board's own ground continues past its edges (mirrored tiles join without seams).
   const K = 5;
@@ -377,6 +391,21 @@ export function buildBoard(mapId, flip) {
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * K - (K - 1) / 2, uv.getY(i) * K - (K - 1) / 2);
   const ground = mesh(groundGeo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0, bumpMap: dirtTex, bumpScale: 0.6, envMapIntensity: 0.25 }), 0, 0, 0, { rx: -Math.PI / 2, cast: false });
   if (flip) ground.rotation.z = Math.PI;
+  // photographed ground (real grass, sand, rock, floorboards, metal) where it suits the theme
+  // reliefOnly: keep the toy-bright colours, borrow the photo's real surface relief (normal + roughness)
+  const PHOTO_GROUND = { fort: ['leafy_grass', 300, '#ffffff', true], trenches: ['aerial_beach_01', 900, '#fff4e4'], lava: ['dark_rock', 650, '#b08a78'], attic: ['old_wood_floor', 760, '#ffffff'], rocket: ['metal_plate', 420, '#ffffff', true] };
+  if (PHOTO_GROUND[m.theme]) {
+    const [id, unit, col, reliefOnly] = PHOTO_GROUND[m.theme];
+    const pm = photo(id, { repeat: [BW * K / unit, BH * K / unit], color: col, normal: 1.3, env: m.theme === 'rocket' ? 0.9 : 0.35, metal: m.theme === 'rocket' ? 0.5 : 0 });
+    if (reliefOnly) { pm.map = ground.material.map; pm.roughness = m.theme === 'rocket' ? 0.7 : 1; }
+    // a satin finish: glossy photo floors otherwise mirror the studio's wall/floor edge as a hard line
+    if (m.theme === 'attic') { pm.roughnessMap = null; pm.roughness = 0.82; pm.envMapIntensity = 0.5; ground.receiveShadow = false; } // indoor: soft light, no hard sun shadow on the floor (it produced an artifact)
+    ground.material = pm;
+    // photo floors get their own finely divided plane with plain UVs (the mirrored-UV plane shades its two triangles differently)
+    ground.geometry = new THREE.PlaneGeometry(BW * K, BH * K, 16, 16);
+    if (!reliefOnly) pm.normalMap.repeat.copy(pm.map.repeat);
+    else { pm.map.repeat.set(K, K); pm.map.offset.set(-(K - 1) / 2, -(K - 1) / 2); } // same mirrored tiling as before
+  }
   scene.add(ground);
   const SURROUND = { fort: '#3d7426', clouds: '#e7c3e6', lava: '#2a1c16', attic: '#33221a', bay: '#d9e1e8', trenches: '#cfa962', pool: '#e2c18a', rocket: '#181c2d' };
   scene.add(mesh(new THREE.PlaneGeometry(6000, 8000), new THREE.MeshStandardMaterial({ color: SURROUND[m.theme], roughness: 1, bumpMap: dirtTex, bumpScale: 0.6 }), 0, -0.5, 0, { rx: -Math.PI / 2, cast: false }));
@@ -393,7 +422,16 @@ export function buildBoard(mapId, flip) {
     const n = m.nodes[id], p = nodes[id], nr = prng(id.charCodeAt(0) * 131 + (id.charCodeAt(1) || 0) * 7 + m.id.length);
     let obj;
     if (n.hq) obj = HQS[m.theme](TEAM[n.hq], n);
-    else if (n.special && n.special !== 'restrict') obj = n.special === 'retreat' ? SPECIALS.retreat(nr, m.theme) : SPECIALS[n.special](nr, m.theme);
+    else if (n.special && n.special !== 'restrict') {
+      obj = n.special === 'retreat' ? SPECIALS.retreat(nr, m.theme) : SPECIALS[n.special](nr, m.theme);
+      // every placement space is a square: stand the special prop on the map's own square base
+      const PROP = { draw: 0.68, push: 0.7, revive: 0.62, snipe: 0.72 }, TOP = { clouds: 18, lava: 20, attic: 27, trenches: 21 };
+      if (HELD_SQUARE_BASES && PROP[n.special]) {
+        obj.scale.setScalar(PROP[n.special]);
+        obj.position.y = TOP[m.theme] ?? 18;
+        obj = group(BASES[m.theme](nr), obj);
+      }
+    }
     else if (n.special === 'restrict') obj = SPECIALS.restrict();
     else obj = BASES[m.theme](nr);
     obj.position.set(p.x, 0, p.z);
@@ -409,11 +447,11 @@ export function buildBoard(mapId, flip) {
   });
 
   const sun = new THREE.DirectionalLight('#fff1dc', 2.1);
-  sun.position.set(-800, 1000, -1000);
+  sun.position.set(-3200, 4000, -4000); // far away so the whole floor sits inside its shadow camera
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
-  Object.assign(sun.shadow.camera, { left: -1000, right: 1000, top: 1100, bottom: -1100, near: 100, far: 3000 });
-  sun.shadow.radius = 5; sun.shadow.bias = -0.0004;
+  Object.assign(sun.shadow.camera, { left: -3200, right: 3200, top: 3200, bottom: -3200, near: 100, far: 14000 });
+  sun.shadow.radius = 5; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 3;
   scene.add(sun);
   scene.add(new THREE.HemisphereLight('#ffffff', '#55483c', m.theme === 'rocket' || m.theme === 'attic' || m.theme === 'lava' ? 0.45 : 0.55));
   return scene;
