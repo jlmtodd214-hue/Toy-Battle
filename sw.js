@@ -1,5 +1,5 @@
 // Offline cache for the app shell. Bump VERSION when you deploy changes.
-const VERSION = 'tt-v17';
+const VERSION = 'tt-v18';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/game.js',
@@ -16,8 +16,9 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  // Always revalidate with the server (skips the browser's 10-minute cache) so updates show up right away.
   e.respondWith(
-    fetch(e.request).then((res) => {
+    fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
       const copy = res.clone();
       caches.open(VERSION).then((c) => c.put(e.request, copy));
       return res;
