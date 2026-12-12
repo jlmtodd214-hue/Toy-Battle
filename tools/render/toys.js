@@ -1,14 +1,5 @@
 // 3D toy models. Units: ground at y=0, toys ~2.3 tall, facing +z (toward camera).
-import { THREE, TEAM, plastic, matte, metal, glow, mesh, G, group, at, noiseTex, photo, preloadPhotos } from './lib.js';
-
-// Real photographed materials (Poly Haven, CC0) for fabric, leather and fur.
-await preloadPhotos(['denim_fabric', 'brown_leather', 'faux_fur_geometric', 'terry_cloth']);
-const DENIM = () => photo('denim_fabric', { repeat: [2, 2], normal: 1.6, env: 0.5 });
-const LEATHER_P = (c = '#b98055') => photo('brown_leather', { repeat: [1.5, 1.5], color: c, normal: 1.2, env: 0.7 });
-// keep our colour, borrow the photo's surface relief
-const relief = (id, c, rep, n) => { const m = photo(id, { repeat: [rep, rep], normal: n, env: 0.35 }); m.map = null; m.color.set(c); m.roughness = 1; m.roughnessMap = null; return m; };
-const FUR_P = (c) => relief('faux_fur_geometric', c, 3, 2.2);
-const KNIT = (c) => relief('terry_cloth', c, 2, 2.5);
+import { THREE, TEAM, plastic, matte, metal, glow, mesh, G, group, at, noiseTex } from './lib.js';
 
 const SKIN = '#f1c6a0';
 const GOLD = () => metal('#e2b04a', 0.25);
@@ -62,9 +53,8 @@ function bop(t) {
     mesh(G.sphere(0.07), matte('#ff8f8f'), 0.25, 1.6, 0.31, { s: [1, 0.6, 0.4] }),
     mesh(G.sphere(0.05), gloss('#d6453d'), 0, 1.66, 0.42),
     smile(1.58, 0.38),
-    mesh(G.hemi(0.44), KNIT(t.main), 0, 1.8, 0, { s: [1, 0.85, 1] }),
-    mesh(G.torus(0.43, 0.065), KNIT(t.dark), 0, 1.8, 0, { rx: Math.PI / 2 }),
-    mesh(G.box(0.1, 0.022, 0.02, 0.008), matte('#5a3a22'), -0.14, 1.83, 0.37, { rz: 0.2 }), mesh(G.box(0.1, 0.022, 0.02, 0.008), matte('#5a3a22'), 0.14, 1.83, 0.37, { rz: -0.2 }),
+    mesh(G.hemi(0.44), fabric(t.main), 0, 1.8, 0, { s: [1, 0.85, 1] }),
+    mesh(G.torus(0.43, 0.065), fabric(t.dark), 0, 1.8, 0, { rx: Math.PI / 2 }),
     mesh(G.sphere(0.13), fur('#f6f2ea'), 0, 2.2, 0));
   const crank = pv(0.74, 0.45, 0,
     mesh(G.cyl(0.04, 0.04, 0.3), STEEL(), 0.74, 0.45, 0, { rz: Math.PI / 2 }),
@@ -82,8 +72,6 @@ function bop(t) {
   mesh(G.box(1.2, 0.8, 1.2, 0.07), plastic(t.main), 0, 0.4, 0),
   mesh(G.box(1.26, 0.08, 1.26, 0.03), plastic(t.dark), 0, 0.78, 0),
   at(mesh(G.star(0.24, 0.1, 0.05), GOLD()), 0, 0.42, 0.6),
-  ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.box(0.06, 0.8, 0.06, 0.02), GOLD(), sx * 0.6, 0.4, sz * 0.6)),
-  ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.sphere(0.035), GOLD(), sx * 0.52, 0.7, sz * 0.61)),
   at(mesh(G.star(0.2, 0.08, 0.05), GOLD()), 0.6, 0.42, 0, { ry: Math.PI / 2 }),
   crank, spring, head);
 }
@@ -100,7 +88,6 @@ function rattles(t) {
   const ribs = [1.08, 1.18, 1.28, 1.38].map((y, i) => { const r = mesh(G.torus(0.3 - i * 0.015, 0.034, Math.PI * 1.25), BONE, 0, y, -0.02); r.rotation.set(Math.PI / 2, 0, Math.PI / 2 - Math.PI * 0.125); return r; });
   const sword = group(
     mesh(G.box(0.08, 0.95, 0.025, 0.012), STEEL(), 0, 0.62, 0),
-    mesh(G.box(0.018, 0.78, 0.03, 0.005), metal('#8b939c', 0.25), 0, 0.6, 0),
     mesh(G.cone(0.04, 0.12, 4), STEEL(), 0, 1.15, 0, { ry: Math.PI / 4, s: [1, 1, 0.3] }),
     mesh(G.box(0.3, 0.05, 0.06, 0.02), GOLD(), 0, 0.13, 0),
     mesh(G.cyl(0.03, 0.03, 0.18), matte('#6b3e1f'), 0, 0.02, 0),
@@ -111,7 +98,6 @@ function rattles(t) {
     limb([-0.36, 1.45, 0], [-0.5, 1.15, 0.12], 0.045, BONE), limb([-0.5, 1.15, 0.12], [-0.55, 0.95, 0.3], 0.04, BONE),
     mesh(G.cyl(0.38, 0.38, 0.07, 64), plastic(t.main), -0.6, 1.0, 0.36, { rx: Math.PI / 2 }),
     mesh(G.torus(0.38, 0.035), GOLD(), -0.6, 1.0, 0.36),
-    ...[...Array(10)].map((_, i) => mesh(G.sphere(0.022), GOLD(), -0.6 + Math.cos(i / 10 * Math.PI * 2) * 0.3, 1.0 + Math.sin(i / 10 * Math.PI * 2) * 0.3, 0.4)),
     mesh(G.sphere(0.1), GOLD(), -0.6, 1.0, 0.4, { s: [1, 1, 0.6] }),
     mesh(G.torus(0.22, 0.015), GOLD(), -0.6, 1.0, 0.405));
   const jaw = pv(0, 1.62, -0.02, mesh(G.box(0.32, 0.15, 0.24, 0.06), BONE, 0, 1.55, 0.06),
@@ -187,9 +173,7 @@ function rumble(t) {
   drumSkin,
   mesh(G.torus(0.365, 0.03), plastic(t.main), 0, 0.81, 0.4, { rx: Math.PI / 2 }),
   mesh(G.torus(0.365, 0.03), plastic(t.main), 0, 0.46, 0.4, { rx: Math.PI / 2 }),
-  mesh(G.tube(zig, 0.01, true, 200), GOLD()),
-  ...[...Array(10)].map((_, i) => { const a = i / 10 * Math.PI * 2; return mesh(G.cyl(0.012, 0.012, 0.34, 8), metal('#c9d1d9', 0.3), Math.sin(a) * 0.372, 0.63, Math.cos(a) * 0.372 + 0.4); }),
-  ...[-1, 1].flatMap((s) => [...Array(7)].map((_, i) => mesh(G.cyl(0.012, 0.012, 0.09, 6), GOLD(), s * (0.25 + i * 0.026), 1.27, -0.06 + (i % 2) * 0.05))));
+  mesh(G.tube(zig, 0.01, true, 200), GOLD()));
 }
 
 // ------------------------------------------------------------------ 3 Cosmo: zero-g float, ray gun charging
@@ -216,10 +200,6 @@ function cosmo(t) {
     gunArm, freeArm,
     mesh(G.sphere(0.38), plastic('#f5f6f8', { rough: 0.2 }), 0, 1.78, 0),
     mesh(G.sphere(0.31), metal('#d9a531', 0.06), 0, 1.79, 0.1),
-    mesh(G.torus(0.3, 0.03), plastic(t.main), 0, 1.79, 0.22),
-    mesh(G.torus(0.27, 0.05), plastic('#c3c9d1', { rough: 0.4 }), 0, 1.47, 0, { rx: Math.PI / 2 }),
-    mesh(G.tube([[-0.3, 1.35, -0.3], [-0.42, 1.25, -0.05], [-0.22, 1.12, 0.27]], 0.025), plastic('#6b737c', { rough: 0.5 })),
-    mesh(G.tube([[0.3, 1.35, -0.3], [0.42, 1.25, -0.05], [0.22, 1.12, 0.27]], 0.025), plastic('#6b737c', { rough: 0.5 })),
     ...[-1, 1].map((s) => mesh(G.cyl(0.1, 0.1, 0.06), plastic(t.main), s * 0.37, 1.78, 0, { rz: Math.PI / 2 })),
     antenna);
   return toy((p) => {
@@ -239,7 +219,7 @@ function cosmo(t) {
 
 // ------------------------------------------------------------------ 4 Dusty: spinning lasso
 function dusty(t) {
-  const LEATHER = LEATHER_P('#9a6440');
+  const LEATHER = plastic('#7a4a26', { rough: 0.55, clearcoat: 0.3 });
   const FELT = fabric('#c9a26a');
   const ROPE = matte('#c49a5a');
   const loopPts = [];
@@ -269,12 +249,11 @@ function dusty(t) {
   },
   ...[-1, 1].map((s) => mesh(G.cyl(0.1, 0.11, 0.32), LEATHER, s * 0.14, 0.2, 0)),
   ...[-1, 1].map((s) => mesh(G.box(0.18, 0.1, 0.32, 0.04), LEATHER, s * 0.14, 0.05, 0.06)),
-  ...[-1, 1].map((s) => limb([s * 0.14, 0.36, 0], [s * 0.13, 0.78, 0], 0.095, DENIM())),
+  ...[-1, 1].map((s) => limb([s * 0.14, 0.36, 0], [s * 0.13, 0.78, 0], 0.095, fabric('#3d5a8a'))),
   mesh(G.cyl(0.27, 0.27, 0.08), LEATHER, 0, 0.83, 0),
   mesh(G.box(0.12, 0.09, 0.03, 0.015), GOLD(), 0, 0.83, 0.27),
   mesh(G.cyl(0.25, 0.27, 0.56), fabric(t.main), 0, 1.13, 0),
-  ...[0.98, 1.1, 1.22].map((y) => mesh(G.sphere(0.022), plastic('#f4f1ea', { rough: 0.3 }), 0, y, 0.262)),
-  (() => { const v = LEATHER_P('#8a5634'); v.side = THREE.DoubleSide; return mesh(new THREE.CylinderGeometry(0.275, 0.29, 0.5, 48, 1, true, 0.42, Math.PI * 2 - 0.84), v, 0, 1.1, 0); })(),
+  mesh(new THREE.CylinderGeometry(0.275, 0.29, 0.5, 48, 1, true, 0.42, Math.PI * 2 - 0.84), plastic('#6e4120', { rough: 0.6, clearcoat: 0.2, side: THREE.DoubleSide }), 0, 1.1, 0),
   mesh(G.cone(0.14, 0.16, 3), fabric(t.light), 0, 1.33, 0.2, { rx: Math.PI, s: [1, 1, 0.5] }),
   limb([-0.3, 1.32, 0], [-0.36, 0.92, 0.04], 0.08, fabric(t.main)), mesh(G.sphere(0.075), plastic(SKIN), -0.37, 0.86, 0.05),
   arm, head);
@@ -314,8 +293,6 @@ function volt(t) {
   mesh(G.box(0.46, 0.14, 0.3, 0.05), DARKMETAL(), 0, 0.86, 0),
   mesh(G.cyl(0.18, 0.2, 0.22), DARKMETAL(), 0, 0.98, 0),
   mesh(G.box(0.72, 0.52, 0.44, 0.14), WH, 0, 1.28, 0),
-  ...[-0.26, 0.26].map((x) => mesh(G.box(0.012, 0.42, 0.012, 0.004), plastic('#3a4048', { rough: 0.5 }), x, 1.28, 0.222)),
-  ...[[-0.3, 1.48], [0.3, 1.48], [-0.3, 1.08], [0.3, 1.08]].map(([x, y]) => mesh(G.sphere(0.018), metal('#8b939c', 0.3), x, y, 0.22)),
   mesh(G.box(0.36, 0.3, 0.06, 0.05), plastic(t.main), 0, 1.3, 0.21),
   core,
   ...[-1, 1].map((s) => mesh(G.sphere(0.16), plastic(t.main), s * 0.45, 1.44, 0)),
@@ -327,7 +304,7 @@ function volt(t) {
 
 // ------------------------------------------------------------------ 6 Cuddles: waving, hug-squeeze
 function cuddles(t) {
-  const F = FUR_P('#b07a45'), L = FUR_P('#e8cda4');
+  const F = fur('#a8713f'), L = fur('#e3c49b');
   const wave = pv(0.4, 0.98, 0, limb([0.4, 0.98, 0], [0.56, 0.62, 0.12], 0.13, F));
   const head = pv(0, 1.12, 0,
     mesh(G.sphere(0.42), F, 0, 1.5, 0),
@@ -380,8 +357,6 @@ function treads(t) {
     mesh(G.cyl(0.01, 0.01, 0.7), STEEL(), -0.25, 1.35, -0.25), flag);
   const hull = pv(0, 0.3, 0,
     mesh(G.box(1.1, 0.34, 1.36, 0.08), plastic(t.main), 0, 0.48, 0),
-    ...[-0.5, 0.5].flatMap((x) => [...Array(7)].map((_, i) => mesh(G.sphere(0.018), metal('#c9d1d9', 0.35), x, 0.66, -0.58 + i * 0.19))),
-    ...[-0.3, 0.3].map((x) => mesh(G.cyl(0.045, 0.05, 0.18), metal('#4b525a', 0.4), x, 0.5, -0.72, { rx: Math.PI / 2 })),
     mesh(G.box(1.0, 0.2, 0.3, 0.08), plastic(t.main), 0, 0.42, 0.66, { rx: 0.5 }),
     at(mesh(G.star(0.17, 0.07, 0.03), plastic('#f6f2e8')), 0, 0.52, 0.69),
     ...[-1, 1].map((s) => mesh(G.sphere(0.06), glow('#ffe08a', 1.6), s * 0.4, 0.52, 0.69)),

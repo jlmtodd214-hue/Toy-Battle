@@ -16,13 +16,6 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-// Real photographed lighting (HDRI): open sky for outdoor maps, a photo studio for indoor ones.
-import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
-export const ENV = {};
-for (const name of ['outdoor', 'studio']) {
-  const hdr = await new RGBELoader().loadAsync(`./hdri/${name}.hdr`);
-  ENV[name] = pmrem.fromEquirectangular(hdr).texture;
-}
 export { renderer, envTex };
 
 // High-quality still: render at ss× size with ambient occlusion, then downsample (anti-aliasing).
@@ -58,7 +51,7 @@ export function renderHQ(scene, cam, w, h, { ss = 2, ao = null, clearAlpha = 0 }
 
 export function toyScene(obj) {
   const scene = new THREE.Scene();
-  scene.environment = ENV.studio; // photographed studio lighting
+  scene.environment = envTex;
   const key = new THREE.DirectionalLight('#fff6e8', 2.4);
   key.position.set(3, 6, 4);
   key.castShadow = true;
@@ -84,7 +77,7 @@ export function toyScene(obj) {
 
 const TOY_AO = { radius: 0.18, thickness: 1, intensity: 0.9 };
 
-export function toyCamera() {
+function toyCamera() {
   const cam = new THREE.PerspectiveCamera(25, 1, 0.1, 100);
   cam.position.set(1.3, 2.6, 6.2);
   cam.lookAt(0, 1.08, 0);

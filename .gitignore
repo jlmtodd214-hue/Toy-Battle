@@ -2,5 +2,3 @@ node_modules/
 .firebase/
 .DS_Store
 tools/render/node_modules/
-tools/render/tex/
-tools/render/hdri/

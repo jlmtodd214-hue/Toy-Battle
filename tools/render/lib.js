@@ -110,24 +110,3 @@ export function noiseTex(size = 256, { contrast = 1, blobs = 4000, repeat = [2, 
     }
   }, { repeat, srgb: false });
 }
-
-// ------------------------------------------------------------ photo textures (Poly Haven, CC0)
-const photoLoader = new THREE.TextureLoader();
-const PHOTO = {};
-export async function preloadPhotos(ids) {
-  await Promise.all(ids.flatMap((id) => ['diff', 'nor', 'rough'].map(async (k) => {
-    const t = await photoLoader.loadAsync(`./tex/${id}_${k}.jpg`);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 8;
-    if (k === 'diff') t.colorSpace = THREE.SRGBColorSpace;
-    PHOTO[id + k] = t;
-  })));
-}
-// A physically based material from a photographed texture set.
-export function photo(id, { repeat = [1, 1], color = '#ffffff', rough = 1, normal = 1, env = 0.7, metal = 0 } = {}) {
-  const tx = (k) => { const t = PHOTO[id + k].clone(); t.repeat.set(...repeat); t.needsUpdate = true; return t; };
-  return new THREE.MeshStandardMaterial({
-    map: tx('diff'), normalMap: tx('nor'), roughnessMap: tx('rough'),
-    color, roughness: rough, metalness: metal, normalScale: new THREE.Vector2(normal, normal), envMapIntensity: env,
-  });
-}
