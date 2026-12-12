@@ -254,7 +254,7 @@ export class GameView {
         case 'push': html = this.pushFrom ? label(`<b>${src}:</b> tap where to push it.`, true, '<button class="btn ghosty small" data-act="push-back">Back</button>')
           : label(`<b>${src}:</b> tap an adjacent enemy Troop to push.`); break;
         case 'revive': html = label(`<b>${src}:</b> bring one of your Troops back from the discard.`, true, '<button class="btn go" data-act="revive">Choose</button>'); break;
-        case 'snipe': html = label(`<b>${src}:</b> point at a card on your opponent's rack (top). They can't place it next turn.`); break;
+        case 'snipe': html = label(`<b>${src}:</b> point at a card on your opponent's rack (top). They can't place it next turn.`, false); break;
       }
     } else if (this.sel && this.myTurn) {
       const t = E.typeOf(this.sel);
