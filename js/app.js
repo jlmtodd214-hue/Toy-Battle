@@ -255,7 +255,18 @@ function playMsg(g, { invite = false } = {}) {
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
     state: g.state, names: g.names, mode: 'msg', myColor: g.myColor,
-    onCommit: (s, v) => { g.state = s; Msg.save(g); sendSheet(v, g); },
+    onCommit: (s, v) => {
+      // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
+      const before = [...g.state.players[g.myColor].rack];
+      const drawn = s.players[g.myColor].rack.filter((id) => { const i = before.indexOf(id); if (i >= 0) { before.splice(i, 1); return false; } return true; });
+      g.state = s; Msg.save(g);
+      const drewThisTurn = s.log.some((e) => e.kind === 'draw' && e.color === g.myColor && e.turn === s.turn - 1 && e.n > 0);
+      if (drewThisTurn && drawn.length && s.phase !== 'over') {
+        v.toast(`You drew: ${drawn.map((id) => TROOPS[E.typeOf(id)].name).join(', ')}`);
+        clearTimeout(v.sendTimer);
+        v.sendTimer = setTimeout(() => { if (v === view) sendSheet(v, g); }, 2200);
+      } else sendSheet(v, g);
+    },
     onExit: () => msgHome(),
     onMenu: (v) => gameMenu(v, {
       resign: () => { g.state = forfeit(v.s, g.myColor); Msg.save(g); v.setState(g.state); sendSheet(v, g); },
