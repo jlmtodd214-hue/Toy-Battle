@@ -432,3 +432,5 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .troop-art.sprite i { display: block; height: 100%; width: 2000%; background-position: 0 0; background-size: 100% 100%; background-repeat: no-repeat; animation: sprite 1.6s steps(20) infinite; }
 @keyframes sprite { to { transform: translateX(-100%); } }
 .card-art .troop-art.sprite { filter: drop-shadow(0 2px 2px #0005); }
+/* room for a lifted (selected) card and its badge */
+.game .hand { padding-top: 28px; margin-top: -12px; padding-left: 12px; }

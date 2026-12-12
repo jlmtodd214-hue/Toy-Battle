@@ -168,18 +168,18 @@ export class GameView {
     if (this.passScreen) {
       hand.innerHTML = '';
     } else {
-      const lockedMine = E.lockedSlots(s, me);
-      const groups = new Map();
-      P[me].rack.forEach((id, i) => {
-        const key = E.typeOf(id) + (lockedMine[i] ? 'L' : '');
-        if (!groups.has(key)) groups.set(key, { ids: [], locked: lockedMine[i], t: E.typeOf(id) });
-        groups.get(key).ids.push(id);
-      });
-      const arr = [...groups.values()].sort((a, b) => a.t - b.t || a.locked - b.locked);
+      // one card per troop (duplicates are shown separately), sorted by strength
+      const lockedIds = [...P[me].locked];
+      const cards = P[me].rack.map((id) => {
+        const li = lockedIds.indexOf(id);
+        const locked = li >= 0;
+        if (locked) lockedIds.splice(li, 1);
+        return { id, t: E.typeOf(id), locked };
+      }).sort((a, b) => a.t - b.t || a.locked - b.locked || (a.id < b.id ? -1 : 1));
       const selectable = this.canSelectCards();
-      hand.innerHTML = arr.map((g) => cardHTML(g.ids[0], {
-        count: g.ids.length, locked: g.locked,
-        extraClass: `${this.sel && E.typeOf(this.sel) === g.t && !g.locked ? 'selected' : ''} ${selectable && !g.locked && this.legalFor(g.t).length ? 'ready' : ''}`,
+      hand.innerHTML = cards.map((c) => cardHTML(c.id, {
+        locked: c.locked,
+        extraClass: `${this.sel === c.id ? 'selected' : ''} ${selectable && !c.locked && this.legalFor(c.t).length ? 'ready' : ''}`,
       })).join('') || '<div class="empty-hand">No Troops on your rack — draw!</div>';
     }
 
@@ -421,9 +421,8 @@ export class GameView {
   }
 
   beginDrag(card, ev) {
-    const type = +card.dataset.type;
-    const id = this.pickCard(type);
-    if (!id) return;
+    const id = card.dataset.id, type = E.typeOf(id);
+    if (!E.placeableRack(this.s, this.viewer).includes(id)) return;
     this.dragging = { id, type, over: null };
     this.sel = id; this.ghost = null; this.recap = null;
     this.render();
@@ -470,9 +469,8 @@ export class GameView {
       return;
     }
     if (card.classList.contains('locked')) return this.toast('Pinned down this turn.');
-    const type = +card.dataset.type;
-    if (this.sel && E.typeOf(this.sel) === type) this.sel = null;
-    else this.sel = this.pickCard(type);
+    const id = card.dataset.id;
+    this.sel = this.sel === id ? null : id;
     this.ghost = null; this.recap = null;
     sfx('tap');
     this.render();
