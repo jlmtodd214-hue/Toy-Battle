@@ -25,7 +25,7 @@ const phase = (seed = 0) => -(((typeof performance !== 'undefined' ? performance
 export function troopArt(type, color, cls = '') {
   if (cls.includes('idle')) {
     const delay = phase(type);
-    return `<span class="troop-art sprite t${type}" style="--sheet:url(${sheetSrc(type, color)})"><i style="animation-delay:${delay}s"></i></span>`;
+    return `<span class="troop-art sprite t${type}"><i style="background-image:url(${sheetSrc(type, color)});animation-delay:${delay}s"></i></span>`;
   }
   return `<img class="troop-art t${type} ${cls}" src="${src(type, color)}" alt="" draggable="false">`;
 }
