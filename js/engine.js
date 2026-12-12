@@ -260,7 +260,7 @@ function startBaseEffect(s, e) {
     }
     case 'snipe': {
       const opp = s.players[other(c)];
-      if (opp.rack.length > opp.locked.length) s.pending = { kind: 'snipe', src: 'snipe', node: e.node, mandatory: true };
+      if (opp.rack.length > opp.locked.length) s.pending = { kind: 'snipe', src: 'snipe', node: e.node };
       break;
     }
   }

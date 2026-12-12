@@ -12,7 +12,7 @@ export const SPECIALS = {
   draw: { name: 'Cupcake Stand', text: 'You may draw 1 Troop from your reserve.' },
   push: { name: 'Toy Volcano', text: 'You may push 1 visible enemy Troop adjacent to this base onto a base adjacent to where it stood (placement rules ignored).' },
   revive: { name: 'Ghost Trunk', text: 'You may return 1 of your Troops from the discard to your rack.' },
-  snipe: { name: 'Lookout Post', text: 'Point to 1 Troop on your opponent\'s rack. They cannot place it on their next turn.' },
+  snipe: { name: 'Lookout Post', text: 'You may point to 1 Troop on your opponent\'s rack. They cannot place it on their next turn.' },
   shield: { name: 'Force Field', text: 'Troop effects are not applied on this base.' },
   restrict: { name: 'Float Ring', text: 'Only Troops with the listed strengths (or the joker) can be placed here.' },
 };

@@ -132,7 +132,7 @@ test('magnet steals from rack, lookout pins a troop', () => {
   s = E.apply(s, { type: 'choose', use: true });
   assert.equal(s.players.blue.rack.length, 1);
   assert.equal(s.pending.kind, 'snipe');
-  assert.throws(() => E.apply(s, { type: 'choose', skip: true }));
+  assert.doesNotThrow(() => E.apply(s, { type: 'choose', skip: true }), 'lookout can be skipped');
   s = E.apply(s, { type: 'choose', index: 0 });
   assert.equal(s.current, 'blue');
   assert.equal(s.players.blue.locked.length, 1);
