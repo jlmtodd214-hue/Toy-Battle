@@ -18,11 +18,11 @@ const what = process.argv[2] || 'all';
   };
   if (what === 'toys' || what === 'all') {
     for (const color of ['red', 'blue']) for (let t = 0; t < 8; t++) {
-      save(`${OUT}/troops/${t}-${color}.png`, await p.evaluate(([t, c]) => window.stage.renderToy(t, c, 384), [t, color]));
+      save(`${OUT}/troops/${t}-${color}.png`, await p.evaluate(([t, c]) => window.stage.renderToy(t, c, 512), [t, color]));
     }
     save(`${OUT}/medal.png`, await p.evaluate(() => window.stage.renderCoin(96)));
     for (const color of ['red', 'blue']) for (let t = 0; t < 8; t++) {
-      save(`${OUT}/troops/${t}-${color}-anim.webp`, await p.evaluate(([t, c]) => window.stage.renderToySheet(t, c, 256, 20), [t, color]));
+      save(`${OUT}/troops/${t}-${color}-anim.webp`, await p.evaluate(([t, c]) => window.stage.renderToySheet(t, c, 384, 20), [t, color]));
     }
   }
   if (what === 'boards' || what === 'all') {
@@ -33,8 +33,10 @@ const what = process.argv[2] || 'all';
     console.log('wrote js/layout.js');
     const only = process.argv[3] ? process.argv[3].split(',') : ids;
     for (const id of ids.filter((x) => only.includes(x))) for (const flip of [false, true]) {
-      save(`${OUT}/boards/${id}-${flip ? 'b' : 'r'}.jpg`, await p.evaluate(([id, f]) => window.boards.renderBoardImage(id, f, 1500), [id, flip]));
-      if (!flip) save(`${OUT}/boards/${id}-thumb.jpg`, await p.evaluate(([id]) => window.boards.renderBoardImage(id, false, 360, 0.8), [id]));
+      // fresh page per board so graphics memory doesn't pile up across high-resolution renders
+      await p.reload(); await p.waitForFunction(() => window.ready, null, { timeout: 60000 });
+      save(`${OUT}/boards/${id}-${flip ? 'b' : 'r'}.webp`, await p.evaluate(([id, f]) => window.boards.renderBoardImage(id, f, 2400, 0.84), [id, flip]));
+      if (!flip) save(`${OUT}/boards/${id}-thumb.webp`, await p.evaluate(([id]) => window.boards.renderBoardImage(id, false, 400, 0.8), [id]));
     }
   }
   await b.close();

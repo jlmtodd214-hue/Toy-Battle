@@ -64,7 +64,7 @@ const lay = (m, flip) => LAYOUT[m.id][flip ? 'b' : 'r'];
 // Terrain is a pre-rendered 3D image (tools/render); effect badges are drawn on top.
 export function renderStatic(m, { flip = false, lite = false } = {}) {
   const L = lay(m, flip);
-  const src = lite ? `assets/boards/${m.id}-thumb.jpg` : `assets/boards/${m.id}-${flip ? 'b' : 'r'}.jpg`;
+  const src = lite ? `assets/boards/${m.id}-thumb.webp` : `assets/boards/${m.id}-${flip ? 'b' : 'r'}.webp`;
   let out = `<svg class="board board-static theme-${m.theme}" viewBox="0 0 ${W} ${H}" ${lite ? 'preserveAspectRatio="xMidYMid slice"' : ''} xmlns="http://www.w3.org/2000/svg"><defs>${BOARD_DEFS}</defs>`;
   out += `<image href="${src}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"/>`;
   if (!lite) {

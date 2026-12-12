@@ -117,7 +117,7 @@ export class GameView {
     this.$('.bl-dyn').innerHTML = renderDynamic(s, m, {
       flip, highlight, ghost: this.ghost, fresh: this.fresh, recent: this.recent,
     });
-    this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}.jpg`, document.baseURI).href})`);
+    this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}.webp`, document.baseURI).href})`);
     this.fresh = new Set();
 
     // top HUD (opponent)

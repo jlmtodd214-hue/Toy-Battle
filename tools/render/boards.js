@@ -1,7 +1,7 @@
 // 3D board dioramas, rendered top-down (orthographic) into images.
 // World units = board pixels: x = node.x - 500, z = node.y - 800, y = up.
 import { THREE, TEAM, plastic, matte, metal, glow, mesh, G, group, at, prng, canvasTex, noiseTex } from './lib.js';
-import { renderer, envTex } from './stage.js';
+import { renderer, envTex, renderHQ } from './stage.js';
 import { MAP_LIST, MAPS } from '../../js/maps.js';
 
 export const MAP_IDS = MAP_LIST.map((m) => m.id);
@@ -478,7 +478,9 @@ export function renderBoardImage(mapId, flip, width = 1200, quality = 0.86) {
   const scene = buildBoard(mapId, flip);
   const { cam } = fitCamera(MAPS[mapId], flip, IW / IH);
   scene.fog = null;
-  renderer.render(scene, cam);
+  // supersampled, with ambient occlusion for soft contact shadows
+  const big = width >= 1000;
+  const canvas = renderHQ(scene, cam, width, h, { ss: big ? 2 : 1, ao: big ? { radius: 26, thickness: 12, intensity: 0.85 } : null, clearAlpha: 1 });
   renderer.toneMappingExposure = 1.05;
-  return renderer.domElement.toDataURL('image/jpeg', quality);
+  return canvas.toDataURL('image/webp', quality);
 }
