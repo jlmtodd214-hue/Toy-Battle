@@ -69,7 +69,7 @@ function home() {
     <div class="menu">
       <button class="btn go big" data-nav="msg">💬 Play by Message</button>
       ${online ? '<button class="btn big" data-nav="online">⚔️ Play Online</button>' : ''}
-      <button class="btn big" data-nav="bot">🤖 Practice vs Bot</button>
+      <button class="btn big" data-nav="bot">🤖 Play vs Bot</button>
       ${bot && bot.state.phase !== 'over' ? '<button class="btn small" data-nav="bot-resume">Resume bot game</button>' : ''}
       <button class="btn big" data-nav="local">📱 Pass &amp; Play</button>
       ${local && local.state.phase !== 'over' ? '<button class="btn small" data-nav="local-resume">Resume pass &amp; play</button>' : ''}
@@ -575,7 +575,7 @@ app.addEventListener('click', (ev) => {
   if (to === 'home') home();
   else if (to === 'online') lobby();
   else if (to === 'msg') msgHome();
-  else if (to === 'bot') mapPicker('Practice vs Bot', (id) => startBot(id));
+  else if (to === 'bot') mapPicker('Play vs Bot', (id) => startBot(id));
   else if (to === 'bot-resume') playBot(store.get('tt.bot'));
   else if (to === 'local') mapPicker('Pass & Play', (id) => setupLocal(id));
   else if (to === 'local-resume') playLocal(store.get('tt.local'));
