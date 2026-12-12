@@ -198,7 +198,13 @@ const BASES = {
       mesh(G.box(BASE, 6, BASE - 2, 4), plastic(col, { rough: 0.6 }), 0, 3, 0), mesh(G.box(14, 26, BASE - 2, 4), plastic(col, { rough: 0.6 }), -BASE / 2 + 7, 14, 0),
       ...[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([sx, sz]) => mesh(G.box(sx ? 3 : 70, 1.5, sz ? 3 : 70, 0.5), metal('#d9b25e', 0.3), sx * 35 + 6, 27.5, sz * 35))); },
   bay: () => group(mesh(G.box(BASE, 24, BASE, 18), plastic('#f2c534', { rough: 0.9, clearcoat: 0, bump: spongeBump, bumpScale: 10 }), 0, 12, 0)),
-  trenches: (r) => { const p = []; for (let row = 0; row < 3; row++) for (let k = 0; k < 2; k++) p.push(mesh(G.sphere(30, 24, 16), plastic('#d6c398', { rough: 0.95, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), -29 + k * 58 + (row % 2) * 4, 12 + row * 2, -40 + row * 40, { s: [0.95, 0.42, 0.62] })); return group(p); },
+  trenches: (r) => {
+    const inner = BASE - 22, plank = inner / 4;
+    return group(
+      mesh(G.box(BASE, 16, BASE, 10), plastic('#cdb27a', { rough: 0.95, clearcoat: 0, bump: dirtTex, bumpScale: 4 }), 0, 8, 0),
+      ...[0, 1, 2, 3].map((i) => mesh(G.box(inner, 5, plank - 3, 1.5), plastic(['#a8743f', '#986636', '#b5804a'][Math.floor(r() * 3)], { rough: 0.85, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), 0, 18, -inner / 2 + plank / 2 + i * plank)),
+      ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(5, 5, 4, 12), metal('#5a4630', 0.5), sx * (inner / 2 - 8), 21, sz * (inner / 2 - 8))));
+  },
   pool: () => group(mesh(G.torus(46, 18), plastic('#2c3040', { rough: 0.25, clearcoat: 1 }), 0, 18, 0, { rx: Math.PI / 2 })),
   rocket: () => group(mesh(G.box(BASE, 14, BASE, 14), metal('#a9b4c2', 0.42), 0, 7, 0),
     ...[-22, 0, 22].map((dz) => mesh(G.box(70, 2, 8, 1), metal('#6e7a8c', 0.5), 0, 14.5, dz)),
