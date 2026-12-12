@@ -264,7 +264,7 @@ function playMsg(g, { invite = false } = {}) {
       if (drewThisTurn && drawn.length && s.phase !== 'over') {
         v.toast(`You drew: ${drawn.map((id) => TROOPS[E.typeOf(id)].name).join(', ')}`);
         clearTimeout(v.sendTimer);
-        v.sendTimer = setTimeout(() => { if (v === view) sendSheet(v, g); }, 3000);
+        v.sendTimer = setTimeout(() => { if (v === view) sendSheet(v, g); }, 2500);
       } else sendSheet(v, g);
     },
     onExit: () => msgHome(),
