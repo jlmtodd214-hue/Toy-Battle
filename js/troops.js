@@ -16,15 +16,27 @@ export const TROOPS = {
 };
 
 const src = (type, color) => `assets/troops/${type}-${color}.png`;
+export const sheetSrc = (type, color) => `assets/troops/${type}-${color}-anim.webp`;
+export const FRAMES = 20, LOOP_S = 1.6;
+// Phase offset tied to a shared clock, so a redraw continues the loop instead of restarting it.
+const phase = (seed = 0) => -(((typeof performance !== 'undefined' ? performance.now() / 1000 : 0) + seed * 0.37) % LOOP_S).toFixed(2);
 
-// Rendered 3D toy (see tools/render). Used on cards, avatars and overlays.
+// Rendered 3D toy (see tools/render). With 'idle' it plays the character's own animation loop.
 export function troopArt(type, color, cls = '') {
+  if (cls.includes('idle')) {
+    const delay = phase(type);
+    return `<span class="troop-art sprite t${type}" style="--sheet:url(${sheetSrc(type, color)})"><i style="animation-delay:${delay}s"></i></span>`;
+  }
   return `<img class="troop-art t${type} ${cls}" src="${src(type, color)}" alt="" draggable="false">`;
 }
 
-// Same toy as an SVG <image>, positioned for the board tokens' 100-unit art box.
-export function troopArtGroup(type, color) {
-  return `<image href="${src(type, color)}" x="-16" y="-26" width="132" height="132"/>`;
+// Animated toy for the board SVG: a 256px window sliding over the sprite sheet.
+export function troopSpriteSVG(type, color, x, y, size, seed = 0) {
+  const xs = Array.from({ length: FRAMES }, (_, i) => -256 * i).join(';');
+  // an SVG's animation clock starts when it is inserted, so offset by the shared clock
+  const begin = phase(seed);
+  return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 256 256" overflow="hidden">
+    <image href="${sheetSrc(type, color)}" width="${256 * FRAMES}" height="256"><animate attributeName="x" values="${xs}" dur="${LOOP_S}s" begin="${begin}s" repeatCount="indefinite" calcMode="discrete"/></image></svg>`;
 }
 
 // Small effect icons (viewBox 0 0 24 24).

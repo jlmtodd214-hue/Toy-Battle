@@ -37,18 +37,42 @@ export function toyScene(obj) {
   return scene;
 }
 
+function toyCamera() {
+  const cam = new THREE.PerspectiveCamera(25, 1, 0.1, 100);
+  cam.position.set(1.3, 2.6, 6.2);
+  cam.lookAt(0, 1.08, 0);
+  return cam;
+}
+
 export function renderToy(type, color, size = 512) {
   renderer.setPixelRatio(1);
   renderer.setSize(size, size);
   renderer.setClearColor(0x000000, 0);
   const obj = TOYS[type](TEAM[color]);
   obj.rotation.y = -0.32;
+  obj.userData.anim?.(0.3);
   const scene = toyScene(obj);
-  const cam = new THREE.PerspectiveCamera(25, 1, 0.1, 100);
-  cam.position.set(1.3, 2.6, 6.2);
-  cam.lookAt(0, 1.08, 0);
-  renderer.render(scene, cam);
+  renderer.render(scene, toyCamera());
   return renderer.domElement.toDataURL('image/png');
+}
+
+// Idle animation as a horizontal sprite sheet (frames left to right, one loop).
+export function renderToySheet(type, color, size = 256, frames = 20) {
+  renderer.setPixelRatio(1);
+  renderer.setSize(size, size);
+  renderer.setClearColor(0x000000, 0);
+  const obj = TOYS[type](TEAM[color]);
+  obj.rotation.y = -0.32;
+  const scene = toyScene(obj), cam = toyCamera();
+  const sheet = document.createElement('canvas');
+  sheet.width = size * frames; sheet.height = size;
+  const g = sheet.getContext('2d');
+  for (let i = 0; i < frames; i++) {
+    obj.userData.anim(i / frames);
+    renderer.render(scene, cam);
+    g.drawImage(renderer.domElement, i * size, 0);
+  }
+  return sheet.toDataURL('image/webp', 0.88);
 }
 
 export function renderCoin(size = 128) {

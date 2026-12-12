@@ -21,6 +21,9 @@ const what = process.argv[2] || 'all';
       save(`${OUT}/troops/${t}-${color}.png`, await p.evaluate(([t, c]) => window.stage.renderToy(t, c, 384), [t, color]));
     }
     save(`${OUT}/medal.png`, await p.evaluate(() => window.stage.renderCoin(96)));
+    for (const color of ['red', 'blue']) for (let t = 0; t < 8; t++) {
+      save(`${OUT}/troops/${t}-${color}-anim.webp`, await p.evaluate(([t, c]) => window.stage.renderToySheet(t, c, 256, 20), [t, color]));
+    }
   }
   if (what === 'boards' || what === 'all') {
     const ids = await p.evaluate(() => window.boards.MAP_IDS);

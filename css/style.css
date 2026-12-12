@@ -426,3 +426,9 @@ body { background: #141a33; }
 /* real window height (set from JS) — fixes the short viewport of iOS home-screen apps */
 html { background: #141a33; }
 html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+
+/* character animation loops (sprite sheets rendered in tools/render) */
+.troop-art.sprite { display: block; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+.troop-art.sprite i { display: block; height: 100%; width: 2000%; background: var(--sheet) 0 0 / 100% 100% no-repeat; animation: sprite 1.6s steps(20) infinite; }
+@keyframes sprite { to { transform: translateX(-100%); } }
+.card-art .troop-art.sprite { filter: drop-shadow(0 2px 2px #0005); }
