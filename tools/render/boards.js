@@ -78,10 +78,9 @@ const GROUNDS = {
     speckle(g, w, h, r, 1500, ['rgba(255,255,255,.18)'], 0.6, 1.6);
   }),
   bay: (r) => groundTex(5, (g, w, h) => {
-    g.fillStyle = '#eef2f6'; g.fillRect(0, 0, w, h);
-    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#6fcdf3'); gr.addColorStop(1, '#2f98d0');
-    g.fillStyle = gr; g.beginPath(); g.roundRect(48, 48, w - 96, h - 96, 150); g.fill();
-    g.save(); g.clip();
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5cc3ee'); gr.addColorStop(0.5, '#3eaee0'); gr.addColorStop(1, '#5cc3ee');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.save();
     for (let i = 0; i < 900; i++) { const x = r() * w, y = r() * h; g.strokeStyle = `rgba(255,255,255,${0.12 + r() * 0.25})`; g.lineWidth = 1.5 + r() * 2.5; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 20, y - 15, x + 40, y + 15, x + 60 + r() * 30, y + (r() - 0.5) * 20); g.stroke(); }
     g.restore();
   }),
@@ -92,11 +91,9 @@ const GROUNDS = {
     speckle(g, w, h, r, 40000, ['#c9a462', '#f7e7c0', '#b38b4d', '#fff6dd'], 0.5, 1.4);
   }),
   pool: (r) => groundTex(7, (g, w, h) => {
-    g.fillStyle = '#efcf9c'; g.fillRect(0, 0, w, h);
-    for (let x = 0; x < w; x += 64) for (const y of [0, h - 45]) { g.fillStyle = r() < 0.5 ? '#f6dcae' : '#ead0a0'; g.fillRect(x + 2, y + 2, 60, 41); }
-    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#53cbe6'); gr.addColorStop(1, '#1f9ec6');
-    g.fillStyle = gr; g.beginPath(); g.roundRect(62, 68, w - 124, h - 136, 80); g.fill();
-    g.save(); g.clip();
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#45c0de'); gr.addColorStop(0.5, '#2aa8cf'); gr.addColorStop(1, '#45c0de');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.save();
     g.strokeStyle = 'rgba(210,250,255,.5)'; g.lineWidth = 2;
     for (let i = 0; i < 700; i++) { const x = r() * w, y = r() * h, s = 18 + r() * 30; g.beginPath(); for (let k = 0; k <= 6; k++) { const a = k / 6 * Math.PI * 2; const rr = s * (0.7 + r() * 0.5); k ? g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.stroke(); }
     g.restore();
@@ -328,8 +325,6 @@ const PROPS = {
   attic: (r) => [...margins(r, 10, () => mesh(G.sphere(9), plastic(['#e5484d', '#3b7dd8', '#ffd34d', '#69db7c'][Math.floor(r() * 4)], { rough: 0.05, clearcoat: 1, opacity: 0.85 }), 0, 9, 0)),
     ...margins(r, 6, () => mesh(G.box(36, 36, 36, 5), plastic(['#e5484d', '#3b7dd8', '#ffd34d', '#69db7c'][Math.floor(r() * 4)], { rough: 0.5 }), 0, 18, 0, { ry: r() * 2 }))],
   bay: (r) => [...[...Array(40)].map(() => mesh(G.sphere(5 + r() * 14), plastic('#ffffff', { opacity: 0.35, rough: 0.05, clearcoat: 1 }), (r() - 0.5) * 880, 6, (r() - 0.5) * 1480, { cast: false })),
-    mesh(G.box(BW, 34, 40, 16), plastic('#f7f9fb', { rough: 0.2 }), 0, 17, -BH / 2 + 20), mesh(G.box(BW, 34, 40, 16), plastic('#f7f9fb', { rough: 0.2 }), 0, 17, BH / 2 - 20),
-    mesh(G.box(40, 34, BH, 16), plastic('#f7f9fb', { rough: 0.2 }), -BW / 2 + 20, 17, 0), mesh(G.box(40, 34, BH, 16), plastic('#f7f9fb', { rough: 0.2 }), BW / 2 - 20, 17, 0),
     group(mesh(G.cyl(22, 22, 40, 24), metal('#c7cfd8', 0.2), 0, 30, 0), mesh(G.cyl(9, 9, 100, 16), metal('#c7cfd8', 0.2), -50, 50, 0, { rz: Math.PI / 2 })).translateX(BW / 2 - 40).translateZ(0)],
   trenches: (r) => [...margins(r, 9, () => mesh(G.star(26, 11, 6, 3), plastic('#f08a5d', { rough: 0.6, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 0, 2, 0, { rx: -Math.PI / 2, rz: r() * 6 })),
     ...margins(r, 8, () => mesh(G.hemi(16), plastic('#f3a5c0', { rough: 0.4 }), 0, 0, 0, { s: [1, 0.5, 1.2] })), ...margins(r, 10, () => rock(r, 0.6, '#b5a184'))],
@@ -368,7 +363,13 @@ export function buildBoard(mapId, flip) {
   const scene = new THREE.Scene();
   scene.environment = envTex;
   const tex = GROUNDS[m.theme](r);
-  const ground = mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0, bumpMap: dirtTex, bumpScale: 0.6, envMapIntensity: 0.25 }), 0, 0, 0, { rx: -Math.PI / 2, cast: false });
+  // The board's own ground continues past its edges (mirrored tiles join without seams).
+  const K = 5;
+  tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
+  const groundGeo = new THREE.PlaneGeometry(BW * K, BH * K);
+  const uv = groundGeo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * K - (K - 1) / 2, uv.getY(i) * K - (K - 1) / 2);
+  const ground = mesh(groundGeo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0, bumpMap: dirtTex, bumpScale: 0.6, envMapIntensity: 0.25 }), 0, 0, 0, { rx: -Math.PI / 2, cast: false });
   if (flip) ground.rotation.z = Math.PI;
   scene.add(ground);
   const SURROUND = { fort: '#3d7426', clouds: '#e7c3e6', lava: '#2a1c16', attic: '#33221a', bay: '#d9e1e8', trenches: '#cfa962', pool: '#e2c18a', rocket: '#181c2d' };
