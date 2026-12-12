@@ -313,7 +313,7 @@ img.troop-art { width: 100%; height: 100%; object-fit: contain; display: block; 
   background: linear-gradient(#3d4c9a, #222c66); border: 2px solid #0b1024; box-shadow: inset 0 2px 0 #ffffff44, 0 3px 0 #0007; }
 .plate.red { background: linear-gradient(#d4484d, #8f1d22); }
 .plate.blue { background: linear-gradient(#4a86dc, #173f7a); }
-.plate.active { box-shadow: 0 0 0 3px var(--gold), 0 0 16px #ffd34d99, inset 0 2px 0 #ffffff55; }
+.plate.active { box-shadow: inset 0 2px 0 #ffffff44, 0 3px 0 #0007; }
 .plate-avatar { width: 40px; height: 40px; border-radius: 9px; background: radial-gradient(#ffffff55, #0003); flex: none; overflow: hidden; }
 .plate-info { min-width: 0; flex: 1; }
 .plate .pname { color: #fff !important; font-size: 16px; text-shadow: 0 2px 0 #0008; max-width: 100%; }
