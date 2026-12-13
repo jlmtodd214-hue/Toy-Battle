@@ -6,6 +6,7 @@ import { GameView } from './game.js';
 import { botAction } from './bot.js';
 import * as Net from './net.js';
 import * as Msg from './msg.js';
+import * as Names from './names.js';
 import { sfx, isMuted, setMuted } from './sfx.js';
 
 const app = document.getElementById('app');
@@ -81,16 +82,62 @@ function home() {
   void el;
 }
 
+// --------------------------------------------------------------- board names (shared for everyone)
+function boardNames(back) {
+  const hasKey = !!Names.getKey();
+  const el = screen(`
+    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">‹</button><h2>Board names</h2></header>
+    <div class="form names-form">
+      <p class="note">Rename any board. When you save, the new names show up for everyone who uses the site, usually within a minute. Leave a box empty to go back to the original name.</p>
+      ${MAP_LIST.map((m) => `<label>${esc(Names.DEFAULT_NAMES[m.id])}<input name="${m.id}" maxlength="28" value="${m.name === Names.DEFAULT_NAMES[m.id] ? '' : esc(m.name)}" placeholder="${esc(Names.DEFAULT_NAMES[m.id])}"></label>`).join('')}
+      <h3>GitHub access key</h3>
+      ${hasKey ? `<p>Saved on this device. <button class="btn ghosty small" data-act="forget-key">Remove key</button></p>` : `
+      <p class="note">Saving uses your GitHub account, so only you can rename boards. Make a key once:</p>
+      <ol class="note">
+        <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → new fine-grained token</a>.</li>
+        <li>Name it anything, and pick an expiration.</li>
+        <li>Repository access: <b>Only select repositories</b> → <b>Toy-Battle</b>.</li>
+        <li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>
+        <li>Generate, copy the key, and paste it here. It stays on this device only.</li>
+      </ol>
+      <label>Access key<input name="key" type="password" autocomplete="off" placeholder="github_pat_…"></label>`}
+      <div class="err"></div>
+      <button class="btn go" data-act="save-names">Save for everyone</button>
+    </div>`, 'names');
+  el.addEventListener('click', async (ev) => {
+    const a = ev.target.closest('[data-act]')?.dataset.act;
+    if (a === 'back') { sfx('tap'); back(); }
+    if (a === 'forget-key') { Names.setKey(''); boardNames(back); }
+    if (a === 'save-names') {
+      const btn = ev.target.closest('button'), err = el.querySelector('.err');
+      const keyIn = el.querySelector('[name=key]');
+      if (keyIn) { if (!keyIn.value.trim()) { err.textContent = 'Paste your GitHub access key first.'; return; } Names.setKey(keyIn.value); }
+      const names = Object.fromEntries(MAP_LIST.map((m) => [m.id, el.querySelector(`[name="${m.id}"]`).value]));
+      btn.disabled = true; btn.textContent = 'Saving…'; err.textContent = '';
+      try {
+        await Names.publishNames(names);
+        toast('Saved! Everyone will see the new names in about a minute.');
+        back();
+      } catch (e) {
+        if (keyIn && /access key/.test(e.message)) Names.setKey('');
+        err.textContent = e.message; btn.disabled = false; btn.textContent = 'Save for everyone';
+      }
+    }
+  });
+}
+
 // --------------------------------------------------------------- map picker
 function mapPicker(title, onPick, { allowRandom = true, back = 'home' } = {}) {
+  const reopen = () => mapPicker(title, onPick, { allowRandom, back });
   const el = screen(`
-    <header class="topbar">${backBtn(back)}<h2>${title}</h2></header>
+    <header class="topbar">${backBtn(back)}<h2>${title}</h2><button class="icon-btn gear" data-act="board-names" aria-label="Board names">⚙️</button></header>
     <div class="map-grid">
       ${allowRandom ? `<button class="map-card random" data-map="random"><div class="mp-prev"><div class="dice">🎲</div></div><div class="mp-name">Random</div><div class="mp-blurb">Surprise me</div></button>` : ''}
       ${MAP_LIST.map((m) => `<button class="map-card" data-map="${m.id}"><div class="mp-prev">${renderPreview(m)}</div>
-        <div class="mp-name">${m.name}</div><div class="mp-blurb">${m.blurb}</div><div class="mp-obj"><span class="medal-ico"></span>${m.objective} to win</div></button>`).join('')}
+        <div class="mp-name">${esc(m.name)}</div><div class="mp-blurb">${m.blurb}</div><div class="mp-obj"><span class="medal-ico"></span>${m.objective} to win</div></button>`).join('')}
     </div>`, 'maps');
   el.addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-act=board-names]')) { sfx('tap'); boardNames(reopen); return; }
     const b = ev.target.closest('[data-map]');
     if (!b) return;
     let id = b.dataset.map;
@@ -214,7 +261,7 @@ function msgHome() {
         : s.current === me ? '<b>Your turn!</b>' : `Waiting for ${esc(g.names[op])}`;
       const hot = s.phase !== 'over' && s.current === me;
       return `<div class="game-item ${hot ? 'hot' : ''}"><div class="gi-map theme-${map.theme}"></div>
-        <div class="gi-main"><div class="gi-title">vs ${esc(g.names[op])}</div><div class="gi-sub">${map.name} · ${status}</div></div>
+        <div class="gi-main"><div class="gi-title">vs ${esc(g.names[op])}</div><div class="gi-sub">${esc(map.name)} · ${status}</div></div>
         <div class="gi-btns"><button class="btn small ${hot ? 'go' : ''}" data-act="open" data-id="${g.id}">${hot ? 'Play' : 'View'}</button>
         <button class="btn small ghosty" data-act="del" data-id="${g.id}">Remove</button></div></div>`;
     }).join('') : '<p class="note">No message games yet. Start one and send it to a friend.</p>'}</div>`, 'lobby');
@@ -229,7 +276,7 @@ function msgHome() {
 
 function newMsgGame(mapId) {
   const el = screen(`
-    <header class="topbar">${backBtn('msg')}<h2>${MAPS[mapId].name}</h2></header>
+    <header class="topbar">${backBtn('msg')}<h2>${esc(MAPS[mapId].name)}</h2></header>
     <form class="form">
       <label>Your name<input name="name" maxlength="16" autocomplete="nickname" value="${esc(myName())}" required></label>
       <p class="note">Colors and who goes first are picked at random. If your friend goes first, you'll send the invite right away.</p>
@@ -319,7 +366,7 @@ async function openFromLink(code) {
   const mover = s.phase === 'over' ? E.other(env.f) : s.current;
   const needName = !env.n[mover] || env.n[mover] === 'Friend';
   const el = screen(`
-    <header class="topbar">${backBtn('home')}<h2>${MAPS[s.mapId].name}</h2></header>
+    <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[s.mapId].name)}</h2></header>
     <form class="form">
       <h3>${esc(env.n[env.f])} sent you a game!</h3>
       <p>${s.phase === 'over' ? 'This game is over.' : `It's ${needName ? 'your' : esc(env.n[mover]) + "'s"} move.`}</p>
@@ -412,7 +459,7 @@ async function lobby() {
         btns = `<button class="btn small" data-act="open" data-id="${g.id}">View</button><button class="btn small ghosty" data-act="remove" data-id="${g.id}">Hide</button>`;
       }
       return `<div class="game-item ${cls}"><div class="gi-map theme-${map.theme}"></div><div class="gi-main"><div class="gi-title">vs ${esc(opp)}</div>
-        <div class="gi-sub">${map.name} · ${status}</div></div><div class="gi-btns">${btns}</div></div>`;
+        <div class="gi-sub">${esc(map.name)} · ${status}</div></div><div class="gi-btns">${btns}</div></div>`;
     }).join('');
   });
   unsub.push(off);
@@ -457,7 +504,7 @@ function share(g) {
 function newOnline() {
   mapPicker('Choose a map', (mapId) => {
     const el = screen(`
-      <header class="topbar">${backBtn('online')}<h2>${MAPS[mapId].name}</h2></header>
+      <header class="topbar">${backBtn('online')}<h2>${esc(MAPS[mapId].name)}</h2></header>
       <form class="form">
         <label>Challenge a friend by player name<input name="invite" maxlength="16" placeholder="Their player name"></label>
         <button class="btn go big" name="mode" value="invite">Send challenge</button>
@@ -549,7 +596,7 @@ function settings(fromOnline = false) {
 function rulesHTML(map = null) {
   return `
   <div class="rules">
-    ${map ? `<div class="rule-map"><h3>${map.name}</h3><p>${map.blurb} Medal objective: <b>${map.objective}</b>.</p></div>` : ''}
+    ${map ? `<div class="rule-map"><h3>${esc(map.name)}</h3><p>${map.blurb} Medal objective: <b>${map.objective}</b>.</p></div>` : ''}
     <h3>Goal</h3>
     <p>Win instantly by <b>placing a Troop on the enemy H.Q.</b> or by <b>reaching the map's medal objective</b>. If a player can neither draw nor place on their turn, the game ends: most medals wins, and a tie goes against the player who couldn't act.</p>
     <h3>Setup</h3>
@@ -568,8 +615,8 @@ function rulesHTML(map = null) {
     <h3>Special bases</h3>
     <p class="note">You may only interact with visible (top) Troops. If a special base would put you over 8 Troops on your rack, you can't apply it.</p>
     <ul>${Object.values(SPECIALS).map((sp) => `<li><b>${sp.name}:</b> ${sp.text}</li>`).join('')}
-    <li><b>Pantry Burrow</b> (Burrow Hollow): works like a Cupcake Stand.</li>
-    <li><b>Viewing Tower</b> (Skyhoop Stadium): works like a Lookout Post.</li>
+    <li><b>Pantry Burrow</b> (${esc(MAPS.hills.name)}): works like a Cupcake Stand.</li>
+    <li><b>Viewing Tower</b> (${esc(MAPS.stadium.name)}): works like a Lookout Post.</li>
     <li><b>Bathtub Bay:</b> no special bases, but Blue has two H.Q. and Red has one. Capturing any enemy H.Q. wins.</li></ul>
   </div>`;
 }
@@ -597,6 +644,7 @@ app.addEventListener('click', (ev) => {
 });
 
 // Game links: #g=... (play by message) and ?join=CODE (online invites)
+await Promise.race([Names.loadNames(), new Promise((r) => setTimeout(r, 2500))]);
 const params = new URLSearchParams(location.search);
 window.addEventListener('hashchange', () => { const c = Msg.readHash(); if (c) openFromLink(c); });
 if (Msg.readHash()) {

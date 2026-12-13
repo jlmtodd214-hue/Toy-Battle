@@ -441,3 +441,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 
 /* animated toys in fixed-width spots (title screen) need a square box */
 .tc .troop-art.sprite, .trophy .troop-art.sprite { height: auto; aspect-ratio: 1 / 1; }
+
+.topbar .gear { margin-left: auto; font-size: 20px; }
+.names-form input { width: 100%; box-sizing: border-box; font-weight: 600; }
+.names-form ol { padding-left: 20px; margin: 0 0 8px; }
+.names-form a { color: #ffd34d; }
