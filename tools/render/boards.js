@@ -389,7 +389,7 @@ const HQS = {
 // Tall spectator tower: stilts, a railed box with bunting, striped peaked roof.
 // Tiered wooden bleachers following the outside of the chalk oval, with a cheering crowd.
 function stadiumBleachers(r, redZ, towers = []) {
-  const RX = 470 + 120, RZ = 776 + 120, out = [], N = 40;
+  const RX = 470 + 62, RZ = 776 + 62, out = [], N = 40;
   for (let i = 0; i < N; i++) {
     const t = (i + 0.5) / N * Math.PI * 2, x = RX * Math.cos(t), z = RZ * Math.sin(t);
     if (z > RZ * 0.9) continue; // keep the end nearest the viewer open
