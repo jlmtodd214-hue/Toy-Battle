@@ -337,7 +337,7 @@ img.troop-art { width: 100%; height: 100%; object-fit: contain; display: block; 
 .turn-pill.mine { background: linear-gradient(#ffe066, #f2a900); color: #4a2a00; }
 .discard-btn { background: linear-gradient(#4a5486, #2a3157); border: 2px solid #0b1024; box-shadow: inset 0 2px 0 #fff4, 0 3px 0 #0006; border-radius: 10px; }
 .game .hand-row { gap: 8px; align-items: stretch; }
-.game .hand { padding-top: 14px; gap: 7px; }
+.game .hand { padding-top: 14px; padding-left: 12px; scroll-padding-left: 12px; gap: 7px; }
 .game .card { width: calc((min(100vw, 560px) - 120px) / 4); max-width: 92px; height: auto; aspect-ratio: 3 / 4; border-radius: 12px; border: 3px solid #0b1024;
   box-shadow: inset 0 2px 0 #ffffff88, inset 0 -3px 0 #0005, 0 5px 0 #0b1024; }
 .game .card::before { inset: 6px 6px 20px; }
