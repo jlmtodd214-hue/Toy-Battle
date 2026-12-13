@@ -222,15 +222,9 @@ function setupLocal(mapId) {
 
 function playLocal(g, fresh = false) {
   cleanup();
-  let turn = null;
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
     state: g.state, names: g.names, mode: 'local',
-    onAct: (action, prev, next) => {
-      if (!turn || turn.turn !== prev.turn || turn.color !== prev.current) turn = { turn: prev.turn, color: prev.current, base: prev, acts: [] };
-      turn.acts.push(action);
-      if (next.current !== prev.current && next.phase !== 'over') view.replayData = { base: turn.base, acts: turn.acts, name: g.names[turn.color] };
-    },
     onCommit: (s) => { g.state = s; store.set('tt.local', g); },
     onExit: () => home(),
     onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, v.s.current); store.set('tt.local', g); v.setState(g.state); } }),
@@ -311,18 +305,11 @@ function createMsgGame(mapId, name) {
   playMsg(g, { invite: g.state.current !== myColor });
 }
 
-function playMsg(g, { invite = false, replay = null } = {}) {
+function playMsg(g, { invite = false } = {}) {
   cleanup();
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
     state: g.state, names: g.names, mode: 'msg', myColor: g.myColor,
-    onAct: (action, prev) => {
-      if (prev.current !== g.myColor) return;
-      if (!g.turnLog || g.turnLog.turn !== prev.turn || g.turnLog.color !== g.myColor) {
-        g.turnLog = { color: g.myColor, turn: prev.turn, base: Msg.hashState(prev), acts: [], ...(prev.turn <= 2 ? { start: prev } : {}) };
-      }
-      g.turnLog.acts.push(action);
-    },
     onCommit: (s, v) => {
       // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
       const before = [...g.state.players[g.myColor].rack];
@@ -342,7 +329,6 @@ function playMsg(g, { invite = false, replay = null } = {}) {
     }),
     onRematch: () => createMsgGame(g.state.mapId, g.names[g.myColor]),
   });
-  if (replay) { view.offerReplay({ ...replay, name: g.names[E.other(g.myColor)] }); return; }
   if (invite) sendSheet(view, g, true);
   else if (g.state.phase !== 'over' && g.state.current !== g.myColor) toast(`Waiting for ${g.names[E.other(g.myColor)]} to send their move back.`);
 }
@@ -379,11 +365,10 @@ async function openFromLink(code) {
   const s = env.s, local = Msg.get(env.id);
   if (local) {
     if (Msg.progress(s) < Msg.progress(local.state)) { toast("That's an older move. Opening the latest one."); return playMsg(local); }
-    const replay = replayFor(env, local.state, local.myColor);
     local.state = s;
     local.names = { ...env.n, [local.myColor]: local.names[local.myColor] };
     Msg.save(local);
-    return playMsg(local, { replay });
+    return playMsg(local);
   }
   // First time this phone sees the game: ask who is playing here.
   const mover = s.phase === 'over' ? E.other(env.f) : s.current;
@@ -408,18 +393,8 @@ async function openFromLink(code) {
     }
     const g = { id: env.id, myColor, names, state: s };
     Msg.save(g);
-    playMsg(g, { replay: replayFor(env, null, myColor) });
+    playMsg(g);
   });
-}
-
-// Can we play back the sender's turn? Needs the position the turn started from.
-function replayFor(env, localState, myColor) {
-  if (!env.a?.length || env.f === myColor) return null;
-  const base = localState && Msg.hashState(localState) === env.h ? localState : env.b && Msg.hashState(env.b) === env.h ? env.b : null;
-  if (!base) return null;
-  // Check the moves lead to the position in the link before showing them.
-  try { let t = base; for (const a of env.a) t = E.apply(t, a); if (Msg.hashState(t) !== Msg.hashState(env.s)) return null; } catch { return null; }
-  return { base, acts: env.a };
 }
 
 // --------------------------------------------------------------- online

@@ -40,12 +40,6 @@ function slim(state) {
 // trailing "-" or "_" out of the tappable link, which would cut off the game data.
 export async function linkFor(game, fromColor) {
   const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: slim(game.state) };
-  // The moves made this turn, so the other phone can replay them step by step.
-  const t = game.turnLog;
-  if (t && t.color === fromColor && t.acts.length) { // (the receiving phone checks these lead to the sent position)
-    env.a = t.acts; env.h = t.base;
-    if (t.start) env.b = slim(t.start);
-  }
   const data = await encode(env);
   return `${location.origin}${location.pathname}#g=${data}.${data.length.toString(36)}z`;
 }
@@ -98,11 +92,3 @@ export const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().
 // How far along a copy of the game is (links are always sent at the end of a turn).
 export const progress = (s) => s.turn * 2 + (s.phase === 'over' ? 1 : 0);
 
-// Fingerprint of a game position (ignores the event log, which links trim).
-export function hashState(state) {
-  const { log, ...rest } = state;
-  const str = JSON.stringify(rest);
-  let h = 5381;
-  for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) | 0;
-  return (h >>> 0).toString(36);
-}

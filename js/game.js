@@ -3,6 +3,7 @@ import * as E from './engine.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
 import { renderStatic, renderDynamic, contentBox, W as IMG_W, H as IMG_H } from './board.js';
 import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt } from './troops.js';
+import { patch } from './morph.js';
 import { sfx } from './sfx.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -45,7 +46,7 @@ export class GameView {
     this.render();
   }
 
-  get viewer() { return this.lockViewer || (this.o.mode === 'local' ? this.s.current : this.o.myColor); }
+  get viewer() { return this.o.mode === 'local' ? this.s.current : this.o.myColor; }
   get myTurn() { return this.s.phase !== 'over' && this.s.current === this.viewer && !this.busy && !this.passScreen; }
 
   shell() {
@@ -117,9 +118,9 @@ export class GameView {
       this.$('.bl-static').innerHTML = renderStatic(m, { flip }); this.staticKey = key;
       this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}.webp`, document.baseURI).href})`);
     }
-    this.$('.bl-dyn').innerHTML = renderDynamic(s, m, {
+    patch(this.$('.bl-dyn'), renderDynamic(s, m, {
       flip, highlight, ghost: this.ghost, fresh: this.fresh, recent: this.recent,
-    });
+    }));
     this.fresh = new Set();
 
     // top HUD (opponent)
@@ -133,22 +134,22 @@ export class GameView {
         <div class="plate-info"><div class="pname">${esc(this.o.names[c])}</div><div class="plate-sub">Reserve ${P[c].reserve.length} · Rack ${P[c].rack.length}/8</div></div>
         <div class="plate-medals"><img src="assets/medal.png" alt=""><b>${P[c].medals}</b><small>/${m.objective}</small></div>
       </div>`;
-    this.$('.hud-top').innerHTML = `
+    patch(this.$('.hud-top'), `
       <button class="icon-btn back" data-act="menu" aria-label="Menu">☰</button>
       ${plate(op, 'op')}
-      <div class="op-rack ${sniping ? 'sniping' : ''}">${P[op].rack.map((_, i) => cardBackHTML(op, lockedOp[i], i)).join('')}</div>`;
+      <div class="op-rack ${sniping ? 'sniping' : ''}">${P[op].rack.map((_, i) => cardBackHTML(op, lockedOp[i], i)).join('')}</div>`);
 
     // my HUD
     const turnText = s.phase === 'over' ? 'Game over'
       : this.passScreen ? '' : s.current === me ? (s.pending ? 'Resolve effect' : 'Your turn') : `${esc(this.o.names[op])}'s turn…`;
-    this.$('.hud-me').innerHTML = `
+    patch(this.$('.hud-me'), `
       ${plate(me, 'me')}
       <div class="turn-pill ${s.current === me ? 'mine' : ''}">${turnText}</div>
-      <button class="discard-btn" data-act="discard">🗑 ${s.discard.length}</button>`;
+      <button class="discard-btn" data-act="discard">🗑 ${s.discard.length}</button>`);
 
     // rack meter (8 slots)
     const lockedMe = E.lockedSlots(s, me);
-    this.$('.rack-meter').innerHTML = `<div class="rm-bar ${me}">${[...Array(8)].map((_, i) => `<i class="${i < P[me].rack.length ? (lockedMe[i] ? 'on pin' : 'on') : ''}"></i>`).join('')}</div><span class="rm-label">${P[me].rack.length}<small>/8</small></span>`;
+    patch(this.$('.rack-meter'), `<div class="rm-bar ${me}">${[...Array(8)].map((_, i) => `<i class="${i < P[me].rack.length ? (lockedMe[i] ? 'on pin' : 'on') : ''}"></i>`).join('')}</div><span class="rm-label">${P[me].rack.length}<small>/8</small></span>`);
 
     // big "your turn" banner when the turn comes to you
     const mineNow = this.myTurn && !s.pending;
@@ -163,12 +164,12 @@ export class GameView {
     const canDraw = this.myTurn && !s.pending && E.canDraw(s, me);
     const n = E.drawableCount(s, me, 2);
     this.$('.draw-btn').className = `draw-btn ${me} ${canDraw ? '' : 'disabled'}`;
-    this.$('.draw-btn').innerHTML = `<div class="db-card">${cardBackHTML(me)}<b>+${n || 2}</b></div><small>Draw · ${P[me].reserve.length} left</small>`;
+    patch(this.$('.draw-btn'), `<div class="db-card">${cardBackHTML(me)}<b>+${n || 2}</b></div><small>Draw · ${P[me].reserve.length} left</small>`);
 
     // hand: group duplicates
     const hand = this.$('.hand');
     if (this.passScreen) {
-      hand.innerHTML = '';
+      patch(hand, '');
     } else {
       // one card per troop (duplicates are shown separately), sorted by strength
       const lockedIds = [...P[me].locked];
@@ -179,10 +180,10 @@ export class GameView {
         return { id, t: E.typeOf(id), locked };
       }).sort((a, b) => a.t - b.t || a.locked - b.locked || (a.id < b.id ? -1 : 1));
       const selectable = this.canSelectCards();
-      hand.innerHTML = cards.map((c) => cardHTML(c.id, {
+      patch(hand, cards.map((c) => cardHTML(c.id, {
         locked: c.locked,
         extraClass: `${this.sel === c.id ? 'selected' : ''} ${selectable && !c.locked && this.legalFor(c.t).length ? 'ready' : ''}`,
-      })).join('') || '<div class="empty-hand">No Troops on your rack — draw!</div>';
+      })).join('') || '<div class="empty-hand">No Troops on your rack — draw!</div>');
     }
 
     this.renderPrompt();
@@ -239,7 +240,7 @@ export class GameView {
     let html = '';
     if (this.recap && !this.ghost) {
       html = `<div class="bar recap ${this.recap.color}"><div class="txt">${this.recap.lines.map((l) => `<div>${l}</div>`).join('')}</div>
-        <div class="recap-btns">${this.replayData && !this.busy ? '<button class="btn small ghosty" data-act="watch-replay">▶ Replay</button>' : ''}<button class="btn small" data-act="dismiss-recap">OK</button></div></div>`;
+        <button class="btn small" data-act="dismiss-recap">OK</button></div>`;
     } else if (this.ghost) {
       const t = E.typeOf(this.ghost.id);
       html = `<div class="bar confirm"><div class="txt"><b>Deploy ${TROOPS[t].name}?</b> <span>${TROOPS[t].effect}</span></div>
@@ -312,7 +313,6 @@ export class GameView {
     let next;
     try { next = E.apply(this.s, action); } catch (e) { this.toast(e.message); return; }
     const prev = this.s;
-    this.o.onAct?.(action, prev, next);
     this.sel = null; this.ghost = null; this.pushFrom = null; this.recap = null; this.recent = new Set();
     const newRegions = next.log.slice(prev.log.length).filter((e) => e.kind === 'region' && e.color === this.viewer);
     if (action.type === 'place' || action.id) sfx('place');
@@ -326,51 +326,6 @@ export class GameView {
       if (this.o.mode === 'local' && next.phase !== 'over') { this.passScreen = true; this.render(); }
       this.o.onCommit?.(next, this);
     }
-  }
-
-  // Offer a replay of the opponent's turn: { base, acts, name }. The board already shows the result.
-  offerReplay(data) { this.replayData = data; this.render(); }
-
-  // Play the opponent's turn step by step from where it started, then return to the current board.
-  async replay(delay = 1400) {
-    const d = this.replayData; if (!d || this.busy) return;
-    const final = this.s, { acts, name = 'Your friend' } = d;
-    this.lockViewer = this.viewer; // pass & play: keep the board facing the same player
-    this.busy = true; this.recap = null; this.sel = null; this.ghost = null;
-    this.setState(d.base, { animate: false }); this.render();
-    const banner = document.createElement('div');
-    banner.className = 'replay-banner';
-    banner.innerHTML = `▶ ${esc(name)}'s move <button type="button">Skip</button>`;
-    this.$('.board-wrap').appendChild(banner);
-    let skip = false;
-    banner.querySelector('button').onclick = () => { skip = true; };
-    const wait = (ms) => new Promise((r) => { const t0 = Date.now(); const tick = () => (skip || Date.now() - t0 >= ms ? r() : setTimeout(tick, 50)); tick(); });
-    await wait(700);
-    let s = this.s;
-    for (const a of acts) {
-      if (skip || !this.root.isConnected) break;
-      let next;
-      try { next = E.apply(s, a); } catch { break; }
-      const lastKey = s.log.length ? JSON.stringify(s.log[s.log.length - 1]) : null;
-      let from = 0;
-      if (lastKey) for (let i = next.log.length - 1; i >= 0; i--) if (JSON.stringify(next.log[i]) === lastKey) { from = i + 1; break; }
-      const evs = next.log.slice(from).filter((e) => !['end', 'skip', 'start'].includes(e.kind));
-      const shown = evs.filter((e) => e.color === s.current || e.kind === 'region');
-      this.recent = new Set(shown.flatMap((e) => [e.node, e.dest].filter(Boolean)));
-      if (shown.some((e) => e.kind === 'place')) sfx('place');
-      if (shown.some((e) => e.kind === 'region')) sfx('medal');
-      for (const e of shown) { const line = describeEvent(e, this.viewer, this.o.names); if (line) this.toast(line); }
-      this.setState(next);
-      s = next;
-      await wait(delay);
-    }
-    banner.remove();
-    this.busy = false;
-    this.lockViewer = null;
-    this.recent = new Set();
-    this.setState(final, { animate: false });
-    this.showRecapFor(final);
-    this.render();
   }
 
   toast(msg, cls = '') {
@@ -538,7 +493,6 @@ export class GameView {
       case 'use': return this.act({ type: 'choose', use: true });
       case 'push-back': this.pushFrom = null; return this.render();
       case 'dismiss-recap': this.recap = null; this.recent = new Set(); return this.render();
-      case 'watch-replay': return this.replay();
       case 'do-draw': this.$('.sheet-layer').innerHTML = ''; sfx('draw'); return this.act({ type: 'draw' });
       case 'close-sheet': this.$('.sheet-layer').innerHTML = ''; return this.renderOverlay();
       case 'ready': this.passScreen = false; this.showRecapFor(this.s); return this.render();
