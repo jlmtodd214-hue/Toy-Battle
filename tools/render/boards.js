@@ -178,6 +178,7 @@ function along(a, b, step, fn, margin = 60) {
 
 const dirtTex = noiseTex(256, { blobs: 9000, contrast: 1, repeat: [1, 1], seed: 21 });
 
+const grassBump = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#777'; g.fillRect(0, 0, w, h); const r = prng(33); for (let i = 0; i < 5000; i++) { const x = r() * w, y = r() * h; g.strokeStyle = r() < 0.5 ? '#fff' : '#333'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 3, y - 4 - r() * 5); g.stroke(); } }, { srgb: false, repeat: [1, 1] });
 const PATHS = {
   fort: (a, b, r) => [
     strip(a, b, 66, 1, matte('#6e5a36', { opacity: 0.6 })),
@@ -213,8 +214,9 @@ const PATHS = {
     ...along(a, b, 22, (x, z, f) => { const s = r() < 0.5 ? 1 : -1; return mesh(G.sphere(3 + r() * 2, 8, 6), matte(['#ffffff', '#ffe066', '#f7a1c4', '#b197fc'][Math.floor(r() * 4)]), x + s * 32 * f.uz, 3, z - s * 32 * f.ux, { s: [1, 0.6, 1] }); }, 50),
   ],
   stadium: (a, b, r) => [
-    strip(a, b, 44, 1.5, matte('#e9e4d4', { opacity: 0.85 })),
-    ...[-1, 1].map((s) => { const f = edgeFrame(a, b); return strip({ x: a.x - f.uz * 24 * s, z: a.z + f.ux * 24 * s }, { x: b.x - f.uz * 24 * s, z: b.z + f.ux * 24 * s }, 5, 2.5, plastic('#ffffff', { rough: 0.6, clearcoat: 0 })); }),
+    strip(a, b, 52, 1, matte('#2f6a1d', { opacity: 0.45 })),
+    strip(a, b, 44, 4, plastic('#78c04a', { rough: 0.95, clearcoat: 0, bump: grassBump, bumpScale: 5 })),
+    ...[-1, 1].map((s) => { const f = edgeFrame(a, b); return strip({ x: a.x - f.uz * 24 * s, z: a.z + f.ux * 24 * s }, { x: b.x - f.uz * 24 * s, z: b.z + f.ux * 24 * s }, 4, 4.5, plastic('#ffffff', { rough: 0.6, clearcoat: 0 })); }),
     ...along(a, b, 90, (x, z, f) => mesh(G.cone(8, 16, 16), plastic('#ff8a1d', { rough: 0.5 }), x, 8, z), 85),
   ],
   rocket: (a, b) => [
