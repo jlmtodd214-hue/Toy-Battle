@@ -28,23 +28,43 @@ export const LOOKS = {
 };
 export const DEFAULT_LOOK = ['bop', 'rattles', 'rumble', 'cosmo', 'dusty', 'volt', 'cuddles', 'treads'];
 export const MAX_NAME = 16;
+export const FILE = 'assets/cast.json';
 
-const KEY = 'tt.cast';
-function read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
-let cast = read();
+// The cast everyone sees: { slot: { look, name } }, published in assets/cast.json.
+let cast = {};
 
-// { look, name } for a slot, with defaults filled in.
-export function slot(t) {
-  const c = cast[t] || {};
-  const look = LOOKS[c.look] ? c.look : DEFAULT_LOOK[t];
-  return { look, name: (c.name || '').trim() || LOOKS[look].name };
+// Keep only valid entries that differ from the original.
+export function clean(c = {}) {
+  const out = {};
+  for (let t = 0; t < 8; t++) {
+    const e = c[t] || {};
+    const look = LOOKS[e.look] ? e.look : DEFAULT_LOOK[t];
+    let name = typeof e.name === 'string' ? e.name.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME) : '';
+    if (name === LOOKS[look].name) name = '';
+    if (look !== DEFAULT_LOOK[t] || name) out[t] = name ? { look, name } : { look };
+  }
+  return out;
+}
+export const applyCast = (c) => { cast = clean(c); };
+export const current = () => JSON.parse(JSON.stringify(cast));
+
+export async function loadCast() {
+  try {
+    const res = await fetch(FILE, { cache: 'no-cache' });
+    if (res.ok) applyCast(await res.json());
+  } catch { /* offline: keep the originals */ }
+}
+
+// { look, name } for a slot (from the shared cast, or from a draft being edited).
+export function slot(t, c = cast) {
+  const e = c[t] || {};
+  const look = LOOKS[e.look] ? e.look : DEFAULT_LOOK[t];
+  return { look, name: (e.name || '').trim() || LOOKS[look].name };
 }
 export const fileFor = (t) => LOOKS[slot(t).look].file;
-export function setSlot(t, look, name) {
-  const def = LOOKS[look].name;
-  name = (name || '').trim().slice(0, MAX_NAME);
-  cast[t] = { look, name: name === def ? '' : name };
-  if (look === DEFAULT_LOOK[t] && !cast[t].name) delete cast[t];
-  try { localStorage.setItem(KEY, JSON.stringify(cast)); } catch {}
-}
-export function resetAll() { cast = {}; try { localStorage.removeItem(KEY); } catch {} }
+export function setSlot(c, t, look, name) { c[t] = { look, name: (name || '').trim().slice(0, MAX_NAME) }; }
+
+// Picks made before characters were shared were kept on the phone; offer them as the starting draft once.
+const LEGACY = 'tt.cast';
+export function legacyDraft() { try { return JSON.parse(localStorage.getItem(LEGACY)) || null; } catch { return null; } }
+export function clearLegacy() { try { localStorage.removeItem(LEGACY); } catch {} }

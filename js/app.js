@@ -1,7 +1,7 @@
 import * as E from './engine.js';
 import { MAP_LIST, MAPS, SPECIALS } from './maps.js';
 import { renderPreview } from './board.js';
-import { TROOPS, cardHTML, troopArt, effectIcon, lookSrc } from './troops.js';
+import { TROOPS, cardHTML, troopArt, effectIcon, lookSrc, effectText } from './troops.js';
 import * as Looks from './looks.js';
 import { GameView } from './game.js';
 import { botAction } from './bot.js';
@@ -83,17 +83,13 @@ function home() {
   void el;
 }
 
-// --------------------------------------------------------------- board names (shared for everyone)
-function boardNames(back) {
+// GitHub key form, shared by the screens that save for everyone.
+function keyHTML() {
   const hasKey = !!Names.getKey();
-  const el = screen(`
-    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">‹</button><h2>Board names</h2></header>
-    <div class="form names-form">
-      <p class="note">Rename any board. When you save, the new names show up for everyone who uses the site, usually within a minute. Leave a box empty to go back to the original name.</p>
-      ${MAP_LIST.map((m) => `<label>${esc(Names.DEFAULT_NAMES[m.id])}<input name="${m.id}" maxlength="28" value="${m.name === Names.DEFAULT_NAMES[m.id] ? '' : esc(m.name)}" placeholder="${esc(Names.DEFAULT_NAMES[m.id])}"></label>`).join('')}
+  return `
       <h3>GitHub access key</h3>
       ${hasKey ? `<p>Saved on this device. <button class="btn ghosty small" data-act="forget-key">Remove key</button></p>` : `
-      <p class="note">Saving uses your GitHub account, so only you can rename boards. Make a key once:</p>
+      <p class="note">Saving uses your GitHub account, so only you can make changes. Make a key once:</p>
       <ol class="note">
         <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → new fine-grained token</a>.</li>
         <li>Name it anything, and pick an expiration.</li>
@@ -102,6 +98,17 @@ function boardNames(back) {
         <li>Generate, copy the key, and paste it here. It stays on this device only.</li>
       </ol>
       <label>Access key<input name="key" type="password" autocomplete="off" placeholder="github_pat_…"></label>`}
+`;
+}
+
+// --------------------------------------------------------------- board names (shared for everyone)
+function boardNames(back) {
+  const el = screen(`
+    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">‹</button><h2>Board names</h2></header>
+    <div class="form names-form">
+      <p class="note">Rename any board. When you save, the new names show up for everyone who uses the site, usually within a minute. Leave a box empty to go back to the original name.</p>
+      ${MAP_LIST.map((m) => `<label>${esc(Names.DEFAULT_NAMES[m.id])}<input name="${m.id}" maxlength="28" value="${m.name === Names.DEFAULT_NAMES[m.id] ? '' : esc(m.name)}" placeholder="${esc(Names.DEFAULT_NAMES[m.id])}"></label>`).join('')}
+      ${keyHTML()}
       <div class="err"></div>
       <button class="btn go" data-act="save-names">Save for everyone</button>
     </div>`, 'names');
@@ -615,50 +622,75 @@ function settings(fromOnline = false) {
   });
 }
 
-// --------------------------------------------------------------- character editor (this device only)
-function castEditor(back) {
+// --------------------------------------------------------------- character editor (shared for everyone)
+function castEditor(back, draft = null) {
+  draft ??= Looks.legacyDraft() || Looks.current();
+  const reopen = () => castEditor(back, draft);
   const badge = (t) => (t === 0 ? '★' : t);
   const el = screen(`
     <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">‹</button><h2>Characters</h2></header>
-    <div class="form cast-form">
-      <p class="note">Pick which toy plays each character and give it a name. Strength and power stay the same. Changes are saved on this phone and show up in every game you play here.</p>
-      ${[0, 1, 2, 3, 4, 5, 6, 7].map((t) => { const sl = Looks.slot(t); return `
+    <div class="form cast-form names-form">
+      <p class="note">Pick which toy plays each character and give it a name. Strength and power stay the same. When you save, everyone who plays sees the new characters, usually within a minute.</p>
+      ${[0, 1, 2, 3, 4, 5, 6, 7].map((t) => { const sl = Looks.slot(t, draft); return `
       <div class="cast-row" data-t="${t}">
         <button class="cast-art" data-act="pick" aria-label="Change toy"><img src="${lookSrc(sl.look, 'red')}" alt=""><span class="cast-badge">${badge(t)}</span><span class="cast-edit">Change</span></button>
         <div class="cast-info">
           <input name="n${t}" maxlength="${Looks.MAX_NAME}" value="${esc(sl.name)}" placeholder="${esc(Looks.LOOKS[sl.look].name)}" aria-label="Name">
-          <div class="cast-fx">${effectIcon(t)}<span>${esc(TROOPS[t].effect)}</span></div>
+          <div class="cast-fx">${effectIcon(t)}<span>${esc(effectText(t, sl.name))}</span></div>
         </div>
       </div>`; }).join('')}
       <button class="btn ghosty" data-act="reset">Reset all to original</button>
+      ${keyHTML()}
+      <div class="err"></div>
+      <button class="btn go" data-act="save-cast">Save for everyone</button>
     </div>`, 'cast');
-  el.addEventListener('change', (ev) => {
+  const syncNames = () => { for (let t = 0; t < 8; t++) { const i = el.querySelector(`[name=n${t}]`); Looks.setSlot(draft, t, Looks.slot(t, draft).look, i.value); } };
+  el.addEventListener('input', (ev) => {
     const m = ev.target.name?.match(/^n(\d)$/); if (!m) return;
-    const t = +m[1]; Looks.setSlot(t, Looks.slot(t).look, ev.target.value);
+    const t = +m[1], name = ev.target.value.trim() || Looks.LOOKS[Looks.slot(t, draft).look].name;
+    ev.target.closest('.cast-row').querySelector('.cast-fx span').textContent = effectText(t, name);
   });
-  el.addEventListener('click', (ev) => {
+  el.addEventListener('click', async (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
-    if (a === 'back') { el.querySelector('input:focus')?.blur(); sfx('tap'); back(); }
-    if (a === 'reset' && confirm('Put every character back to the original toy and name?')) { Looks.resetAll(); castEditor(back); }
-    if (a === 'pick') { sfx('tap'); lookPicker(+ev.target.closest('.cast-row').dataset.t, () => castEditor(back)); }
+    if (a === 'back') { sfx('tap'); back(); }
+    if (a === 'forget-key') { syncNames(); Names.setKey(''); reopen(); }
+    if (a === 'reset' && confirm('Put every character back to the original toy and name?')) { castEditor(back, {}); }
+    if (a === 'pick') { syncNames(); sfx('tap'); lookPicker(+ev.target.closest('.cast-row').dataset.t, draft, reopen); }
+    if (a === 'save-cast') {
+      syncNames();
+      const btn = ev.target.closest('button'), err = el.querySelector('.err');
+      const keyIn = el.querySelector('[name=key]');
+      if (keyIn) { if (!keyIn.value.trim()) { err.textContent = 'Paste your GitHub access key first.'; return; } Names.setKey(keyIn.value); }
+      btn.disabled = true; btn.textContent = 'Saving…'; err.textContent = '';
+      try {
+        const out = Looks.clean(draft);
+        await Names.publishFile(Looks.FILE, out, 'Update characters');
+        Looks.applyCast(out); Looks.clearLegacy();
+        toast('Saved! Everyone will see the new characters in about a minute.');
+        back();
+      } catch (e) {
+        if (keyIn && /access key/.test(e.message)) Names.setKey('');
+        err.textContent = e.message; btn.disabled = false; btn.textContent = 'Save for everyone';
+      }
+    }
   });
 }
 
-function lookPicker(t, back) {
-  const cur = Looks.slot(t).look;
+function lookPicker(t, draft, back) {
+  const cur = Looks.slot(t, draft);
   const el = screen(`
-    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">‹</button><h2>${t === 0 ? '★' : t} · ${esc(TROOPS[t].name)}</h2></header>
+    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">‹</button><h2>${t === 0 ? '★' : t} · ${esc(cur.name)}</h2></header>
     <p class="note pick-note">Choose a toy for this character.</p>
     <div class="look-grid">${Object.entries(Looks.LOOKS).map(([k, l]) => `
-      <button class="look ${k === cur ? 'on' : ''}" data-look="${k}"><img src="${lookSrc(k, 'red')}" alt="" loading="lazy"><b>${esc(l.name)}</b><small>${esc(l.title)}</small></button>`).join('')}
+      <button class="look ${k === cur.look ? 'on' : ''}" data-look="${k}"><img src="${lookSrc(k, 'red')}" alt="" loading="lazy"><b>${esc(l.name)}</b><small>${esc(l.title)}</small></button>`).join('')}
     </div>`, 'looks');
   el.addEventListener('click', (ev) => {
     if (ev.target.closest('[data-act=back]')) { sfx('tap'); back(); return; }
     const k = ev.target.closest('[data-look]')?.dataset.look; if (!k) return;
     sfx('place');
     // keep a custom name the player typed; otherwise take the new toy's own name
-    const c = Looks.slot(t), custom = c.name !== Looks.LOOKS[c.look].name;
-    Looks.setSlot(t, k, custom ? c.name : '');
+    const custom = cur.name !== Looks.LOOKS[cur.look].name;
+    Looks.setSlot(draft, t, k, custom ? cur.name : '');
     back();
   });
 }
@@ -714,7 +746,7 @@ app.addEventListener('click', (ev) => {
 });
 
 // Game links: #g=... (play by message) and ?join=CODE (online invites)
-await Promise.race([Names.loadNames(), new Promise((r) => setTimeout(r, 2500))]);
+await Promise.race([Promise.all([Names.loadNames(), Looks.loadCast()]), new Promise((r) => setTimeout(r, 2500))]);
 const params = new URLSearchParams(location.search);
 window.addEventListener('hashchange', () => { const c = Msg.readHash(); if (c) openFromLink(c); });
 if (Msg.readHash()) {

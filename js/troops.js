@@ -18,6 +18,7 @@ const EFFECTS = {
   6: 'You may draw 1 Troop from your reserve and place it on your rack.',
   7: 'No effect.',
 };
+export const effectText = (t, name) => EFFECTS[t].replaceAll('{n}', name);
 const troop = (t) => ({
   get name() { return slot(t).name; },
   get title() { return LOOKS[slot(t).look].title; },
