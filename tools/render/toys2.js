@@ -487,4 +487,38 @@ function guard(t) {
   pikeArm, swing, head);
 }
 
-export const LOOK_TOYS = { guard, knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
+// ------------------------------------------------------------------ Commando: scouts with binoculars
+function commando(t) {
+  const FAT = fabric('#6f7a4a'), DK = fabric('#4d5634'), BOOT = gloss('#2a2218');
+  const binos = group(...[-1, 1].map((s) => mesh(G.cyl(0.05, 0.055, 0.16), DARKMETAL(), s * 0.06, 0, 0, { rx: Math.PI / 2 })), mesh(G.box(0.08, 0.04, 0.06, 0.02), DARKMETAL(), 0, 0, 0));
+  binos.position.set(0, 1.66, 0.34);
+  const arms = pv(0, 1.36, 0,
+    limb([-0.3, 1.36, 0], [-0.24, 1.3, 0.2], 0.075, FAT), limb([-0.24, 1.3, 0.2], [-0.1, 1.6, 0.3], 0.065, FAT), limb([0.3, 1.36, 0], [0.24, 1.3, 0.2], 0.075, FAT), limb([0.24, 1.3, 0.2], [0.1, 1.6, 0.3], 0.065, FAT),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.06), plastic(SKIN), s * 0.1, 1.62, 0.33)), binos);
+  const head = pv(0, 1.42, 0,
+    mesh(G.sphere(0.22), plastic(SKIN, { rough: 0.4 }), 0, 1.6, 0),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.045), matte('#ff8f8f'), s * 0.14, 1.54, 0.16, { s: [1, 0.6, 0.4] })),
+    smile(1.51, 0.2, 0.05),
+    mesh(G.hemi(0.27), plastic(t.main, { rough: 0.5, clearcoat: 0.2, bump: fabricBump, bumpScale: 1 }), 0, 1.68, 0, { s: [1, 0.85, 1.05] }),
+    mesh(G.torus(0.265, 0.03), plastic(t.dark), 0, 1.68, 0, { rx: Math.PI / 2, s: [1, 1.05, 1] }),
+    mesh(G.box(0.2, 0.06, 0.02, 0.01), plastic(t.light), 0, 1.78, 0.25));
+  const body = pv(0, 0, 0,
+    ...[-1, 1].map((s) => limb([s * 0.13, 0.22, 0], [s * 0.13, 0.75, 0], 0.095, FAT)),
+    ...[-1, 1].map((s) => mesh(G.box(0.2, 0.18, 0.32, 0.06), BOOT, s * 0.13, 0.09, 0.04)),
+    mesh(G.cyl(0.26, 0.28, 0.6), FAT, 0, 1.08, 0),
+    mesh(G.box(0.5, 0.42, 0.1, 0.04), plastic(t.main, { rough: 0.6, clearcoat: 0 }), 0, 1.1, 0.22),
+    ...[-0.12, 0.12].map((x) => mesh(G.box(0.14, 0.12, 0.05, 0.02), plastic(t.dark), x, 1.02, 0.28)),
+    mesh(G.cyl(0.29, 0.29, 0.07), DK, 0, 0.82, 0),
+    mesh(G.box(0.42, 0.5, 0.24, 0.08), DK, 0, 1.12, -0.32),
+    mesh(G.cyl(0.08, 0.08, 0.42), plastic(t.main), 0, 1.42, -0.32, { rz: Math.PI / 2 }),
+    mesh(G.box(0.08, 0.16, 0.06, 0.02), gloss('#1d1f24'), 0.24, 1.2, 0.2), mesh(G.cyl(0.008, 0.008, 0.16), STEEL(), 0.26, 1.34, 0.2),
+    arms, head);
+  return toy((p) => {
+    const a = p * Math.PI * 2;
+    body.rotation.y = 0.45 * Math.sin(a);
+    head.rotation.x = -0.05 + 0.05 * Math.sin(2 * a);
+    body.position.y = 0.02 * Math.abs(Math.sin(2 * a));
+  }, body);
+}
+
+export const LOOK_TOYS = { commando, guard, knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
