@@ -573,4 +573,55 @@ function lion(t) {
   }, legs, body);
 }
 
-export const LOOK_TOYS = { lion, commando, guard, knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
+// ------------------------------------------------------------------ Mallard Detective: sweeps a magnifying glass
+function duckDetective(t) {
+  const HEAD = plastic('#1f7a4a', { rough: 0.2, clearcoat: 1 }), BILL = plastic('#f2a72e', { rough: 0.35 });
+  const COAT = fabric('#b8925a'), COAT_D = fabric('#8f6c3c'), WH = plastic('#f6f4ef', { rough: 0.4 }), CHEST = plastic('#7a4a2a', { rough: 0.4 });
+  const lens = own(mesh(G.cyl(0.15, 0.15, 0.02, 32), plastic('#cfe9ff', { opacity: 0.45, rough: 0.05, clearcoat: 1 }), 0.5, 1.28, 0.44, { rx: Math.PI / 2 }));
+  const glass = pv(0.3, 1.32, 0.1,
+    limb([0.3, 1.32, 0.05], [0.44, 1.12, 0.3], 0.075, COAT), mesh(G.sphere(0.07), BILL, 0.45, 1.1, 0.33),
+    mesh(G.cyl(0.025, 0.03, 0.22), matte('#5b3a1f'), 0.48, 1.18, 0.38, { rx: 0.4 }),
+    mesh(G.torus(0.16, 0.025), GOLD(), 0.5, 1.28, 0.44), lens);
+  const hat = pv(0, 1.92, 0,
+    mesh(G.cyl(0.34, 0.34, 0.03), fabric('#5c4630'), 0, 1.93, 0, { s: [1, 1, 1.05] }),
+    mesh(G.cyl(0.19, 0.22, 0.2), fabric('#5c4630'), 0, 2.05, 0),
+    mesh(G.box(0.12, 0.03, 0.3, 0.012), fabric('#4a3826'), 0, 2.15, 0),
+    mesh(G.cyl(0.225, 0.225, 0.06), plastic(t.main), 0, 1.98, 0));
+  const head = pv(0, 1.45, 0,
+    mesh(G.sphere(0.27), HEAD, 0, 1.7, 0.02, { s: [1, 1, 1.05] }),
+    mesh(G.torus(0.2, 0.035), WH, 0, 1.46, 0.0, { rx: Math.PI / 2 }),
+    mesh(G.sphere(0.13), BILL, 0, 1.63, 0.3, { s: [1.1, 0.4, 1.5] }),
+    mesh(G.sphere(0.02), matte('#8a5a12'), -0.04, 1.665, 0.44), mesh(G.sphere(0.02), matte('#8a5a12'), 0.04, 1.665, 0.44),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.06), WH, s * 0.12, 1.76, 0.21, { s: [1, 1, 0.6] })),
+    ...[-1, 1].map((s) => eye(s * 0.12, 1.76, 0.25, 0.035)),
+    ...[-1, 1].map((s) => mesh(G.box(0.09, 0.022, 0.02, 0.01), matte('#103d24'), s * 0.12, 1.83, 0.24, { rz: s * 0.25 })),
+    hat);
+  const tail = pv(0, 0.75, -0.35, mesh(G.cone(0.1, 0.22), plastic('#2a2a2e'), 0, 0.72, -0.42, { rx: -2.0 }), mesh(G.torus(0.04, 0.015), plastic('#2a2a2e'), 0, 0.85, -0.47, { ry: Math.PI / 2 }));
+  const body = pv(0, 0, 0,
+    // trench coat: belted, flared skirt with lapels
+    mesh(G.lathe([[0, 0.38], [0.36, 0.38], [0.33, 0.7], [0.3, 1.05], [0.28, 1.35], [0, 1.4]]), COAT, 0, 0, 0),
+    mesh(G.cyl(0.31, 0.31, 0.07), COAT_D, 0, 0.92, 0),
+    mesh(G.box(0.1, 0.07, 0.03, 0.015), GOLD(), 0, 0.92, 0.31),
+    mesh(G.sphere(0.16), CHEST, 0, 1.2, 0.18, { s: [1, 1.1, 0.6] }),
+    mesh(G.box(0.07, 0.36, 0.03, 0.015), COAT_D, -0.12, 1.18, 0.25, { rz: 0.35 }), mesh(G.box(0.07, 0.36, 0.03, 0.015), COAT_D, 0.12, 1.18, 0.25, { rz: -0.35 }),
+    ...[0.68, 0.8].flatMap((y) => [-0.1, 0.1].map((x) => mesh(G.sphere(0.022), matte('#4a3826'), x, y, 0.33))),
+    mesh(G.box(0.16, 0.12, 0.03, 0.02), COAT_D, 0.2, 0.62, 0.27, { ry: 0.5 }),
+    mesh(G.box(0.07, 0.28, 0.03, 0.01), plastic(t.main), -0.08, 1.15, 0.3, { rz: 0.1 }),
+    limb([-0.3, 1.3, 0], [-0.36, 0.95, 0.08], 0.075, COAT), mesh(G.sphere(0.065), BILL, -0.37, 0.9, 0.1),
+    tail, glass, head);
+  return toy((p) => {
+    const a = p * Math.PI * 2;
+    glass.rotation.y = -0.5 * Math.sin(a);
+    glass.rotation.x = -0.15 * Math.sin(2 * a);
+    head.rotation.y = -0.35 * Math.sin(a);
+    head.rotation.x = 0.1 + 0.06 * Math.sin(2 * a);
+    body.rotation.z = 0.05 * Math.sin(2 * a);
+    tail.rotation.y = 0.3 * Math.sin(3 * a);
+    lens.material.opacity = 0.4 + 0.15 * pos01(Math.sin(2 * a));
+  },
+  ...[-1, 1].map((s) => mesh(G.cyl(0.05, 0.05, 0.3), BILL, s * 0.13, 0.25, 0)),
+  ...[-1, 1].map((s) => mesh(G.sphere(0.13), BILL, s * 0.14, 0.05, 0.12, { s: [1, 0.3, 1.5] })),
+  body);
+}
+
+export const LOOK_TOYS = { duck: duckDetective, lion, commando, guard, knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
