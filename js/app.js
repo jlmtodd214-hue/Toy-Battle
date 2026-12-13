@@ -183,15 +183,11 @@ function runBot(v, g) {
     if (v !== view) return;
     const s = v.s;
     if (s.phase === 'over' || s.current === g.human) return;
-    const action = botAction(s, g.level);
-    if (!v.botTurn || v.botTurn.turn !== s.turn) v.botTurn = { turn: s.turn, base: s, acts: [] };
-    v.botTurn.acts.push(action);
-    const next = E.apply(s, action);
+    const next = E.apply(s, botAction(s, g.level));
     v.setState(next);
     g.state = next; store.set('tt.bot', g);
     if (next.phase === 'over' || next.current === g.human) {
       if (next.phase === 'over') sfx(next.winner === g.human ? 'win' : 'lose');
-      v.replayData = { base: v.botTurn.base, acts: v.botTurn.acts, name: g.names[E.other(g.human)] };
       v.showRecapFor(next); v.render();
       return;
     }
