@@ -9,7 +9,7 @@ export const LOOKS = {
   volt: { file: 5, name: 'Volt', title: 'Combat Robot', quote: 'Target locked.' },
   cuddles: { file: 6, name: 'Cuddles', title: 'Teddy Medic', quote: 'Group hug!' },
   treads: { file: 7, name: 'Treads', title: 'Wind-up Tank', quote: 'Rolling out!' },
-  duck: { file: 'duck', name: 'Inspector Quill', title: 'Mallard Detective', quote: 'Elementary, my dear drake.' },
+  duck: { file: 'duck', name: 'Mallory', title: 'Toy Mallard', quote: 'Quack attack!' },
   lion: { file: 'lion', name: 'Sunny', title: 'Toy Lion', quote: 'Hear me roar!' },
   commando: { file: 'commando', name: 'Scout', title: 'Toy Commando', quote: 'Eyes on the prize!' },
   guard: { file: 'guard', name: 'Sarge', title: 'Toy Guard', quote: 'Left, right, left!' },
