@@ -282,8 +282,40 @@ const BASES = {
 };
 
 // ------------------------------------------------------------ specials
+// Square stone castle tower that fills a whole base; troops stand on its flat, crenellated top.
+const TOWER_H = 170;
+const brickBump = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#333';
+  for (let row = 0; row < 8; row++) { g.fillRect(0, row * 32, w, 4); for (let c = 0; c < 5; c++) g.fillRect(((c + (row % 2) * 0.5) * 64) % w, row * 32, 4, 32); }
+}, { repeat: [1, 1], srgb: false });
+function castleTower(r) {
+  const S = 132, H = TOWER_H;
+  const stone = (c, rep = 1) => { const b = brickBump.clone(); b.needsUpdate = true; b.wrapS = b.wrapT = THREE.RepeatWrapping; b.repeat.set(rep, rep * 1.3); return plastic(c, { rough: 0.9, clearcoat: 0, bump: b, bumpScale: 3 }); };
+  const parts = [
+    mesh(G.box(S + 10, 12, S + 10, 3), plastic('#6f747a', { rough: 0.9, clearcoat: 0 }), 0, 6, 0),
+    mesh(G.box(S, H - 20, S, 3), stone('#a9adb2', 1.4), 0, 12 + (H - 20) / 2, 0),
+    mesh(G.box(S + 14, 14, S + 14, 3), stone('#9a9fa5', 2), 0, H - 4, 0),
+    mesh(G.box(S + 8, 4, S + 8, 1), plastic('#8c9197', { rough: 0.85, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), 0, H + 4, 0),
+    // arched door and arrow slits
+    mesh(G.box(34, 46, 4, 2), matte('#2a1d14'), 0, 35, S / 2 + 1),
+    mesh(G.cyl(17, 17, 4, 24), matte('#2a1d14'), 0, 58, S / 2 + 1, { rx: Math.PI / 2 }),
+    mesh(G.box(38, 3, 5, 1), metal('#5a5f66', 0.5), 0, 46, S / 2 + 2),
+  ];
+  for (const [x, z, ry] of [[0, S / 2 + 1, 0], [S / 2 + 1, 0, Math.PI / 2], [-S / 2 - 1, 0, Math.PI / 2], [0, -S / 2 - 1, 0]]) {
+    for (const y of (z > 0 ? [118] : [70, 118])) parts.push(mesh(G.box(9, 30, 4, 2), matte('#1d1612'), x, y, z, { ry }));
+  }
+  // crenellations: 4 merlons per side around the flat top
+  const M = 4, step = (S + 14) / M;
+  for (let i = 0; i < M; i++) for (const side of [0, 1, 2, 3]) {
+    const u = -(S + 14) / 2 + step * (i + 0.5);
+    const [x, z] = [[u, (S + 14) / 2 - 7], [(S + 14) / 2 - 7, -u], [-u, -(S + 14) / 2 + 7], [-(S + 14) / 2 + 7, u]][side];
+    parts.push(mesh(G.box(step * 0.55, 22, 14, 2), stone('#b3b7bc', 0.4), x, H + 14 + (r() - 0.5) * 1.5, z));
+  }
+  return group(parts);
+}
+
 const SPECIALS = {
-  retreat: (r, theme) => group(BASES[theme](r),
+  retreat: (r, theme) => theme === 'fort' ? castleTower(r) : group(BASES[theme](r),
     mesh(G.cyl(30, 34, 70, 32), plastic('#b0aaa1', { rough: 0.85, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 30, 50, -30),
     ...[...Array(8)].map((_, i) => mesh(G.box(12, 14, 12, 2), plastic('#bdb7ae', { rough: 0.85, clearcoat: 0 }), 30 + Math.cos(i / 8 * Math.PI * 2) * 28, 90, -30 + Math.sin(i / 8 * Math.PI * 2) * 28)),
     mesh(G.cyl(2, 2, 60), metal('#5a4630', 0.6), 30, 120, -30),
@@ -616,7 +648,8 @@ export function boardLayout(mapId, flip) {
   const r3 = (n) => Math.round(n * 100) / 100;
   const nodes = {};
   for (const id in m.nodes) {
-    const p = P(m.nodes[id]), y = m.nodes[id].hq ? 0 : 20;
+    // troops on a fort's castle towers stand on the flat top
+    const p = P(m.nodes[id]), y = m.nodes[id].hq ? 0 : m.theme === 'fort' && m.nodes[id].special === 'retreat' ? TOWER_H + 6 : 20;
     const c = px(new THREE.Vector3(p.x, y, p.z));
     const l = px(new THREE.Vector3(p.x - 64, y, p.z)), r = px(new THREE.Vector3(p.x + 64, y, p.z));
     const f = px(new THREE.Vector3(p.x, y, p.z - 64)), n = px(new THREE.Vector3(p.x, y, p.z + 64));
