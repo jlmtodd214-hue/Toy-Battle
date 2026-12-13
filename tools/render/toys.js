@@ -395,7 +395,7 @@ export function medalCoin() {
   return group(
     mesh(G.cyl(0.9, 0.9, 0.22, 64), GOLD(), 0, 0.11, 0),
     mesh(G.torus(0.86, 0.06), metal('#b8861f', 0.3), 0, 0.22, 0, { rx: Math.PI / 2 }),
-    at(mesh(G.star(0.5, 0.22, 0.06), metal('#f7d36a', 0.2)), 0, 0.22, 0, { rx: -Math.PI / 2 }),
+    at(mesh(G.star(0.5, 0.22, 0.06), metal('#7a4a08', 0.35)), 0, 0.22, 0, { rx: -Math.PI / 2 }),
   );
 }
 
