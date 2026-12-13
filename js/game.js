@@ -113,11 +113,13 @@ export class GameView {
     const flip = me === 'blue';
     const highlight = this.highlights();
     const key = m.id + flip;
-    if (this.staticKey !== key) { this.$('.bl-static').innerHTML = renderStatic(m, { flip }); this.staticKey = key; }
+    if (this.staticKey !== key) {
+      this.$('.bl-static').innerHTML = renderStatic(m, { flip }); this.staticKey = key;
+      this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}.webp`, document.baseURI).href})`);
+    }
     this.$('.bl-dyn').innerHTML = renderDynamic(s, m, {
       flip, highlight, ghost: this.ghost, fresh: this.fresh, recent: this.recent,
     });
-    this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}.webp`, document.baseURI).href})`);
     this.fresh = new Set();
 
     // top HUD (opponent)
