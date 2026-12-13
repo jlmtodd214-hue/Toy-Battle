@@ -306,7 +306,7 @@ const SPECIALS = {
     mesh(G.box(20, 22, 6, 3), metal('#d4a838', 0.3), 0, 40, 52),
     group(mesh(G.sphere(26), plastic('#f6f6fb', { rough: 0.5, opacity: 0.85 }), 0, 0, 0), mesh(G.cone(26, 40, 24), plastic('#f6f6fb', { rough: 0.5, opacity: 0.85 }), 0, -18, 0, { rx: Math.PI }),
       mesh(G.sphere(4), matte('#222'), -9, 4, 23), mesh(G.sphere(4), matte('#222'), 9, 4, 23)).translateY(130).translateZ(-10)),
-  snipe: (r, theme, n, p) => theme === 'stadium' ? group(BASES.stadium(r), (() => { const t = standTower(p.z > 0 ? ['#c92a2a', '#f4f1e6'] : ['#2b8a3e', '#f4f1e6'], 1, true); t.scale.set(1.25, 0.78, 1.25); return t; })()) : group(
+  snipe: (r, theme, n, p) => theme === 'stadium' ? group(BASES.stadium(r), (() => { const t = standTower(n.y > 800 ? ['#c92a2a', '#f4f1e6'] : ['#2b8a3e', '#f4f1e6'], 1, true); t.scale.set(1.25, 0.78, 1.25); return t; })()) : group(
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(4, 5, 90, 12), plastic('#7a5a34', { rough: 0.8, clearcoat: 0 }), sx * 40, 45, sz * 40)),
     mesh(G.box(110, 8, 110, 3), plastic('#8d6a3e', { rough: 0.8, clearcoat: 0 }), 0, 92, 0),
     mesh(G.cone(78, 34, 4), plastic('#4f7a3a', { rough: 0.7, clearcoat: 0 }), 0, 125, 0, { ry: Math.PI / 4 })),
@@ -386,14 +386,14 @@ const HQS = {
 };
 // Tall spectator tower: stilts, a railed box with bunting, striped peaked roof.
 // Tiered wooden bleachers following the outside of the chalk oval, with a cheering crowd.
-function stadiumBleachers(r) {
+function stadiumBleachers(r, redZ) {
   const RX = 470 + 120, RZ = 776 + 120, out = [], N = 40;
   for (let i = 0; i < N; i++) {
     const t = (i + 0.5) / N * Math.PI * 2, x = RX * Math.cos(t), z = RZ * Math.sin(t);
     if (z > RZ * 0.9) continue; // keep the end nearest the viewer open
     const tx = -RX * Math.sin(t), tz = RZ * Math.cos(t);
     const len = Math.hypot(tx, tz) * (Math.PI * 2 / N) + 4;
-    const near = z > 0, seat = near ? '#c92a2a' : '#2b8a3e';
+    const seat = z * redZ > 0 ? '#c92a2a' : '#2b8a3e';
     const parts = [];
     for (let k = 0; k < 4; k++) {
       parts.push(mesh(G.box(len, 12 + k * 16, 24, 1.5), plastic(k % 2 ? '#a6774a' : '#8f6440', { rough: 0.8, clearcoat: 0 }), 0, (12 + k * 16) / 2, -k * 24));
@@ -407,21 +407,20 @@ function stadiumBleachers(r) {
   }
   return out;
 }
+const checkerTex = (a, b, nx, ny) => canvasTex(nx * 32, ny * 32, (g) => { for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { g.fillStyle = (i + j) % 2 ? b : a; g.fillRect(i * 32, j * 32, 32, 32); } });
 function standTower(cols, s = 1, skirt = false) {
   const H = 120;
-  // striped cloth wrapped around the stilts
-  // solid panels in the tower's color filling the space between the stilts
+  // checkerboard cloth filling the space between the stilts, and a checkerboard roof
   const cloth = skirt ? [0, 1, 2, 3].map((side) => { const ang = side * Math.PI / 2;
-    return mesh(G.box(68, H - 4, 3, 0.5), plastic(cols[0], { rough: 0.7, clearcoat: 0 }), Math.sin(ang) * 34, (H - 4) / 2, Math.cos(ang) * 34, { ry: ang }); }) : [];
+    return mesh(G.box(68, H - 4, 3, 0.5), plastic('#ffffff', { map: checkerTex(cols[0], cols[1], 4, 7), rough: 0.7, clearcoat: 0 }), Math.sin(ang) * 34, (H - 4) / 2, Math.cos(ang) * 34, { ry: ang }); }) : [];
+  const roofTex = checkerTex(cols[0], cols[1], 16, 3);
   const g = group(...cloth,
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(4, 5, H, 12), plastic('#8a5f38', { rough: 0.8, clearcoat: 0 }), sx * 34, H / 2, sz * 34)),
     ...(skirt ? [] : [30, 70]).map((y) => mesh(G.box(76, 4, 4, 1), plastic('#8a5f38', { rough: 0.8, clearcoat: 0 }), 0, y, 34, { rz: y === 30 ? 0.5 : -0.5 })),
     mesh(G.box(90, 8, 90, 3), plastic('#a6774a', { rough: 0.8, clearcoat: 0 }), 0, H, 0),
     ...[...Array(8)].map((_, i) => { const side = Math.floor(i / 2), half = i % 2; const ang = side * Math.PI / 2;
       return mesh(G.box(44, 26, 3, 1), plastic(cols[(side + half) % 2], { rough: 0.6 }), Math.sin(ang) * 45 + Math.cos(ang) * (half ? 22 : -22), H + 17, Math.cos(ang) * 45 - Math.sin(ang) * (half ? 22 : -22), { ry: ang }); }),
-    ...[...Array(8)].map((_, i) => mesh(G.cone(12, 50, 3, 1), plastic(cols[i % 2], { rough: 0.6 }), 0, H + 58, 0, { ry: i * Math.PI / 4, s: [2.6, 1, 0.5] })),
-    mesh(G.cone(66, 50, 8), plastic(cols[0], { rough: 0.6 }), 0, H + 58, 0, { ry: Math.PI / 8 }),
-    ...[...Array(8)].map((_, i) => mesh(G.box(3, 50, 50, 0.5), plastic(cols[1], { rough: 0.6 }), 0, H + 56, 0, { ry: i * Math.PI / 4 + Math.PI / 8, s: [1, 1, 0] })),
+    mesh(new THREE.ConeGeometry(66, 50, 16, 3), plastic('#ffffff', { map: roofTex, rough: 0.6 }), 0, H + 58, 0),
     mesh(G.sphere(5), plastic(cols[1], { rough: 0.4 }), 0, H + 84, 0));
   g.scale.setScalar(s); return g;
 }
@@ -478,7 +477,7 @@ const PROPS = {
   trenches: (r) => [...margins(r, 9, () => mesh(G.star(26, 11, 6, 3), plastic('#f08a5d', { rough: 0.6, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 0, 2, 0, { rx: -Math.PI / 2, rz: r() * 6 })),
     ...margins(r, 8, () => mesh(G.hemi(16), plastic('#f3a5c0', { rough: 0.4 }), 0, 0, 0, { s: [1, 0.5, 1.2] })), ...margins(r, 10, () => rock(r, 0.6, '#b5a184'))],
   pool: (r) => [group(mesh(G.sphere(40), plastic('#ffffff', { map: beachTex, rough: 0.2 }), 0, 40, 0)).translateX(-BW / 2 + 130).translateZ(BH / 2 - 130)],
-  stadium: (r) => stadiumBleachers(r),
+  stadium: (r, m, P) => stadiumBleachers(r, Math.sign(P({ x: 500, y: 1600 }).z)),
   hills: (r) => margins(r, 12, () => bush(r, 0.5 + r() * 0.3, ['#2f6f2a', '#3e8a35', '#4f9e3f']), 30),
   rocket: (r) => [...margins(r, 6, () => mesh(G.box(50, 40, 50, 4), metal('#59607e', 0.5), 0, 20, 0, { ry: r() * 0.5 })),
     ...[...Array(6)].map((_, i) => mesh(G.box(8, 3, 70, 2), glow(i % 2 ? '#7df9ff' : '#ff5c9a', 1.5), i < 3 ? -BW / 2 + 30 : BW / 2 - 30, 2, -500 + (i % 3) * 500))],
@@ -556,7 +555,7 @@ export function buildBoard(mapId, flip) {
   for (const id in m.nodes) {
     const n = m.nodes[id], p = nodes[id], nr = prng(id.charCodeAt(0) * 131 + (id.charCodeAt(1) || 0) * 7 + m.id.length);
     let obj;
-    if (n.hq) obj = HQS[m.theme](m.theme === 'stadium' ? (p.z > 0 ? TEAM.red : { main: '#2b8a3e', light: '#8ce99a', dark: '#1b5e2a' }) : TEAM[n.hq], n); // stadium: your end red, far end green
+    if (n.hq) obj = HQS[m.theme](m.theme === 'stadium' ? (n.hq === 'red' ? TEAM.red : { main: '#2b8a3e', light: '#8ce99a', dark: '#1b5e2a' }) : TEAM[n.hq], n); // stadium: red end and green end
     else if (n.special && n.special !== 'restrict') obj = n.special === 'retreat' ? SPECIALS.retreat(nr, m.theme) : SPECIALS[n.special](nr, m.theme, n, p);
     else if (n.special === 'restrict') obj = SPECIALS.restrict();
     else obj = BASES[m.theme](nr);
