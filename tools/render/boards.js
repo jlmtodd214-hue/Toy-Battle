@@ -392,7 +392,6 @@ function stadiumBleachers(r, redZ, towers = []) {
   const RX = 470 + 62, RZ = 776 + 62, out = [], N = 40;
   for (let i = 0; i < N; i++) {
     const t = (i + 0.5) / N * Math.PI * 2, x = RX * Math.cos(t), z = RZ * Math.sin(t);
-    if (z > RZ * 0.9) continue; // keep the end nearest the viewer open
     if (towers.some((p) => Math.hypot(p.x - x, p.z - z) < 70)) continue; // gaps where the towers stand
     const tx = -RX * Math.sin(t), tz = RZ * Math.cos(t);
     const len = Math.hypot(tx, tz) * (Math.PI * 2 / N) + 4;
