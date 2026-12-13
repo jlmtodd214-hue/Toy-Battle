@@ -130,7 +130,30 @@ const GROUNDS = {
     // wildflowers
     for (let i = 0; i < 420; i++) { const x = r() * w, y = r() * h, c = ['#ffffff', '#ffe066', '#f7a1c4', '#b197fc', '#ff8787'][Math.floor(r() * 5)]; g.fillStyle = c; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + Math.cos(k * 1.26) * 3, y + Math.sin(k * 1.26) * 3, 2.2, 0, 7); g.fill(); } g.fillStyle = '#f2b705'; g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fill(); }
   }),
+  stadium: (r) => groundTex(10, (g, w, h) => {
+    const sh = h / 16;
+    for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#4f9a32' : '#5fae3c'; g.fillRect(0, i * sh, w, sh + 1); }
+    blotches(g, w, h, r, 80, ['#6cb848', '#3f8527'], 60, 200, 0.18);
+    for (let i = 0; i < 50000; i++) {
+      const x = r() * w, y = r() * h, l = 4 + r() * 7;
+      g.strokeStyle = ['#4a922e', '#63ad3e', '#72bb48', '#3f8527'][Math.floor(r() * 4)];
+      g.lineWidth = 1.1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 4, y - l); g.stroke();
+    }
+  }),
 };
+
+// Pitch markings live on their own layer so the grass can continue past the board without repeating them.
+const stadiumChalk = () => canvasTex(1250, 2000, (g, w, h) => {
+    // chalk markings: oval boundary, center circle, end zones
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 9;
+    g.beginPath(); g.ellipse(w / 2, h / 2, w * 0.47, h * 0.485, 0, 0, 7); g.stroke();
+    g.beginPath(); g.arc(w / 2, h / 2, w * 0.13, 0, 7); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(w / 2, h / 2, 12, 0, 7); g.fill();
+    for (const y of [h * 0.2, h * 0.8]) { g.beginPath(); g.moveTo(w * 0.12, y); g.lineTo(w * 0.88, y); g.stroke(); }
+    g.lineWidth = 6; g.setLineDash([22, 18]);
+    for (const [y, dir] of [[h * 0.075, 1], [h * 0.925, -1]]) { g.beginPath(); g.arc(w / 2, y, w * 0.2, dir > 0 ? 0 : Math.PI, dir > 0 ? Math.PI : Math.PI * 2); g.stroke(); }
+    g.setLineDash([]);
+});
 
 // ------------------------------------------------------------ path styles
 function edgeFrame(a, b) {
@@ -189,6 +212,11 @@ const PATHS = {
     ...along(a, b, 34, (x, z, f) => mesh(G.cyl(9 + r() * 4, 10 + r() * 4, 3, 10), plastic(['#c9bfa8', '#b7ab90', '#d6ccb4'][Math.floor(r() * 3)], { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), x + (r() - 0.5) * 18 * f.uz, 4, z - (r() - 0.5) * 18 * f.ux, { s: [1.3, 1, 1], ry: r() * 3 }), 70),
     ...along(a, b, 22, (x, z, f) => { const s = r() < 0.5 ? 1 : -1; return mesh(G.sphere(3 + r() * 2, 8, 6), matte(['#ffffff', '#ffe066', '#f7a1c4', '#b197fc'][Math.floor(r() * 4)]), x + s * 32 * f.uz, 3, z - s * 32 * f.ux, { s: [1, 0.6, 1] }); }, 50),
   ],
+  stadium: (a, b, r) => [
+    strip(a, b, 44, 1.5, matte('#e9e4d4', { opacity: 0.85 })),
+    ...[-1, 1].map((s) => { const f = edgeFrame(a, b); return strip({ x: a.x - f.uz * 24 * s, z: a.z + f.ux * 24 * s }, { x: b.x - f.uz * 24 * s, z: b.z + f.ux * 24 * s }, 5, 2.5, plastic('#ffffff', { rough: 0.6, clearcoat: 0 })); }),
+    ...along(a, b, 90, (x, z, f) => mesh(G.cone(8, 16, 16), plastic('#ff8a1d', { rough: 0.5 }), x, 8, z), 85),
+  ],
   rocket: (a, b) => [
     strip(a, b, 38, 4, metal('#2d3150', 0.45)),
     strip(a, b, 8, 5.5, glow('#7df9ff', 1.8)),
@@ -240,6 +268,12 @@ const BASES = {
     ...[...Array(5)].map((_, i) => mesh(G.box(BASE - 20, 4, 14, 2), plastic(i % 2 ? '#62a23c' : '#74b548', { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 0, 17.5, -44 + i * 22)),
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(6, 6, 20, 12), plastic('#6e4626', { rough: 0.8, clearcoat: 0 }), sx * (BASE / 2 - 4), 10, sz * (BASE / 2 - 4))),
     ...[...Array(4)].map(() => mesh(G.sphere(5, 10, 8), plastic(['#e8590c', '#fab005', '#e03131'][Math.floor(r() * 3)], { rough: 0.5 }), (r() - 0.5) * 80, 21, (r() - 0.5) * 80, { s: [1, 0.8, 1] }))),
+  stadium: () => group(
+    mesh(G.box(BASE, 12, BASE, 5), plastic('#b88a55', { rough: 0.8, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), 0, 6, 0),
+    ...[0, 1, 2, 3, 4].map((i) => mesh(G.box(BASE - 2, 1, 2, 0.5), matte('#7a5532'), 0, 12.2, -BASE / 2 + 13 + i * 25.5)),
+    mesh(G.box(BASE - 18, 4, BASE - 18, 2), plastic('#5aa83a', { rough: 0.95, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 0, 14, 0),
+    ...[[0, -1], [0, 1], [-1, 0], [1, 0]].map(([sx, sz]) => mesh(G.box(sx ? 5 : BASE - 30, 1, sz ? 5 : BASE - 30, 0.4), matte('#ffffff'), sx * (BASE / 2 - 17), 16.3, sz * (BASE / 2 - 17))),
+    mesh(G.cyl(7, 7, 1, 24), matte('#ffffff'), 0, 16.3, 0)),
   rocket: () => group(mesh(G.box(BASE, 14, BASE, 14), metal('#a9b4c2', 0.42), 0, 7, 0),
     ...[-22, 0, 22].map((dz) => mesh(G.box(70, 2, 8, 1), metal('#6e7a8c', 0.5), 0, 14.5, dz)),
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(4.5, 4.5, 2, 16), metal('#5d6878', 0.4), sx * 50, 14.6, sz * 50))),
@@ -272,7 +306,7 @@ const SPECIALS = {
     mesh(G.box(20, 22, 6, 3), metal('#d4a838', 0.3), 0, 40, 52),
     group(mesh(G.sphere(26), plastic('#f6f6fb', { rough: 0.5, opacity: 0.85 }), 0, 0, 0), mesh(G.cone(26, 40, 24), plastic('#f6f6fb', { rough: 0.5, opacity: 0.85 }), 0, -18, 0, { rx: Math.PI }),
       mesh(G.sphere(4), matte('#222'), -9, 4, 23), mesh(G.sphere(4), matte('#222'), 9, 4, 23)).translateY(130).translateZ(-10)),
-  snipe: () => group(
+  snipe: (r, theme) => theme === 'stadium' ? group(BASES.stadium(r), group(standTower(['#7b4fc9', '#f2c230'], 0.8)).translateZ(-118)) : group(
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(4, 5, 90, 12), plastic('#7a5a34', { rough: 0.8, clearcoat: 0 }), sx * 40, 45, sz * 40)),
     mesh(G.box(110, 8, 110, 3), plastic('#8d6a3e', { rough: 0.8, clearcoat: 0 }), 0, 92, 0),
     mesh(G.cone(78, 34, 4), plastic('#4f7a3a', { rough: 0.7, clearcoat: 0 }), 0, 125, 0, { ry: Math.PI / 4 })),
@@ -340,7 +374,32 @@ const HQS = {
     burrow(t.main, 1.15, true),
     mesh(G.cyl(3, 3, 120), metal('#5a4630', 0.6), 62, 60, -40),
     mesh(new THREE.PlaneGeometry(46, 28), plastic(t.light, { side: THREE.DoubleSide }), 86, 104, -40)),
+  stadium: (t) => group(
+    mesh(G.cyl(96, 104, 14, 48), plastic('#b88a55', { rough: 0.8, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), 0, 7, 0),
+    mesh(G.cyl(86, 86, 3, 48), plastic(t.main, { rough: 0.5 }), 0, 15, 0),
+    mesh(G.torus(86, 3, Math.PI * 2, 64), plastic('#ffffff', { rough: 0.5 }), 0, 16, 0, { rx: Math.PI / 2 }),
+    ...[[-58, 150], [0, 205], [58, 150]].map(([x, hgt]) => group(
+      mesh(G.cyl(4.5, 5.5, hgt, 16), metal('#d9b44a', 0.3), 0, hgt / 2, 0),
+      mesh(G.torus(26, 4.5, Math.PI * 2, 40), metal('#e8c24a', 0.25), 0, hgt + 26, 0),
+      mesh(G.cyl(9, 11, 10, 20), plastic(t.dark, { rough: 0.5 }), 0, 20, 0)).translateX(x).translateZ(-20)),
+    ...[-1, 1].map((sx) => group(mesh(G.cyl(2.5, 2.5, 90), metal('#5a4630', 0.6), 0, 45, 0), mesh(new THREE.PlaneGeometry(30, 18), plastic(t.light, { side: THREE.DoubleSide }), 15, 80, 0)).translateX(sx * 92).translateZ(40))),
 };
+// Tall spectator tower: stilts, a railed box with bunting, striped peaked roof.
+function standTower(cols, s = 1) {
+  const H = 120;
+  const g = group(
+    ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(4, 5, H, 12), plastic('#8a5f38', { rough: 0.8, clearcoat: 0 }), sx * 34, H / 2, sz * 34)),
+    ...[30, 70].map((y) => mesh(G.box(76, 4, 4, 1), plastic('#8a5f38', { rough: 0.8, clearcoat: 0 }), 0, y, 34, { rz: y === 30 ? 0.5 : -0.5 })),
+    mesh(G.box(90, 8, 90, 3), plastic('#a6774a', { rough: 0.8, clearcoat: 0 }), 0, H, 0),
+    ...[...Array(8)].map((_, i) => { const side = Math.floor(i / 2), half = i % 2; const ang = side * Math.PI / 2;
+      return mesh(G.box(44, 26, 3, 1), plastic(cols[(side + half) % 2], { rough: 0.6 }), Math.sin(ang) * 45 + Math.cos(ang) * (half ? 22 : -22), H + 17, Math.cos(ang) * 45 - Math.sin(ang) * (half ? 22 : -22), { ry: ang }); }),
+    ...[...Array(8)].map((_, i) => mesh(G.cone(12, 50, 3, 1), plastic(cols[i % 2], { rough: 0.6 }), 0, H + 58, 0, { ry: i * Math.PI / 4, s: [2.6, 1, 0.5] })),
+    mesh(G.cone(66, 50, 8), plastic(cols[0], { rough: 0.6 }), 0, H + 58, 0, { ry: Math.PI / 8 }),
+    ...[...Array(8)].map((_, i) => mesh(G.box(3, 50, 50, 0.5), plastic(cols[1], { rough: 0.6 }), 0, H + 56, 0, { ry: i * Math.PI / 4 + Math.PI / 8, s: [1, 1, 0] })),
+    mesh(G.cyl(2, 2, 40), metal('#5a4630', 0.6), 0, H + 100, 0),
+    mesh(new THREE.PlaneGeometry(30, 16), plastic(cols[1], { side: THREE.DoubleSide }), 15, H + 112, 0));
+  g.scale.setScalar(s); return g;
+}
 // Grassy hill home with a round door in a stone arch, round windows and a chimney.
 function burrow(door, s = 1, big = false) {
   const R = 78, back = -18;
@@ -394,6 +453,8 @@ const PROPS = {
   trenches: (r) => [...margins(r, 9, () => mesh(G.star(26, 11, 6, 3), plastic('#f08a5d', { rough: 0.6, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 0, 2, 0, { rx: -Math.PI / 2, rz: r() * 6 })),
     ...margins(r, 8, () => mesh(G.hemi(16), plastic('#f3a5c0', { rough: 0.4 }), 0, 0, 0, { s: [1, 0.5, 1.2] })), ...margins(r, 10, () => rock(r, 0.6, '#b5a184'))],
   pool: (r) => [group(mesh(G.sphere(40), plastic('#ffffff', { map: beachTex, rough: 0.2 }), 0, 40, 0)).translateX(-BW / 2 + 130).translateZ(BH / 2 - 130)],
+  stadium: (r) => [...margins(r, 5, () => mesh(G.sphere(12, 20, 14), plastic('#b5322a', { rough: 0.6 }), 0, 12, 0), 40),
+    ...margins(r, 4, () => group(mesh(G.box(70, 5, 18, 2), plastic('#a6774a', { rough: 0.8, clearcoat: 0 }), 0, 16, 0), ...[-28, 28].map((x) => mesh(G.box(5, 16, 14, 1), plastic('#7a5532', { rough: 0.8, clearcoat: 0 }), x, 8, 0))).rotateY(Math.PI / 2), 30)],
   hills: (r) => margins(r, 12, () => bush(r, 0.5 + r() * 0.3, ['#2f6f2a', '#3e8a35', '#4f9e3f']), 30),
   rocket: (r) => [...margins(r, 6, () => mesh(G.box(50, 40, 50, 4), metal('#59607e', 0.5), 0, 20, 0, { ry: r() * 0.5 })),
     ...[...Array(6)].map((_, i) => mesh(G.box(8, 3, 70, 2), glow(i % 2 ? '#7df9ff' : '#ff5c9a', 1.5), i < 3 ? -BW / 2 + 30 : BW / 2 - 30, 2, -500 + (i % 3) * 500))],
@@ -429,6 +490,9 @@ function surroundProps(theme, r) {
       case 'trenches': place(r() < 0.4 ? mesh(G.star(26, 11, 6, 3), plastic('#f08a5d', { rough: 0.6, clearcoat: 0 }), 0, 2, 0, { rx: -Math.PI / 2, rz: r() * 6 }) : r() < 0.6 ? mesh(G.hemi(16), plastic('#f3a5c0', { rough: 0.4 }), 0, 0, 0, { s: [1, 0.5, 1.2] }) : rock(r, 0.7, '#b5a184')); break;
       case 'pool': if (i < 10) place(mesh(G.box(70, 6, 120, 4), plastic(['#e5484d', '#3b7dd8', '#ffd34d'][i % 3], { rough: 0.6, clearcoat: 0 }), 0, 3, 0, { ry: r() })); break;
       case 'hills': { const k = r(); place(k < 0.3 ? tree(r, 1 + r() * 0.6) : k < 0.55 ? group(burrow(['#2f7d4f', '#b8492f', '#3a6fb0', '#e0a526', '#7a4a9c'][Math.floor(r() * 5)], 0.9 + r() * 0.3)).rotateY((r() - 0.5) * 0.8) : k < 0.7 ? veggieRows(r) : k < 0.82 ? fence(r, 120 + r() * 120).rotateY(r() * 3) : bush(r, 1 + r(), ['#2f6f2a', '#3e8a35', '#4f9e3f'])); break; }
+      case 'stadium': if (i < 26) { const pal = [['#7b4fc9', '#f2c230'], ['#2b8a8a', '#f4f1e6'], ['#c0392b', '#f4f1e6'], ['#2f5fb3', '#f2c230']][i % 4];
+        const o = place(i % 3 === 2 ? group(...[0, 1, 2, 3].map((k) => mesh(G.box(220, 14, 26, 3), plastic(k % 2 ? '#a6774a' : '#8a5f38', { rough: 0.8, clearcoat: 0 }), 0, 8 + k * 18, -k * 24)), ...[...Array(10)].map((_, k) => mesh(G.sphere(8, 10, 8), plastic(pal[k % 2], { rough: 0.6 }), -90 + k * 20, 20 + (k % 4) * 18, -(k % 4) * 24))) : standTower(pal, 1 + r() * 0.4));
+        o.rotation.y = o.position.x > 0 ? -Math.PI / 2 : Math.PI / 2; } break;
       case 'rocket': if (i < 20) place(mesh(G.box(60, 44, 60, 5), metal('#59607e', 0.5), 0, 22, 0, { ry: r() * 0.6 })); break;
     }
   }
@@ -452,7 +516,12 @@ export function buildBoard(mapId, flip) {
   const ground = mesh(groundGeo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0, bumpMap: dirtTex, bumpScale: 0.6, envMapIntensity: 0.25 }), 0, 0, 0, { rx: -Math.PI / 2, cast: false });
   if (flip) ground.rotation.z = Math.PI;
   scene.add(ground);
-  const SURROUND = { fort: '#3d7426', clouds: '#e7c3e6', lava: '#2a1c16', attic: '#33221a', bay: '#d9e1e8', trenches: '#cfa962', pool: '#e2c18a', rocket: '#181c2d', hills: '#3f7a26' };
+  if (m.theme === 'stadium') {
+    const chalk = mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshStandardMaterial({ map: stadiumChalk(), transparent: true, roughness: 0.9 }), 0, 0.4, 0, { rx: -Math.PI / 2, cast: false });
+    if (flip) chalk.rotation.z = Math.PI;
+    scene.add(chalk);
+  }
+  const SURROUND = { fort: '#3d7426', clouds: '#e7c3e6', lava: '#2a1c16', attic: '#33221a', bay: '#d9e1e8', trenches: '#cfa962', pool: '#e2c18a', rocket: '#181c2d', hills: '#3f7a26', stadium: '#5b4a3a' };
   scene.add(mesh(new THREE.PlaneGeometry(6000, 8000), new THREE.MeshStandardMaterial({ color: SURROUND[m.theme], roughness: 1, bumpMap: dirtTex, bumpScale: 0.6 }), 0, -0.5, 0, { rx: -Math.PI / 2, cast: false }));
 
   const nodes = {};
@@ -471,7 +540,7 @@ export function buildBoard(mapId, flip) {
     else if (n.special === 'restrict') obj = SPECIALS.restrict();
     else obj = BASES[m.theme](nr);
     obj.position.set(p.x, 0, p.z);
-    if (flip && n.hq && m.theme !== 'hills') obj.rotation.y = Math.PI;
+    if (flip && n.hq && m.theme !== 'hills' && m.theme !== 'stadium') obj.rotation.y = Math.PI;
     scene.add(obj);
   }
   for (const o of PROPS[m.theme](r, m, P) || []) scene.add(o);

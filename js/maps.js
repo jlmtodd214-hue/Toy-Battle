@@ -324,6 +324,40 @@ M.push({
   ],
 });
 
+// 10. Skyhoop Stadium (sky-sport arena) -------------------------------------------
+M.push({
+  id: 'stadium', name: 'Skyhoop Stadium', theme: 'stadium', objective: 7,
+  blurb: 'Viewing Towers pin down a Troop in your opponent\'s hand.',
+  specialNames: { snipe: 'Viewing Tower' },
+  nodes: {
+    HB: { x: 500, y: 110, hq: 'blue' },
+    a: { x: 230, y: 270 }, b: { x: 770, y: 270 },
+    c: { x: 500, y: 420 },
+    d: { x: 220, y: 610 }, e: { x: 780, y: 610 },
+    L: { x: 130, y: 800, special: 'snipe' }, m: { x: 500, y: 800 }, R: { x: 870, y: 800, special: 'snipe' },
+    f: { x: 220, y: 990 }, g: { x: 780, y: 990 },
+    j: { x: 500, y: 1180 },
+    k: { x: 230, y: 1330 }, l: { x: 770, y: 1330 },
+    HR: { x: 500, y: 1490, hq: 'red' },
+  },
+  edges: [
+    ['HB', 'a'], ['HB', 'b'], ['a', 'c'], ['b', 'c'], ['a', 'd'], ['b', 'e'],
+    ['c', 'm'], ['d', 'm'], ['e', 'm'], ['d', 'L'], ['e', 'R'], ['L', 'f'], ['R', 'g'],
+    ['f', 'm'], ['g', 'm'], ['j', 'm'], ['f', 'k'], ['g', 'l'], ['k', 'j'], ['l', 'j'],
+    ['HR', 'k'], ['HR', 'l'],
+  ],
+  regions: [
+    { ring: ['HB', 'a', 'c', 'b'], medals: 2 },
+    { ring: ['a', 'd', 'm', 'c'], medals: 2 },
+    { ring: ['b', 'c', 'm', 'e'], medals: 2 },
+    { ring: ['d', 'L', 'f', 'm'], medals: 2 },
+    { ring: ['e', 'R', 'g', 'm'], medals: 2 },
+    { ring: ['f', 'k', 'j', 'm'], medals: 2 },
+    { ring: ['g', 'm', 'j', 'l'], medals: 2 },
+    { ring: ['HR', 'k', 'j', 'l'], medals: 2 },
+  ],
+});
+
 // A map can give its special bases a themed name (same effect).
 export const specialName = (m, type) => m?.specialNames?.[type] || SPECIALS[type]?.name;
 

@@ -95,6 +95,7 @@ code { background: #0003; padding: 1px 5px; border-radius: 5px; }
 .theme-pool.gi-map { background: linear-gradient(#5fd0e8, #2aa3c9); }
 .theme-rocket.gi-map { background: radial-gradient(#2b2d6e, #11122e); }
 .theme-hills.gi-map { background: linear-gradient(#8fce5a, #4f9a34); }
+.theme-stadium.gi-map { background: repeating-linear-gradient(#5fae3c 0 10px, #4f9a32 10px 20px); }
 .spinner { width: 42px; height: 42px; border: 5px solid #fff3; border-top-color: var(--gold); border-radius: 50%; animation: spin 1s linear infinite; }
 .code { font-family: 'Lilita One'; font-size: 34px; letter-spacing: 4px; color: var(--gold); }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -301,6 +302,7 @@ img.troop-art { width: 100%; height: 100%; object-fit: contain; display: block; 
 .game[data-theme="pool"] { background: #e2c18a; }
 .game[data-theme="rocket"] { background: #181c2d; }
 .game[data-theme="hills"] { background: #3f7a26; }
+.game[data-theme="stadium"] { background: #5b4a3a; }
 .game .board-wrap { position: absolute; inset: 0; z-index: 0; }
 .game .board-holder > div { inset: 0; }
 .bl-static svg { filter: none; }
