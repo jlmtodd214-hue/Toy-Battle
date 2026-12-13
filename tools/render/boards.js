@@ -385,6 +385,28 @@ const HQS = {
     ...[-1, 1].map((sx) => group(mesh(G.cyl(2.5, 2.5, 90), metal('#5a4630', 0.6), 0, 45, 0), mesh(new THREE.PlaneGeometry(30, 18), plastic(t.light, { side: THREE.DoubleSide }), 15, 80, 0)).translateX(sx * 92).translateZ(40))),
 };
 // Tall spectator tower: stilts, a railed box with bunting, striped peaked roof.
+// Tiered wooden bleachers following the outside of the chalk oval, with a cheering crowd.
+function stadiumBleachers(r) {
+  const RX = 470 + 120, RZ = 776 + 120, out = [], N = 40;
+  for (let i = 0; i < N; i++) {
+    const t = (i + 0.5) / N * Math.PI * 2, x = RX * Math.cos(t), z = RZ * Math.sin(t);
+    if (z > RZ * 0.9) continue; // keep the end nearest the viewer open
+    const tx = -RX * Math.sin(t), tz = RZ * Math.cos(t);
+    const len = Math.hypot(tx, tz) * (Math.PI * 2 / N) + 4;
+    const near = z > 0, seat = near ? '#c92a2a' : '#2b8a3e';
+    const parts = [];
+    for (let k = 0; k < 4; k++) {
+      parts.push(mesh(G.box(len, 12 + k * 16, 24, 1.5), plastic(k % 2 ? '#a6774a' : '#8f6440', { rough: 0.8, clearcoat: 0 }), 0, (12 + k * 16) / 2, -k * 24));
+      parts.push(mesh(G.box(len, 3, 8, 1), plastic(seat, { rough: 0.6 }), 0, 13.5 + k * 16, -k * 24 + 6));
+      for (let q = 0; q < 4; q++) if (r() < 0.8) parts.push(group(
+        mesh(G.cap(6, 10), plastic(['#ffd43b', '#4dabf7', '#ff8787', '#f4f1e6', seat, seat][Math.floor(r() * 6)], { rough: 0.6 }), 0, 0, 0),
+        mesh(G.sphere(5.5, 12, 10), plastic(['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'][Math.floor(r() * 5)], { rough: 0.6 }), 0, 13, 0)).translateX(-len / 2 + (q + 0.5) * len / 4 + (r() - 0.5) * 6).translateY(23 + k * 16).translateZ(-k * 24 - 2));
+    }
+    parts.push(mesh(G.box(len, 70, 6, 1), plastic('#7a5532', { rough: 0.8, clearcoat: 0 }), 0, 35, -4 * 24 + 6));
+    const g = group(parts); g.position.set(x, 0, z); g.rotation.y = -Math.atan2(tz, tx); out.push(g);
+  }
+  return out;
+}
 function standTower(cols, s = 1, skirt = false) {
   const H = 120;
   // striped cloth wrapped around the stilts
@@ -400,8 +422,7 @@ function standTower(cols, s = 1, skirt = false) {
     ...[...Array(8)].map((_, i) => mesh(G.cone(12, 50, 3, 1), plastic(cols[i % 2], { rough: 0.6 }), 0, H + 58, 0, { ry: i * Math.PI / 4, s: [2.6, 1, 0.5] })),
     mesh(G.cone(66, 50, 8), plastic(cols[0], { rough: 0.6 }), 0, H + 58, 0, { ry: Math.PI / 8 }),
     ...[...Array(8)].map((_, i) => mesh(G.box(3, 50, 50, 0.5), plastic(cols[1], { rough: 0.6 }), 0, H + 56, 0, { ry: i * Math.PI / 4 + Math.PI / 8, s: [1, 1, 0] })),
-    mesh(G.cyl(2, 2, 40), metal('#5a4630', 0.6), 0, H + 100, 0),
-    mesh(new THREE.PlaneGeometry(30, 16), plastic(cols[1], { side: THREE.DoubleSide }), 15, H + 112, 0));
+    mesh(G.sphere(5), plastic(cols[1], { rough: 0.4 }), 0, H + 84, 0));
   g.scale.setScalar(s); return g;
 }
 // Grassy hill home with a round door in a stone arch, round windows and a chimney.
@@ -457,8 +478,7 @@ const PROPS = {
   trenches: (r) => [...margins(r, 9, () => mesh(G.star(26, 11, 6, 3), plastic('#f08a5d', { rough: 0.6, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 0, 2, 0, { rx: -Math.PI / 2, rz: r() * 6 })),
     ...margins(r, 8, () => mesh(G.hemi(16), plastic('#f3a5c0', { rough: 0.4 }), 0, 0, 0, { s: [1, 0.5, 1.2] })), ...margins(r, 10, () => rock(r, 0.6, '#b5a184'))],
   pool: (r) => [group(mesh(G.sphere(40), plastic('#ffffff', { map: beachTex, rough: 0.2 }), 0, 40, 0)).translateX(-BW / 2 + 130).translateZ(BH / 2 - 130)],
-  stadium: (r) => [...margins(r, 5, () => mesh(G.sphere(12, 20, 14), plastic('#b5322a', { rough: 0.6 }), 0, 12, 0), 40),
-    ...margins(r, 4, () => group(mesh(G.box(70, 5, 18, 2), plastic('#a6774a', { rough: 0.8, clearcoat: 0 }), 0, 16, 0), ...[-28, 28].map((x) => mesh(G.box(5, 16, 14, 1), plastic('#7a5532', { rough: 0.8, clearcoat: 0 }), x, 8, 0))).rotateY(Math.PI / 2), 30)],
+  stadium: (r) => stadiumBleachers(r),
   hills: (r) => margins(r, 12, () => bush(r, 0.5 + r() * 0.3, ['#2f6f2a', '#3e8a35', '#4f9e3f']), 30),
   rocket: (r) => [...margins(r, 6, () => mesh(G.box(50, 40, 50, 4), metal('#59607e', 0.5), 0, 20, 0, { ry: r() * 0.5 })),
     ...[...Array(6)].map((_, i) => mesh(G.box(8, 3, 70, 2), glow(i % 2 ? '#7df9ff' : '#ff5c9a', 1.5), i < 3 ? -BW / 2 + 30 : BW / 2 - 30, 2, -500 + (i % 3) * 500))],
@@ -494,10 +514,6 @@ function surroundProps(theme, r) {
       case 'trenches': place(r() < 0.4 ? mesh(G.star(26, 11, 6, 3), plastic('#f08a5d', { rough: 0.6, clearcoat: 0 }), 0, 2, 0, { rx: -Math.PI / 2, rz: r() * 6 }) : r() < 0.6 ? mesh(G.hemi(16), plastic('#f3a5c0', { rough: 0.4 }), 0, 0, 0, { s: [1, 0.5, 1.2] }) : rock(r, 0.7, '#b5a184')); break;
       case 'pool': if (i < 10) place(mesh(G.box(70, 6, 120, 4), plastic(['#e5484d', '#3b7dd8', '#ffd34d'][i % 3], { rough: 0.6, clearcoat: 0 }), 0, 3, 0, { ry: r() })); break;
       case 'hills': { const k = r(); place(k < 0.3 ? tree(r, 1 + r() * 0.6) : k < 0.55 ? group(burrow(['#2f7d4f', '#b8492f', '#3a6fb0', '#e0a526', '#7a4a9c'][Math.floor(r() * 5)], 0.9 + r() * 0.3)).rotateY((r() - 0.5) * 0.8) : k < 0.7 ? veggieRows(r) : k < 0.82 ? fence(r, 120 + r() * 120).rotateY(r() * 3) : bush(r, 1 + r(), ['#2f6f2a', '#3e8a35', '#4f9e3f'])); break; }
-      case 'stadium': if (i < 26) { const pal = [['#7b4fc9', '#f2c230'], ['#2b8a8a', '#f4f1e6'], ['#c0392b', '#f4f1e6'], ['#2f5fb3', '#f2c230']][i % 4];
-        if (i % 3 !== 2) break;
-        const o = place(i % 3 === 2 ? group(...[0, 1, 2, 3].map((k) => mesh(G.box(220, 14, 26, 3), plastic(k % 2 ? '#a6774a' : '#8a5f38', { rough: 0.8, clearcoat: 0 }), 0, 8 + k * 18, -k * 24)), ...[...Array(10)].map((_, k) => mesh(G.sphere(8, 10, 8), plastic(pal[k % 2], { rough: 0.6 }), -90 + k * 20, 20 + (k % 4) * 18, -(k % 4) * 24))) : standTower(pal, 1 + r() * 0.4));
-        o.rotation.y = o.position.x > 0 ? -Math.PI / 2 : Math.PI / 2; } break;
       case 'rocket': if (i < 20) place(mesh(G.box(60, 44, 60, 5), metal('#59607e', 0.5), 0, 22, 0, { ry: r() * 0.6 })); break;
     }
   }
