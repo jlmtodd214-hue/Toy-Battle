@@ -312,6 +312,7 @@ export class GameView {
     let next;
     try { next = E.apply(this.s, action); } catch (e) { this.toast(e.message); return; }
     const prev = this.s;
+    this.o.onAct?.(action, prev, next);
     this.sel = null; this.ghost = null; this.pushFrom = null; this.recap = null; this.recent = new Set();
     const newRegions = next.log.slice(prev.log.length).filter((e) => e.kind === 'region' && e.color === this.viewer);
     if (action.type === 'place' || action.id) sfx('place');
@@ -325,6 +326,43 @@ export class GameView {
       if (this.o.mode === 'local' && next.phase !== 'over') { this.passScreen = true; this.render(); }
       this.o.onCommit?.(next, this);
     }
+  }
+
+  // Play back the opponent's turn one action at a time, then land on `final`.
+  async replay(acts, final, { name = 'Your friend', delay = 1400 } = {}) {
+    this.busy = true; this.recap = null; this.render();
+    const banner = document.createElement('div');
+    banner.className = 'replay-banner';
+    banner.innerHTML = `▶ ${esc(name)}'s move <button type="button">Skip</button>`;
+    this.$('.board-wrap').appendChild(banner);
+    let skip = false;
+    banner.querySelector('button').onclick = () => { skip = true; };
+    const wait = (ms) => new Promise((r) => { const t0 = Date.now(); const tick = () => (skip || Date.now() - t0 >= ms ? r() : setTimeout(tick, 50)); tick(); });
+    await wait(700);
+    let s = this.s;
+    for (const a of acts) {
+      if (skip || !this.root.isConnected) break;
+      let next;
+      try { next = E.apply(s, a); } catch { break; }
+      const lastKey = s.log.length ? JSON.stringify(s.log[s.log.length - 1]) : null;
+      let from = 0;
+      if (lastKey) for (let i = next.log.length - 1; i >= 0; i--) if (JSON.stringify(next.log[i]) === lastKey) { from = i + 1; break; }
+      const evs = next.log.slice(from).filter((e) => !['end', 'skip', 'start'].includes(e.kind));
+      const shown = evs.filter((e) => e.color === s.current || e.kind === 'region');
+      this.recent = new Set(shown.flatMap((e) => [e.node, e.dest].filter(Boolean)));
+      if (shown.some((e) => e.kind === 'place')) sfx('place');
+      if (shown.some((e) => e.kind === 'region')) sfx('medal');
+      for (const e of shown) { const line = describeEvent(e, this.viewer, this.o.names); if (line) this.toast(line); }
+      this.setState(next);
+      s = next;
+      await wait(delay);
+    }
+    banner.remove();
+    this.busy = false;
+    this.recent = new Set();
+    this.setState(final, { animate: false });
+    this.showRecapFor(final);
+    this.render();
   }
 
   toast(msg, cls = '') {
