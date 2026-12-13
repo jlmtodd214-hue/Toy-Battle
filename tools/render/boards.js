@@ -413,14 +413,14 @@ function standTower(cols, s = 1, skirt = false) {
   // checkerboard cloth filling the space between the stilts, and a checkerboard roof
   const cloth = skirt ? [0, 1, 2, 3].map((side) => { const ang = side * Math.PI / 2;
     return mesh(G.box(68, H - 4, 3, 0.5), plastic('#ffffff', { map: checkerTex(cols[0], cols[1], 4, 7), rough: 0.7, clearcoat: 0 }), Math.sin(ang) * 34, (H - 4) / 2, Math.cos(ang) * 34, { ry: ang }); }) : [];
-  const roofTex = checkerTex(cols[0], cols[1], 16, 3);
+  const roofTex = checkerTex(cols[0], cols[1], 8, 2);
   const g = group(...cloth,
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(4, 5, H, 12), plastic('#8a5f38', { rough: 0.8, clearcoat: 0 }), sx * 34, H / 2, sz * 34)),
     ...(skirt ? [] : [30, 70]).map((y) => mesh(G.box(76, 4, 4, 1), plastic('#8a5f38', { rough: 0.8, clearcoat: 0 }), 0, y, 34, { rz: y === 30 ? 0.5 : -0.5 })),
     mesh(G.box(90, 8, 90, 3), plastic('#a6774a', { rough: 0.8, clearcoat: 0 }), 0, H, 0),
     ...[...Array(8)].map((_, i) => { const side = Math.floor(i / 2), half = i % 2; const ang = side * Math.PI / 2;
       return mesh(G.box(44, 26, 3, 1), plastic(cols[(side + half) % 2], { rough: 0.6 }), Math.sin(ang) * 45 + Math.cos(ang) * (half ? 22 : -22), H + 17, Math.cos(ang) * 45 - Math.sin(ang) * (half ? 22 : -22), { ry: ang }); }),
-    mesh(new THREE.ConeGeometry(66, 50, 16, 3), plastic('#ffffff', { map: roofTex, rough: 0.6 }), 0, H + 58, 0),
+    mesh(new THREE.ConeGeometry(66, 50, 8, 2), plastic('#ffffff', { map: roofTex, rough: 0.6 }), 0, H + 58, 0),
     mesh(G.sphere(5), plastic(cols[1], { rough: 0.4 }), 0, H + 84, 0));
   g.scale.setScalar(s); return g;
 }
