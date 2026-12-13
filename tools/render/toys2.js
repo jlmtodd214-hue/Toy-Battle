@@ -70,7 +70,7 @@ function knight(t) {
     const a = p * Math.PI * 2, ease = (x) => x * x * (3 - 2 * x), clamp = (x) => Math.min(1, Math.max(0, x));
     const guard = p < 0.45 ? ease(clamp(p / 0.35)) : 1 - ease(clamp((p - 0.45) / 0.1));
     const thrust = p < 0.45 ? 0 : p < 0.55 ? ease((p - 0.45) / 0.1) : 1 - ease(clamp((p - 0.62) / 0.33));
-    swordArm.rotation.x = 0.5 * guard - 1.45 * thrust;
+    swordArm.rotation.x = -0.45 * guard + 1.35 * thrust;
     swordArm.rotation.z = 0.15 * guard;
     shield.rotation.x = -0.55 * guard;
     shield.rotation.z = -0.2 * guard;
