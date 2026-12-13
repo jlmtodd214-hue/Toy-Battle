@@ -10,6 +10,8 @@ const gloss = (c) => plastic(c, { rough: 0.12, clearcoat: 1 });
 const eye = (x, y, z, r = 0.05) => mesh(G.sphere(r, 24, 16), gloss('#0d0d0d'), x, y, z);
 const fabricBump = noiseTex(256, { blobs: 6000, contrast: 0.6, repeat: [4, 4], seed: 5 });
 const stoneBump = noiseTex(256, { blobs: 9000, contrast: 1.6, repeat: [2, 2], seed: 11, scale: 2 });
+const furBump = noiseTex(256, { blobs: 12000, contrast: 1.4, repeat: [3, 3], seed: 3 });
+const fur = (c) => plastic(c, { rough: 0.95, clearcoat: 0, bump: furBump, bumpScale: 4 });
 const fabric = (c) => plastic(c, { rough: 0.8, clearcoat: 0, bump: fabricBump, bumpScale: 1.5 });
 const stone = (c) => plastic(c, { rough: 0.9, clearcoat: 0, bump: stoneBump, bumpScale: 5 });
 
@@ -445,4 +447,44 @@ function top(t) {
   }, tilt);
 }
 
-export const LOOK_TOYS = { knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
+// ------------------------------------------------------------------ Toy Guard: marches and shoulders a pike
+function guard(t) {
+  const COAT = plastic(t.main, { rough: 0.3 }), WH = plastic('#f6f3ec', { rough: 0.35 }), BK = gloss('#15171b');
+  const leg = (s) => pv(s * 0.13, 0.78, 0, limb([s * 0.13, 0.78, 0], [s * 0.13, 0.2, 0], 0.09, gloss('#20232a')), mesh(G.box(0.18, 0.12, 0.3, 0.05), BK, s * 0.13, 0.07, 0.05));
+  const L = leg(-1), R = leg(1);
+  const pike = group(
+    mesh(G.cyl(0.025, 0.025, 1.7), matte('#7a4a26'), 0, 0.5, 0),
+    mesh(G.cone(0.06, 0.2, 4), STEEL(), 0, 1.43, 0),
+    mesh(G.box(0.16, 0.03, 0.03, 0.01), GOLD(), 0, 1.3, 0));
+  pike.position.set(0.38, 0.95, 0.12);
+  const pikeArm = pv(0.3, 1.36, 0, limb([0.3, 1.36, 0], [0.38, 1.0, 0.1], 0.075, COAT), mesh(G.sphere(0.07), WH, 0.38, 0.95, 0.12), pike);
+  const swing = pv(-0.3, 1.36, 0, limb([-0.3, 1.36, 0], [-0.36, 0.98, 0.04], 0.075, COAT), mesh(G.sphere(0.07), WH, -0.37, 0.92, 0.05));
+  const head = pv(0, 1.42, 0,
+    mesh(G.sphere(0.22), plastic(SKIN, { rough: 0.4 }), 0, 1.6, 0),
+    eye(-0.075, 1.63, 0.2, 0.03), eye(0.075, 1.63, 0.2, 0.03),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.045), matte('#ff8f8f'), s * 0.13, 1.54, 0.17, { s: [1, 0.6, 0.4] })),
+    mesh(G.box(0.16, 0.035, 0.03, 0.015), matte('#5a3a1e'), 0, 1.535, 0.21),
+    mesh(G.cyl(0.21, 0.23, 0.62, 48), fur('#17181c'), 0, 1.98, -0.01),
+    mesh(G.hemi(0.21), fur('#17181c'), 0, 2.29, -0.01),
+    mesh(G.torus(0.2, 0.012, Math.PI, 24), GOLD(), 0, 1.66, 0.0, { rz: Math.PI, rx: 0.2 }),
+    at(mesh(G.star(0.07, 0.03, 0.02, 0.008), GOLD()), 0, 1.9, 0.22));
+  return toy((p) => {
+    const a = p * Math.PI * 2, st = Math.sin(a);
+    L.rotation.x = 0.45 * st; R.rotation.x = -0.45 * st;
+    swing.rotation.x = -0.4 * st;
+    pikeArm.rotation.x = 0.08 * st;
+    head.rotation.z = 0.04 * Math.sin(2 * a);
+  },
+  L, R,
+  mesh(G.cyl(0.26, 0.28, 0.62), COAT, 0, 1.07, 0),
+  mesh(G.cyl(0.29, 0.29, 0.08), WH, 0, 0.84, 0),
+  mesh(G.box(0.1, 0.07, 0.03, 0.015), GOLD(), 0, 0.84, 0.29),
+  mesh(G.box(0.05, 0.62, 0.02, 0.01), WH, -0.1, 1.07, 0.26, { rz: 0.5 }),
+  mesh(G.box(0.05, 0.62, 0.02, 0.01), WH, 0.1, 1.07, 0.26, { rz: -0.5 }),
+  ...[0.95, 1.08, 1.21].map((y) => mesh(G.sphere(0.025), GOLD(), 0, y, 0.275)),
+  ...[-1, 1].map((s) => mesh(G.box(0.18, 0.05, 0.2, 0.02), GOLD(), s * 0.28, 1.37, 0)),
+  ...[-1, 1].flatMap((s) => [...Array(5)].map((_, i) => mesh(G.cyl(0.01, 0.01, 0.08, 6), GOLD(), s * (0.2 + i * 0.03), 1.32, 0.08))),
+  pikeArm, swing, head);
+}
+
+export const LOOK_TOYS = { guard, knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
