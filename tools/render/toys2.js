@@ -42,7 +42,7 @@ function windKey(x, y, z) {
   return k;
 }
 
-// ------------------------------------------------------------------ Knight: raises sword
+// ------------------------------------------------------------------ Knight: shield guard, then sword thrust
 function knight(t) {
   const ARM = metal('#c3cad2', 0.22);
   const sword = group(
@@ -66,12 +66,18 @@ function knight(t) {
     mesh(G.torus(0.26, 0.025), GOLD(), 0, 1.58, 0, { rx: Math.PI / 2 }),
     plume);
   return toy((p) => {
-    const a = p * Math.PI * 2, up = Math.pow(pos01(Math.sin(a)), 1.5);
-    swordArm.rotation.x = -1.2 * up;
-    swordArm.rotation.z = 0.3 * up;
-    shield.rotation.y = 0.15 * Math.sin(a);
-    head.rotation.y = 0.15 * Math.sin(a + 1);
-    plume.rotation.x = 0.15 * Math.sin(2 * a);
+    // guard (shield up, sword drawn back) → quick forward thrust → settle
+    const a = p * Math.PI * 2, ease = (x) => x * x * (3 - 2 * x), clamp = (x) => Math.min(1, Math.max(0, x));
+    const guard = p < 0.45 ? ease(clamp(p / 0.35)) : 1 - ease(clamp((p - 0.45) / 0.1));
+    const thrust = p < 0.45 ? 0 : p < 0.55 ? ease((p - 0.45) / 0.1) : 1 - ease(clamp((p - 0.62) / 0.33));
+    swordArm.rotation.x = 0.5 * guard - 1.45 * thrust;
+    swordArm.rotation.z = 0.15 * guard;
+    shield.rotation.x = -0.55 * guard;
+    shield.rotation.z = -0.2 * guard;
+    shield.rotation.y = 0.35 * guard;
+    head.rotation.y = 0.12 * Math.sin(a) - 0.1 * thrust;
+    head.rotation.x = 0.08 * guard;
+    plume.rotation.x = 0.1 * Math.sin(2 * a) + 0.35 * thrust;
   },
   ...[-1, 1].map((s) => limb([s * 0.14, 0.15, 0], [s * 0.15, 0.72, 0], 0.1, ARM)),
   ...[-1, 1].map((s) => mesh(G.box(0.22, 0.12, 0.34, 0.04), DARKMETAL(), s * 0.14, 0.06, 0.05)),
