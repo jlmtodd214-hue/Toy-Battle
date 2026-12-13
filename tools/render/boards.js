@@ -556,7 +556,7 @@ export function buildBoard(mapId, flip) {
   for (const id in m.nodes) {
     const n = m.nodes[id], p = nodes[id], nr = prng(id.charCodeAt(0) * 131 + (id.charCodeAt(1) || 0) * 7 + m.id.length);
     let obj;
-    if (n.hq) obj = HQS[m.theme](TEAM[n.hq], n);
+    if (n.hq) obj = HQS[m.theme](m.theme === 'stadium' ? (p.z > 0 ? TEAM.red : { main: '#2b8a3e', light: '#8ce99a', dark: '#1b5e2a' }) : TEAM[n.hq], n); // stadium: your end red, far end green
     else if (n.special && n.special !== 'restrict') obj = n.special === 'retreat' ? SPECIALS.retreat(nr, m.theme) : SPECIALS[n.special](nr, m.theme, n, p);
     else if (n.special === 'restrict') obj = SPECIALS.restrict();
     else obj = BASES[m.theme](nr);
