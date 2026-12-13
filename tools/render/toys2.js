@@ -573,7 +573,7 @@ function lion(t) {
   }, legs, body);
 }
 
-// ------------------------------------------------------------------ Mallard: waddles, flaps and quacks
+// ------------------------------------------------------------------ Mallard: sits and rocks, flaps and quacks
 function mallard(t) {
   const HEAD = plastic('#1f7a4a', { rough: 0.2, clearcoat: 1 }), BILL = plastic('#e9b52c', { rough: 0.35 }), FOOT = plastic('#f08a2a', { rough: 0.4 });
   const GREY = plastic('#5d6066', { rough: 0.6, clearcoat: 0.1 }), CHEST = plastic('#7a4a2a', { rough: 0.4 }), WH = plastic('#f6f4ef', { rough: 0.4 });
@@ -597,27 +597,23 @@ function mallard(t) {
     mesh(G.cone(0.14, 0.3), DARK, 0, 0.9, -0.62, { rx: -1.9, s: [1, 1, 0.5] }),
     mesh(G.torus(0.05, 0.016, Math.PI * 1.5), DARK, 0, 1.03, -0.56, { ry: Math.PI / 2 }),
     mesh(G.cone(0.1, 0.18), WH, 0, 0.83, -0.68, { rx: -1.8, s: [1.3, 1, 0.4] }));
-  const body = pv(0, -0.15, 0,
+  const body = pv(0, -0.47, 0,
     mesh(G.sphere(0.44), GREY, 0, 0.8, -0.08, { s: [0.82, 0.72, 1.4] }),
     mesh(G.sphere(0.3), CHEST, 0, 0.98, 0.22, { s: [1.05, 0.95, 0.85] }),
     mesh(G.sphere(0.32), plastic('#4f5257', { rough: 0.6 }), 0, 0.66, 0.0, { s: [0.85, 0.55, 1.15] }),
     mesh(G.box(0.28, 0.06, 0.03, 0.02), plastic(t.main), 0, 1.12, 0.38, { rx: -0.4 }),
     ...wings, tail, head);
-  const feet = [-1, 1].map((s) => pv(s * 0.14, 0.32, 0,
-    mesh(G.cyl(0.045, 0.045, 0.5), FOOT, s * 0.14, 0.27, -0.02),
-    mesh(G.shape([[0, 0], [0.13, 0.22], [0, 0.17], [-0.13, 0.22]], 0.025, 0.01), FOOT, s * 0.14, 0.02, 0.0, { rx: -Math.PI / 2 })));
   return toy((p) => {
     const a = p * Math.PI * 2, quack = spike(p, 0.7, 0.08), flap = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (p - 0.55) / 0.3))));
     body.rotation.z = 0.12 * Math.sin(2 * a);
-    body.position.y = -0.15 + 0.03 * Math.abs(Math.sin(2 * a));
-    feet[0].rotation.x = 0.35 * Math.sin(2 * a); feet[1].rotation.x = -0.35 * Math.sin(2 * a);
-    feet[0].position.y = 0.32 + 0.04 * Math.max(0, Math.sin(2 * a)); feet[1].position.y = 0.32 + 0.04 * Math.max(0, -Math.sin(2 * a));
+    body.position.y = -0.47 + 0.02 * Math.abs(Math.sin(2 * a));
+    body.rotation.x = 0.05 * Math.sin(2 * a);
     wings[0].rotation.z = -0.9 * flap; wings[1].rotation.z = 0.9 * flap;
     head.rotation.x = -0.25 * quack + 0.06 * Math.sin(2 * a);
     head.rotation.y = 0.25 * Math.sin(a);
     lower.rotation.x = 0.45 * quack;
     tail.rotation.y = 0.35 * Math.sin(4 * a);
-  }, feet, body);
+  }, body);
 }
 
 export const LOOK_TOYS = { duck: mallard, lion, commando, guard, knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
