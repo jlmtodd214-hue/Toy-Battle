@@ -1,6 +1,6 @@
 // The in-game screen: board, HUD, hand (drag or tap to deploy), effect prompts.
 import * as E from './engine.js';
-import { MAPS, SPECIALS } from './maps.js';
+import { MAPS, SPECIALS, specialName } from './maps.js';
 import { renderStatic, renderDynamic, contentBox, W as IMG_W, H as IMG_H } from './board.js';
 import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt } from './troops.js';
 import { sfx } from './sfx.js';
@@ -244,7 +244,7 @@ export class GameView {
         <button class="btn ghosty small" data-act="cancel">✕</button><button class="btn go" data-act="confirm">Deploy</button></div>`;
     } else if (this.myTurn && pd) {
       const label = (txt, skip = true, extra = '') => `<div class="bar effect"><div class="txt">${txt}</div>${extra}${skip && !pd.mandatory ? '<button class="btn ghosty small" data-act="skip">Skip effect</button>' : ''}</div>`;
-      const src = typeof pd.src === 'number' ? TROOPS[pd.src].name : SPECIALS[pd.src]?.name;
+      const src = typeof pd.src === 'number' ? TROOPS[pd.src].name : specialName(this.m, pd.src);
       switch (pd.kind) {
         case 'draw': html = label(`<b>${src}:</b> draw ${pd.n} Troop${pd.n > 1 ? 's' : ''} from your reserve?`, true, '<button class="btn go" data-act="use">Draw</button>'); break;
         case 'steal': html = label(`<b>${src}:</b> blast 1 random Troop off your opponent's rack and discard it?`, true, '<button class="btn go" data-act="use">Blast!</button>'); break;
@@ -298,7 +298,7 @@ export class GameView {
   nodeInfo(nodeId) {
     const n = this.m.nodes[nodeId];
     const st = this.s.stacks[nodeId] || [];
-    let title = n.hq ? `${TEAM[n.hq].name} H.Q.` : n.special ? SPECIALS[n.special].name : 'Base';
+    let title = n.hq ? `${TEAM[n.hq].name} H.Q.` : n.special ? specialName(this.m, n.special) : 'Base';
     let text = n.hq ? 'Place a Troop on the enemy H.Q. to win instantly. It must be connected to your H.Q.' : n.special ? SPECIALS[n.special].text : 'An ordinary base.';
     if (n.allow) text += ` Allowed: ★ ${n.allow.join(', ')}.`;
     this.sheet(`<h3>${title}</h3><p>${text}</p>

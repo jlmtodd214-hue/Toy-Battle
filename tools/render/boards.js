@@ -108,6 +108,28 @@ const GROUNDS = {
     }
     g.fillStyle = 'rgba(125,249,255,.18)'; g.filter = 'blur(30px)'; g.fillRect(0, h / 2 - 50, w, 100); g.filter = 'none';
   }),
+  hills: (r) => groundTex(9, (g, w, h) => {
+    g.fillStyle = '#4a8a2b'; g.fillRect(0, 0, w, h);
+    // soft patchwork of fields and meadows
+    for (let i = 0; i < 26; i++) {
+      const x = r() * w, y = r() * h, fw = 160 + r() * 260, fh = 120 + r() * 220;
+      g.save(); g.translate(x, y); g.rotate((r() - 0.5) * 0.5);
+      g.globalAlpha = 0.28; g.fillStyle = ['#8cc45a', '#4d8a2c', '#a3c65a', '#6fae43', '#c2c46a'][Math.floor(r() * 5)];
+      g.fillRect(-fw / 2, -fh / 2, fw, fh);
+      g.globalAlpha = 0.12; g.strokeStyle = '#2f5a1e'; g.lineWidth = 3;
+      for (let k = -fh / 2 + 10; k < fh / 2; k += 16) { g.beginPath(); g.moveTo(-fw / 2, k); g.lineTo(fw / 2, k); g.stroke(); }
+      g.restore();
+    }
+    g.globalAlpha = 1;
+    blotches(g, w, h, r, 110, ['#6faa3e', '#336b1f', '#7fb84a', '#3f7c26'], 60, 220, 0.3);
+    for (let i = 0; i < 60000; i++) {
+      const x = r() * w, y = r() * h, l = 5 + r() * 9;
+      g.strokeStyle = ['#43812a', '#5c9e36', '#6dae40', '#356a22', '#80bf50'][Math.floor(r() * 5)];
+      g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (r() - 0.5) * 4, y - l / 2, x + (r() - 0.5) * 6, y - l); g.stroke();
+    }
+    // wildflowers
+    for (let i = 0; i < 420; i++) { const x = r() * w, y = r() * h, c = ['#ffffff', '#ffe066', '#f7a1c4', '#b197fc', '#ff8787'][Math.floor(r() * 5)]; g.fillStyle = c; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + Math.cos(k * 1.26) * 3, y + Math.sin(k * 1.26) * 3, 2.2, 0, 7); g.fill(); } g.fillStyle = '#f2b705'; g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fill(); }
+  }),
 };
 
 // ------------------------------------------------------------ path styles
@@ -161,6 +183,12 @@ const PATHS = {
     ...along(a, b, 15, (x, z, f) => mesh(G.box(12, 5, 46, 1.5), plastic(['#a8743f', '#986636', '#b5804a'][Math.floor(Math.random() * 3)], { rough: 0.85, clearcoat: 0 }), x, 4, z, { ry: f.ang }), 10),
   ],
   pool: (a, b) => [rod(a, b, 13, plastic('#f04e98', { rough: 0.35, clearcoat: 0.4 }), 13)],
+  hills: (a, b, r) => [
+    strip(a, b, 64, 1, matte('#6b5530', { opacity: 0.5 })),
+    strip(a, b, 48, 3, plastic('#b8915a', { rough: 0.95, clearcoat: 0, bump: dirtTex, bumpScale: 3 })),
+    ...along(a, b, 34, (x, z, f) => mesh(G.cyl(9 + r() * 4, 10 + r() * 4, 3, 10), plastic(['#c9bfa8', '#b7ab90', '#d6ccb4'][Math.floor(r() * 3)], { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), x + (r() - 0.5) * 18 * f.uz, 4, z - (r() - 0.5) * 18 * f.ux, { s: [1.3, 1, 1], ry: r() * 3 }), 70),
+    ...along(a, b, 22, (x, z, f) => { const s = r() < 0.5 ? 1 : -1; return mesh(G.sphere(3 + r() * 2, 8, 6), matte(['#ffffff', '#ffe066', '#f7a1c4', '#b197fc'][Math.floor(r() * 4)]), x + s * 32 * f.uz, 3, z - s * 32 * f.ux, { s: [1, 0.6, 1] }); }, 50),
+  ],
   rocket: (a, b) => [
     strip(a, b, 38, 4, metal('#2d3150', 0.45)),
     strip(a, b, 8, 5.5, glow('#7df9ff', 1.8)),
@@ -206,6 +234,12 @@ const BASES = {
       ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(5, 5, 4, 12), metal('#5a4630', 0.5), sx * (inner / 2 - 8), 21, sz * (inner / 2 - 8))));
   },
   pool: () => group(mesh(G.torus(46, 18), plastic('#2c3040', { rough: 0.25, clearcoat: 1 }), 0, 18, 0, { rx: Math.PI / 2 })),
+  hills: (r) => group(
+    mesh(G.box(BASE, 14, BASE, 6), plastic('#8a5a32', { rough: 0.8, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), 0, 7, 0),
+    mesh(G.box(BASE - 16, 3, BASE - 16, 1.5), plastic('#5c3a1e', { rough: 1, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 0, 15, 0),
+    ...[...Array(5)].map((_, i) => mesh(G.box(BASE - 20, 4, 14, 2), plastic(i % 2 ? '#62a23c' : '#74b548', { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 0, 17.5, -44 + i * 22)),
+    ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(6, 6, 20, 12), plastic('#6e4626', { rough: 0.8, clearcoat: 0 }), sx * (BASE / 2 - 4), 10, sz * (BASE / 2 - 4))),
+    ...[...Array(4)].map(() => mesh(G.sphere(5, 10, 8), plastic(['#e8590c', '#fab005', '#e03131'][Math.floor(r() * 3)], { rough: 0.5 }), (r() - 0.5) * 80, 21, (r() - 0.5) * 80, { s: [1, 0.8, 1] }))),
   rocket: () => group(mesh(G.box(BASE, 14, BASE, 14), metal('#a9b4c2', 0.42), 0, 7, 0),
     ...[-22, 0, 22].map((dz) => mesh(G.box(70, 2, 8, 1), metal('#6e7a8c', 0.5), 0, 14.5, dz)),
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(4.5, 4.5, 2, 16), metal('#5d6878', 0.4), sx * 50, 14.6, sz * 50))),
@@ -218,7 +252,10 @@ const SPECIALS = {
     ...[...Array(8)].map((_, i) => mesh(G.box(12, 14, 12, 2), plastic('#bdb7ae', { rough: 0.85, clearcoat: 0 }), 30 + Math.cos(i / 8 * Math.PI * 2) * 28, 90, -30 + Math.sin(i / 8 * Math.PI * 2) * 28)),
     mesh(G.cyl(2, 2, 60), metal('#5a4630', 0.6), 30, 120, -30),
     mesh(new THREE.PlaneGeometry(38, 22), plastic('#e8c34a', { side: THREE.DoubleSide }), 50, 140, -30)),
-  draw: () => group(
+  draw: (r, theme) => theme === 'hills' ? group(BASES.hills(r), group(burrow('#f2c230', 0.75)).translateZ(-120),
+    ...[[-40, 50], [44, 52]].map(([x, z]) => mesh(G.cyl(14, 14, 10, 24), plastic('#f6d36b', { rough: 0.5 }), x, 5, z)),
+    mesh(G.sphere(13, 20, 14), plastic('#f08c2e', { rough: 0.6 }), -62, 11, -10, { s: [1, 0.75, 1] }),
+    mesh(G.cyl(7, 8, 18, 16), plastic('#c06a3a', { rough: 0.4, clearcoat: 0.5 }), 62, 9, 6)) : group(
     mesh(G.cyl(52, 40, 50, 24), plastic('#c98a46', { rough: 0.7, clearcoat: 0 }), 0, 25, 0),
     mesh(G.sphere(58, 32, 24), plastic('#ffb3d6', { rough: 0.4 }), 0, 56, 0, { s: [1, 0.55, 1] }),
     mesh(G.sphere(36, 32, 24), plastic('#ffc6e0', { rough: 0.4 }), 0, 78, 0, { s: [1, 0.6, 1] }),
@@ -299,7 +336,29 @@ const HQS = {
     mesh(G.lathe([[0, 0], [34, 0], [38, 40], [34, 110], [20, 150], [0, 170]]), plastic('#eef1f5', { rough: 0.25 }), 0, 20, 0),
     ...[0, 1, 2, 3].map((i) => mesh(G.box(6, 50, 46, 3), plastic(t.main), Math.cos(i * Math.PI / 2) * 40, 40, Math.sin(i * Math.PI / 2) * 40, { ry: -i * Math.PI / 2 })),
     mesh(G.sphere(14), plastic('#7df9ff', { rough: 0.05 }), 0, 120, 30)),
+  hills: (t) => group(
+    burrow(t.main, 1.15, true),
+    mesh(G.cyl(3, 3, 120), metal('#5a4630', 0.6), 62, 60, -40),
+    mesh(new THREE.PlaneGeometry(46, 28), plastic(t.light, { side: THREE.DoubleSide }), 86, 104, -40)),
 };
+// Grassy hill home with a round door in a stone arch, round windows and a chimney.
+function burrow(door, s = 1, big = false) {
+  const R = 78, back = -18;
+  const stone = plastic('#b3a68c', { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 3 });
+  const parts = [
+    mesh(G.hemi(R), plastic('#4a8a2a', { rough: 0.95, clearcoat: 0, bump: dirtTex, bumpScale: 6 }), 0, 0, back, { s: [1.15, 0.62, 1] }),
+    // stone archway face with the round door
+    mesh(G.torus(30, 5, Math.PI * 2, 32), plastic('#b3a68c', { rough: 0.8, clearcoat: 0 }), 0, 27, 59, { rx: -0.3 }),
+    mesh(G.cyl(28, 28, 6, 40), plastic(door, { rough: 0.4, clearcoat: 0.4 }), 0, 27, 58, { rx: Math.PI / 2 - 0.3 }),
+    mesh(G.sphere(4.5), metal('#e0b440', 0.3), 0, 28, 62),
+    mesh(G.box(34, 3, 16, 1), stone, 0, 1.5, 68),
+    ...[-1, 1].map((sx) => group(mesh(G.cyl(12, 12, 6, 24), stone, 0, 0, 0, { rx: Math.PI / 2 }), mesh(G.cyl(8.5, 8.5, 7, 24), plastic('#ffe39a', { rough: 0.2, emissive: '#ffc85a', ei: 0.5 }), 0, 0, 0.6, { rx: Math.PI / 2 }))
+      .translateX(sx * 60).translateY(20).translateZ(34).rotateY(sx * 0.7)),
+    mesh(G.cyl(8, 9, 30, 12), plastic('#8f8471', { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), -34, 52, -30),
+    ...[...Array(big ? 10 : 6)].map((_, i) => mesh(G.sphere(6 + (i % 3) * 2, 10, 8), plastic(['#ffffff', '#ffd43b', '#f783ac', '#ff6b6b'][i % 4], { rough: 0.6 }), (i < (big ? 5 : 3) ? -1 : 1) * (34 + (i % (big ? 5 : 3)) * 11), 4, 60 + (i % 2) * 5, { s: [1, 0.7, 1] })),
+  ];
+  const g = group(parts); g.scale.setScalar(s); return g;
+}
 function shade(hex) { const c = new THREE.Color(hex); c.offsetHSL(0, 0, -0.12); return '#' + c.getHexString(); }
 
 // ------------------------------------------------------------ props
@@ -335,9 +394,23 @@ const PROPS = {
   trenches: (r) => [...margins(r, 9, () => mesh(G.star(26, 11, 6, 3), plastic('#f08a5d', { rough: 0.6, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 0, 2, 0, { rx: -Math.PI / 2, rz: r() * 6 })),
     ...margins(r, 8, () => mesh(G.hemi(16), plastic('#f3a5c0', { rough: 0.4 }), 0, 0, 0, { s: [1, 0.5, 1.2] })), ...margins(r, 10, () => rock(r, 0.6, '#b5a184'))],
   pool: (r) => [group(mesh(G.sphere(40), plastic('#ffffff', { map: beachTex, rough: 0.2 }), 0, 40, 0)).translateX(-BW / 2 + 130).translateZ(BH / 2 - 130)],
+  hills: (r) => margins(r, 12, () => bush(r, 0.5 + r() * 0.3, ['#2f6f2a', '#3e8a35', '#4f9e3f']), 30),
   rocket: (r) => [...margins(r, 6, () => mesh(G.box(50, 40, 50, 4), metal('#59607e', 0.5), 0, 20, 0, { ry: r() * 0.5 })),
     ...[...Array(6)].map((_, i) => mesh(G.box(8, 3, 70, 2), glow(i % 2 ? '#7df9ff' : '#ff5c9a', 1.5), i < 3 ? -BW / 2 + 30 : BW / 2 - 30, 2, -500 + (i % 3) * 500))],
 };
+function tree(r, s = 1) {
+  const g = group(mesh(G.cyl(10, 15, 80, 12), plastic('#6b4423', { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 0, 40, 0),
+    ...[...Array(9)].map(() => mesh(G.sphere(30 + r() * 18, 16, 12), plastic(['#3c8a33', '#4f9e3f', '#2f7429', '#5aa845'][Math.floor(r() * 4)], { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 4 }), (r() - 0.5) * 80, 95 + r() * 50, (r() - 0.5) * 80)));
+  g.scale.setScalar(s); return g;
+}
+function fence(r, len = 160) {
+  return group(...[0, 1].map((k) => mesh(G.box(len, 5, 4, 1), plastic('#a6774a', { rough: 0.85, clearcoat: 0 }), 0, 12 + k * 14, 0)),
+    ...[...Array(Math.round(len / 40) + 1)].map((_, i) => mesh(G.box(7, 36, 7, 1.5), plastic('#8a5f38', { rough: 0.85, clearcoat: 0 }), -len / 2 + i * (len / Math.round(len / 40)), 18, 0)));
+}
+function veggieRows(r) {
+  return group(mesh(G.box(150, 6, 110, 3), plastic('#5c3a1e', { rough: 1, clearcoat: 0, bump: dirtTex, bumpScale: 4 }), 0, 3, 0),
+    ...[...Array(4)].flatMap((_, row) => [...Array(6)].map((__, i) => mesh(G.sphere(8 + r() * 3, 10, 8), plastic(row % 2 ? '#4f9e3f' : (r() < 0.4 ? '#f08c2e' : '#6cb84a'), { rough: 0.8 }), -60 + i * 24, 10, -38 + row * 25, { s: [1, 0.8, 1] }))));
+}
 const beachTex = canvasTex(256, 128, (g, w, h) => { ['#e5484d', '#ffffff', '#3b7dd8', '#ffffff', '#ffd34d', '#ffffff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * w / 6, 0, w / 6 + 1, h); }); });
 
 // Decorations on the "table" around the board, seen at the sides on wide screens.
@@ -355,6 +428,7 @@ function surroundProps(theme, r) {
       case 'bay': place(mesh(G.sphere(8 + r() * 16), plastic('#ffffff', { opacity: 0.45, rough: 0.05, clearcoat: 1 }), 0, 8, 0, { cast: false })); break;
       case 'trenches': place(r() < 0.4 ? mesh(G.star(26, 11, 6, 3), plastic('#f08a5d', { rough: 0.6, clearcoat: 0 }), 0, 2, 0, { rx: -Math.PI / 2, rz: r() * 6 }) : r() < 0.6 ? mesh(G.hemi(16), plastic('#f3a5c0', { rough: 0.4 }), 0, 0, 0, { s: [1, 0.5, 1.2] }) : rock(r, 0.7, '#b5a184')); break;
       case 'pool': if (i < 10) place(mesh(G.box(70, 6, 120, 4), plastic(['#e5484d', '#3b7dd8', '#ffd34d'][i % 3], { rough: 0.6, clearcoat: 0 }), 0, 3, 0, { ry: r() })); break;
+      case 'hills': { const k = r(); place(k < 0.3 ? tree(r, 1 + r() * 0.6) : k < 0.55 ? group(burrow(['#2f7d4f', '#b8492f', '#3a6fb0', '#e0a526', '#7a4a9c'][Math.floor(r() * 5)], 0.9 + r() * 0.3)).rotateY((r() - 0.5) * 0.8) : k < 0.7 ? veggieRows(r) : k < 0.82 ? fence(r, 120 + r() * 120).rotateY(r() * 3) : bush(r, 1 + r(), ['#2f6f2a', '#3e8a35', '#4f9e3f'])); break; }
       case 'rocket': if (i < 20) place(mesh(G.box(60, 44, 60, 5), metal('#59607e', 0.5), 0, 22, 0, { ry: r() * 0.6 })); break;
     }
   }
@@ -378,7 +452,7 @@ export function buildBoard(mapId, flip) {
   const ground = mesh(groundGeo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0, bumpMap: dirtTex, bumpScale: 0.6, envMapIntensity: 0.25 }), 0, 0, 0, { rx: -Math.PI / 2, cast: false });
   if (flip) ground.rotation.z = Math.PI;
   scene.add(ground);
-  const SURROUND = { fort: '#3d7426', clouds: '#e7c3e6', lava: '#2a1c16', attic: '#33221a', bay: '#d9e1e8', trenches: '#cfa962', pool: '#e2c18a', rocket: '#181c2d' };
+  const SURROUND = { fort: '#3d7426', clouds: '#e7c3e6', lava: '#2a1c16', attic: '#33221a', bay: '#d9e1e8', trenches: '#cfa962', pool: '#e2c18a', rocket: '#181c2d', hills: '#3f7a26' };
   scene.add(mesh(new THREE.PlaneGeometry(6000, 8000), new THREE.MeshStandardMaterial({ color: SURROUND[m.theme], roughness: 1, bumpMap: dirtTex, bumpScale: 0.6 }), 0, -0.5, 0, { rx: -Math.PI / 2, cast: false }));
 
   const nodes = {};
@@ -397,7 +471,7 @@ export function buildBoard(mapId, flip) {
     else if (n.special === 'restrict') obj = SPECIALS.restrict();
     else obj = BASES[m.theme](nr);
     obj.position.set(p.x, 0, p.z);
-    if (flip && n.hq) obj.rotation.y = Math.PI;
+    if (flip && n.hq && m.theme !== 'hills') obj.rotation.y = Math.PI;
     scene.add(obj);
   }
   for (const o of PROPS[m.theme](r, m, P) || []) scene.add(o);

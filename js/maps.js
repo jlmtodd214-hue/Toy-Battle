@@ -288,6 +288,45 @@ M.push({
   ],
 });
 
+// 9. Burrow Hollow (cozy hill country) -------------------------------------------
+M.push({
+  id: 'hills', name: 'Burrow Hollow', theme: 'hills', objective: 7,
+  blurb: 'Pantry Burrows let you draw an extra Troop.',
+  specialNames: { draw: 'Pantry Burrow' },
+  nodes: {
+    HB: { x: 500, y: 110, hq: 'blue' },
+    a: { x: 200, y: 270 }, b: { x: 800, y: 270 },
+    c: { x: 500, y: 400 },
+    d: { x: 160, y: 600, special: 'draw' }, e: { x: 840, y: 600 },
+    f: { x: 380, y: 800 }, g: { x: 620, y: 800 },
+    h: { x: 160, y: 1000 }, i: { x: 840, y: 1000, special: 'draw' },
+    j: { x: 500, y: 1200 },
+    k: { x: 200, y: 1330 }, l: { x: 800, y: 1330 },
+    HR: { x: 500, y: 1490, hq: 'red' },
+  },
+  edges: [
+    ['HB', 'a'], ['HB', 'b'], ['a', 'c'], ['b', 'c'], ['a', 'd'], ['b', 'e'],
+    ['c', 'f'], ['c', 'g'], ['d', 'f'], ['e', 'g'], ['f', 'g'], ['d', 'h'], ['e', 'i'],
+    ['h', 'f'], ['i', 'g'], ['f', 'j'], ['g', 'j'], ['h', 'k'], ['i', 'l'],
+    ['k', 'j'], ['l', 'j'], ['HR', 'k'], ['HR', 'l'],
+  ],
+  regions: [
+    { ring: ['HB', 'a', 'c', 'b'], medals: 2 },
+    { ring: ['a', 'd', 'f', 'c'], medals: 2 },
+    { ring: ['b', 'c', 'g', 'e'], medals: 2 },
+    { ring: ['c', 'f', 'g'], medals: 1 },
+    { ring: ['d', 'h', 'f'], medals: 1 },
+    { ring: ['e', 'g', 'i'], medals: 1 },
+    { ring: ['f', 'j', 'g'], medals: 1 },
+    { ring: ['h', 'k', 'j', 'f'], medals: 2 },
+    { ring: ['i', 'g', 'j', 'l'], medals: 2 },
+    { ring: ['HR', 'k', 'j', 'l'], medals: 2 },
+  ],
+});
+
+// A map can give its special bases a themed name (same effect).
+export const specialName = (m, type) => m?.specialNames?.[type] || SPECIALS[type]?.name;
+
 // Derived data ----------------------------------------------------------------
 for (const m of M) {
   m.adj = {};
