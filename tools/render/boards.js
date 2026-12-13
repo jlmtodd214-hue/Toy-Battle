@@ -388,11 +388,12 @@ const HQS = {
 };
 // Tall spectator tower: stilts, a railed box with bunting, striped peaked roof.
 // Tiered wooden bleachers following the outside of the chalk oval, with a cheering crowd.
-function stadiumBleachers(r, redZ) {
+function stadiumBleachers(r, redZ, towers = []) {
   const RX = 470 + 120, RZ = 776 + 120, out = [], N = 40;
   for (let i = 0; i < N; i++) {
     const t = (i + 0.5) / N * Math.PI * 2, x = RX * Math.cos(t), z = RZ * Math.sin(t);
     if (z > RZ * 0.9) continue; // keep the end nearest the viewer open
+    if (towers.some((p) => Math.hypot(p.x - x, p.z - z) < 70)) continue; // gaps where the towers stand
     const tx = -RX * Math.sin(t), tz = RZ * Math.cos(t);
     const len = Math.hypot(tx, tz) * (Math.PI * 2 / N) + 4;
     const seat = z * redZ > 0 ? '#8a1515' : '#165824';
@@ -479,7 +480,7 @@ const PROPS = {
   trenches: (r) => [...margins(r, 9, () => mesh(G.star(26, 11, 6, 3), plastic('#f08a5d', { rough: 0.6, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 0, 2, 0, { rx: -Math.PI / 2, rz: r() * 6 })),
     ...margins(r, 8, () => mesh(G.hemi(16), plastic('#f3a5c0', { rough: 0.4 }), 0, 0, 0, { s: [1, 0.5, 1.2] })), ...margins(r, 10, () => rock(r, 0.6, '#b5a184'))],
   pool: (r) => [group(mesh(G.sphere(40), plastic('#ffffff', { map: beachTex, rough: 0.2 }), 0, 40, 0)).translateX(-BW / 2 + 130).translateZ(BH / 2 - 130)],
-  stadium: (r, m, P) => stadiumBleachers(r, Math.sign(P({ x: 500, y: 1600 }).z)),
+  stadium: (r, m, P) => stadiumBleachers(r, Math.sign(P({ x: 500, y: 1600 }).z), Object.values(m.nodes).filter((n) => n.special === 'snipe').map(P)),
   hills: (r) => margins(r, 12, () => bush(r, 0.5 + r() * 0.3, ['#2f6f2a', '#3e8a35', '#4f9e3f']), 30),
   rocket: (r) => [...margins(r, 6, () => mesh(G.box(50, 40, 50, 4), metal('#59607e', 0.5), 0, 20, 0, { ry: r() * 0.5 })),
     ...[...Array(6)].map((_, i) => mesh(G.box(8, 3, 70, 2), glow(i % 2 ? '#7df9ff' : '#ff5c9a', 1.5), i < 3 ? -BW / 2 + 30 : BW / 2 - 30, 2, -500 + (i % 3) * 500))],
