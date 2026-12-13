@@ -5,7 +5,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { TOYS, TEAM, medalCoin } from './toys.js';
+import { TOYS as BASE, TEAM, medalCoin } from './toys.js';
+import { LOOK_TOYS } from './toys2.js';
+const TOYS = { ...BASE, ...LOOK_TOYS };
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -123,3 +125,4 @@ export function renderCoin(size = 128) {
   renderer.render(scene, cam);
   return renderer.domElement.toDataURL('image/png');
 }
+export const LOOK_KEYS = Object.keys(LOOK_TOYS);

@@ -25,6 +25,13 @@ const what = process.argv[2] || 'all';
       save(`${OUT}/troops/${t}-${color}-anim.webp`, await p.evaluate(([t, c]) => window.stage.renderToySheet(t, c, 384, 20), [t, color]));
     }
   }
+  if (what === 'looks') {
+    const keys = process.argv[3] ? process.argv[3].split(',') : await p.evaluate(() => window.stage.LOOK_KEYS);
+    for (const k of keys) for (const color of ['red', 'blue']) {
+      save(`${OUT}/troops/${k}-${color}.png`, await p.evaluate(([t, c]) => window.stage.renderToy(t, c, 512), [k, color]));
+      save(`${OUT}/troops/${k}-${color}-anim.webp`, await p.evaluate(([t, c]) => window.stage.renderToySheet(t, c, 384, 20), [k, color]));
+    }
+  }
   if (what === 'boards' || what === 'all') {
     const ids = await p.evaluate(() => window.boards.MAP_IDS);
     const layout = {};

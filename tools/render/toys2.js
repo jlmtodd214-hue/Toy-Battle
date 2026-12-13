@@ -1,0 +1,448 @@
+// Extra 3D toy looks players can swap onto any character slot (see js/looks.js).
+// Same conventions as toys.js: ground at y=0, ~2.3 tall, facing +z, team-tinted, anim(p) loops over p∈[0,1).
+import { THREE, plastic, matte, metal, glow, mesh, G, group, at, noiseTex } from './lib.js';
+
+const SKIN = '#f1c6a0';
+const GOLD = () => metal('#e2b04a', 0.25);
+const STEEL = () => metal('#c9d1d9', 0.3);
+const DARKMETAL = () => metal('#4b525a', 0.35);
+const gloss = (c) => plastic(c, { rough: 0.12, clearcoat: 1 });
+const eye = (x, y, z, r = 0.05) => mesh(G.sphere(r, 24, 16), gloss('#0d0d0d'), x, y, z);
+const fabricBump = noiseTex(256, { blobs: 6000, contrast: 0.6, repeat: [4, 4], seed: 5 });
+const stoneBump = noiseTex(256, { blobs: 9000, contrast: 1.6, repeat: [2, 2], seed: 11, scale: 2 });
+const fabric = (c) => plastic(c, { rough: 0.8, clearcoat: 0, bump: fabricBump, bumpScale: 1.5 });
+const stone = (c) => plastic(c, { rough: 0.9, clearcoat: 0, bump: stoneBump, bumpScale: 5 });
+
+function limb(a, b, r, mat, caps = true) {
+  const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
+  const m = mesh(caps ? G.cap(r, va.distanceTo(vb)) : G.cyl(r, r, va.distanceTo(vb), 32), mat);
+  m.position.copy(va.clone().add(vb).multiplyScalar(0.5));
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
+  return m;
+}
+const smile = (y, z, R = 0.1, col = '#7a2323', x = 0) => mesh(G.torus(R, 0.016, Math.PI, 24), matte(col), x, y, z, { rz: Math.PI });
+function pv(jx, jy, jz, ...kids) {
+  const g = new THREE.Group();
+  g.position.set(jx, jy, jz);
+  for (const k of kids.flat()) { if (!k) continue; k.position.x -= jx; k.position.y -= jy; k.position.z -= jz; g.add(k); }
+  return g;
+}
+const own = (m) => { m.material = m.material.clone(); return m; };
+const pos01 = (x) => 0.5 + 0.5 * x;
+const spike = (t, at, w = 0.12) => Math.max(0, 1 - Math.abs(((t - at + 1.5) % 1) - 0.5) / w);
+function toy(anim, ...kids) { const root = group(...kids); root.userData.anim = anim; return root; }
+// Wind-up key (for clockwork toys); returns a group that spins about z.
+function windKey(x, y, z) {
+  const k = pv(x, y, z,
+    mesh(G.cyl(0.035, 0.035, 0.22), STEEL(), x, y, z - 0.1, { rx: Math.PI / 2 }),
+    mesh(G.torus(0.09, 0.03), STEEL(), x - 0.11, y, z - 0.22, { ry: Math.PI / 2 }),
+    mesh(G.torus(0.09, 0.03), STEEL(), x + 0.11, y, z - 0.22, { ry: Math.PI / 2 }));
+  return k;
+}
+
+// ------------------------------------------------------------------ Knight: raises sword
+function knight(t) {
+  const ARM = metal('#c3cad2', 0.22);
+  const sword = group(
+    mesh(G.box(0.09, 1.0, 0.03, 0.012), STEEL(), 0, 0.62, 0),
+    mesh(G.cone(0.045, 0.14, 4), STEEL(), 0, 1.18, 0, { ry: Math.PI / 4, s: [1, 1, 0.3] }),
+    mesh(G.box(0.34, 0.06, 0.07, 0.02), GOLD(), 0, 0.12, 0),
+    mesh(G.cyl(0.03, 0.03, 0.2), matte('#4a2d16'), 0, 0.01, 0), mesh(G.sphere(0.05), GOLD(), 0, -0.1, 0));
+  sword.position.set(0.55, 0.95, 0.3);
+  const swordArm = pv(0.34, 1.42, 0, limb([0.34, 1.42, 0], [0.55, 0.98, 0.25], 0.085, ARM), mesh(G.sphere(0.09), ARM, 0.55, 0.95, 0.3), sword);
+  const shield = pv(-0.34, 1.42, 0,
+    limb([-0.34, 1.42, 0], [-0.48, 1.05, 0.2], 0.085, ARM),
+    at(mesh(G.shape([[-0.3, 0.3], [0.3, 0.3], [0.3, -0.05], [0, -0.42], [-0.3, -0.05]], 0.06, 0.03), plastic(t.main)), -0.52, 1.02, 0.3),
+    at(mesh(G.shape([[-0.06, 0.24], [0.06, 0.24], [0.06, -0.3], [-0.06, -0.3]], 0.02, 0.01), GOLD()), -0.52, 1.02, 0.39),
+    at(mesh(G.shape([[-0.24, 0.1], [0.24, 0.1], [0.24, 0.0], [-0.24, 0.0]], 0.02, 0.01), GOLD()), -0.52, 1.02, 0.39));
+  const plume = pv(0, 2.1, 0, ...[0, 1, 2, 3].map((i) => mesh(G.sphere(0.11), fabric(t.main), 0, 2.15 + i * 0.03, -0.05 - i * 0.12, { s: [0.6, 1, 1.2] })));
+  const head = pv(0, 1.5, 0,
+    mesh(G.cyl(0.25, 0.27, 0.46), ARM, 0, 1.78, 0),
+    mesh(G.hemi(0.25), ARM, 0, 2.0, 0),
+    mesh(G.box(0.32, 0.04, 0.05, 0.01), gloss('#101418'), 0, 1.84, 0.25),
+    mesh(G.box(0.04, 0.2, 0.05, 0.01), gloss('#101418'), 0, 1.72, 0.25),
+    mesh(G.torus(0.26, 0.025), GOLD(), 0, 1.58, 0, { rx: Math.PI / 2 }),
+    plume);
+  return toy((p) => {
+    const a = p * Math.PI * 2, up = Math.pow(pos01(Math.sin(a)), 1.5);
+    swordArm.rotation.x = -1.2 * up;
+    swordArm.rotation.z = 0.3 * up;
+    shield.rotation.y = 0.15 * Math.sin(a);
+    head.rotation.y = 0.15 * Math.sin(a + 1);
+    plume.rotation.x = 0.15 * Math.sin(2 * a);
+  },
+  ...[-1, 1].map((s) => limb([s * 0.14, 0.15, 0], [s * 0.15, 0.72, 0], 0.1, ARM)),
+  ...[-1, 1].map((s) => mesh(G.box(0.22, 0.12, 0.34, 0.04), DARKMETAL(), s * 0.14, 0.06, 0.05)),
+  mesh(G.box(0.62, 0.7, 0.42, 0.16), ARM, 0, 1.12, 0),
+  mesh(G.box(0.5, 0.58, 0.06, 0.04), fabric(t.main), 0, 1.06, 0.2),
+  at(mesh(G.star(0.12, 0.05, 0.02), GOLD()), 0, 1.12, 0.23),
+  mesh(G.cyl(0.33, 0.33, 0.1), plastic('#5b3a1f', { rough: 0.6 }), 0, 0.8, 0),
+  ...[-1, 1].map((s) => mesh(G.sphere(0.16), ARM, s * 0.36, 1.42, 0, { s: [1, 0.7, 1] })),
+  shield, swordArm, head);
+}
+
+// ------------------------------------------------------------------ Ninja: spins a throwing star
+function ninja(t) {
+  const SUIT = fabric('#24262b');
+  const star = pv(0.55, 1.05, 0.35, at(mesh(G.star(0.16, 0.05, 0.02, 0.01), STEEL()), 0.55, 1.05, 0.34));
+  const arm = pv(0.3, 1.32, 0, limb([0.3, 1.32, 0], [0.52, 1.08, 0.28], 0.08, SUIT), mesh(G.sphere(0.07), SUIT, 0.54, 1.06, 0.31), star);
+  const tails = pv(0, 1.9, -0.2, limb([0, 1.9, -0.22], [0.12, 1.65, -0.55], 0.035, fabric(t.main)), limb([0, 1.9, -0.22], [-0.08, 1.6, -0.52], 0.035, fabric(t.main)));
+  const head = pv(0, 1.4, 0,
+    mesh(G.sphere(0.27), SUIT, 0, 1.72, 0),
+    mesh(G.box(0.36, 0.12, 0.1, 0.05), plastic(SKIN), 0, 1.74, 0.21),
+    eye(-0.07, 1.74, 0.265, 0.03), eye(0.07, 1.74, 0.265, 0.03),
+    mesh(G.box(0.06, 0.014, 0.02, 0.006), matte('#111'), -0.07, 1.79, 0.268, { rz: -0.3 }), mesh(G.box(0.06, 0.014, 0.02, 0.006), matte('#111'), 0.07, 1.79, 0.268, { rz: 0.3 }),
+    mesh(G.torus(0.27, 0.035), fabric(t.main), 0, 1.86, 0, { rx: Math.PI / 2 + 0.1 }),
+    tails);
+  const body = pv(0, 0, 0,
+    ...[-1, 1].map((s) => limb([s * 0.18, 0.12, 0.05], [s * 0.15, 0.7, 0], 0.09, SUIT)),
+    ...[-1, 1].map((s) => mesh(G.box(0.18, 0.1, 0.3, 0.04), matte('#141518'), s * 0.18, 0.05, 0.08)),
+    mesh(G.cyl(0.24, 0.28, 0.62), SUIT, 0, 1.06, 0),
+    mesh(G.cyl(0.29, 0.29, 0.1), fabric(t.main), 0, 0.86, 0),
+    mesh(G.box(0.12, 0.2, 0.03, 0.01), fabric(t.main), 0.12, 0.74, 0.27, { rz: 0.3 }),
+    mesh(G.box(0.62, 0.06, 0.06, 0.02), metal('#3a3d44', 0.4), 0, 1.15, -0.28, { rz: 0.8 }),
+    limb([-0.3, 1.32, 0], [-0.32, 0.95, 0.12], 0.08, SUIT), mesh(G.sphere(0.07), SUIT, -0.32, 0.92, 0.14),
+    arm, head);
+  return toy((p) => {
+    const a = p * Math.PI * 2;
+    body.position.y = -0.05 * pos01(Math.cos(2 * a));
+    star.rotation.z = -4 * a;
+    arm.rotation.x = -0.2 * Math.sin(a);
+    head.rotation.y = 0.3 * Math.sin(a);
+    tails.rotation.y = 0.4 * Math.sin(2 * a);
+  }, body);
+}
+
+// ------------------------------------------------------------------ Wizard: staff orb pulses
+function wizard(t) {
+  const ROBE = fabric(t.main);
+  const orb = own(mesh(G.sphere(0.13), glow(t.light, 2), 0.5, 2.0, 0.12));
+  const staff = pv(0.46, 1.1, 0.12, mesh(G.cyl(0.035, 0.04, 1.9), matte('#6b4423'), 0.46, 1.0, 0.12), mesh(G.torus(0.14, 0.025), GOLD(), 0.5, 2.0, 0.12), orb);
+  const hat = pv(0, 1.9, 0,
+    mesh(G.cyl(0.42, 0.42, 0.04), ROBE, 0, 1.9, 0),
+    mesh(G.cone(0.26, 0.7), ROBE, 0, 2.27, -0.04, { rx: -0.15 }),
+    ...[[0.1, 2.12, 0.2], [-0.12, 2.25, 0.14], [0.03, 2.42, 0.08]].map(([x, y, z]) => at(mesh(G.star(0.05, 0.02, 0.01, 0.005), GOLD()), x, y, z)));
+  const head = pv(0, 1.4, 0,
+    mesh(G.sphere(0.25), plastic(SKIN, { rough: 0.4 }), 0, 1.68, 0),
+    eye(-0.08, 1.73, 0.22, 0.032), eye(0.08, 1.73, 0.22, 0.032),
+    mesh(G.sphere(0.05), plastic('#e9a98a'), 0, 1.66, 0.25),
+    mesh(G.cone(0.2, 0.55), plastic('#f4f1ea', { rough: 0.9, clearcoat: 0 }), 0, 1.32, 0.14, { rx: Math.PI + 0.25 }),
+    ...[-1, 1].map((s) => mesh(G.box(0.09, 0.03, 0.03, 0.01), plastic('#f4f1ea'), s * 0.08, 1.79, 0.22, { rz: s * -0.2 })),
+    hat);
+  return toy((p) => {
+    const a = p * Math.PI * 2;
+    orb.material.emissiveIntensity = 1.2 + 3 * pos01(Math.sin(2 * a));
+    orb.scale.setScalar(1 + 0.15 * Math.sin(2 * a));
+    staff.rotation.z = 0.08 * Math.sin(a);
+    hat.rotation.z = 0.08 * Math.sin(a + 0.8);
+    head.rotation.y = 0.18 * Math.sin(a);
+  },
+  mesh(G.lathe([[0, 0], [0.46, 0], [0.44, 0.08], [0.32, 0.8], [0.25, 1.45], [0, 1.5]]), ROBE, 0, 0, 0),
+  mesh(G.torus(0.45, 0.03), GOLD(), 0, 0.04, 0, { rx: Math.PI / 2 }),
+  mesh(G.cyl(0.3, 0.3, 0.07), fabric(t.dark), 0, 0.95, 0),
+  limb([-0.25, 1.35, 0], [-0.4, 0.95, 0.16], 0.09, ROBE), mesh(G.sphere(0.07), plastic(SKIN), -0.42, 0.9, 0.18),
+  limb([0.25, 1.35, 0], [0.42, 1.12, 0.15], 0.09, ROBE), mesh(G.sphere(0.07), plastic(SKIN), 0.45, 1.1, 0.14),
+  staff, head);
+}
+
+// ------------------------------------------------------------------ Stone Golem: heavy stomp, glowing runes
+function golem(t) {
+  const S = stone('#8d8a83'), S2 = stone('#77746d');
+  const runes = [[0, 1.2, 0.36], [-0.14, 1.05, 0.36], [0.14, 1.05, 0.36]].map(([x, y, z]) => own(mesh(G.box(0.08, 0.08, 0.02, 0.01), glow(t.light, 2), x, y, z, { rz: Math.PI / 4 })));
+  const eyes = [-1, 1].map((s) => own(mesh(G.sphere(0.045), glow(t.light, 3), s * 0.1, 1.82, 0.22)));
+  const armL = pv(-0.52, 1.4, 0, mesh(G.box(0.28, 0.5, 0.3, 0.1), S2, -0.58, 1.15, 0), mesh(G.box(0.34, 0.34, 0.36, 0.12), S, -0.6, 0.75, 0.05));
+  const armR = pv(0.52, 1.4, 0, mesh(G.box(0.28, 0.5, 0.3, 0.1), S2, 0.58, 1.15, 0), mesh(G.box(0.34, 0.34, 0.36, 0.12), S, 0.6, 0.75, 0.05));
+  const head = pv(0, 1.62, 0, mesh(G.box(0.4, 0.34, 0.36, 0.12), S, 0, 1.8, 0.02), ...eyes,
+    mesh(G.box(0.42, 0.06, 0.1, 0.03), S2, 0, 1.9, 0.18), mesh(G.cone(0.07, 0.15, 5), plastic(t.main), 0, 2.03, 0));
+  const body = pv(0, 0, 0,
+    mesh(G.box(0.82, 0.78, 0.62, 0.2), S, 0, 1.2, 0), ...runes,
+    mesh(G.box(0.5, 0.24, 0.5, 0.1), S2, 0, 0.75, 0),
+    mesh(G.box(0.9, 0.1, 0.1, 0.04), plastic(t.main), 0, 1.5, 0.28, { rz: 0.12 }),
+    ...[[-0.25, 1.5, 0.3], [0.3, 1.0, 0.3], [-0.3, 0.95, 0.3]].map(([x, y, z]) => mesh(G.sphere(0.06), plastic('#5f8a3c', { rough: 0.95, clearcoat: 0 }), x, y, z, { s: [1.4, 0.6, 0.5] })),
+    armL, armR, head);
+  return toy((p) => {
+    const a = p * Math.PI * 2, st = spike(p, 0.5, 0.15);
+    body.position.y = 0.06 * Math.sin(Math.PI * p) - 0.03 * st;
+    body.rotation.z = 0.06 * Math.sin(a);
+    armL.rotation.x = 0.3 * Math.sin(a); armR.rotation.x = -0.3 * Math.sin(a);
+    head.rotation.y = 0.15 * Math.sin(a);
+    const g = 1 + 3 * pos01(Math.sin(2 * a));
+    runes.forEach((r) => { r.material.emissiveIntensity = g; });
+    eyes.forEach((e) => { e.material.emissiveIntensity = g + 1; });
+  },
+  ...[-1, 1].map((s) => mesh(G.box(0.3, 0.6, 0.34, 0.1), S2, s * 0.2, 0.3, 0.02)), body);
+}
+
+// ------------------------------------------------------------------ Wind-up Kraken: tentacles wave, key turns
+function kraken(t) {
+  const SK = plastic(t.main, { rough: 0.3 }), LT = plastic(t.light, { rough: 0.35 });
+  const tentacles = [];
+  for (let i = 0; i < 8; i++) {
+    const a0 = i / 8 * Math.PI * 2 + Math.PI / 8;
+    const pts = [];
+    for (let k = 0; k <= 8; k++) { const r = 0.3 + k * 0.08, y = 0.55 - k * 0.06 + (k > 6 ? (k - 6) * 0.08 : 0); pts.push([Math.cos(a0) * r, Math.max(0.08, y), Math.sin(a0) * r]); }
+    const g = pv(Math.cos(a0) * 0.3, 0.55, Math.sin(a0) * 0.3, mesh(G.tube(pts, 0.07, false, 60), SK),
+      ...[2, 4, 6].map((k) => mesh(G.sphere(0.03), LT, pts[k][0], pts[k][1] - 0.06, pts[k][2])));
+    g.userData.a0 = a0; tentacles.push(g);
+  }
+  const key = windKey(0, 1.25, -0.5);
+  const head = pv(0, 0.6, 0,
+    mesh(G.sphere(0.55), SK, 0, 1.22, -0.05, { s: [1, 1.15, 1] }),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.15), plastic('#fbf8f2'), s * 0.2, 1.1, 0.43)),
+    ...[-1, 1].map((s) => eye(s * 0.2, 1.1, 0.56, 0.07)),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.025), plastic('#fff'), s * 0.2 + 0.03, 1.14, 0.62)),
+    smile(0.88, 0.47, 0.08, '#4a1420'),
+    ...[[0.2, 1.55, 0.35], [-0.25, 1.45, 0.4], [0.05, 1.7, 0.28]].map(([x, y, z]) => mesh(G.sphere(0.05), LT, x, y, z, { s: [1, 1, 0.4] })),
+    key);
+  return toy((p) => {
+    const a = p * Math.PI * 2;
+    tentacles.forEach((g, i) => { g.rotation.y = 0.18 * Math.sin(a + i * 0.8); g.rotation.z = 0.12 * Math.sin(2 * a + i); });
+    head.position.y = 0.6 + 0.05 * Math.sin(2 * a);
+    head.rotation.z = 0.06 * Math.sin(a);
+    key.rotation.z = -a;
+  }, tentacles, head);
+}
+
+// ------------------------------------------------------------------ Penguin: waddle and flap
+function penguin(t) {
+  const BLK = plastic('#1d2230', { rough: 0.35 }), WH = plastic('#f6f4ef', { rough: 0.4 }), OR = plastic('#f39a1e');
+  const wings = [-1, 1].map((s) => pv(s * 0.42, 1.25, 0, mesh(G.sphere(0.2), BLK, s * 0.5, 0.95, 0, { s: [0.35, 1.3, 0.7], rz: s * 0.2 })));
+  const scarfEnd = pv(0.2, 1.42, 0.3, mesh(G.box(0.14, 0.34, 0.05, 0.03), fabric(t.main), 0.22, 1.25, 0.34, { rz: 0.15 }));
+  const body = pv(0, 0, 0,
+    mesh(G.sphere(0.5), BLK, 0, 0.95, 0, { s: [1, 1.35, 0.92] }),
+    mesh(G.sphere(0.42), WH, 0, 0.9, 0.12, { s: [0.95, 1.3, 0.8] }),
+    mesh(G.sphere(0.36), BLK, 0, 1.72, 0),
+    mesh(G.sphere(0.24), WH, 0, 1.66, 0.18, { s: [1.1, 0.9, 0.6] }),
+    ...[-1, 1].map((s) => eye(s * 0.11, 1.78, 0.31, 0.05)),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.02), plastic('#fff'), s * 0.11 + 0.02, 1.8, 0.355)),
+    mesh(G.cone(0.08, 0.2), OR, 0, 1.66, 0.4, { rx: Math.PI / 2 }),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.05), matte('#ff9aa8'), s * 0.2, 1.62, 0.28, { s: [1, 0.6, 0.4] })),
+    mesh(G.torus(0.3, 0.08), fabric(t.main), 0, 1.44, 0.02, { rx: Math.PI / 2 }),
+    scarfEnd,
+    mesh(G.hemi(0.3), fabric(t.light), 0, 1.88, 0, { s: [1, 0.8, 1] }), mesh(G.sphere(0.1), fabric('#fbf8f2'), 0, 2.15, 0),
+    ...wings);
+  return toy((p) => {
+    const a = p * Math.PI * 2;
+    body.rotation.z = 0.14 * Math.sin(2 * a);
+    body.position.y = 0.04 * Math.abs(Math.sin(2 * a));
+    wings[0].rotation.z = -0.3 - 0.4 * pos01(Math.sin(4 * a));
+    wings[1].rotation.z = 0.3 + 0.4 * pos01(Math.sin(4 * a + 1));
+    scarfEnd.rotation.z = 0.2 * Math.sin(2 * a + 1);
+  },
+  ...[-1, 1].map((s) => mesh(G.sphere(0.14), OR, s * 0.18, 0.06, 0.18, { s: [1, 0.35, 1.4] })), body);
+}
+
+// ------------------------------------------------------------------ Snowman: twig-arm wave, hat tip
+function snowman(t) {
+  const SN = plastic('#fbfcff', { rough: 0.7, clearcoat: 0.1, bump: stoneBump, bumpScale: 0.6 });
+  const TW = matte('#5b3a1f');
+  const wave = pv(0.35, 1.25, 0, limb([0.35, 1.25, 0], [0.72, 1.6, 0.05], 0.025, TW), limb([0.62, 1.5, 0.04], [0.66, 1.68, 0.05], 0.018, TW));
+  const hat = pv(0, 1.98, 0, mesh(G.cyl(0.3, 0.3, 0.04), gloss('#16181c'), 0, 1.98, 0), mesh(G.cyl(0.2, 0.2, 0.36), gloss('#16181c'), 0, 2.17, 0), mesh(G.cyl(0.205, 0.205, 0.08), plastic(t.main), 0, 2.05, 0));
+  const head = pv(0, 1.5, 0,
+    mesh(G.sphere(0.3), SN, 0, 1.75, 0),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.035), gloss('#16181c'), s * 0.1, 1.82, 0.27)),
+    mesh(G.cone(0.05, 0.3), plastic('#f08a24'), 0, 1.74, 0.42, { rx: Math.PI / 2 }),
+    ...[-2, -1, 0, 1, 2].map((i) => mesh(G.sphere(0.022), gloss('#16181c'), i * 0.06, 1.63 + Math.abs(i) * 0.02, 0.27)),
+    hat);
+  return toy((p) => {
+    const a = p * Math.PI * 2;
+    wave.rotation.z = 0.35 * Math.sin(3 * a);
+    head.rotation.z = 0.08 * Math.sin(a);
+    hat.rotation.z = 0.12 * Math.max(0, Math.sin(a));
+  },
+  mesh(G.sphere(0.5), SN, 0, 0.45, 0),
+  mesh(G.sphere(0.38), SN, 0, 1.12, 0),
+  ...[0.95, 1.12, 1.29].map((y) => mesh(G.sphere(0.04), gloss('#16181c'), 0, y, 0.37)),
+  mesh(G.torus(0.27, 0.07), fabric(t.main), 0, 1.44, 0.02, { rx: Math.PI / 2 }),
+  mesh(G.box(0.14, 0.36, 0.05, 0.03), fabric(t.main), -0.18, 1.26, 0.28, { rz: -0.2 }),
+  limb([-0.35, 1.25, 0], [-0.7, 1.05, 0.05], 0.025, TW),
+  wave, head);
+}
+
+// ------------------------------------------------------------------ Wind-up Mouse: scurries, key turns
+function mouse(t) {
+  const GR = fabric('#a9a7a3'), PK = plastic('#f4a7b5', { rough: 0.5 });
+  const key = windKey(0, 0.75, -0.42);
+  const tailPts = [[0, 0.35, -0.55], [0.15, 0.3, -0.8], [0.05, 0.45, -1.0], [-0.12, 0.6, -0.95]];
+  const tail = pv(0, 0.35, -0.55, mesh(G.tube(tailPts, 0.025), PK));
+  const wheels = [-1, 1].flatMap((s) => [-0.25, 0.25].map((z) => mesh(G.cyl(0.1, 0.1, 0.05), plastic(t.dark), s * 0.33, 0.1, z, { rz: Math.PI / 2 })));
+  const head = pv(0, 0.75, 0.35,
+    mesh(G.sphere(0.32), GR, 0, 0.82, 0.48, { s: [1, 0.95, 1.1] }),
+    mesh(G.cone(0.2, 0.36), GR, 0, 0.76, 0.78, { rx: Math.PI / 2 }),
+    mesh(G.sphere(0.06), gloss('#2b1a1d'), 0, 0.76, 0.97),
+    ...[-1, 1].map((s) => eye(s * 0.13, 0.92, 0.74, 0.05)),
+    ...[-1, 1].map((s) => mesh(G.cyl(0.2, 0.2, 0.04), GR, s * 0.26, 1.15, 0.38, { rx: Math.PI / 2 - 0.2 })),
+    ...[-1, 1].map((s) => mesh(G.cyl(0.13, 0.13, 0.02), PK, s * 0.26, 1.15, 0.405, { rx: Math.PI / 2 - 0.2 })),
+    ...[-1, 1].flatMap((s) => [-0.04, 0.04].map((dy) => limb([s * 0.08, 0.76 + dy, 0.92], [s * 0.32, 0.8 + dy * 2, 0.95], 0.006, matte('#333')))));
+  const body = pv(0, 0, 0,
+    mesh(G.sphere(0.48), GR, 0, 0.6, -0.05, { s: [0.85, 0.8, 1.2] }),
+    mesh(G.box(0.62, 0.12, 0.9, 0.05), plastic(t.main), 0, 0.2, -0.02),
+    mesh(G.torus(0.38, 0.05), fabric(t.main), 0, 0.62, 0.0, { rx: Math.PI / 2, s: [1, 1.3, 1] }),
+    key, tail, head);
+  const root = toy((p) => {
+    const a = p * Math.PI * 2;
+    body.position.y = 0.03 * Math.abs(Math.sin(4 * a));
+    body.rotation.y = 0.2 * Math.sin(a);
+    head.rotation.x = 0.1 * Math.sin(4 * a);
+    tail.rotation.y = 0.4 * Math.sin(2 * a);
+    key.rotation.z = -a;
+    wheels.forEach((w) => { w.rotation.x = 4 * a; });
+  }, group(wheels, body));
+  root.children[0].scale.setScalar(1.3);
+  return root;
+}
+
+// ------------------------------------------------------------------ Frog: hop with a crown
+function frog(t) {
+  const GN = plastic('#4fb043', { rough: 0.3 }), BL = plastic('#c9ef9a', { rough: 0.35 });
+  const tongue = pv(0, 0.95, 0.5, mesh(G.cap(0.04, 0.4), plastic('#ef6f8a'), 0, 0.95, 0.75, { rx: Math.PI / 2 }));
+  const body = pv(0, 0, 0,
+    mesh(G.sphere(0.6), GN, 0, 0.75, 0, { s: [1, 0.85, 0.95] }),
+    mesh(G.sphere(0.45), BL, 0, 0.66, 0.24, { s: [1, 0.8, 0.6] }),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.2), GN, s * 0.28, 1.28, 0.12)),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.15), plastic('#fbf8f2'), s * 0.28, 1.31, 0.2)),
+    ...[-1, 1].map((s) => eye(s * 0.28, 1.33, 0.33, 0.07)),
+    mesh(G.torus(0.25, 0.02, Math.PI, 24), matte('#2d5a26'), 0, 0.98, 0.5, { rz: Math.PI, s: [1, 0.6, 1] }),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.06), matte('#ff9aa8'), s * 0.36, 0.95, 0.44, { s: [1, 0.6, 0.4] })),
+    tongue,
+    mesh(G.cyl(0.2, 0.18, 0.16, 5), GOLD(), 0, 1.52, -0.05),
+    ...[0, 1, 2, 3, 4].map((i) => { const a = i / 5 * Math.PI * 2; return mesh(G.sphere(0.035), glow(t.main, 1), Math.sin(a) * 0.2, 1.62, Math.cos(a) * 0.2 - 0.05); }),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.12), GN, s * 0.3, 0.3, 0.45, { s: [1.2, 0.5, 1.3] })));
+  const legs = [-1, 1].map((s) => pv(s * 0.45, 0.4, -0.1, mesh(G.sphere(0.25), GN, s * 0.48, 0.32, -0.1, { s: [0.8, 0.7, 1.4] }), mesh(G.sphere(0.16), GN, s * 0.55, 0.06, 0.2, { s: [1.3, 0.35, 1.5] })));
+  return toy((p) => {
+    const h = Math.max(0, Math.sin(Math.PI * Math.min(1, p / 0.5)));
+    body.position.y = 0.4 * h;
+    body.rotation.x = -0.15 * h;
+    legs.forEach((l) => { l.position.y = 0.4 + 0.25 * h; l.rotation.x = 0.5 * h; });
+    tongue.scale.set(1, 1, Math.max(0.001, spike(p, 0.75, 0.1)));
+  }, legs, body);
+}
+
+// ------------------------------------------------------------------ Ghost: floats with a lantern
+function ghost(t) {
+  const SH = plastic('#f7f7fb', { rough: 0.5, clearcoat: 0.2 });
+  const hem = [];
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; hem.push(mesh(G.sphere(0.13), SH, Math.sin(a) * 0.42, 0.55, Math.cos(a) * 0.42)); }
+  const flame = own(mesh(G.sphere(0.07), glow('#ffd27a', 3), 0.56, 0.98, 0.3));
+  const lantern = pv(0.5, 1.3, 0.25,
+    mesh(G.cyl(0.11, 0.11, 0.22, 6), plastic(t.light, { opacity: 0.55, rough: 0.1 }), 0.56, 0.98, 0.3), flame,
+    mesh(G.cyl(0.13, 0.13, 0.04, 6), plastic(t.dark), 0.56, 1.1, 0.3), mesh(G.cyl(0.13, 0.13, 0.04, 6), plastic(t.dark), 0.56, 0.86, 0.3),
+    mesh(G.torus(0.06, 0.012), DARKMETAL(), 0.56, 1.17, 0.3));
+  const body = pv(0, 0, 0,
+    mesh(G.lathe([[0, 2.0], [0.2, 1.98], [0.36, 1.85], [0.45, 1.55], [0.48, 1.1], [0.52, 0.68], [0.45, 0.6], [0, 0.6]].reverse()), SH, 0, 0, 0),
+    ...hem,
+    ...[-1, 1].map((s) => mesh(G.sphere(0.07), gloss('#16181c'), s * 0.13, 1.6, 0.4, { s: [0.8, 1.2, 0.5] })),
+    mesh(G.sphere(0.07), gloss('#16181c'), 0, 1.38, 0.44, { s: [1, 1.2, 0.4] }),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.06), matte('#ffb3c0'), s * 0.25, 1.46, 0.38, { s: [1, 0.6, 0.4] })),
+    mesh(G.box(0.12, 0.1, 0.06, 0.03), plastic(t.main), 0, 1.2, 0.46),
+    ...[-1, 1].map((s) => mesh(G.cone(0.08, 0.16), plastic(t.main), s * 0.1, 1.2, 0.46, { rz: s * Math.PI / 2 })),
+    limb([0.42, 1.3, 0], [0.55, 1.2, 0.25], 0.08, SH), limb([-0.42, 1.3, 0], [-0.6, 1.4, 0.15], 0.08, SH),
+    lantern);
+  return toy((p) => {
+    const a = p * Math.PI * 2;
+    body.position.y = 0.15 + 0.12 * Math.sin(a);
+    body.rotation.z = 0.06 * Math.sin(a + 1);
+    hem.forEach((h, i) => { h.position.y = 0.55 + 0.05 * Math.sin(2 * a + i); });
+    lantern.rotation.z = 0.2 * Math.sin(2 * a);
+    flame.material.emissiveIntensity = 2.5 + 1.5 * Math.sin(6 * a);
+  }, body);
+}
+
+// ------------------------------------------------------------------ Nesting Doll: wobble
+function nestingDoll(t) {
+  const PT = plastic(t.main, { rough: 0.2, clearcoat: 1 });
+  const doll = pv(0, 0, 0,
+    mesh(G.lathe([[0, 0], [0.48, 0], [0.55, 0.3], [0.52, 0.75], [0.36, 1.1], [0.38, 1.3], [0.45, 1.6], [0.38, 1.95], [0.2, 2.12], [0, 2.15]]), PT, 0, 0, 0),
+    mesh(G.sphere(0.3), plastic('#fbe9d6', { rough: 0.3 }), 0, 1.58, 0.34, { s: [1, 1, 0.45] }),
+    mesh(G.hemi(0.31), plastic('#6b3e1f'), 0, 1.66, 0.33, { s: [1, 0.6, 0.45] }),
+    ...[-1, 1].map((s) => eye(s * 0.1, 1.6, 0.47, 0.035)),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.06), matte('#ff7a8a'), s * 0.17, 1.48, 0.45, { s: [1, 1, 0.3] })),
+    smile(1.45, 0.475, 0.05, '#b3202a'),
+    mesh(G.sphere(0.36), plastic('#fbf3e4', { rough: 0.3 }), 0, 0.62, 0.36, { s: [1, 1.1, 0.5] }),
+    ...[[0, 0.75], [-0.13, 0.55], [0.13, 0.55]].map(([x, y]) => mesh(G.sphere(0.08), plastic(t.dark), x, y, 0.52, { s: [1, 1, 0.4] })),
+    ...[[0, 0.75], [-0.13, 0.55], [0.13, 0.55]].map(([x, y]) => mesh(G.sphere(0.035), GOLD(), x, y, 0.55)),
+    mesh(G.torus(0.5, 0.025), GOLD(), 0, 1.0, 0, { rx: Math.PI / 2, s: [0.82, 0.82, 1] }),
+    mesh(G.torus(0.54, 0.025), GOLD(), 0, 0.15, 0, { rx: Math.PI / 2 }));
+  return toy((p) => {
+    const a = p * Math.PI * 2;
+    doll.rotation.z = 0.14 * Math.sin(a) * pos01(Math.cos(a));
+    doll.rotation.x = 0.08 * Math.sin(2 * a);
+  }, doll);
+}
+
+// ------------------------------------------------------------------ Mech Walker: marches in place
+function mech(t) {
+  const H = plastic(t.main, { rough: 0.3 }), D = DARKMETAL();
+  const leg = (s) => pv(s * 0.3, 0.95, 0,
+    mesh(G.box(0.16, 0.45, 0.2, 0.05), D, s * 0.3, 0.7, 0.05, { rx: -0.3 }),
+    mesh(G.box(0.14, 0.42, 0.18, 0.05), H, s * 0.3, 0.3, 0.0, { rx: 0.2 }),
+    mesh(G.box(0.3, 0.08, 0.42, 0.03), D, s * 0.3, 0.05, 0.05),
+    mesh(G.sphere(0.1), STEEL(), s * 0.3, 0.5, 0.1));
+  const L = leg(-1), R = leg(1);
+  const glass = own(mesh(G.sphere(0.22), plastic(t.light, { opacity: 0.6, rough: 0.05 }), 0, 1.38, 0.3, { s: [1.2, 0.8, 0.6] }));
+  const cannon = pv(0.5, 1.2, 0, mesh(G.cyl(0.07, 0.08, 0.5), D, 0.55, 1.15, 0.25, { rx: Math.PI / 2 }), mesh(G.box(0.18, 0.2, 0.3, 0.05), H, 0.52, 1.18, 0));
+  const pod = pv(-0.5, 1.2, 0, mesh(G.box(0.24, 0.26, 0.34, 0.06), H, -0.55, 1.25, 0), ...[[-0.06, 0.06], [0.06, 0.06], [-0.06, -0.06], [0.06, -0.06]].map(([dx, dy]) => mesh(G.cyl(0.035, 0.035, 0.04), glow('#ffcf5a', 1.5), -0.55 + dx, 1.25 + dy, 0.18, { rx: Math.PI / 2 })));
+  const top = pv(0, 1.0, 0,
+    mesh(G.box(0.86, 0.5, 0.66, 0.16), H, 0, 1.3, 0),
+    mesh(G.box(0.7, 0.12, 0.5, 0.05), D, 0, 1.03, 0),
+    glass, mesh(G.sphere(0.09), plastic(SKIN), 0, 1.36, 0.28), eye(-0.03, 1.38, 0.36, 0.015), eye(0.03, 1.38, 0.36, 0.015),
+    mesh(G.cyl(0.012, 0.012, 0.35), STEEL(), -0.28, 1.7, -0.2), mesh(G.sphere(0.035), glow('#ff5c7a'), -0.28, 1.88, -0.2),
+    ...[-1, 1].map((s) => at(mesh(G.star(0.07, 0.03, 0.01, 0.005), GOLD()), s * 0.3, 1.38, 0.33)),
+    cannon, pod);
+  return toy((p) => {
+    const a = p * Math.PI * 2;
+    L.rotation.x = 0.35 * Math.sin(a); R.rotation.x = -0.35 * Math.sin(a);
+    L.position.y = 0.95 + 0.06 * Math.max(0, Math.sin(a)); R.position.y = 0.95 + 0.06 * Math.max(0, -Math.sin(a));
+    top.position.y = 1.0 + 0.05 * Math.abs(Math.cos(a));
+    top.rotation.z = 0.05 * Math.sin(a);
+    cannon.rotation.x = -0.15 * Math.sin(2 * a);
+  }, L, R, top);
+}
+
+// ------------------------------------------------------------------ Toy Rocket: hovers on a flame
+function rocket(t) {
+  const W = plastic('#f4f5f7', { rough: 0.2 });
+  const flame = own(mesh(G.cone(0.16, 0.5), glow('#ffb347', 3), 0, 0.15, 0, { rx: Math.PI }));
+  const core = own(mesh(G.cone(0.08, 0.3), glow('#fff2b0', 4), 0, 0.2, 0, { rx: Math.PI }));
+  const ship = pv(0, 0.4, 0,
+    mesh(G.lathe([[0, 0.45], [0.24, 0.45], [0.33, 0.7], [0.36, 1.2], [0.3, 1.65], [0.16, 1.95], [0, 2.1]]), W, 0, 0, 0),
+    mesh(G.cone(0.21, 0.4), plastic(t.main), 0, 1.92, 0),
+    mesh(G.cyl(0.16, 0.26, 0.15), DARKMETAL(), 0, 0.4, 0),
+    mesh(G.torus(0.36, 0.035), plastic(t.main), 0, 1.15, 0, { rx: Math.PI / 2 }),
+    mesh(G.cyl(0.14, 0.14, 0.05), GOLD(), 0, 1.38, 0.31, { rx: Math.PI / 2 }),
+    mesh(G.cyl(0.11, 0.11, 0.06), plastic(t.light, { rough: 0.05, clearcoat: 1 }), 0, 1.38, 0.33, { rx: Math.PI / 2 }),
+    ...[0, 1, 2].map((i) => { const a = i / 3 * Math.PI * 2; return at(mesh(G.shape([[0, 0], [0.32, -0.2], [0.32, -0.42], [0, -0.05]], 0.05, 0.02), plastic(t.main)), Math.sin(a) * 0.3, 0.9, Math.cos(a) * 0.3, { ry: a - Math.PI / 2 }); }),
+    at(mesh(G.star(0.08, 0.035, 0.02), GOLD()), 0, 0.85, 0.34),
+    flame, core);
+  return toy((p) => {
+    const a = p * Math.PI * 2;
+    ship.position.y = 0.4 + 0.12 * Math.sin(a);
+    ship.rotation.z = 0.06 * Math.sin(a + 1);
+    ship.rotation.y = 0.3 * Math.sin(a);
+    flame.scale.set(1, 1 + 0.35 * Math.sin(8 * a), 1);
+    core.scale.set(1, 1 + 0.3 * Math.sin(8 * a + 1), 1);
+  }, ship);
+}
+
+// ------------------------------------------------------------------ Spinning Top: spins and precesses
+function top(t) {
+  const stripes = [t.main, '#f6f2e8', t.dark, '#f6f2e8', t.main];
+  const body = new THREE.Group();
+  const prof = [[0, 0.05], [0.1, 0.15], [0.55, 0.75], [0.62, 0.95], [0.5, 1.15], [0.18, 1.3], [0.12, 1.35]];
+  for (let i = 0; i < 5; i++) {
+    const seg = mesh(G.lathe(prof, 64), plastic(stripes[i], { rough: 0.15, clearcoat: 1 }));
+    seg.geometry = new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 12, i / 5 * Math.PI * 2, Math.PI * 2 / 5);
+    body.add(seg);
+  }
+  body.add(mesh(G.cyl(0.07, 0.07, 0.6), matte('#6b4423'), 0, 1.6, 0), mesh(G.sphere(0.11), plastic(t.main), 0, 1.92, 0),
+    mesh(G.torus(0.6, 0.035), GOLD(), 0, 0.95, 0, { rx: Math.PI / 2 }), mesh(G.cone(0.05, 0.12), STEEL(), 0, 0.04, 0, { rx: Math.PI }));
+  const tilt = new THREE.Group(); tilt.add(body);
+  return toy((p) => {
+    const a = p * Math.PI * 2;
+    body.rotation.y = -5 * a;
+    tilt.rotation.z = 0.12 * Math.cos(a); tilt.rotation.x = 0.12 * Math.sin(a);
+    tilt.position.x = 0.04 * Math.cos(a);
+  }, tilt);
+}
+
+export const LOOK_TOYS = { knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };

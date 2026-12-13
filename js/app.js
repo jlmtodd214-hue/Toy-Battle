@@ -1,7 +1,8 @@
 import * as E from './engine.js';
 import { MAP_LIST, MAPS, SPECIALS } from './maps.js';
 import { renderPreview } from './board.js';
-import { TROOPS, cardHTML, troopArt } from './troops.js';
+import { TROOPS, cardHTML, troopArt, effectIcon, lookSrc } from './troops.js';
+import * as Looks from './looks.js';
 import { GameView } from './game.js';
 import { botAction } from './bot.js';
 import * as Net from './net.js';
@@ -593,6 +594,7 @@ function settings(fromOnline = false) {
   const el = screen(`
     <header class="topbar">${backBtn('home')}<h2>Settings</h2></header>
     <div class="form">
+      <button class="btn go" data-act="cast">🧸 Edit characters</button>
       <label class="toggle"><input type="checkbox" name="mute" ${isMuted() ? '' : 'checked'}> Sound effects</label>
       <h3>Online play (Firebase)</h3>
       ${fromOnline ? '<p class="note">Online play needs a free Firebase project. See the README for the 5-minute setup, then paste the web config below.</p>' : ''}
@@ -605,10 +607,59 @@ function settings(fromOnline = false) {
   el.querySelector('[name=mute]').onchange = (e) => setMuted(!e.target.checked);
   el.addEventListener('click', (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
+    if (a === 'cast') { sfx('tap'); castEditor(() => settings(fromOnline)); return; }
     if (a === 'save') {
       try { Net.saveConfig(Net.parseConfig(el.querySelector('textarea').value)); toast('Saved! Reloading…'); setTimeout(() => location.reload(), 600); } catch (e) { el.querySelector('.err').textContent = e.message; }
     }
     if (a === 'clear') { localStorage.removeItem('tt.firebase'); location.reload(); }
+  });
+}
+
+// --------------------------------------------------------------- character editor (this device only)
+function castEditor(back) {
+  const badge = (t) => (t === 0 ? '★' : t);
+  const el = screen(`
+    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">‹</button><h2>Characters</h2></header>
+    <div class="form cast-form">
+      <p class="note">Pick which toy plays each character and give it a name. Strength and power stay the same. Changes are saved on this phone and show up in every game you play here.</p>
+      ${[0, 1, 2, 3, 4, 5, 6, 7].map((t) => { const sl = Looks.slot(t); return `
+      <div class="cast-row" data-t="${t}">
+        <button class="cast-art" data-act="pick" aria-label="Change toy"><img src="${lookSrc(sl.look, 'red')}" alt=""><span class="cast-badge">${badge(t)}</span><span class="cast-edit">Change</span></button>
+        <div class="cast-info">
+          <input name="n${t}" maxlength="${Looks.MAX_NAME}" value="${esc(sl.name)}" placeholder="${esc(Looks.LOOKS[sl.look].name)}" aria-label="Name">
+          <div class="cast-fx">${effectIcon(t)}<span>${esc(TROOPS[t].effect)}</span></div>
+        </div>
+      </div>`; }).join('')}
+      <button class="btn ghosty" data-act="reset">Reset all to original</button>
+    </div>`, 'cast');
+  el.addEventListener('change', (ev) => {
+    const m = ev.target.name?.match(/^n(\d)$/); if (!m) return;
+    const t = +m[1]; Looks.setSlot(t, Looks.slot(t).look, ev.target.value);
+  });
+  el.addEventListener('click', (ev) => {
+    const a = ev.target.closest('[data-act]')?.dataset.act;
+    if (a === 'back') { el.querySelector('input:focus')?.blur(); sfx('tap'); back(); }
+    if (a === 'reset' && confirm('Put every character back to the original toy and name?')) { Looks.resetAll(); castEditor(back); }
+    if (a === 'pick') { sfx('tap'); lookPicker(+ev.target.closest('.cast-row').dataset.t, () => castEditor(back)); }
+  });
+}
+
+function lookPicker(t, back) {
+  const cur = Looks.slot(t).look;
+  const el = screen(`
+    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">‹</button><h2>${t === 0 ? '★' : t} · ${esc(TROOPS[t].name)}</h2></header>
+    <p class="note pick-note">Choose a toy for this character.</p>
+    <div class="look-grid">${Object.entries(Looks.LOOKS).map(([k, l]) => `
+      <button class="look ${k === cur ? 'on' : ''}" data-look="${k}"><img src="${lookSrc(k, 'red')}" alt="" loading="lazy"><b>${esc(l.name)}</b><small>${esc(l.title)}</small></button>`).join('')}
+    </div>`, 'looks');
+  el.addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-act=back]')) { sfx('tap'); back(); return; }
+    const k = ev.target.closest('[data-look]')?.dataset.look; if (!k) return;
+    sfx('place');
+    // keep a custom name the player typed; otherwise take the new toy's own name
+    const c = Looks.slot(t), custom = c.name !== Looks.LOOKS[c.look].name;
+    Looks.setSlot(t, k, custom ? c.name : '');
+    back();
   });
 }
 

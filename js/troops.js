@@ -1,22 +1,34 @@
+import { LOOKS, slot, fileFor } from './looks.js';
+
 // Original toy characters. All art is inline SVG (viewBox 0 0 100 100), tinted by team.
 export const TEAM = {
   red: { main: '#e5484d', dark: '#9b1c22', light: '#ffb3b5', name: 'Red' },
   blue: { main: '#3b7dd8', dark: '#173f7a', light: '#b6d4ff', name: 'Blue' },
 };
 
-export const TROOPS = {
-  0: { name: 'Bop', title: 'Jack-in-the-Box', quote: 'Surprise!', effect: 'No effect. As a joker, Bop may be placed on top of any enemy Troop, and any enemy Troop may cover it.' },
-  1: { name: 'Rattles', title: 'Skeleton Warrior', quote: 'I have a bone to pick!', effect: 'You may draw 2 Troops from your reserve and place them on your rack. (Only 1 if you already have 7.)' },
-  2: { name: 'Rumble', title: 'Tin Drummer', quote: 'Fall in, troops!', effect: 'You may place 1 extra Troop on the Terrain and apply its effect. (Troop effects resolve first, then special base effects.)' },
-  3: { name: 'Cosmo', title: 'Toy Astronaut', quote: 'One small step for toys!', effect: 'You may choose 1 visible enemy Troop adjacent to Cosmo (one path away) and discard it face up.' },
-  4: { name: 'Dusty', title: 'Toy Cowboy', quote: 'Yee-haw, over the fence!', effect: 'You may ignore the connection rule and place Dusty on any base. (To land on the enemy H.Q., which is not a base, Dusty must be connected.)' },
-  5: { name: 'Volt', title: 'Combat Robot', quote: 'Target locked.', effect: 'You may take, at random, 1 Troop from your opponent\'s rack and discard it face up.' },
-  6: { name: 'Cuddles', title: 'Teddy Medic', quote: 'Group hug!', effect: 'You may draw 1 Troop from your reserve and place it on your rack.' },
-  7: { name: 'Treads', title: 'Wind-up Tank', quote: 'Rolling out!', effect: 'No effect.' },
+// Strength and effect are fixed per slot; the toy, name, title and quote come from the player's chosen look.
+// {n} in an effect is replaced by the slot's current name.
+const EFFECTS = {
+  0: 'No effect. As a joker, {n} may be placed on top of any enemy Troop, and any enemy Troop may cover it.',
+  1: 'You may draw 2 Troops from your reserve and place them on your rack. (Only 1 if you already have 7.)',
+  2: 'You may place 1 extra Troop on the Terrain and apply its effect. (Troop effects resolve first, then special base effects.)',
+  3: 'You may choose 1 visible enemy Troop adjacent to {n} (one path away) and discard it face up.',
+  4: 'You may ignore the connection rule and place {n} on any base. (To land on the enemy H.Q., which is not a base, {n} must be connected.)',
+  5: "You may take, at random, 1 Troop from your opponent's rack and discard it face up.",
+  6: 'You may draw 1 Troop from your reserve and place it on your rack.',
+  7: 'No effect.',
 };
+const troop = (t) => ({
+  get name() { return slot(t).name; },
+  get title() { return LOOKS[slot(t).look].title; },
+  get quote() { return LOOKS[slot(t).look].quote; },
+  get effect() { return EFFECTS[t].replaceAll('{n}', slot(t).name); },
+});
+export const TROOPS = Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((t) => [t, troop(t)]));
 
-const src = (type, color) => `assets/troops/${type}-${color}.png`;
-export const sheetSrc = (type, color) => `assets/troops/${type}-${color}-anim.webp`;
+export const src = (type, color) => `assets/troops/${fileFor(type)}-${color}.png`;
+export const sheetSrc = (type, color) => `assets/troops/${fileFor(type)}-${color}-anim.webp`;
+export const lookSrc = (look, color, anim = false) => `assets/troops/${LOOKS[look].file}-${color}${anim ? '-anim.webp' : '.png'}`;
 export const FRAMES = 20, LOOP_S = 1.6, FRAME_PX = 384;
 // Phase offset tied to a shared clock, so a redraw continues the loop instead of restarting it.
 const phase = (seed = 0) => -(((typeof performance !== 'undefined' ? performance.now() / 1000 : 0) + seed * 0.37) % LOOP_S).toFixed(2);

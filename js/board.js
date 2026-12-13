@@ -1,7 +1,7 @@
 // SVG board renderer. Two layers:
 //  - static: terrain art (textures, paths, bases, H.Q.) — rendered once per map/orientation
 //  - dynamic: medals, troops, highlights and tap targets — re-rendered every update
-import { TEAM, troopSpriteSVG } from './troops.js';
+import { TEAM, troopSpriteSVG, src } from './troops.js';
 import { topOf, ownerOf, typeOf } from './engine.js';
 import { C, P } from './paint.js';
 import { LAYOUT } from './layout.js';
@@ -131,7 +131,7 @@ export function renderDynamic(s, m, opts = {}) {
   if (opts.ghost) {
     const [x, y, sx, sy] = L.nodes[opts.ghost.node], t = typeOf(opts.ghost.id), color = ownerOf(opts.ghost.id), c = TEAM[color];
     out += `<g class="ghost-token" transform="translate(${x} ${y})"><ellipse rx="${56 * sx}" ry="${56 * sy}" fill="${c.main}" stroke="#fff" stroke-width="5"/>
-      <g class="bob t${t}"><image href="assets/troops/${t}-${color}.png" x="${-110 * sx}" y="${-186 * sx}" width="${220 * sx}" height="${220 * sx}"/></g></g>`;
+      <g class="bob t${t}"><image href="${src(t, color)}" x="${-110 * sx}" y="${-186 * sx}" width="${220 * sx}" height="${220 * sx}"/></g></g>`;
   }
   // tap targets: base footprint plus the space a standing figure occupies, nearest on top
   out += '<g class="hits">';

@@ -449,3 +449,22 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 
 .replay-banner { position: absolute; top: 74px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 10px; background: #0b1024dd; color: #fff; font-weight: 900; padding: 8px 10px 8px 16px; border-radius: 999px; border: 2px solid #fff6; white-space: nowrap; }
 .replay-banner button { font: inherit; font-size: 14px; font-weight: 800; background: #ffd34d; color: #1d1d1d; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+
+/* character editor */
+.cast-form .note { margin-top: 0; }
+.cast-row { display: flex; gap: 12px; align-items: center; background: #ffffff14; border-radius: 16px; padding: 8px; margin-bottom: 8px; }
+.cast-art { position: relative; flex: 0 0 84px; height: 84px; border: 0; border-radius: 12px; background: radial-gradient(circle at 50% 40%, #ffffff40, #ffffff10); padding: 0; cursor: pointer; }
+.cast-art img { width: 100%; height: 100%; object-fit: contain; }
+.cast-badge { position: absolute; top: -4px; left: -4px; width: 26px; height: 26px; border-radius: 50%; background: #ffd34d; color: #1d1d1d; font-weight: 900; font-size: 14px; display: grid; place-items: center; border: 2px solid #1d1d1d; }
+.cast-edit { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); background: #0b1024cc; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+.cast-info { flex: 1; min-width: 0; }
+.cast-info input { width: 100%; box-sizing: border-box; font-weight: 800; font-size: 16px; }
+.cast-fx { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; opacity: .85; margin-top: 6px; line-height: 1.3; }
+.cast-fx .fx-icon { flex: 0 0 18px; width: 18px; height: 18px; }
+.pick-note { margin: 0 16px 8px; }
+.look-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 12px 24px; overflow-y: auto; }
+.look { display: flex; flex-direction: column; align-items: center; border: 2px solid transparent; border-radius: 14px; background: #ffffff14; color: inherit; font: inherit; padding: 6px 4px 8px; cursor: pointer; }
+.look.on { border-color: #ffd34d; background: #ffd34d26; }
+.look img { width: 100%; aspect-ratio: 1/1; object-fit: contain; }
+.look b { font-size: 13px; }
+.look small { font-size: 10px; opacity: .75; text-align: center; }
