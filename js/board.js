@@ -116,7 +116,7 @@ export function renderDynamic(s, m, opts = {}) {
     }
   });
   out += '</g>';
-  const ring = (id, rpx, cls, extra = '') => { const [x, y, sx, sy] = L.nodes[id]; return `<ellipse class="${cls}" cx="${x}" cy="${y}" rx="${rpx * sx}" ry="${rpx * sy}" fill="none" ${extra}/>`; };
+  const ring = (id, rpx, cls, extra = '') => { const [x, y0, sx, sy, ry] = L.nodes[id], y = ry ?? y0; return `<ellipse class="${cls}" cx="${x}" cy="${y}" rx="${rpx * sx}" ry="${rpx * sy}" fill="none" ${extra}/>`; };
   if (opts.recent) for (const id of opts.recent) out += `<g class="recent">${ring(id, 82, '', 'stroke="#ff9f1c" stroke-width="8"')}</g>`;
   if (opts.highlight) {
     out += '<g class="hl">';

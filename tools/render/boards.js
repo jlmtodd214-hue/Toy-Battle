@@ -385,7 +385,6 @@ const HQS = {
     ...[-1, 1].map((sx) => group(mesh(G.cyl(2.5, 2.5, 90), metal('#5a4630', 0.6), 0, 45, 0), mesh(new THREE.PlaneGeometry(30, 18), plastic(t.light, { side: THREE.DoubleSide }), 15, 80, 0)).translateX(sx * 92).translateZ(40))),
 };
 // Tall spectator tower: stilts, a railed box with bunting, striped peaked roof.
-const TOWER_DECK = 124 * 0.78; // top of a Viewing Tower's deck, where its troop stands
 // Tiered wooden bleachers following the outside of the chalk oval, with a cheering crowd.
 function stadiumBleachers(r) {
   const RX = 470 + 120, RZ = 776 + 120, out = [], N = 40;
@@ -410,22 +409,20 @@ function stadiumBleachers(r) {
 }
 function standTower(cols, s = 1, skirt = false) {
   const H = 120;
-  // skirted towers: solid panels in the tower's color between the stilts, and an open deck (a troop stands on it)
+  // striped cloth wrapped around the stilts
+  // solid panels in the tower's color filling the space between the stilts
   const cloth = skirt ? [0, 1, 2, 3].map((side) => { const ang = side * Math.PI / 2;
     return mesh(G.box(68, H - 4, 3, 0.5), plastic(cols[0], { rough: 0.7, clearcoat: 0 }), Math.sin(ang) * 34, (H - 4) / 2, Math.cos(ang) * 34, { ry: ang }); }) : [];
-  const railH = skirt ? 12 : 26;
-  const roof = skirt ? [] : [
-    ...[...Array(8)].map((_, i) => mesh(G.cone(12, 50, 3, 1), plastic(cols[i % 2], { rough: 0.6 }), 0, H + 58, 0, { ry: i * Math.PI / 4, s: [2.6, 1, 0.5] })),
-    mesh(G.cone(66, 50, 8), plastic(cols[0], { rough: 0.6 }), 0, H + 58, 0, { ry: Math.PI / 8 }),
-    ...[...Array(8)].map((_, i) => mesh(G.box(3, 50, 50, 0.5), plastic(cols[1], { rough: 0.6 }), 0, H + 56, 0, { ry: i * Math.PI / 4 + Math.PI / 8, s: [1, 1, 0] })),
-    mesh(G.sphere(5), plastic(cols[1], { rough: 0.4 }), 0, H + 84, 0)];
   const g = group(...cloth,
-    ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(4, 5, H + (skirt ? railH + 4 : 0), 12), plastic('#8a5f38', { rough: 0.8, clearcoat: 0 }), sx * (skirt ? 44 : 34), (H + (skirt ? railH + 4 : 0)) / 2, sz * (skirt ? 44 : 34))),
+    ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(4, 5, H, 12), plastic('#8a5f38', { rough: 0.8, clearcoat: 0 }), sx * 34, H / 2, sz * 34)),
     ...(skirt ? [] : [30, 70]).map((y) => mesh(G.box(76, 4, 4, 1), plastic('#8a5f38', { rough: 0.8, clearcoat: 0 }), 0, y, 34, { rz: y === 30 ? 0.5 : -0.5 })),
     mesh(G.box(90, 8, 90, 3), plastic('#a6774a', { rough: 0.8, clearcoat: 0 }), 0, H, 0),
     ...[...Array(8)].map((_, i) => { const side = Math.floor(i / 2), half = i % 2; const ang = side * Math.PI / 2;
-      return mesh(G.box(44, railH, 3, 1), plastic(cols[(side + half) % 2], { rough: 0.6 }), Math.sin(ang) * 45 + Math.cos(ang) * (half ? 22 : -22), H + 4 + railH / 2, Math.cos(ang) * 45 - Math.sin(ang) * (half ? 22 : -22), { ry: ang }); }),
-    ...roof);
+      return mesh(G.box(44, 26, 3, 1), plastic(cols[(side + half) % 2], { rough: 0.6 }), Math.sin(ang) * 45 + Math.cos(ang) * (half ? 22 : -22), H + 17, Math.cos(ang) * 45 - Math.sin(ang) * (half ? 22 : -22), { ry: ang }); }),
+    ...[...Array(8)].map((_, i) => mesh(G.cone(12, 50, 3, 1), plastic(cols[i % 2], { rough: 0.6 }), 0, H + 58, 0, { ry: i * Math.PI / 4, s: [2.6, 1, 0.5] })),
+    mesh(G.cone(66, 50, 8), plastic(cols[0], { rough: 0.6 }), 0, H + 58, 0, { ry: Math.PI / 8 }),
+    ...[...Array(8)].map((_, i) => mesh(G.box(3, 50, 50, 0.5), plastic(cols[1], { rough: 0.6 }), 0, H + 56, 0, { ry: i * Math.PI / 4 + Math.PI / 8, s: [1, 1, 0] })),
+    mesh(G.sphere(5), plastic(cols[1], { rough: 0.4 }), 0, H + 84, 0));
   g.scale.setScalar(s); return g;
 }
 // Grassy hill home with a round door in a stone arch, round windows and a chimney.
@@ -619,11 +616,13 @@ export function boardLayout(mapId, flip) {
   const r3 = (n) => Math.round(n * 100) / 100;
   const nodes = {};
   for (const id in m.nodes) {
-    const p = P(m.nodes[id]), y = m.nodes[id].hq ? 0 : (m.theme === 'stadium' && m.nodes[id].special === 'snipe') ? TOWER_DECK : 20;
+    const p = P(m.nodes[id]), y = m.nodes[id].hq ? 0 : 20;
     const c = px(new THREE.Vector3(p.x, y, p.z));
     const l = px(new THREE.Vector3(p.x - 64, y, p.z)), r = px(new THREE.Vector3(p.x + 64, y, p.z));
     const f = px(new THREE.Vector3(p.x, y, p.z - 64)), n = px(new THREE.Vector3(p.x, y, p.z + 64));
     nodes[id] = [r3(c[0]), r3(c[1]), r3((r[0] - l[0]) / 128), r3((n[1] - f[1]) / 128)];
+    // tall special bases: placement rings circle the tower body rather than the hidden pad beneath it
+    if (m.theme === 'stadium' && m.nodes[id].special === 'snipe') nodes[id].push(r3(px(new THREE.Vector3(p.x, 62, p.z))[1]));
   }
   const medals = m.regions.map((rg) => {
     const c = P({ x: rg.x, y: rg.y });
