@@ -309,7 +309,7 @@ function playMsg(g, { invite = false, replay = null } = {}) {
   cleanup();
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
-    state: replay ? replay.base : g.state, names: g.names, mode: 'msg', myColor: g.myColor,
+    state: g.state, names: g.names, mode: 'msg', myColor: g.myColor,
     onAct: (action, prev) => {
       if (prev.current !== g.myColor) return;
       if (!g.turnLog || g.turnLog.turn !== prev.turn || g.turnLog.color !== g.myColor) {
@@ -336,7 +336,7 @@ function playMsg(g, { invite = false, replay = null } = {}) {
     }),
     onRematch: () => createMsgGame(g.state.mapId, g.names[g.myColor]),
   });
-  if (replay) { view.replay(replay.acts, g.state, { name: g.names[E.other(g.myColor)] }); return; }
+  if (replay) { view.offerReplay({ ...replay, name: g.names[E.other(g.myColor)] }); return; }
   if (invite) sendSheet(view, g, true);
   else if (g.state.phase !== 'over' && g.state.current !== g.myColor) toast(`Waiting for ${g.names[E.other(g.myColor)]} to send their move back.`);
 }

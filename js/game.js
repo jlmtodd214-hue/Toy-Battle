@@ -239,7 +239,7 @@ export class GameView {
     let html = '';
     if (this.recap && !this.ghost) {
       html = `<div class="bar recap ${this.recap.color}"><div class="txt">${this.recap.lines.map((l) => `<div>${l}</div>`).join('')}</div>
-        <button class="btn small" data-act="dismiss-recap">OK</button></div>`;
+        <div class="recap-btns">${this.replayData && !this.busy ? '<button class="btn small ghosty" data-act="watch-replay">▶ Replay</button>' : ''}<button class="btn small" data-act="dismiss-recap">OK</button></div></div>`;
     } else if (this.ghost) {
       const t = E.typeOf(this.ghost.id);
       html = `<div class="bar confirm"><div class="txt"><b>Deploy ${TROOPS[t].name}?</b> <span>${TROOPS[t].effect}</span></div>
@@ -328,9 +328,15 @@ export class GameView {
     }
   }
 
-  // Play back the opponent's turn one action at a time, then land on `final`.
-  async replay(acts, final, { name = 'Your friend', delay = 1400 } = {}) {
-    this.busy = true; this.recap = null; this.render();
+  // Offer a replay of the opponent's turn: { base, acts, name }. The board already shows the result.
+  offerReplay(data) { this.replayData = data; this.render(); }
+
+  // Play the opponent's turn step by step from where it started, then return to the current board.
+  async replay(delay = 1400) {
+    const d = this.replayData; if (!d || this.busy) return;
+    const final = this.s, { acts, name = 'Your friend' } = d;
+    this.busy = true; this.recap = null; this.sel = null; this.ghost = null;
+    this.setState(d.base, { animate: false }); this.render();
     const banner = document.createElement('div');
     banner.className = 'replay-banner';
     banner.innerHTML = `▶ ${esc(name)}'s move <button type="button">Skip</button>`;
@@ -530,6 +536,7 @@ export class GameView {
       case 'use': return this.act({ type: 'choose', use: true });
       case 'push-back': this.pushFrom = null; return this.render();
       case 'dismiss-recap': this.recap = null; this.recent = new Set(); return this.render();
+      case 'watch-replay': return this.replay();
       case 'do-draw': this.$('.sheet-layer').innerHTML = ''; sfx('draw'); return this.act({ type: 'draw' });
       case 'close-sheet': this.$('.sheet-layer').innerHTML = ''; return this.renderOverlay();
       case 'ready': this.passScreen = false; this.showRecapFor(this.s); return this.render();

@@ -468,3 +468,4 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .look img { width: 100%; aspect-ratio: 1/1; object-fit: contain; }
 .look b { font-size: 13px; }
 .look small { font-size: 10px; opacity: .75; text-align: center; }
+.recap-btns { display: flex; gap: 6px; flex-shrink: 0; }
