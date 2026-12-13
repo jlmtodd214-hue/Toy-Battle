@@ -521,4 +521,44 @@ function commando(t) {
   }, body);
 }
 
-export const LOOK_TOYS = { commando, guard, knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
+// ------------------------------------------------------------------ Toy Lion: sits up and roars
+function lion(t) {
+  const Y = fur('#f2c230'), MANE = fur('#d9751e'), MZ = fur('#fbe7a8');
+  const mane = [];
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; mane.push(mesh(G.sphere(0.17), MANE, Math.cos(a) * 0.36, 1.55 + Math.sin(a) * 0.36, -0.06)); }
+  const jaw = pv(0, 1.42, 0.3, mesh(G.sphere(0.12), MZ, 0, 1.38, 0.34, { s: [1.1, 0.6, 0.8] }), mesh(G.sphere(0.06), plastic('#c2414f'), 0, 1.41, 0.38, { s: [1, 0.5, 0.6] }));
+  const maneG = pv(0, 1.55, -0.06, ...mane);
+  const head = pv(0, 1.3, 0,
+    maneG,
+    mesh(G.sphere(0.34), Y, 0, 1.55, 0.06),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.1), Y, s * 0.26, 1.84, 0.0)),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.06), plastic('#f4a7b5', { rough: 0.6 }), s * 0.26, 1.84, 0.05, { s: [1, 1, 0.4] })),
+    mesh(G.sphere(0.17), MZ, 0, 1.47, 0.3, { s: [1.3, 0.85, 0.8] }),
+    mesh(G.sphere(0.06), gloss('#5a2a1a'), 0, 1.55, 0.43, { s: [1.3, 0.8, 0.8] }),
+    ...[-1, 1].map((s) => eye(s * 0.13, 1.66, 0.33, 0.05)),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.018), plastic('#fff'), s * 0.13 + 0.02, 1.68, 0.375)),
+    ...[-1, 1].map((s) => mesh(G.box(0.09, 0.025, 0.02, 0.01), matte('#8a4a16'), s * 0.13, 1.75, 0.34, { rz: s * -0.25 })),
+    jaw);
+  const tail = pv(0, 0.35, -0.35, mesh(G.tube([[0, 0.35, -0.35], [0.25, 0.3, -0.6], [0.4, 0.6, -0.6], [0.35, 0.85, -0.45]], 0.035), Y), mesh(G.sphere(0.09), MANE, 0.35, 0.88, -0.44));
+  const paw = pv(0.24, 0.95, 0.15, limb([0.24, 0.95, 0.15], [0.32, 0.5, 0.35], 0.1, Y), mesh(G.sphere(0.12), MZ, 0.32, 0.42, 0.38, { s: [1, 0.7, 1.1] }));
+  return toy((p) => {
+    const a = p * Math.PI * 2, roar = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (p - 0.45) / 0.35))));
+    jaw.rotation.x = 0.45 * roar;
+    head.rotation.x = -0.15 * roar;
+    head.rotation.z = 0.08 * Math.sin(a) * (1 - roar);
+    maneG.scale.setScalar(1 + 0.12 * roar);
+    paw.rotation.x = -0.6 * roar;
+    tail.rotation.y = 0.35 * Math.sin(2 * a);
+  },
+  mesh(G.sphere(0.42), Y, 0, 0.62, -0.12, { s: [1, 0.9, 1.15] }),
+  mesh(G.sphere(0.3), Y, 0, 0.95, 0.05, { s: [1, 1.15, 0.9] }),
+  mesh(G.sphere(0.2), MZ, 0, 0.85, 0.25, { s: [1, 1.2, 0.5] }),
+  mesh(G.torus(0.25, 0.05), fabric(t.main), 0, 1.2, 0.05, { rx: Math.PI / 2 }),
+  at(mesh(G.star(0.07, 0.03, 0.02, 0.01), GOLD()), 0, 1.12, 0.3),
+  ...[-1, 1].map((s) => mesh(G.sphere(0.16), Y, s * 0.28, 0.2, 0.25, { s: [0.9, 0.65, 1.3] })),
+  ...[-1, 1].map((s) => mesh(G.sphere(0.13), MZ, s * 0.28, 0.16, 0.42, { s: [1, 0.6, 0.6] })),
+  limb([-0.24, 0.95, 0.15], [-0.3, 0.45, 0.3], 0.1, Y), mesh(G.sphere(0.12), MZ, -0.3, 0.38, 0.34, { s: [1, 0.7, 1.1] }),
+  paw, tail, head);
+}
+
+export const LOOK_TOYS = { lion, commando, guard, knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
