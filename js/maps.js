@@ -378,4 +378,5 @@ for (const m of M) {
 }
 
 export const MAPS = Object.fromEntries(M.map((m) => [m.id, m]));
-export const MAP_LIST = M;
+// Order shown in the map picker (Skyhoop Stadium first).
+export const MAP_LIST = [MAPS.stadium, ...M.filter((m) => m.id !== 'stadium')];
