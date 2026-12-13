@@ -308,7 +308,7 @@ const SPECIALS = {
     mesh(G.box(20, 22, 6, 3), metal('#d4a838', 0.3), 0, 40, 52),
     group(mesh(G.sphere(26), plastic('#f6f6fb', { rough: 0.5, opacity: 0.85 }), 0, 0, 0), mesh(G.cone(26, 40, 24), plastic('#f6f6fb', { rough: 0.5, opacity: 0.85 }), 0, -18, 0, { rx: Math.PI }),
       mesh(G.sphere(4), matte('#222'), -9, 4, 23), mesh(G.sphere(4), matte('#222'), 9, 4, 23)).translateY(130).translateZ(-10)),
-  snipe: (r, theme, n, p) => theme === 'stadium' ? group(BASES.stadium(r), (() => { const t = standTower(n.y > 800 ? ['#c92a2a', '#f4f1e6'] : ['#2b8a3e', '#f4f1e6'], 1, true); t.scale.set(1.25, 1.15, 1.25); return t; })()) : group(
+  snipe: (r, theme, n, p) => theme === 'stadium' ? group(BASES.stadium(r), (() => { const t = standTower(n.y > 800 ? ['#a51d1d', '#f4f1e6'] : ['#1f6e30', '#f4f1e6'], 1, true); t.scale.set(1.25, 1.15, 1.25); return t; })()) : group(
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(4, 5, 90, 12), plastic('#7a5a34', { rough: 0.8, clearcoat: 0 }), sx * 40, 45, sz * 40)),
     mesh(G.box(110, 8, 110, 3), plastic('#8d6a3e', { rough: 0.8, clearcoat: 0 }), 0, 92, 0),
     mesh(G.cone(78, 34, 4), plastic('#4f7a3a', { rough: 0.7, clearcoat: 0 }), 0, 125, 0, { ry: Math.PI / 4 })),
@@ -395,7 +395,7 @@ function stadiumBleachers(r, redZ) {
     if (z > RZ * 0.9) continue; // keep the end nearest the viewer open
     const tx = -RX * Math.sin(t), tz = RZ * Math.cos(t);
     const len = Math.hypot(tx, tz) * (Math.PI * 2 / N) + 4;
-    const seat = z * redZ > 0 ? '#c92a2a' : '#2b8a3e';
+    const seat = z * redZ > 0 ? '#a51d1d' : '#1f6e30';
     const parts = [];
     for (let k = 0; k < 4; k++) {
       parts.push(mesh(G.box(len, 12 + k * 16, 24, 1.5), plastic(k % 2 ? '#a6774a' : '#8f6440', { rough: 0.8, clearcoat: 0 }), 0, (12 + k * 16) / 2, -k * 24));
@@ -557,7 +557,7 @@ export function buildBoard(mapId, flip) {
   for (const id in m.nodes) {
     const n = m.nodes[id], p = nodes[id], nr = prng(id.charCodeAt(0) * 131 + (id.charCodeAt(1) || 0) * 7 + m.id.length);
     let obj;
-    if (n.hq) obj = HQS[m.theme](m.theme === 'stadium' ? (n.hq === 'red' ? TEAM.red : { main: '#2b8a3e', light: '#8ce99a', dark: '#1b5e2a' }) : TEAM[n.hq], n); // stadium: red end and green end
+    if (n.hq) obj = HQS[m.theme](m.theme === 'stadium' ? (n.hq === 'red' ? { main: '#b52222', light: '#e07a7a', dark: '#7a1515' } : { main: '#1f6e30', light: '#6cc684', dark: '#134a20' }) : TEAM[n.hq], n); // stadium: red end and green end
     else if (n.special && n.special !== 'restrict') obj = n.special === 'retreat' ? SPECIALS.retreat(nr, m.theme) : SPECIALS[n.special](nr, m.theme, n, p);
     else if (n.special === 'restrict') obj = SPECIALS.restrict();
     else obj = BASES[m.theme](nr);
