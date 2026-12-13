@@ -521,44 +521,56 @@ function commando(t) {
   }, body);
 }
 
-// ------------------------------------------------------------------ Toy Lion: sits up and roars
+// ------------------------------------------------------------------ Toy Lion: stands on all fours and roars
 function lion(t) {
-  const Y = fur('#f2c230'), MANE = fur('#d9751e'), MZ = fur('#fbe7a8');
+  const Y = fur('#e9b53a'), MANE = fur('#c9641a'), MZ = fur('#fbe3a0'), PAW = fur('#f6d58a');
+  // shaggy mane: two rings of tufts behind the face
   const mane = [];
-  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; mane.push(mesh(G.sphere(0.17), MANE, Math.cos(a) * 0.36, 1.55 + Math.sin(a) * 0.36, -0.06)); }
-  const jaw = pv(0, 1.42, 0.3, mesh(G.sphere(0.12), MZ, 0, 1.38, 0.34, { s: [1.1, 0.6, 0.8] }), mesh(G.sphere(0.06), plastic('#c2414f'), 0, 1.41, 0.38, { s: [1, 0.5, 0.6] }));
-  const maneG = pv(0, 1.55, -0.06, ...mane);
-  const head = pv(0, 1.3, 0,
-    maneG,
-    mesh(G.sphere(0.34), Y, 0, 1.55, 0.06),
-    ...[-1, 1].map((s) => mesh(G.sphere(0.1), Y, s * 0.26, 1.84, 0.0)),
-    ...[-1, 1].map((s) => mesh(G.sphere(0.06), plastic('#f4a7b5', { rough: 0.6 }), s * 0.26, 1.84, 0.05, { s: [1, 1, 0.4] })),
-    mesh(G.sphere(0.17), MZ, 0, 1.47, 0.3, { s: [1.3, 0.85, 0.8] }),
-    mesh(G.sphere(0.06), gloss('#5a2a1a'), 0, 1.55, 0.43, { s: [1.3, 0.8, 0.8] }),
-    ...[-1, 1].map((s) => eye(s * 0.13, 1.66, 0.33, 0.05)),
-    ...[-1, 1].map((s) => mesh(G.sphere(0.018), plastic('#fff'), s * 0.13 + 0.02, 1.68, 0.375)),
-    ...[-1, 1].map((s) => mesh(G.box(0.09, 0.025, 0.02, 0.01), matte('#8a4a16'), s * 0.13, 1.75, 0.34, { rz: s * -0.25 })),
+  for (const [R, n, z, sc, off] of [[0.37, 20, -0.04, 0.11, 0], [0.3, 16, 0.0, 0.11, 0.2], [0.22, 12, -0.12, 0.13, 0.1]]) for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 + off, w = 1 + 0.25 * Math.sin(i * 2.3);
+    mane.push(mesh(G.cone(sc, 0.32 * w, 12), MANE, Math.cos(a) * R, Math.sin(a) * R, z, { rz: a - Math.PI / 2, s: [1, 1, 1.3] }));
+  }
+  const maneG = group(...mane, mesh(G.sphere(0.3), MANE, 0, 0, -0.2, { s: [1.1, 1.1, 1] }));
+  const jaw = pv(0, -0.1, 0.25, mesh(G.sphere(0.11), MZ, 0, -0.16, 0.25, { s: [1.1, 0.55, 0.9] }), mesh(G.sphere(0.06), plastic('#c2414f'), 0, -0.12, 0.3, { s: [1, 0.45, 0.6] }),
+    ...[-1, 1].map((s) => mesh(G.cone(0.018, 0.05), plastic('#fffaf0'), s * 0.06, -0.09, 0.32)));
+  const head = new THREE.Group();
+  head.add(maneG,
+    mesh(G.sphere(0.25), Y, 0, 0, 0.05),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.08), Y, s * 0.2, 0.24, 0.0)),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.045), plastic('#e79a7a', { rough: 0.6 }), s * 0.2, 0.24, 0.05, { s: [1, 1, 0.4] })),
+    mesh(G.sphere(0.15), MZ, 0, -0.07, 0.24, { s: [1.25, 0.8, 0.9] }),
+    mesh(G.sphere(0.055), gloss('#4a2212'), 0, -0.0, 0.37, { s: [1.3, 0.8, 0.7] }),
+    ...[-1, 1].map((s) => eye(s * 0.1, 0.09, 0.26, 0.042)),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.015), plastic('#fff'), s * 0.1 + 0.015, 0.105, 0.3)),
+    ...[-1, 1].map((s) => mesh(G.box(0.08, 0.022, 0.02, 0.01), matte('#7a3e12'), s * 0.1, 0.16, 0.27, { rz: s * -0.3 })),
     jaw);
-  const tail = pv(0, 0.35, -0.35, mesh(G.tube([[0, 0.35, -0.35], [0.25, 0.3, -0.6], [0.4, 0.6, -0.6], [0.35, 0.85, -0.45]], 0.035), Y), mesh(G.sphere(0.09), MANE, 0.35, 0.88, -0.44));
-  const paw = pv(0.24, 0.95, 0.15, limb([0.24, 0.95, 0.15], [0.32, 0.5, 0.35], 0.1, Y), mesh(G.sphere(0.12), MZ, 0.32, 0.42, 0.38, { s: [1, 0.7, 1.1] }));
+  head.position.set(0, 1.08, 0.55);
+  // legs: shoulder/hip pivots so they can step
+  const leg = (x, z, front) => pv(x, 0.72, z,
+    limb([x, 0.72, z], [x, 0.16, z + (front ? 0.04 : -0.02)], 0.125, Y),
+    mesh(G.sphere(0.12), PAW, x, 0.08, z + 0.06, { s: [1, 0.6, 1.25] }),
+    ...[-1, 0, 1].map((k) => mesh(G.sphere(0.03), matte('#b88a3a'), x + k * 0.05, 0.08, z + 0.2)));
+  const legs = [leg(-0.2, 0.36, true), leg(0.2, 0.36, true), leg(-0.2, -0.38, false), leg(0.2, -0.38, false)];
+  const tail = pv(0, 0.82, -0.6, mesh(G.tube([[0, 0.82, -0.6], [0.05, 0.75, -0.85], [0.15, 0.95, -1.0], [0.18, 1.2, -0.98]], 0.035), Y), mesh(G.sphere(0.09), MANE, 0.18, 1.23, -0.97, { s: [1, 1.3, 1] }));
+  const body = pv(0, 0.8, 0,
+    mesh(G.sphere(0.36), Y, 0, 0.82, 0.02, { s: [0.95, 0.85, 1.65] }),
+    mesh(G.sphere(0.25), MZ, 0, 0.7, 0.12, { s: [1.05, 0.55, 1.6] }),
+    mesh(G.torus(0.2, 0.045), fabric(t.main), 0, 0.98, 0.45, { rx: 0.9 }),
+    at(mesh(G.star(0.06, 0.025, 0.02, 0.008), GOLD()), 0, 0.88, 0.6, { rx: -0.4 }),
+    head, tail);
   return toy((p) => {
-    const a = p * Math.PI * 2, roar = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (p - 0.45) / 0.35))));
-    jaw.rotation.x = 0.45 * roar;
-    head.rotation.x = -0.15 * roar;
-    head.rotation.z = 0.08 * Math.sin(a) * (1 - roar);
-    maneG.scale.setScalar(1 + 0.12 * roar);
-    paw.rotation.x = -0.6 * roar;
-    tail.rotation.y = 0.35 * Math.sin(2 * a);
-  },
-  mesh(G.sphere(0.42), Y, 0, 0.62, -0.12, { s: [1, 0.9, 1.15] }),
-  mesh(G.sphere(0.3), Y, 0, 0.95, 0.05, { s: [1, 1.15, 0.9] }),
-  mesh(G.sphere(0.2), MZ, 0, 0.85, 0.25, { s: [1, 1.2, 0.5] }),
-  mesh(G.torus(0.25, 0.05), fabric(t.main), 0, 1.2, 0.05, { rx: Math.PI / 2 }),
-  at(mesh(G.star(0.07, 0.03, 0.02, 0.01), GOLD()), 0, 1.12, 0.3),
-  ...[-1, 1].map((s) => mesh(G.sphere(0.16), Y, s * 0.28, 0.2, 0.25, { s: [0.9, 0.65, 1.3] })),
-  ...[-1, 1].map((s) => mesh(G.sphere(0.13), MZ, s * 0.28, 0.16, 0.42, { s: [1, 0.6, 0.6] })),
-  limb([-0.24, 0.95, 0.15], [-0.3, 0.45, 0.3], 0.1, Y), mesh(G.sphere(0.12), MZ, -0.3, 0.38, 0.34, { s: [1, 0.7, 1.1] }),
-  paw, tail, head);
+    const a = p * Math.PI * 2, roar = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (p - 0.5) / 0.35))));
+    const walk = 1 - roar;
+    legs[0].rotation.x = 0.3 * Math.sin(2 * a) * walk; legs[3].rotation.x = 0.3 * Math.sin(2 * a) * walk;
+    legs[1].rotation.x = -0.3 * Math.sin(2 * a) * walk; legs[2].rotation.x = -0.3 * Math.sin(2 * a) * walk;
+    body.position.y = 0.8 + 0.025 * Math.abs(Math.cos(2 * a)) * walk;
+    jaw.rotation.x = 0.55 * roar;
+    head.rotation.x = -0.25 * roar;
+    head.rotation.y = 0.2 * Math.sin(a) * walk;
+    maneG.scale.setScalar(1 + 0.15 * roar);
+    tail.rotation.y = 0.4 * Math.sin(2 * a);
+    tail.rotation.x = 0.2 * roar;
+  }, legs, body);
 }
 
 export const LOOK_TOYS = { lion, commando, guard, knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
