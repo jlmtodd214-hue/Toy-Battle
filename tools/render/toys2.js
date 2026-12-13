@@ -604,14 +604,14 @@ function mallard(t) {
     ...wings, tail, head);
   return toy((p) => {
     const a = p * Math.PI * 2, quack = spike(p, 0.7, 0.08), flap = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (p - 0.55) / 0.3))));
-    body.rotation.z = 0.12 * Math.sin(2 * a);
-    body.position.y = -0.47 + 0.02 * Math.abs(Math.sin(2 * a));
-    body.rotation.x = 0.05 * Math.sin(2 * a);
+    body.rotation.z = 0.04 * Math.sin(a);
+    body.position.y = -0.47 + 0.01 * Math.abs(Math.sin(a));
+    body.rotation.x = 0.02 * Math.sin(a);
     wings[0].rotation.z = -0.9 * flap; wings[1].rotation.z = 0.9 * flap;
     head.rotation.x = -0.25 * quack + 0.06 * Math.sin(2 * a);
-    head.rotation.y = 0.25 * Math.sin(a);
+    head.rotation.y = 0.12 * Math.sin(a);
     lower.rotation.x = 0.45 * quack;
-    tail.rotation.y = 0.35 * Math.sin(4 * a);
+    tail.rotation.y = 0.2 * Math.sin(2 * a);
   }, body);
 }
 
