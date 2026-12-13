@@ -306,7 +306,7 @@ const SPECIALS = {
     mesh(G.box(20, 22, 6, 3), metal('#d4a838', 0.3), 0, 40, 52),
     group(mesh(G.sphere(26), plastic('#f6f6fb', { rough: 0.5, opacity: 0.85 }), 0, 0, 0), mesh(G.cone(26, 40, 24), plastic('#f6f6fb', { rough: 0.5, opacity: 0.85 }), 0, -18, 0, { rx: Math.PI }),
       mesh(G.sphere(4), matte('#222'), -9, 4, 23), mesh(G.sphere(4), matte('#222'), 9, 4, 23)).translateY(130).translateZ(-10)),
-  snipe: (r, theme, n, p) => theme === 'stadium' ? group(BASES.stadium(r), (() => { const t = standTower(n.y > 800 ? ['#c92a2a', '#f4f1e6'] : ['#2b8a3e', '#f4f1e6'], 1, true); t.scale.set(1.25, 0.78, 1.25); return t; })()) : group(
+  snipe: (r, theme, n, p) => theme === 'stadium' ? group(BASES.stadium(r), (() => { const t = standTower(n.y > 800 ? ['#c92a2a', '#f4f1e6'] : ['#2b8a3e', '#f4f1e6'], 1, true); t.scale.set(1.25, 1.15, 1.25); return t; })()) : group(
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(4, 5, 90, 12), plastic('#7a5a34', { rough: 0.8, clearcoat: 0 }), sx * 40, 45, sz * 40)),
     mesh(G.box(110, 8, 110, 3), plastic('#8d6a3e', { rough: 0.8, clearcoat: 0 }), 0, 92, 0),
     mesh(G.cone(78, 34, 4), plastic('#4f7a3a', { rough: 0.7, clearcoat: 0 }), 0, 125, 0, { ry: Math.PI / 4 })),
@@ -621,7 +621,7 @@ export function boardLayout(mapId, flip) {
     const f = px(new THREE.Vector3(p.x, y, p.z - 64)), n = px(new THREE.Vector3(p.x, y, p.z + 64));
     nodes[id] = [r3(c[0]), r3(c[1]), r3((r[0] - l[0]) / 128), r3((n[1] - f[1]) / 128)];
     // tall special bases: placement rings circle the tower body rather than the hidden pad beneath it
-    if (m.theme === 'stadium' && m.nodes[id].special === 'snipe') nodes[id].push(r3(px(new THREE.Vector3(p.x, 62, p.z))[1]));
+    if (m.theme === 'stadium' && m.nodes[id].special === 'snipe') nodes[id].push(r3(px(new THREE.Vector3(p.x, 92, p.z))[1]));
   }
   const medals = m.regions.map((rg) => {
     const c = P({ x: rg.x, y: rg.y });
