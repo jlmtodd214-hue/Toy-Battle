@@ -1,1 +1,22 @@
-{}
+{
+  "1": {
+    "look": "rattles",
+    "name": "Skully"
+  },
+  "2": {
+    "look": "commando",
+    "name": "Cap’n"
+  },
+  "3": {
+    "look": "knight",
+    "name": "Jumbo"
+  },
+  "4": {
+    "look": "dusty",
+    "name": "Hook"
+  },
+  "7": {
+    "look": "treads",
+    "name": "Roxy"
+  }
+}
