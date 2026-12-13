@@ -591,7 +591,6 @@ function mallard(t) {
     mesh(G.torus(0.17, 0.03), WH, 0, 1.2, 0.12, { rx: Math.PI / 2 }),
     ...[-1, 1].map((s) => eye(s * 0.19, 1.66, 0.25, 0.04)),
     ...[-1, 1].map((s) => mesh(G.sphere(0.014), plastic('#fff'), s * 0.2, 1.68, 0.29)),
-    mesh(G.sphere(0.024), DARK, 0, 1.57, 0.65),
     bill, lower);
   const tail = pv(0, 0.85, -0.5,
     mesh(G.cone(0.14, 0.3), DARK, 0, 0.9, -0.62, { rx: -1.9, s: [1, 1, 0.5] }),
