@@ -306,7 +306,7 @@ function sendSheet(v, g, invite = false) {
 async function openFromLink(code) {
   history.replaceState(null, '', location.pathname + location.search);
   let env;
-  try { env = await Msg.decode(code); } catch { toast('That game link is damaged or incomplete.'); return home(); }
+  try { env = await Msg.decodeLink(code); } catch { toast('That game link is damaged or incomplete.'); return home(); }
   const s = env.s, local = Msg.get(env.id);
   if (local) {
     if (Msg.progress(s) < Msg.progress(local.state)) { toast("That's an older move. Opening the latest one."); return playMsg(local); }

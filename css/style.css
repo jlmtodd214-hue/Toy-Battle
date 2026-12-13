@@ -434,3 +434,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .card-art .troop-art.sprite { filter: drop-shadow(0 2px 2px #0005); }
 /* room for a lifted (selected) card and its badge */
 .game .hand { padding-top: 28px; margin-top: -12px; padding-left: 12px; }
+
+/* animated toys in fixed-width spots (title screen) need a square box */
+.tc .troop-art.sprite, .trophy .troop-art.sprite { height: auto; aspect-ratio: 1 / 1; }

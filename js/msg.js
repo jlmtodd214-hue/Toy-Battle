@@ -36,14 +36,40 @@ function slim(state) {
   return s;
 }
 
+// Links end with ".<length>z" so they always finish on a letter: Messages tends to leave a
+// trailing "-" or "_" out of the tappable link, which would cut off the game data.
 export async function linkFor(game, fromColor) {
   const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: slim(game.state) };
-  return `${location.origin}${location.pathname}#g=${await encode(env)}`;
+  const data = await encode(env);
+  return `${location.origin}${location.pathname}#g=${data}.${data.length.toString(36)}z`;
 }
 
 export function readHash() {
-  const m = location.hash.match(/^#g=([A-Za-z0-9_-]+)$/);
+  const m = location.hash.match(/^#g=([A-Za-z0-9_.-]+)$/);
   return m ? m[1] : null;
+}
+
+// Decode a link's game data. Also repairs older links (no end marker) whose last
+// "-" or "_" characters were dropped by the messaging app.
+export async function decodeLink(code) {
+  const dot = code.lastIndexOf('.');
+  if (dot > 0) {
+    const data = code.slice(0, dot), want = parseInt(code.slice(dot + 1, -1), 36);
+    const fixed = data.length < want ? data + '-'.repeat(want - data.length) : data;
+    for (const cand of data.length < want ? candidates(data, want - data.length) : [fixed]) {
+      try { return await decode(cand); } catch { /* try next */ }
+    }
+    throw new Error('damaged link');
+  }
+  for (const cand of [code, ...candidates(code, 1), ...candidates(code, 2)]) {
+    try { return await decode(cand); } catch { /* try next */ }
+  }
+  throw new Error('damaged link');
+}
+function candidates(data, n) {
+  if (n <= 0) return [data];
+  if (n > 2) return [];
+  return candidates(data, n - 1).flatMap((d) => [d + '-', d + '_']);
 }
 
 // ---------------------------------------------------------------- local copies
