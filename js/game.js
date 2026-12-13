@@ -45,7 +45,7 @@ export class GameView {
     this.render();
   }
 
-  get viewer() { return this.o.mode === 'local' ? this.s.current : this.o.myColor; }
+  get viewer() { return this.lockViewer || (this.o.mode === 'local' ? this.s.current : this.o.myColor); }
   get myTurn() { return this.s.phase !== 'over' && this.s.current === this.viewer && !this.busy && !this.passScreen; }
 
   shell() {
@@ -335,6 +335,7 @@ export class GameView {
   async replay(delay = 1400) {
     const d = this.replayData; if (!d || this.busy) return;
     const final = this.s, { acts, name = 'Your friend' } = d;
+    this.lockViewer = this.viewer; // pass & play: keep the board facing the same player
     this.busy = true; this.recap = null; this.sel = null; this.ghost = null;
     this.setState(d.base, { animate: false }); this.render();
     const banner = document.createElement('div');
@@ -365,6 +366,7 @@ export class GameView {
     }
     banner.remove();
     this.busy = false;
+    this.lockViewer = null;
     this.recent = new Set();
     this.setState(final, { animate: false });
     this.showRecapFor(final);

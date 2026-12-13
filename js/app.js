@@ -183,11 +183,15 @@ function runBot(v, g) {
     if (v !== view) return;
     const s = v.s;
     if (s.phase === 'over' || s.current === g.human) return;
-    const next = E.apply(s, botAction(s, g.level));
+    const action = botAction(s, g.level);
+    if (!v.botTurn || v.botTurn.turn !== s.turn) v.botTurn = { turn: s.turn, base: s, acts: [] };
+    v.botTurn.acts.push(action);
+    const next = E.apply(s, action);
     v.setState(next);
     g.state = next; store.set('tt.bot', g);
     if (next.phase === 'over' || next.current === g.human) {
       if (next.phase === 'over') sfx(next.winner === g.human ? 'win' : 'lose');
+      v.replayData = { base: v.botTurn.base, acts: v.botTurn.acts, name: g.names[E.other(g.human)] };
       v.showRecapFor(next); v.render();
       return;
     }
@@ -222,9 +226,15 @@ function setupLocal(mapId) {
 
 function playLocal(g, fresh = false) {
   cleanup();
+  let turn = null;
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
     state: g.state, names: g.names, mode: 'local',
+    onAct: (action, prev, next) => {
+      if (!turn || turn.turn !== prev.turn || turn.color !== prev.current) turn = { turn: prev.turn, color: prev.current, base: prev, acts: [] };
+      turn.acts.push(action);
+      if (next.current !== prev.current && next.phase !== 'over') view.replayData = { base: turn.base, acts: turn.acts, name: g.names[turn.color] };
+    },
     onCommit: (s) => { g.state = s; store.set('tt.local', g); },
     onExit: () => home(),
     onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, v.s.current); store.set('tt.local', g); v.setState(g.state); } }),
