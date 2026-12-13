@@ -306,7 +306,7 @@ const SPECIALS = {
     mesh(G.box(20, 22, 6, 3), metal('#d4a838', 0.3), 0, 40, 52),
     group(mesh(G.sphere(26), plastic('#f6f6fb', { rough: 0.5, opacity: 0.85 }), 0, 0, 0), mesh(G.cone(26, 40, 24), plastic('#f6f6fb', { rough: 0.5, opacity: 0.85 }), 0, -18, 0, { rx: Math.PI }),
       mesh(G.sphere(4), matte('#222'), -9, 4, 23), mesh(G.sphere(4), matte('#222'), 9, 4, 23)).translateY(130).translateZ(-10)),
-  snipe: (r, theme, n) => theme === 'stadium' ? group(BASES.stadium(r), (() => { const t = standTower(n.x < 500 ? ['#c92a2a', '#f4f1e6'] : ['#2b8a3e', '#f4f1e6'], 1); t.scale.set(1.25, 0.78, 1.25); return t; })()) : group(
+  snipe: (r, theme, n, p) => theme === 'stadium' ? group(BASES.stadium(r), (() => { const t = standTower(p.z > 0 ? ['#c92a2a', '#f4f1e6'] : ['#2b8a3e', '#f4f1e6'], 1, true); t.scale.set(1.25, 0.78, 1.25); return t; })()) : group(
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(4, 5, 90, 12), plastic('#7a5a34', { rough: 0.8, clearcoat: 0 }), sx * 40, 45, sz * 40)),
     mesh(G.box(110, 8, 110, 3), plastic('#8d6a3e', { rough: 0.8, clearcoat: 0 }), 0, 92, 0),
     mesh(G.cone(78, 34, 4), plastic('#4f7a3a', { rough: 0.7, clearcoat: 0 }), 0, 125, 0, { ry: Math.PI / 4 })),
@@ -385,9 +385,13 @@ const HQS = {
     ...[-1, 1].map((sx) => group(mesh(G.cyl(2.5, 2.5, 90), metal('#5a4630', 0.6), 0, 45, 0), mesh(new THREE.PlaneGeometry(30, 18), plastic(t.light, { side: THREE.DoubleSide }), 15, 80, 0)).translateX(sx * 92).translateZ(40))),
 };
 // Tall spectator tower: stilts, a railed box with bunting, striped peaked roof.
-function standTower(cols, s = 1) {
+function standTower(cols, s = 1, skirt = false) {
   const H = 120;
-  const g = group(
+  // striped cloth wrapped around the stilts
+  const cloth = skirt ? [0, 1, 2, 3].flatMap((side) => { const ang = side * Math.PI / 2;
+    return [...Array(4)].map((_, k) => { const off = -25.5 + k * 17;
+      return mesh(G.box(17, H - 6, 2, 0.5), plastic(cols[k % 2], { rough: 0.7, clearcoat: 0 }), Math.sin(ang) * 35 + Math.cos(ang) * off, (H - 6) / 2, Math.cos(ang) * 35 - Math.sin(ang) * off, { ry: ang }); }); }) : [];
+  const g = group(...cloth,
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(4, 5, H, 12), plastic('#8a5f38', { rough: 0.8, clearcoat: 0 }), sx * 34, H / 2, sz * 34)),
     ...[30, 70].map((y) => mesh(G.box(76, 4, 4, 1), plastic('#8a5f38', { rough: 0.8, clearcoat: 0 }), 0, y, 34, { rz: y === 30 ? 0.5 : -0.5 })),
     mesh(G.box(90, 8, 90, 3), plastic('#a6774a', { rough: 0.8, clearcoat: 0 }), 0, H, 0),
@@ -491,6 +495,7 @@ function surroundProps(theme, r) {
       case 'pool': if (i < 10) place(mesh(G.box(70, 6, 120, 4), plastic(['#e5484d', '#3b7dd8', '#ffd34d'][i % 3], { rough: 0.6, clearcoat: 0 }), 0, 3, 0, { ry: r() })); break;
       case 'hills': { const k = r(); place(k < 0.3 ? tree(r, 1 + r() * 0.6) : k < 0.55 ? group(burrow(['#2f7d4f', '#b8492f', '#3a6fb0', '#e0a526', '#7a4a9c'][Math.floor(r() * 5)], 0.9 + r() * 0.3)).rotateY((r() - 0.5) * 0.8) : k < 0.7 ? veggieRows(r) : k < 0.82 ? fence(r, 120 + r() * 120).rotateY(r() * 3) : bush(r, 1 + r(), ['#2f6f2a', '#3e8a35', '#4f9e3f'])); break; }
       case 'stadium': if (i < 26) { const pal = [['#7b4fc9', '#f2c230'], ['#2b8a8a', '#f4f1e6'], ['#c0392b', '#f4f1e6'], ['#2f5fb3', '#f2c230']][i % 4];
+        if (i % 3 !== 2) break;
         const o = place(i % 3 === 2 ? group(...[0, 1, 2, 3].map((k) => mesh(G.box(220, 14, 26, 3), plastic(k % 2 ? '#a6774a' : '#8a5f38', { rough: 0.8, clearcoat: 0 }), 0, 8 + k * 18, -k * 24)), ...[...Array(10)].map((_, k) => mesh(G.sphere(8, 10, 8), plastic(pal[k % 2], { rough: 0.6 }), -90 + k * 20, 20 + (k % 4) * 18, -(k % 4) * 24))) : standTower(pal, 1 + r() * 0.4));
         o.rotation.y = o.position.x > 0 ? -Math.PI / 2 : Math.PI / 2; } break;
       case 'rocket': if (i < 20) place(mesh(G.box(60, 44, 60, 5), metal('#59607e', 0.5), 0, 22, 0, { ry: r() * 0.6 })); break;
@@ -536,7 +541,7 @@ export function buildBoard(mapId, flip) {
     const n = m.nodes[id], p = nodes[id], nr = prng(id.charCodeAt(0) * 131 + (id.charCodeAt(1) || 0) * 7 + m.id.length);
     let obj;
     if (n.hq) obj = HQS[m.theme](TEAM[n.hq], n);
-    else if (n.special && n.special !== 'restrict') obj = n.special === 'retreat' ? SPECIALS.retreat(nr, m.theme) : SPECIALS[n.special](nr, m.theme, n);
+    else if (n.special && n.special !== 'restrict') obj = n.special === 'retreat' ? SPECIALS.retreat(nr, m.theme) : SPECIALS[n.special](nr, m.theme, n, p);
     else if (n.special === 'restrict') obj = SPECIALS.restrict();
     else obj = BASES[m.theme](nr);
     obj.position.set(p.x, 0, p.z);
