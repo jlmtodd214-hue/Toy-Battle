@@ -482,3 +482,19 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .discard-btns { display: flex; gap: 6px; align-items: center; }
 .dcol-toggle { background: linear-gradient(#4a5486, #2a3157); color: #fff; border: 2px solid #0b1024; box-shadow: inset 0 2px 0 #fff4, 0 3px 0 #0006; border-radius: 10px; padding: 4px 8px; font-size: 15px; line-height: 1.2; opacity: 0.65; }
 .dcol-toggle.on { opacity: 1; }
+
+/* card silhouette: a tab on top (rounded for Blue, pointed for Red) holding the strength badge */
+.card-tab { position: absolute; left: 20%; width: 60%; top: -18px; height: 22px; z-index: 0; overflow: visible; }
+.card-tab path { fill: var(--c); stroke: #0b1024; stroke-width: 3px; }
+.card.red .card-tab path { fill: var(--c); }
+.game .card-badge { top: -21px; left: 50%; transform: translateX(-50%); }
+@media (max-height: 760px) { .game .card-badge { top: -18px; } }
+.game .hand { padding-top: 34px; }
+.card-detail .card { margin-top: 26px; }
+.dcard { overflow: visible; margin-top: 10px; }
+.dcard .card-tab { top: -11px; height: 13px; left: 22%; width: 56%; }
+.dcard.red .card-tab path { fill: #e2565c; stroke: #b8323a; }
+.dcard.blue .card-tab path { fill: #4a7fd6; stroke: #2f62b8; }
+.dcard b { left: 50%; bottom: auto; top: -11px; transform: translateX(-50%); background: none; font-size: 11px; line-height: 13px; height: 13px; }
+.dcard.blue b { background: none; }
+.dcard img.troop-art { top: 2px; }

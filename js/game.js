@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
 import { renderStatic, renderDynamic, contentBox, W as IMG_W, H as IMG_H } from './board.js';
-import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt } from './troops.js';
+import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, cardTab } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
 
@@ -165,7 +165,7 @@ export class GameView {
     for (const [sel, c] of [['.dcol.mine', me], ['.dcol.theirs', op]]) {
       const ids = showCols ? s.discard.filter((id) => E.ownerOf(id) === c) : [];
       const col = this.$(sel);
-      patch(col, ids.map((id) => `<div class="dcard ${c}"><b>${+id[1] === 0 ? '★' : id[1]}</b>${troopArt(+id[1], c)}</div>`).join(''));
+      patch(col, ids.map((id) => `<div class="dcard ${c}">${cardTab(c)}<b>${+id[1] === 0 ? '★' : id[1]}</b>${troopArt(+id[1], c)}</div>`).join(''));
       // overlap the cards when there are more than fit in half the board's height
       const room = this.$('.board-wrap').clientHeight / 2 - 16, n = ids.length;
       col.style.setProperty('--dgap', `${n > 1 ? Math.min(4, (room - n * 58) / (n - 1)) : 4}px`);

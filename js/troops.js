@@ -67,12 +67,19 @@ export const effectIcon = (t) => `<svg viewBox="0 0 24 24" class="fx-icon">${ICO
 export const effectIconInner = (t) => ICON[t];
 
 // A full card as HTML.
+// Tab on top of a troop card: rounded arch for Blue, pointed gable for Red.
+export function cardTab(color) {
+  const d = color === 'blue' ? 'M2 30V14Q2 3 13 3H47Q58 3 58 14V30' : 'M2 30V15L30 2L58 15V30';
+  return `<svg class="card-tab" viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
 export function cardHTML(id, { count = 1, locked = false, extraClass = '' } = {}) {
   const t = +id[1];
   const color = id[0] === 'r' ? 'red' : 'blue';
   const tr = TROOPS[t];
   return `
   <div class="card ${color} ${locked ? 'locked' : ''} ${extraClass}" data-id="${id}" data-type="${t}">
+    ${cardTab(color)}
     <div class="card-badge">${t === 0 ? '★' : t}</div>
     <div class="card-art">${troopArt(t, color, 'idle')}</div>
     <div class="card-name">${tr.name}</div>
