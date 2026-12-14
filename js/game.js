@@ -4,6 +4,8 @@ import { MAPS, SPECIALS, specialName } from './maps.js';
 import { renderStatic, renderDynamic, contentBox, W as IMG_W, H as IMG_H } from './board.js';
 import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt } from './troops.js';
 import { patch } from './morph.js';
+
+const PROMPT_ROOM = 46; // px kept free above the tray for the message bar
 import { sfx } from './sfx.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -188,8 +190,11 @@ export class GameView {
 
     this.renderPrompt();
     this.renderOverlay();
-    const g = this.$('.game'), tray = this.$('.hand-area').offsetHeight, top = this.$('.hud-top').offsetHeight;
-    g.style.setProperty('--tray-h', tray + 'px');
+    // Size the board from the tray *without* the message bar (plus room for a typical one-line
+    // message), so longer descriptions overlap the bottom of the map instead of shrinking it.
+    const g = this.$('.game'), promptH = this.$('.prompt').offsetHeight;
+    const tray = this.$('.hand-area').offsetHeight - (promptH ? promptH + 4 : 0) + PROMPT_ROOM, top = this.$('.hud-top').offsetHeight;
+    if (!(Math.abs(tray - (this.trayH || 0)) <= 3)) { this.trayH = tray; g.style.setProperty('--tray-h', tray + 'px'); } // ignore pixel-level wobble
     g.style.setProperty('--top-h', Math.max(0, top - 22) + 'px');
     this.fitBoard();
   }
