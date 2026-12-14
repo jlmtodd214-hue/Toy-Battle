@@ -73,7 +73,7 @@ test('plane cannot jump onto a force field, and effects do not trigger there', (
   const s = bare('rocket', { red: ['r4a', 'r6a'] });
   assert.ok(!E.canPlaceType(s, 'red', 4, 'x2'));
   assert.ok(E.canPlaceType(s, 'red', 4, 'c'));
-  s.stacks.l = ['r7c']; s.stacks.i = ['r7a'];
+  s.stacks.i = ['r7c']; s.stacks.f = ['r7a'];
   const s2 = E.apply(s, { type: 'place', id: 'r6a', node: 'x2' });
   assert.equal(s2.pending, null, 'teddy draw suppressed on force field');
   assert.equal(s2.current, 'blue');
