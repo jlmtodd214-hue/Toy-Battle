@@ -498,3 +498,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .dcard b { left: 50%; bottom: auto; top: -11px; transform: translateX(-50%); background: none; font-size: 11px; line-height: 13px; height: 13px; }
 .dcard.blue b { background: none; }
 .dcard img.troop-art { top: 2px; }
+/* hand cards: plain white number sitting in the tab (no coin) */
+.game .card-badge { background: none; border: 0; box-shadow: none; color: #fff; font-size: 17px; width: 28px; height: 22px; top: -17px; text-shadow: 0 1px 0 #0b1024, 0 0 3px #0b1024aa; }
+@media (max-height: 760px) { .game .card-badge { font-size: 14px; top: -15px; } }
