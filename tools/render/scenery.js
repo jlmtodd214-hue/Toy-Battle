@@ -10,6 +10,8 @@ const DEFS = {
   toadstools: ['x/mushrooms.glb'],
   lavaspire: ['nk/rock_tallA.glb', { kenney: 1, col: { dirt: '#4a3a30', grass: '#ff7a1a' } }], lavastone: ['nk/stone_tallB.glb', { kenney: 1, col: { stone: '#3d332e' } }],
   boulder: ['mg/Rock_Medium_1.gltf'], craterrock: ['sp/Rock_Large.glb'], deadtree: ['mg/DeadTree_1.gltf'], twisted: ['mg/TwistedTree_1.gltf'], lavaplant: ['sp/Tree_Lava.glb'],
+  grave1: ['gy/gravestone-round.glb', { tint: '#b4b4bc' }], grave2: ['gy/gravestone-cross.glb', { tint: '#b4b4bc' }], grave3: ['gy/gravestone-bevel.glb', { tint: '#b4b4bc' }], grave4: ['gy/gravestone-broken.glb', { tint: '#b4b4bc' }], grave5: ['gy/gravestone-decorative.glb', { tint: '#b4b4bc' }],
+  cross: ['gy/cross.glb', { tint: '#b4b4bc' }], pine: ['gy/pine.glb', { tint: '#5f7d5a' }], pinecrooked: ['gy/pine-crooked.glb', { tint: '#5f7d5a' }], ironfence: ['gy/iron-fence.glb'], lantern: ['gy/lantern-candle.glb'], gyrocks: ['gy/rocks.glb'],
   candles: ['kk/candleBundle.glb'], jack: ['kk/jackolantern_big.glb'], cauldron: ['kk/cauldron.glb'],
   sail: ['wc/boat-sail-a.glb'], rowboat: ['wc/boat-row-small.glb'], fishing: ['wc/boat-fishing-small.glb'], canoe: ['nk/canoe.glb', { kenney: 1 }], flagbuoy: ['wc/buoy-flag.glb'],
   cupcake: ['fd/cupcake.glb'], donut: ['fd/donut-sprinkles.glb'], lolly: ['fd/lollypop.glb'], swirl: ['kk/lollipopA.glb'], icecream: ['fd/ice-cream.glb'], sundae: ['fd/sundae.glb'],
@@ -32,6 +34,7 @@ export async function loadScenery() {
         mt = mt.clone();
         if (o.kenney) mt.color.convertSRGBToLinear();
         if (o.col?.[mt.name]) mt.color.set(o.col[mt.name]);
+        if (o.tint) mt.color.set(o.tint);
         return mt;
       });
       if (m.material.length === 1) m.material = m.material[0];

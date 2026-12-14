@@ -115,7 +115,7 @@ M.push({
 
 // 4. Haunted Attic ------------------------------------------------------------
 M.push({
-  id: 'attic', name: 'Haunted Attic', theme: 'attic', objective: 7,
+  id: 'attic', name: 'Haunted Graveyard', theme: 'attic', objective: 7,
   blurb: 'Jack-o\'-Lanterns bring a fallen Troop back.',
   nodes: {
     HB: { x: 840, y: 140, hq: 'blue' },

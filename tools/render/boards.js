@@ -57,28 +57,17 @@ const GROUNDS = {
     g.shadowBlur = 0;
   }),
   attic: (r) => groundTex(4, (g, w, h) => {
-    const pw = w / 12;
-    for (let i = 0; i < 12; i++) {
-      const base = [100, 70, 50].map((v) => v + (r() - 0.5) * 30);
-      let y0 = 0;
-      while (y0 < h) {
-        const len = 300 + r() * 600, sh = (r() - 0.5) * 20;
-        g.fillStyle = `rgb(${base[0] + sh},${base[1] + sh},${base[2] + sh})`; g.fillRect(i * pw, y0, pw, len);
-        for (let k = 0; k < 14; k++) { g.strokeStyle = `rgba(40,25,15,${0.15 + r() * 0.25})`; g.lineWidth = 1 + r() * 1.5; const x = i * pw + r() * pw; g.beginPath(); g.moveTo(x, y0); g.bezierCurveTo(x + (r() - 0.5) * 20, y0 + len / 3, x + (r() - 0.5) * 20, y0 + len * 0.66, x + (r() - 0.5) * 10, y0 + len); g.stroke(); }
-        if (r() < 0.5) { const kx = i * pw + 15 + r() * (pw - 30), ky = y0 + r() * len; g.fillStyle = 'rgba(40,22,12,.6)'; g.beginPath(); g.ellipse(kx, ky, 6, 10, 0, 0, 7); g.fill(); }
-        g.fillStyle = '#20140c'; g.fillRect(i * pw, y0 + len - 2, pw, 3);
-        g.fillStyle = '#2a2a2a'; g.beginPath(); g.arc(i * pw + 12, y0 + len - 12, 3, 0, 7); g.arc(i * pw + pw - 12, y0 + len - 12, 3, 0, 7); g.fill();
-        y0 += len;
-      }
-      g.fillStyle = '#1a0f08'; g.fillRect(i * pw + pw - 3, 0, 3, h);
+    g.fillStyle = '#2f4424'; g.fillRect(0, 0, w, h);
+    blotches(g, w, h, r, 120, ['#3d5629', '#243619', '#47612e', '#1f2e17'], 60, 220, 0.45);
+    blotches(g, w, h, r, 40, ['#5a4632', '#4a3a2a'], 40, 120, 0.35);
+    for (let i = 0; i < 60000; i++) {
+      const x = r() * w, y = r() * h, l = 5 + r() * 9;
+      g.strokeStyle = ['#2f4620', '#3d572a', '#4a6631', '#243819', '#557340'][Math.floor(r() * 5)];
+      g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (r() - 0.5) * 4, y - l / 2, x + (r() - 0.5) * 6, y - l); g.stroke();
     }
-    g.strokeStyle = 'rgba(235,230,245,.35)'; g.lineWidth = 1.2;
-    for (const [cx, cy, sx, sy] of [[0, 0, 1, 1], [w, 0, -1, 1], [0, h, 1, -1], [w, h, -1, -1]]) {
-      for (let k = 0; k < 9; k++) { const a = (k / 8) * Math.PI / 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + sx * Math.cos(a) * 260, cy + sy * Math.sin(a) * 260); g.stroke(); }
-      for (let ring = 1; ring < 6; ring++) { g.beginPath(); for (let k = 0; k < 9; k++) { const a = (k / 8) * Math.PI / 2, rr = ring * 45 + (k % 2) * 8; const x = cx + sx * Math.cos(a) * rr, y = cy + sy * Math.sin(a) * rr; k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
-    }
-    speckle(g, w, h, r, 1500, ['rgba(255,255,255,.18)'], 0.6, 1.6);
+    for (let i = 0; i < 120; i++) { g.fillStyle = ['#c9c2b0', '#9a9384', '#d8d0bd'][Math.floor(r() * 3)]; g.beginPath(); g.arc(r() * w, r() * h, 1.5 + r() * 2.5, 0, 7); g.fill(); }
   }),
+
   bay: (r) => groundTex(5, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5cc3ee'); gr.addColorStop(0.5, '#3eaee0'); gr.addColorStop(1, '#5cc3ee');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -195,11 +184,11 @@ const PATHS = {
     ...[-1, 1].map((s) => { const f = edgeFrame(a, b); const m = rod({ x: a.x - f.uz * 26 * s, z: a.z + f.ux * 26 * s }, { x: b.x - f.uz * 26 * s, z: b.z + f.ux * 26 * s }, 2.5, matte('#8b6a3f'), 14); return m; }),
     ...along(a, b, 22, (x, z, f) => mesh(G.box(16, 6, 50, 2.5), plastic(['#b07c45', '#a06e3a', '#c08a50'][Math.floor(Math.random() * 3)], { rough: 0.8, clearcoat: 0 }), x, 8, z, { ry: f.ang }), 20),
   ],
-  attic: (a, b) => {
-    const f = edgeFrame(a, b);
-    const tex = rugTex.clone(); tex.needsUpdate = true; tex.repeat.set(f.len / 120, 1);
-    return [strip(a, b, 52, 2, matte('#ffffff', { map: tex }))];
-  },
+  attic: (a, b, r) => [
+    strip(a, b, 66, 1, matte('#2e2418', { opacity: 0.6 })),
+    strip(a, b, 52, 2, plastic('#5e4b36', { rough: 0.95, clearcoat: 0, bump: dirtTex, bumpScale: 3 })),
+    ...along(a, b, 15, (x, z, f) => mesh(G.cyl(8 + r() * 4, 9 + r() * 4, 4, 7), plastic(['#8e8a80', '#a29d92', '#7a766d', '#b1ab9f'][Math.floor(r() * 4)], { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), x + (r() - 0.5) * 26 * f.uz, 4, z - (r() - 0.5) * 26 * f.ux, { s: [1.3, 1, 1], ry: r() * 3 }), 25),
+  ],
   bay: (a, b, r) => [
     rod(a, b, 5, plastic('#d9c08f', { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), 6),
     ...along(a, b, 70, (x, z) => group(mesh(G.sphere(12), plastic('#e5484d', { rough: 0.25 }), 0, 8, 0), mesh(G.torus(12, 3), plastic('#ffffff', { rough: 0.25 }), 0, 8, 0, { rx: Math.PI / 2 })).translateX(x).translateZ(z)),
@@ -253,10 +242,7 @@ const BASES = {
   fort: (r) => cobbleSlab('#868b91', '#55595e', ['#b8bcc0', '#a5aaaf', '#c6c9cc', '#9da1a5'], r),
   clouds: () => group(mesh(G.box(BASE, 18, BASE, 20), plastic('#e9b45a', { rough: 0.6, clearcoat: 0.2, bump: waffleBump, bumpScale: 6 }), 0, 9, 0)),
   lava: (r) => cobbleSlab('#6e3424', '#331a12', ['#a4553a', '#b8643f', '#93482f', '#c06d47'], r),
-  attic: (r) => { const col = ['#6b2f3a', '#2f4a6b', '#3d5e3a', '#5a3d6b'][Math.floor(r() * 4)];
-    return group(mesh(G.box(BASE - 6, 20, BASE - 10, 4), matte('#efe6d0'), 4, 11, 4), mesh(G.box(BASE, 6, BASE - 2, 4), plastic(col, { rough: 0.6 }), 0, 24, 0),
-      mesh(G.box(BASE, 6, BASE - 2, 4), plastic(col, { rough: 0.6 }), 0, 3, 0), mesh(G.box(14, 26, BASE - 2, 4), plastic(col, { rough: 0.6 }), -BASE / 2 + 7, 14, 0),
-      ...[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([sx, sz]) => mesh(G.box(sx ? 3 : 70, 1.5, sz ? 3 : 70, 0.5), metal('#d9b25e', 0.3), sx * 35 + 6, 27.5, sz * 35))); },
+  attic: (r) => cobbleSlab('#6d716f', '#3c3f3d', ['#9a9e9b', '#8a8e8b', '#a9ada9', '#7f8480', '#8f9a86'], r),
   bay: () => group(mesh(G.box(BASE, 24, BASE, 18), plastic('#f2c534', { rough: 0.9, clearcoat: 0, bump: spongeBump, bumpScale: 10 }), 0, 12, 0)),
   trenches: (r) => {
     const inner = BASE - 22, plank = inner / 4;
@@ -392,11 +378,23 @@ const HQS = {
     mesh(G.box(100, 40, 100, 6), plastic('#b08c68', { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 0, 100, 0),
     mesh(G.box(70, 14, 70, 6), plastic(t.main, { rough: 0.4 }), 0, 127, 0),
     mesh(G.box(50, 60, 10, 4), plastic(t.dark), 0, 50, 91)),
-  attic: (t) => group(
-    mesh(G.box(180, 90, 120, 10), plastic(t.main, { rough: 0.5 }), 0, 45, 0),
-    mesh(new THREE.CylinderGeometry(60, 60, 180, 48, 1, false, 0, Math.PI), plastic(shade(t.main), { rough: 0.5 }), 0, 90, 0, { rz: Math.PI / 2 }),
-    ...[-60, 60].map((x) => mesh(G.box(12, 96, 124, 3), metal('#c9a23c', 0.3), x, 48, 0)),
-    mesh(G.box(30, 36, 8, 4), metal('#d4a838', 0.3), 0, 80, 64)),
+  attic: (t) => {
+    const stone = plastic('#8d918e', { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 3 });
+    const roofGeo = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-100, 0), new THREE.Vector2(100, 0), new THREE.Vector2(0, 70)]), { depth: 150, bevelEnabled: false });
+    roofGeo.translate(0, 0, -75);
+    const blocks = [];
+    for (let row = 0; row < 5; row++) for (let i = 0; i < 6; i++) blocks.push(mesh(G.box(26, 14, 3, 1.5), plastic(['#9ea29f', '#848885', '#a8aca9'][(row + i) % 3], { rough: 0.9, clearcoat: 0 }), -78 + i * 31 + (row % 2) * 12, 12 + row * 17, 66));
+    return group(
+      mesh(G.box(180, 100, 130, 4), stone, 0, 50, 0),
+      ...blocks,
+      mesh(roofGeo, plastic(t.main, { rough: 0.7, clearcoat: 0 }), 0, 100, 0),
+      mesh(G.box(206, 8, 156, 2), plastic(t.dark, { rough: 0.7 }), 0, 102, 0),
+      mesh(G.box(24, 50, 24, 3), stone, 50, 140, -20),
+      mesh(G.box(44, 64, 8, 3), plastic('#4a3020', { rough: 0.8 }), 0, 32, 68),
+      mesh(G.sphere(3), metal('#d4a838', 0.3), 12, 32, 73),
+      ...[-58, 58].map((x) => mesh(G.box(26, 26, 6, 2), glow('#ffcf6a', 1.4), x, 62, 68)),
+      ...[-58, 58].map((x) => mesh(G.box(30, 4, 8, 1), stone, x, 47, 70)));
+  },
   bay: (t) => group(
     mesh(G.shape([[-70, -95], [70, -95], [80, 40], [0, 105], [-80, 40]], 34, 8), plastic(t.main, { rough: 0.3 }), 0, 0, 0, { rx: -Math.PI / 2 }),
     mesh(G.box(150, 6, 6, 3), plastic('#ffffff'), 0, 30, 60),
@@ -522,6 +520,7 @@ function lavaPool(r) {
 const CANDY = ['cupcake', 'donut', 'lolly', 'swirl', 'icecream', 'sundae', 'cake', 'candybar', 'cookie', 'popsicle', 'wrapped', 'candybucket'];
 const LAVA_ROCKS = ['lavaspire', 'lavastone', 'boulder', 'craterrock'];
 const BOATS = ['sail', 'rowboat', 'fishing', 'canoe'];
+const GRAVES = ['grave1', 'grave2', 'grave3', 'grave4', 'grave5', 'cross'];
 const SPACE = ['dome', 'pod', 'solar', 'radar', 'rover', 'ship', 'crate', 'moonrock', 'planet', 'alienplant'];
 const cloud = (r, k = 1) => group(...[...Array(6)].map(() => mesh(G.sphere((22 + r() * 18) * k), plastic('#ffffff', { rough: 0.8, clearcoat: 0 }), (r() - 0.5) * 70 * k, (10 + r() * 20) * k, (r() - 0.5) * 50 * k)));
 const PROPS = {
@@ -529,9 +528,8 @@ const PROPS = {
   clouds: (r) => [...margins(r, 10, () => cloud(r), 80), ...margins(r, 10, () => sc(pick(r, CANDY), 75 + r() * 35, r), 70)],
   lava: (r, m, P) => [...margins(r, 10, () => sc(pick(r, LAVA_ROCKS), 50 + r() * 40, r)), ...margins(r, 4, () => sc('lavaplant', 50 + r() * 15, r)),
     ...m.regions.filter((_, i) => i % 2 === 0).map((rg) => { const p = P({ x: rg.x, y: rg.y }); const g = lavaPool(r); g.position.set(p.x, 0, p.z); return g; })],
-  attic: (r) => [...margins(r, 8, () => mesh(G.sphere(9), plastic(['#e5484d', '#3b7dd8', '#ffd34d', '#69db7c'][Math.floor(r() * 4)], { rough: 0.05, clearcoat: 1, opacity: 0.85 }), 0, 9, 0)),
-    ...margins(r, 5, () => mesh(G.box(36, 36, 36, 5), plastic(['#e5484d', '#3b7dd8', '#ffd34d', '#69db7c'][Math.floor(r() * 4)], { rough: 0.5 }), 0, 18, 0, { ry: r() * 2 })),
-    ...margins(r, 4, () => sc('candles', 40 + r() * 15, r)), ...margins(r, 4, () => sc('jack', 45 + r() * 15, r)), ...margins(r, 2, () => sc('cauldron', 60, r))],
+  attic: (r) => [...margins(r, 14, () => sc(pick(r, GRAVES), 65 + r() * 20, r, { ry: (r() - 0.5) * 0.6 })), ...margins(r, 4, () => sc('jack', 45 + r() * 12, r)),
+    ...margins(r, 4, () => sc('lantern', 40, r)), ...margins(r, 3, () => sc('gyrocks', 45, r))],
   bay: (r) => [...[...Array(40)].map(() => mesh(G.sphere(5 + r() * 14), plastic('#ffffff', { opacity: 0.35, rough: 0.05, clearcoat: 1 }), (r() - 0.5) * 880, 6, (r() - 0.5) * 1480, { cast: false })),
     group(mesh(G.cyl(22, 22, 40, 24), metal('#c7cfd8', 0.2), 0, 30, 0), mesh(G.cyl(9, 9, 100, 16), metal('#c7cfd8', 0.2), -50, 50, 0, { rz: Math.PI / 2 })).translateX(BW / 2 - 40).translateZ(0),
     ...margins(r, 4, () => sc(pick(r, BOATS), 95 + r() * 25, r), 60), ...margins(r, 4, () => sc('flagbuoy', 55, r), 60)],
@@ -571,7 +569,7 @@ function surroundProps(theme, r) {
       case 'fort': place(k < 0.35 ? sc('tree', 220 + r() * 100, r) : k < 0.7 ? sc('flowerbush', 110 + r() * 60, r) : k < 0.85 ? sc('fence', 200, r) : rock(r, 1.2 + r())); break;
       case 'lava': place(k < 0.45 ? sc(pick(r, LAVA_ROCKS), 100 + r() * 100, r) : k < 0.65 ? sc('deadtree', 200 + r() * 80, r) : k < 0.8 ? sc('twisted', 160 + r() * 80, r) : sc('lavaplant', 90 + r() * 50, r)); break;
       case 'clouds': place(k < 0.5 ? cloud(r, 1.25) : sc(pick(r, CANDY), 110 + r() * 90, r)); break;
-      case 'attic': place(k < 0.35 ? mesh(G.box(40, 40, 40, 6), plastic(['#e5484d', '#3b7dd8', '#ffd34d', '#69db7c'][Math.floor(r() * 4)], { rough: 0.5 }), 0, 20, 0, { ry: r() * 2 }) : k < 0.55 ? sc('jack', 70 + r() * 30, r) : k < 0.75 ? sc('candles', 60 + r() * 30, r) : k < 0.85 ? sc('cauldron', 90 + r() * 30, r) : mesh(G.sphere(10), plastic(['#e5484d', '#3b7dd8', '#ffd34d', '#69db7c'][Math.floor(r() * 4)], { rough: 0.05, clearcoat: 1, opacity: 0.85 }), 0, 10, 0)); break;
+      case 'attic': place(k < 0.3 ? sc(pick(r, ['pine', 'pinecrooked']), 220 + r() * 120, r) : k < 0.65 ? sc(pick(r, GRAVES), 90 + r() * 40, r, { ry: (r() - 0.5) * 0.6 }) : k < 0.78 ? sc('ironfence', 140, r, { ry: r() < 0.5 ? 0 : Math.PI / 2 }) : k < 0.88 ? sc('jack', 60 + r() * 20, r) : k < 0.95 ? sc('lantern', 60, r) : sc('gyrocks', 70, r)); break;
       case 'bay': place(k < 0.7 ? mesh(G.sphere(8 + r() * 16), plastic('#ffffff', { opacity: 0.45, rough: 0.05, clearcoat: 1 }), 0, 8, 0, { cast: false }) : k < 0.88 ? sc(pick(r, BOATS), 120 + r() * 60, r) : sc('flagbuoy', 70, r)); break;
       case 'trenches': place(k < 0.18 ? sc(pick(r, ['palmshort', 'palmbend']), 200 + r() * 80, r) : k < 0.3 ? sc('sandspire', 100 + r() * 60, r) : k < 0.5 ? mesh(G.star(26, 11, 6, 3), plastic('#f08a5d', { rough: 0.6, clearcoat: 0 }), 0, 2, 0, { rx: -Math.PI / 2, rz: r() * 6 }) : k < 0.7 ? mesh(G.hemi(16), plastic('#f3a5c0', { rough: 0.4 }), 0, 0, 0, { s: [1, 0.5, 1.2] }) : rock(r, 0.7, '#b5a184')); break;
       case 'pool': if (i < 10) place(mesh(G.box(70, 6, 120, 4), plastic(['#e5484d', '#3b7dd8', '#ffd34d'][i % 3], { rough: 0.6, clearcoat: 0 }), 0, 3, 0, { ry: r() })); else if (i < 26) place(sc(pick(r, ['palm', 'palmbend']), 240 + r() * 100, r)); break;
@@ -604,7 +602,7 @@ export function buildBoard(mapId, flip) {
     if (flip) chalk.rotation.z = Math.PI;
     scene.add(chalk);
   }
-  const SURROUND = { fort: '#3d7426', clouds: '#e7c3e6', lava: '#2a1c16', attic: '#33221a', bay: '#d9e1e8', trenches: '#cfa962', pool: '#e2c18a', rocket: '#181c2d', hills: '#3f7a26', stadium: '#5b4a3a' };
+  const SURROUND = { fort: '#3d7426', clouds: '#e7c3e6', lava: '#2a1c16', attic: '#2c3b22', bay: '#d9e1e8', trenches: '#cfa962', pool: '#e2c18a', rocket: '#181c2d', hills: '#3f7a26', stadium: '#5b4a3a' };
   scene.add(mesh(new THREE.PlaneGeometry(6000, 8000), new THREE.MeshStandardMaterial({ color: SURROUND[m.theme], roughness: 1, bumpMap: dirtTex, bumpScale: 0.6 }), 0, -0.5, 0, { rx: -Math.PI / 2, cast: false }));
 
   const nodes = {};
