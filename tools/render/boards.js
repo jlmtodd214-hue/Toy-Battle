@@ -331,7 +331,7 @@ const SPECIALS = {
       pos.setXYZ(i, v.x * k, v.y * SY, v.z * k);
     }
     geo.computeVertexNormals();
-    const body = mesh(geo, plastic('#f07a1c', { rough: 0.5, clearcoat: 0.35 }), 0, CY, 0);
+    const body = mesh(geo, plastic('#b8470a', { rough: 0.55, clearcoat: 0.3 }), 0, CY, 0);
     const stem = mesh(G.cyl(6, 9, 24, 12), plastic('#4f6b2a', { rough: 0.8, clearcoat: 0 }), 2, CY * 2 + 6, 0, { rz: 0.25 });
     const leaf = mesh(G.sphere(12, 12, 8), plastic('#5e8a2e', { rough: 0.7 }), 15, CY * 2 + 1, 6, { s: [1.3, 0.25, 0.8], rz: -0.3 });
     // face drawn on a patch of the surface tilted up toward the angled camera
