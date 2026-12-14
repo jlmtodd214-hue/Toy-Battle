@@ -89,7 +89,7 @@ test('restricted bases and HQ', () => {
 
 test('HQ capture wins immediately', () => {
   const s = bare('attic', { red: ['r2a'] });
-  s.stacks.a = ['r1a']; s.stacks.h = ['r1b']; s.stacks.d = ['r1c'];
+  s.stacks.g = ['r1a']; s.stacks.e = ['r1b']; s.stacks.M = ['r1c']; s.stacks.d = ['r3a']; s.stacks.b = ['r3b'];
   const s2 = E.apply(s, { type: 'place', id: 'r2a', node: 'HB' });
   assert.equal(s2.winner, 'red');
   assert.equal(s2.reason, 'hq');
@@ -97,10 +97,10 @@ test('HQ capture wins immediately', () => {
 
 test('regions award medals once', () => {
   let s = bare('attic', { red: ['r7a'], blue: ['b1a'] });
-  s.stacks.h = ['r1a']; s.stacks.g = ['r1b'];
-  s = E.apply(s, { type: 'place', id: 'r7a', node: 'i' });
+  s.stacks.j = ['r1a']; s.stacks.g = ['r1b']; s.stacks.e = ['r1c'];
+  s = E.apply(s, { type: 'place', id: 'r7a', node: 'f' });
   assert.equal(s.players.red.medals, 2);
-  assert.equal(s.taken[5], 'red');
+  assert.equal(s.taken[8], 'red');
 });
 
 test('drummer extra placement resolves troop effects before base effects', () => {
@@ -154,8 +154,8 @@ test('fort tower retreat and ghost trunk revive and volcano push', () => {
 
   s = bare('attic', { red: ['r7a'] });
   s.discard = ['r3a', 'b3a'];
-  s.stacks.h = ['r1a'];
-  s = E.apply(s, { type: 'place', id: 'r7a', node: 'd' });
+  s.stacks.g = ['r1a'];
+  s = E.apply(s, { type: 'place', id: 'r7a', node: 'p3' });
   assert.deepEqual(s.pending.targets, ['r3a']);
   s = E.apply(s, { type: 'choose', id: 'r3a' });
   assert.ok(s.players.red.rack.includes('r3a'));
