@@ -621,4 +621,53 @@ function mallard(t) {
   }, body);
 }
 
-export const LOOK_TOYS = { duck: mallard, lion, commando, guard, knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
+// ------------------------------------------------------------------ Pegasus: prances and flaps its wings
+function pegasus(t) {
+  const W = plastic('#f7f5f0', { rough: 0.3 }), W2 = plastic('#fbfaf6', { rough: 0.3 }), HOOF = gloss('#c9a45a');
+  const MANE = plastic(t.main, { rough: 0.35 }), MANE2 = plastic(t.light, { rough: 0.35 });
+  const leg = (x, z) => pv(x, 0.8, z, limb([x, 0.8, z], [x, 0.2, z], 0.08, W), mesh(G.cyl(0.085, 0.095, 0.12), HOOF, x, 0.07, z));
+  const legs = [leg(-0.16, 0.36), leg(0.16, 0.36), leg(-0.16, -0.38), leg(0.16, -0.38)];
+  // feathered wing: a fan of rounded feathers, rooted at the shoulder
+  const wings = [-1, 1].map((s) => {
+    const g = new THREE.Group(); g.position.set(s * 0.22, 1.18, 0.08);
+    for (let i = 0; i < 7; i++) {
+      const f = i / 6, len = 0.75 - f * 0.35;
+      const fe = mesh(G.sphere(0.5), i % 2 ? W : W2, 0, 0, 0, { s: [len * 0.5, 0.05, 0.13] });
+      const piv = new THREE.Group(); piv.rotation.z = s * (0.95 - f * 0.9); piv.rotation.y = s * 0.25; piv.position.set(0, -f * 0.05, -f * 0.12);
+      fe.position.x = s * len * 0.45; piv.add(fe); g.add(piv);
+    }
+    return g;
+  });
+  // mane along the back of the neck, tufts alternating team colours
+  const mane = [...Array(7)].map((_, i) => { const f = i / 6; return mesh(G.sphere(0.1), i % 2 ? MANE2 : MANE, 0, 1.72 - f * 0.48, 0.5 - f * 0.3 - 0.1, { s: [0.75, 1.1, 1.0] }); });
+  const head = pv(0, 1.5, 0.5,
+    mesh(G.sphere(0.2), W, 0, 1.65, 0.6, { s: [0.9, 1, 1.05] }),
+    mesh(G.sphere(0.15), W, 0, 1.53, 0.82, { s: [0.85, 0.8, 1.2] }),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.022), matte('#9a8f86'), s * 0.05, 1.53, 0.98)),
+    ...[-1, 1].map((s) => eye(s * 0.13, 1.69, 0.74, 0.04)),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.014), plastic('#fff'), s * 0.14, 1.71, 0.775)),
+    ...[-1, 1].map((s) => mesh(G.cone(0.05, 0.14), W, s * 0.09, 1.86, 0.54, { rz: -s * 0.2 })),
+    mesh(G.sphere(0.1), MANE, 0, 1.84, 0.68, { s: [0.8, 0.8, 1.2], rx: 0.5 }),
+    smile(1.47, 0.93, 0.04, '#9a6a6a'));
+  const tail = pv(0, 1.0, -0.55, mesh(G.tube([[0, 1.0, -0.55], [0.05, 0.88, -0.78], [0.0, 0.62, -0.86], [0.06, 0.42, -0.8]], 0.08), MANE), mesh(G.tube([[0, 0.97, -0.56], [-0.05, 0.82, -0.76], [-0.02, 0.56, -0.84]], 0.055), MANE2));
+  const body = pv(0, 0.9, 0,
+    mesh(G.sphere(0.36), W, 0, 1.0, 0, { s: [0.92, 0.88, 1.55] }),
+    limb([0, 1.15, 0.33], [0, 1.55, 0.55], 0.16, W),
+    ...mane,
+    mesh(G.torus(0.14, 0.03), plastic(t.main), 0, 1.26, 0.43, { rx: 1.0 }),
+    at(mesh(G.star(0.05, 0.02, 0.015, 0.006), GOLD()), 0, 1.13, 0.53),
+    ...wings, tail, head);
+  return toy((p) => {
+    const a = p * Math.PI * 2, step = Math.sin(2 * a);
+    legs[0].rotation.x = -0.45 * Math.max(0, step); legs[3].rotation.x = 0.3 * Math.max(0, step);
+    legs[1].rotation.x = -0.45 * Math.max(0, -step); legs[2].rotation.x = 0.3 * Math.max(0, -step);
+    body.position.y = 0.9 + 0.03 * Math.abs(step);
+    body.rotation.x = -0.04 * Math.sin(a);
+    const flap = 0.45 * Math.sin(a);
+    wings[0].rotation.z = -flap; wings[1].rotation.z = flap;
+    head.rotation.x = 0.1 * Math.sin(2 * a + 1);
+    tail.rotation.y = 0.3 * Math.sin(2 * a);
+  }, legs, body);
+}
+
+export const LOOK_TOYS = { pegasus, duck: mallard, lion, commando, guard, knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
