@@ -16,7 +16,7 @@
     "name": "Jumbo"
   },
   "4": {
-    "look": "dusty",
+    "look": "monkey",
     "name": "Hook"
   },
   "5": {
@@ -24,11 +24,11 @@
     "name": "XB-42"
   },
   "6": {
-    "look": "pegasus",
+    "look": "unicorn",
     "name": "Star"
   },
   "7": {
-    "look": "treads",
+    "look": "trex",
     "name": "Roxy"
   }
 }
