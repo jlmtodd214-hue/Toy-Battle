@@ -467,3 +467,14 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .look b { font-size: 13px; }
 .look small { font-size: 10px; opacity: .75; text-align: center; }
 .plate-sub .jinxed { color: #ffb0b0; font-weight: 800; }
+
+/* discarded troops beside the board (faded, face up, not animated) */
+.dcol { position: absolute; left: 4px; bottom: 6px; z-index: 2; width: 44px; max-height: calc(50% - 10px); display: flex; flex-direction: column-reverse; pointer-events: none; }
+.dcol.theirs { left: auto; right: 4px; bottom: auto; top: 6px; flex-direction: column; }
+.dcol.mine .dcard + .dcard { margin-bottom: var(--dgap, 4px); }
+.dcol.theirs .dcard + .dcard { margin-top: var(--dgap, 4px); }
+.dcard { position: relative; flex: 0 0 auto; width: 44px; height: 58px; border-radius: 7px; border: 2px solid #b8323a; background: linear-gradient(#fff6, #fff2), #e9eef6; box-shadow: 0 2px 4px #0005; opacity: 0.72; overflow: hidden; }
+.dcard.blue { border-color: #2f62b8; }
+.dcard img.troop-art { position: absolute; left: -4px; top: 6px; width: 50px; height: 50px; object-fit: contain; }
+.dcard b { position: absolute; z-index: 1; left: 2px; bottom: 1px; min-width: 15px; height: 15px; border-radius: 8px; background: #b8323a; color: #fff; font: 800 10px/15px system-ui, sans-serif; text-align: center; }
+.dcard.blue b { background: #2f62b8; }

@@ -60,7 +60,7 @@ export class GameView {
     return `
     <div class="game">
       <header class="hud hud-top"></header>
-      <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div></div><div class="toast-layer"></div></div>
+      <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
       <footer class="hand-area">
         <div class="prompt"></div>
         <div class="hud-me"></div>
@@ -153,6 +153,17 @@ export class GameView {
       ${plate(me, 'me')}
       <div class="turn-pill ${s.current === me ? 'mine' : ''}">${turnText}</div>
       <button class="discard-btn" data-act="discard">🗑 ${s.discard.length}</button>`);
+
+    // discarded troops shown face-up and faded beside the board: yours bottom-left, theirs top-right
+    const showCols = m.id !== 'stadium';
+    for (const [sel, c] of [['.dcol.mine', me], ['.dcol.theirs', op]]) {
+      const ids = showCols ? s.discard.filter((id) => E.ownerOf(id) === c) : [];
+      const col = this.$(sel);
+      patch(col, ids.map((id) => `<div class="dcard ${c}"><b>${+id[1] === 0 ? '★' : id[1]}</b>${troopArt(+id[1], c)}</div>`).join(''));
+      // overlap the cards when there are more than fit in half the board's height
+      const room = this.$('.board-wrap').clientHeight / 2 - 16, n = ids.length;
+      col.style.setProperty('--dgap', `${n > 1 ? Math.min(4, (room - n * 58) / (n - 1)) : 4}px`);
+    }
 
     // rack meter (8 slots)
     const lockedMe = E.lockedSlots(s, me);
