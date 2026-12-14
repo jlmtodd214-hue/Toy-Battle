@@ -25,33 +25,31 @@ M.push({
   id: 'fort', name: 'Backyard Fort', theme: 'fort', objective: 7,
   blurb: 'Fort Towers let you pull a Troop back to your rack.',
   nodes: {
-    HB: { x: 500, y: 110, hq: 'blue' },
-    L0: { x: 190, y: 260 }, R0: { x: 810, y: 260 },
-    C1: { x: 500, y: 450 },
-    L1: { x: 160, y: 540, special: 'retreat' }, R1: { x: 840, y: 540, special: 'retreat' },
-    L2: { x: 190, y: 800 }, C2: { x: 500, y: 800 }, R2: { x: 810, y: 800 },
-    L3: { x: 160, y: 1060, special: 'retreat' }, R3: { x: 840, y: 1060, special: 'retreat' },
-    C3: { x: 500, y: 1150 },
-    L4: { x: 190, y: 1340 }, R4: { x: 810, y: 1340 },
-    HR: { x: 500, y: 1490, hq: 'red' },
+    HB: { x: 500, y: 130, hq: 'blue' },
+    L0: { x: 160, y: 150 }, R0: { x: 840, y: 150 },
+    M1: { x: 370, y: 380 }, N1: { x: 630, y: 380 },
+    L1: { x: 140, y: 510, special: 'retreat' }, R1: { x: 860, y: 510, special: 'retreat' },
+    L2: { x: 200, y: 800 }, C2: { x: 500, y: 800 }, R2: { x: 800, y: 800 },
+    L3: { x: 140, y: 1090, special: 'retreat' }, R3: { x: 860, y: 1090, special: 'retreat' },
+    M3: { x: 370, y: 1220 }, N3: { x: 630, y: 1220 },
+    L4: { x: 160, y: 1450 }, R4: { x: 840, y: 1450 },
+    HR: { x: 500, y: 1470, hq: 'red' },
   },
   edges: [
-    ['HB', 'L0'], ['HB', 'R0'], ['L0', 'C1'], ['R0', 'C1'], ['L0', 'L1'], ['R0', 'R1'],
-    ['L1', 'L2'], ['R1', 'R2'], ['L1', 'C2'], ['R1', 'C2'], ['C1', 'C2'], ['L2', 'C2'], ['C2', 'R2'],
-    ['L3', 'L2'], ['R3', 'R2'], ['L3', 'C2'], ['R3', 'C2'], ['C3', 'C2'],
-    ['L4', 'L3'], ['R4', 'R3'], ['L4', 'C3'], ['R4', 'C3'], ['HR', 'L4'], ['HR', 'R4'],
+    ['HB', 'L0'], ['HB', 'R0'], ['L0', 'M1'], ['R0', 'N1'], ['M1', 'L1'], ['N1', 'R1'],
+    ['M1', 'L2'], ['M1', 'C2'], ['N1', 'C2'], ['N1', 'R2'], ['L1', 'L2'], ['R1', 'R2'],
+    ['M3', 'L2'], ['M3', 'C2'], ['N3', 'C2'], ['N3', 'R2'], ['L3', 'L2'], ['R3', 'R2'],
+    ['M3', 'L3'], ['N3', 'R3'], ['L4', 'M3'], ['R4', 'N3'], ['HR', 'L4'], ['HR', 'R4'],
   ],
   regions: [
-    { ring: ['HB', 'L0', 'C1', 'R0'], medals: 2 },
-    { ring: ['L0', 'L1', 'C2', 'C1'], medals: 2 },
-    { ring: ['R0', 'R1', 'C2', 'C1'], medals: 2 },
-    { ring: ['L1', 'L2', 'C2'], medals: 2 },
-    { ring: ['R1', 'R2', 'C2'], medals: 2 },
-    { ring: ['L3', 'L2', 'C2'], medals: 2 },
-    { ring: ['R3', 'R2', 'C2'], medals: 2 },
-    { ring: ['L4', 'L3', 'C2', 'C3'], medals: 2 },
-    { ring: ['R4', 'R3', 'C2', 'C3'], medals: 2 },
-    { ring: ['HR', 'L4', 'C3', 'R4'], medals: 2 },
+    { ring: ['HB', 'L0', 'M1', 'C2', 'N1', 'R0'], medals: 3, x: 500, y: 500 },
+    { ring: ['M1', 'L1', 'L2'], medals: 1, x: 250, y: 540 },
+    { ring: ['N1', 'R1', 'R2'], medals: 1, x: 750, y: 540 },
+    { ring: ['L2', 'M1', 'C2', 'M3'], medals: 2 },
+    { ring: ['C2', 'N1', 'R2', 'N3'], medals: 2 },
+    { ring: ['M3', 'L3', 'L2'], medals: 1, x: 250, y: 1060 },
+    { ring: ['N3', 'R3', 'R2'], medals: 1, x: 750, y: 1060 },
+    { ring: ['HR', 'L4', 'M3', 'C2', 'N3', 'R4'], medals: 3, x: 500, y: 1100 },
   ],
 });
 
@@ -372,8 +370,8 @@ for (const m of M) {
   m.totalMedals = 0;
   for (const r of m.regions) {
     r.bases = r.ring.filter((id) => !m.nodes[id].hq);
-    r.x = r.ring.reduce((s, id) => s + m.nodes[id].x, 0) / r.ring.length;
-    r.y = r.ring.reduce((s, id) => s + m.nodes[id].y, 0) / r.ring.length;
+    r.x ??= r.ring.reduce((s, id) => s + m.nodes[id].x, 0) / r.ring.length;
+    r.y ??= r.ring.reduce((s, id) => s + m.nodes[id].y, 0) / r.ring.length;
     m.totalMedals += r.medals;
   }
 }

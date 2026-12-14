@@ -118,10 +118,10 @@ test('drummer extra placement resolves troop effects before base effects', () =>
 
 test('bricks smashes an adjacent enemy', () => {
   let s = bare('fort', { red: ['r3a'] });
-  s.stacks.L4 = ['r1a']; s.stacks.L3 = ['r1b']; s.stacks.L2 = []; s.stacks.C2 = ['b2a'];
+  s.stacks.L4 = ['r1a']; s.stacks.M3 = ['r1b']; s.stacks.L2 = []; s.stacks.L3 = ['b2a'];
   s = E.apply(s, { type: 'place', id: 'r3a', node: 'L2' });
   assert.equal(s.pending.kind, 'smash');
-  s = E.apply(s, { type: 'choose', node: 'C2' });
+  s = E.apply(s, { type: 'choose', node: 'L3' });
   assert.deepEqual(s.discard, ['b2a']);
 });
 
@@ -144,7 +144,7 @@ test('magnet steals from rack, lookout pins a troop', () => {
 
 test('fort tower retreat and ghost trunk revive and volcano push', () => {
   let s = bare('fort', { red: ['r6a'] });
-  s.stacks.L4 = ['r1a']; s.stacks.L3 = ['r1b']; s.stacks.L2 = ['r2b'];
+  s.stacks.L4 = ['r1a']; s.stacks.M3 = ['r1b']; s.stacks.L2 = ['r2b'];
   s = E.apply(s, { type: 'place', id: 'r6a', node: 'L1' });
   s = E.apply(s, { type: 'choose', skip: true }); // teddy draw
   assert.equal(s.pending.kind, 'retreat');
