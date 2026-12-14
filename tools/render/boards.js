@@ -444,8 +444,7 @@ const HQS = {
     ...[[-58, 150], [0, 205], [58, 150]].map(([x, hgt]) => group(
       mesh(G.cyl(4.5, 5.5, hgt, 16), metal('#d9b44a', 0.3), 0, hgt / 2, 0),
       mesh(G.torus(26, 4.5, Math.PI * 2, 40), metal('#e8c24a', 0.25), 0, hgt + 26, 0),
-      mesh(G.cyl(9, 11, 10, 20), plastic(t.dark, { rough: 0.5 }), 0, 20, 0)).translateX(x).translateZ(-20)),
-    ...[-1, 1].map((sx) => group(mesh(G.cyl(2.5, 2.5, 90), metal('#5a4630', 0.6), 0, 45, 0), mesh(new THREE.PlaneGeometry(30, 18), plastic(t.light, { side: THREE.DoubleSide }), 15, 80, 0)).translateX(sx * 92).translateZ(40))),
+      mesh(G.cyl(9, 11, 10, 20), plastic(t.dark, { rough: 0.5 }), 0, 20, 0)).translateX(x).translateZ(-20))),
 };
 // Tall spectator tower: stilts, a railed box with bunting, striped peaked roof.
 // Tiered wooden bleachers following the outside of the chalk oval, with a cheering crowd.
