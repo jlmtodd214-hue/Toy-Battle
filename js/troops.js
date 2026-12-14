@@ -90,7 +90,7 @@ export function cardHTML(id, { count = 1, locked = false, extraClass = '' } = {}
     <div class="card-badge">${badgeHTML(t)}</div>
     <div class="card-art">${troopArt(t, color, 'idle')}</div>
     <div class="card-name">${tr.name}</div>
-    <div class="card-fx">${effectIcon(t)}</div>
+    ${t === 7 ? '' : `<div class="card-fx">${effectIcon(t)}</div>`}
     ${count > 1 ? `<div class="card-count">×${count}</div>` : ''}
     ${locked ? '<div class="card-lock">📌</div>' : ''}
   </div>`;

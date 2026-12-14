@@ -654,7 +654,7 @@ function castEditor(back, draft = null) {
         <button class="cast-art" data-act="pick" aria-label="Change toy"><img src="${lookSrc(sl.look, 'red')}" alt=""><span class="cast-badge">${badge(t)}</span><span class="cast-edit">Change</span></button>
         <div class="cast-info">
           <input name="n${t}" maxlength="${Looks.MAX_NAME}" value="${esc(sl.name)}" placeholder="${esc(Looks.LOOKS[sl.look].name)}" aria-label="Name">
-          <div class="cast-fx">${effectIcon(t)}<span>${esc(effectText(t, sl.name))}</span></div>
+          <div class="cast-fx">${t === 7 ? '' : effectIcon(t)}<span>${esc(effectText(t, sl.name))}</span></div>
         </div>
       </div>`; }).join('')}
       <button class="btn ghosty" data-act="reset">Reset all to original</button>
