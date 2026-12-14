@@ -625,7 +625,7 @@ export function buildBoard(mapId, flip) {
     scene.add(obj);
   }
   // keep edge decorations off the bases (side towers sit near the board edge)
-  const clear = (o) => !['fort', 'trenches', 'clouds', 'rocket', 'lava', 'attic'].includes(m.theme) || Object.values(nodes).every((p) => Math.hypot(o.position.x - p.x, o.position.z - p.z) > 105);
+  const clear = (o) => !['fort', 'trenches', 'clouds', 'rocket', 'lava', 'attic', 'pool'].includes(m.theme) || Object.values(nodes).every((p) => Math.hypot(o.position.x - p.x, o.position.z - p.z) > 105);
   for (const o of PROPS[m.theme](r, m, P) || []) if (clear(o)) scene.add(o);
   for (const o of surroundProps(m.theme, r)) scene.add(o);
   scene.traverse((o) => {
