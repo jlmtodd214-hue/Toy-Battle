@@ -42,6 +42,54 @@ function windKey(x, y, z) {
   return k;
 }
 
+// ------------------------------------------------------------------ Brawler knight: big gauntlet fists, boxer's guard and one-two punch
+function knightFists(t) {
+  const ARM = metal('#c3cad2', 0.22);
+  // a chunky armored fist: knuckle block, finger ridges, thumb, team-coloured cuff, gold studs
+  const fist = (x, y, z) => group(
+    mesh(G.box(0.44, 0.38, 0.4, 0.15), ARM, x, y, z),
+    ...[-0.135, -0.045, 0.045, 0.135].map((dx) => mesh(G.box(0.085, 0.11, 0.08, 0.035), ARM, x + dx, y + 0.08, z + 0.2)),
+    ...[-0.135, -0.045, 0.045, 0.135].map((dx) => mesh(G.sphere(0.028), GOLD(), x + dx, y + 0.1, z + 0.245)),
+    mesh(G.box(0.1, 0.16, 0.2, 0.05), ARM, x + (x > 0 ? -0.24 : 0.24), y - 0.06, z + 0.05),
+    mesh(G.cyl(0.2, 0.17, 0.2, 24), plastic(t.main, { rough: 0.5 }), x, y - 0.02, z - 0.27, { rx: Math.PI / 2 }),
+    mesh(G.torus(0.19, 0.025, Math.PI * 2, 24), GOLD(), x, y - 0.02, z - 0.18));
+  const arm = (s) => pv(s * 0.36, 1.42, 0,
+    limb([s * 0.36, 1.42, 0], [s * 0.44, 1.1, 0.18], 0.09, ARM),
+    mesh(G.sphere(0.1), ARM, s * 0.44, 1.1, 0.18),
+    limb([s * 0.44, 1.1, 0.18], [s * 0.36, 1.3, 0.38], 0.085, ARM),
+    fist(s * 0.34, 1.36, 0.66));
+  const L = arm(-1), R = arm(1);
+  const plume = pv(0, 2.1, 0, ...[0, 1, 2, 3].map((i) => mesh(G.sphere(0.11), fabric(t.main), 0, 2.15 + i * 0.03, -0.05 - i * 0.12, { s: [0.6, 1, 1.2] })));
+  const head = pv(0, 1.5, 0,
+    mesh(G.cyl(0.25, 0.27, 0.46), ARM, 0, 1.78, 0),
+    mesh(G.hemi(0.25), ARM, 0, 2.0, 0),
+    mesh(G.box(0.32, 0.04, 0.05, 0.01), gloss('#101418'), 0, 1.84, 0.25),
+    mesh(G.box(0.04, 0.2, 0.05, 0.01), gloss('#101418'), 0, 1.72, 0.25),
+    mesh(G.torus(0.26, 0.025), GOLD(), 0, 1.58, 0, { rx: Math.PI / 2 }),
+    plume);
+  const body = group(
+    mesh(G.box(0.66, 0.7, 0.44, 0.16), ARM, 0, 1.12, 0),
+    mesh(G.box(0.52, 0.58, 0.06, 0.04), fabric(t.main), 0, 1.06, 0.21),
+    at(mesh(G.star(0.12, 0.05, 0.02), GOLD()), 0, 1.12, 0.24),
+    mesh(G.cyl(0.34, 0.34, 0.1), plastic('#5b3a1f', { rough: 0.6 }), 0, 0.8, 0),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.18), ARM, s * 0.38, 1.42, 0, { s: [1, 0.75, 1] })),
+    L, R, head);
+  return toy((p) => {
+    // boxer's bounce in guard, then a left jab and a right cross
+    const a = p * Math.PI * 2;
+    const jab = spike(p, 0.35, 0.1), cross = spike(p, 0.62, 0.12);
+    body.position.y = 0.03 * Math.abs(Math.sin(2 * a));
+    body.rotation.y = 0.25 * cross - 0.15 * jab;
+    L.rotation.x = -0.9 * jab; L.position.z = 0.25 * jab;
+    R.rotation.x = -0.9 * cross; R.position.z = 0.3 * cross;
+    head.rotation.y = 0.08 * Math.sin(a) - 0.1 * cross;
+    plume.rotation.x = 0.1 * Math.sin(2 * a) + 0.3 * (jab + cross);
+  },
+  ...[-1, 1].map((s) => limb([s * 0.15, 0.15, 0], [s * 0.16, 0.72, 0], 0.11, ARM)),
+  ...[-1, 1].map((s) => mesh(G.box(0.24, 0.12, 0.36, 0.04), DARKMETAL(), s * 0.15, 0.06, 0.05)),
+  body);
+}
+
 // ------------------------------------------------------------------ Knight: shield guard, then sword thrust
 function knight(t) {
   const ARM = metal('#c3cad2', 0.22);
@@ -879,4 +927,4 @@ function monkeyPirate(t) {
   }, legs, body);
 }
 
-export const LOOK_TOYS = { pegasus, unicorn, dragon, trex, dino: triceratops, monkey: monkeyPirate, duck: mallard, lion, commando, guard, knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
+export const LOOK_TOYS = { brawler: knightFists, pegasus, unicorn, dragon, trex, dino: triceratops, monkey: monkeyPirate, duck: mallard, lion, commando, guard, knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
