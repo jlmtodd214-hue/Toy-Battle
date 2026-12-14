@@ -11,7 +11,7 @@ export const SPECIALS = {
   retreat: { name: 'Fort Tower', text: 'You may return 1 of your other visible Troops on the Terrain to your rack.' },
   draw: { name: 'Cupcake Stand', text: 'You may draw 1 Troop from your reserve.' },
   push: { name: 'Toy Volcano', text: 'You may push 1 visible enemy Troop adjacent to this base onto a base adjacent to where it stood (placement rules ignored).' },
-  revive: { name: 'Ghost Trunk', text: 'You may return 1 of your Troops from the discard to your rack.' },
+  revive: { name: 'Jack-o\'-Lantern', text: 'You may return 1 of your Troops from the discard to your rack.' },
   snipe: { name: 'Lookout Post', text: 'Point to 1 Troop on your opponent\'s rack. They cannot place it on their next turn.' },
   mystery: { name: 'Mystery Tower', text: 'Gives you 1 of 3 random abilities.' },
   shield: { name: 'Force Field', text: 'Troop effects are not applied on this base.' },
@@ -116,7 +116,7 @@ M.push({
 // 4. Haunted Attic ------------------------------------------------------------
 M.push({
   id: 'attic', name: 'Haunted Attic', theme: 'attic', objective: 7,
-  blurb: 'Ghost Trunks bring a fallen Troop back.',
+  blurb: 'Jack-o\'-Lanterns bring a fallen Troop back.',
   nodes: {
     HB: { x: 840, y: 140, hq: 'blue' },
     a: { x: 300, y: 140 }, b: { x: 540, y: 360 },

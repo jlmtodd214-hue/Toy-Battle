@@ -335,13 +335,31 @@ const SPECIALS = {
     mesh(G.cone(66, 80, 32), plastic('#5e3a26', { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 4 }), 0, 40, 0),
     mesh(G.cyl(22, 22, 4, 32), new THREE.MeshBasicMaterial({ map: lavaTex }), 0, 78, 0),
     ...[0, 2.1, 4.2].map((a) => mesh(G.cap(5, 34), glow('#ff4a00', 1.0), Math.cos(a) * 30, 58, Math.sin(a) * 30, { rz: Math.cos(a) * 0.9, rx: -Math.sin(a) * 0.9 }))),
-  revive: () => group(
-    mesh(G.box(130, 60, 80, 8), plastic('#7a4b25', { rough: 0.7, clearcoat: 0.1, bump: dirtTex, bumpScale: 2 }), 0, 30, 10),
-    mesh(new THREE.CylinderGeometry(40, 40, 130, 32, 1, false, 0, Math.PI), plastic('#93602f', { rough: 0.7, clearcoat: 0.1 }), 0, 60, 10, { rz: Math.PI / 2 }),
-    ...[-45, 45].map((x) => mesh(G.box(10, 64, 84, 2), metal('#b08a3c', 0.35), x, 34, 10)),
-    mesh(G.box(20, 22, 6, 3), metal('#d4a838', 0.3), 0, 40, 52),
-    group(mesh(G.sphere(26), plastic('#f6f6fb', { rough: 0.5, opacity: 0.85 }), 0, 0, 0), mesh(G.cone(26, 40, 24), plastic('#f6f6fb', { rough: 0.5, opacity: 0.85 }), 0, -18, 0, { rx: Math.PI }),
-      mesh(G.sphere(4), matte('#222'), -9, 4, 23), mesh(G.sphere(4), matte('#222'), 9, 4, 23)).translateY(130).translateZ(-10)),
+  revive: () => {
+    // jack-o'-lantern: ribbed orange body, curly stem, glowing carved face toward the camera
+    const R = 60, SY = 0.8, CY = R * SY;
+    const geo = new THREE.SphereGeometry(R, 64, 40), pos = geo.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const k = 1 - 0.07 * Math.abs(Math.cos(5 * Math.atan2(v.z, v.x))) * (1 - Math.abs(v.y) / R);
+      pos.setXYZ(i, v.x * k, v.y * SY, v.z * k);
+    }
+    geo.computeVertexNormals();
+    const body = mesh(geo, plastic('#f07a1c', { rough: 0.5, clearcoat: 0.35 }), 0, CY, 0);
+    const stem = mesh(G.cyl(6, 9, 24, 12), plastic('#4f6b2a', { rough: 0.8, clearcoat: 0 }), 2, CY * 2 + 6, 0, { rz: 0.25 });
+    const leaf = mesh(G.sphere(12, 12, 8), plastic('#5e8a2e', { rough: 0.7 }), 15, CY * 2 + 1, 6, { s: [1.3, 0.25, 0.8], rz: -0.3 });
+    // face drawn on a patch of the surface tilted up toward the angled camera
+    const fire = glow('#ffcf3a', 2.4), dark = matte('#5a2a08');
+    const tri = (w, h, x, y, flip) => mesh(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-w / 2, flip ? h / 2 : -h / 2), new THREE.Vector2(w / 2, flip ? h / 2 : -h / 2), new THREE.Vector2(0, flip ? -h / 2 : h / 2)])), fire, x, y, 0.6, { cast: false });
+    const mouthShape = new THREE.Shape(); mouthShape.moveTo(-30, 6); mouthShape.quadraticCurveTo(0, -22, 30, 6); mouthShape.lineTo(18, 2); mouthShape.lineTo(12, 8); mouthShape.lineTo(5, 1); mouthShape.lineTo(-5, 1); mouthShape.lineTo(-12, 8); mouthShape.lineTo(-18, 2); mouthShape.closePath();
+    const face = group(tri(20, 18, -19, 14), tri(20, 18, 19, 14), tri(9, 8, 0, 1, true), mesh(new THREE.ShapeGeometry(mouthShape), fire, 0, -10, 0.6, { cast: false }));
+    const el = 0.42; // radians up from horizontal
+    const outer = (yy) => R * Math.cos(Math.asin(Math.min(0.95, yy)));
+    face.position.set(0, CY + Math.sin(el) * R * SY, outer(Math.sin(el)) * 0.96 + 1);
+    face.rotation.x = -el * 1.3;
+    void dark;
+    return group(body, stem, leaf, face);
+  },
   mystery: (r, theme, n, p) => SPECIALS.snipe(r, theme, n, p),
   snipe: (r, theme, n, p) => theme === 'stadium' ? group(BASES.stadium(r), (() => { const t = standTower(n.y > 800 ? ['#8a1515', '#f4f1e6'] : ['#165824', '#f4f1e6'], 1, true); t.scale.set(1.25, 1.5, 1.25); return t; })()) : group(
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(4, 5, 90, 12), plastic('#7a5a34', { rough: 0.8, clearcoat: 0 }), sx * 40, 45, sz * 40)),
