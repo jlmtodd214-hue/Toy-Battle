@@ -622,14 +622,14 @@ function mallard(t) {
 }
 
 // ------------------------------------------------------------------ Pegasus: prances and flaps its wings
-function pegasus(t) {
-  const W = plastic('#f7f5f0', { rough: 0.3 }), W2 = plastic('#fbfaf6', { rough: 0.3 }), HOOF = gloss('#c9a45a');
+function pegasus(t, o = {}) {
+  const W = plastic(o.coat || '#f7f5f0', { rough: 0.3 }), W2 = plastic(o.coat || '#fbfaf6', { rough: 0.3 }), HOOF = gloss('#c9a45a');
   const MANE = plastic(t.main, { rough: 0.35 }), MANE2 = plastic(t.light, { rough: 0.35 });
   const leg = (x, z) => pv(x, 0.8, z, limb([x, 0.8, z], [x, 0.2, z], 0.08, W), mesh(G.cyl(0.085, 0.095, 0.12), HOOF, x, 0.07, z));
   const legs = [leg(-0.16, 0.36), leg(0.16, 0.36), leg(-0.16, -0.38), leg(0.16, -0.38)];
   // wings: a soft shoulder pad plus long flight feathers fanned up and back, tipped in team colour
   const TIP = plastic(t.light, { rough: 0.3 });
-  const wings = [-1, 1].map((s) => {
+  const wings = o.horn ? [] : [-1, 1].map((s) => {
     const g = new THREE.Group(); g.position.set(s * 0.2, 1.2, 0.12);
     const arm = new THREE.Group(); arm.rotation.z = s * 0.75; arm.rotation.y = s * 0.35; g.add(arm); // wing raised and swept back
     arm.add(mesh(G.sphere(0.2), W2, s * 0.16, 0.02, -0.04, { s: [1.3, 0.38, 0.75] }));
@@ -654,7 +654,9 @@ function pegasus(t) {
     ...[-1, 1].map((s) => mesh(G.sphere(0.014), plastic('#fff'), s * 0.14, 1.71, 0.775)),
     ...[-1, 1].map((s) => mesh(G.cone(0.05, 0.14), W, s * 0.09, 1.86, 0.54, { rz: -s * 0.2 })),
     mesh(G.sphere(0.1), MANE, 0, 1.84, 0.68, { s: [0.8, 0.8, 1.2], rx: 0.5 }),
-    smile(1.47, 0.93, 0.04, '#9a6a6a'));
+    smile(1.47, 0.93, 0.04, '#9a6a6a'),
+    ...(o.horn ? [mesh(G.cone(0.055, 0.34), GOLD(), 0, 1.97, 0.68, { rx: 0.45 }),
+      ...[0, 1, 2].map((i) => mesh(G.torus(0.045 - i * 0.011, 0.012), GOLD(), 0, 1.87 + i * 0.075, 0.64 + i * 0.035, { rx: Math.PI / 2 + 0.45 }))] : []));
   const tail = pv(0, 1.0, -0.55, mesh(G.tube([[0, 1.0, -0.55], [0.05, 0.88, -0.78], [0.0, 0.62, -0.86], [0.06, 0.42, -0.8]], 0.08), MANE), mesh(G.tube([[0, 0.97, -0.56], [-0.05, 0.82, -0.76], [-0.02, 0.56, -0.84]], 0.055), MANE2));
   const body = pv(0, 0.9, 0,
     mesh(G.sphere(0.36), W, 0, 1.0, 0, { s: [0.92, 0.88, 1.55] }),
@@ -670,10 +672,211 @@ function pegasus(t) {
     body.position.y = 0.9 + 0.03 * Math.abs(step);
     body.rotation.x = -0.04 * Math.sin(a);
     const flap = 0.35 * Math.sin(2 * a);
-    wings[0].rotation.z = flap; wings[1].rotation.z = -flap;
+    if (wings.length) { wings[0].rotation.z = flap; wings[1].rotation.z = -flap; }
     head.rotation.x = 0.1 * Math.sin(2 * a + 1);
     tail.rotation.y = 0.3 * Math.sin(2 * a);
   }, legs, body);
 }
 
-export const LOOK_TOYS = { pegasus, duck: mallard, lion, commando, guard, knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
+// ------------------------------------------------------------------ Unicorn: pastel horse with a golden spiral horn
+const unicorn = (t) => pegasus(t, { horn: true, coat: '#f4eefb' });
+
+// chain of shrinking spheres along a path (tails)
+function chain(pts, r0, r1, mat) {
+  return pts.map((q, i) => mesh(G.sphere(r0 + (r1 - r0) * i / (pts.length - 1)), mat, ...q));
+}
+
+// ------------------------------------------------------------------ Dragon: stands tall, flaps bat wings, breathes fire
+function dragon(t) {
+  const M = plastic(t.main, { rough: 0.35 }), D = plastic(t.dark, { rough: 0.4 }), BELLY = plastic('#f2d27e', { rough: 0.45 });
+  const HORN = plastic('#fff3d6', { rough: 0.3 }), CLAW = plastic('#fffaf0', { rough: 0.3 });
+  const leg = (s) => pv(s * 0.22, 0.78, 0,
+    mesh(G.sphere(0.2), M, s * 0.24, 0.7, 0, { s: [1, 1.2, 1.1] }),
+    limb([s * 0.25, 0.6, 0], [s * 0.27, 0.16, 0.06], 0.1, M),
+    mesh(G.sphere(0.13), M, s * 0.27, 0.08, 0.12, { s: [1, 0.55, 1.4] }),
+    ...[-1, 0, 1].map((k) => mesh(G.cone(0.025, 0.07), CLAW, s * 0.27 + k * 0.06, 0.06, 0.3, { rx: Math.PI / 2 })));
+  const legs = [leg(-1), leg(1)];
+  const arm = (s) => pv(s * 0.33, 1.32, 0.08, limb([s * 0.33, 1.32, 0.08], [s * 0.4, 1.05, 0.3], 0.065, M), mesh(G.sphere(0.07), M, s * 0.4, 1.02, 0.32));
+  const wings = [-1, 1].map((s) => {
+    const g = new THREE.Group(); g.position.set(s * 0.14, 1.45, -0.25); g.rotation.y = s * 0.55;
+    const f = new THREE.Group(); g.add(f);
+    const pts = [[0, 0.06], [0.35, 0.36], [0.82, 0.5], [0.78, 0.12], [0.62, 0.2], [0.52, -0.06], [0.36, 0.06], [0.24, -0.16], [0.1, -0.06]].map(([x, y]) => [s * x, y]);
+    f.add(mesh(G.shape(pts, 0.03, 0.012), D, 0, 0, -0.015));
+    f.add(mesh(G.tube([[0, 0.06, 0], [s * 0.35, 0.36, 0.01], [s * 0.82, 0.5, 0]], 0.03), M));
+    f.add(mesh(G.cone(0.03, 0.09), HORN, s * 0.86, 0.53, 0, { rz: -s * 0.9 }));
+    return g;
+  });
+  const fire = new THREE.Group();
+  fire.position.set(0, 1.68, 0.62);
+  fire.add(mesh(G.cone(0.14, 0.55), glow('#ffb02e', 2.2), 0, 0, 0.28, { rx: -Math.PI / 2 }), mesh(G.cone(0.08, 0.38), glow('#fff2a8', 2.5), 0, 0, 0.2, { rx: -Math.PI / 2 }));
+  const jaw = pv(0, 1.66, 0.18, mesh(G.sphere(0.13), BELLY, 0, 1.63, 0.38, { s: [0.85, 0.35, 1.05] }));
+  const head = pv(0, 1.55, 0.05,
+    mesh(G.sphere(0.26), M, 0, 1.8, 0.12, { s: [1, 0.95, 1] }),
+    mesh(G.sphere(0.16), M, 0, 1.72, 0.38, { s: [0.95, 0.68, 1.1] }),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.022), gloss('#2a1010'), s * 0.06, 1.76, 0.55)),
+    ...[-1, 1].map((s) => eye(s * 0.13, 1.9, 0.3, 0.045)),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.015), plastic('#fff'), s * 0.14, 1.92, 0.34)),
+    ...[-1, 1].map((s) => mesh(G.cone(0.05, 0.24), HORN, s * 0.13, 2.02, -0.04, { rx: -0.7, rz: -s * 0.25 })),
+    ...[-1, 1].map((s) => mesh(G.cone(0.04, 0.12), M, s * 0.25, 1.84, 0.05, { rz: -s * 1.2 })),
+    jaw, fire);
+  const spikes = [...Array(7)].map((_, i) => { const f = i / 6; return mesh(G.cone(0.06 - f * 0.02, 0.16 - f * 0.05), HORN, 0, 1.62 - f * 0.95, -0.28 - f * 0.25, { rx: -0.6 - f * 0.5 }); });
+  const tail = pv(0, 0.75, -0.35, ...chain([[0, 0.75, -0.35], [0.03, 0.55, -0.55], [0.1, 0.36, -0.75], [0.2, 0.22, -0.92], [0.32, 0.15, -1.05], [0.42, 0.12, -1.13]], 0.16, 0.06, M),
+    mesh(G.cone(0.1, 0.18), D, 0.5, 0.12, -1.2, { rx: -Math.PI / 2, rz: 0.6, s: [1, 1, 0.35] }));
+  const body = pv(0, 0.8, 0,
+    mesh(G.sphere(0.4), M, 0, 1.08, 0, { s: [1, 1.15, 0.9] }),
+    mesh(G.sphere(0.32), BELLY, 0, 1.02, 0.14, { s: [0.85, 1.12, 0.7] }),
+    ...[0, 1, 2, 3].map((i) => mesh(G.box(0.36 - Math.abs(i - 1.5) * 0.06, 0.018, 0.03, 0.008), plastic('#d9b461', { rough: 0.5 }), 0, 0.8 + i * 0.13, 0.36 - Math.abs(i - 1.5) * 0.03)),
+    arm(-1), arm(1), ...spikes, ...wings, head, tail);
+  return toy((p) => {
+    const a = p * Math.PI * 2, clamp = (x) => Math.min(1, Math.max(0, x));
+    const breath = Math.sin(Math.PI * clamp((p - 0.55) / 0.35));
+    const flap = 0.45 * Math.sin(2 * a) * (1 - 0.6 * breath);
+    wings[0].children[0].rotation.z = -flap; wings[1].children[0].rotation.z = flap;
+    body.position.y = 0.8 + 0.03 * Math.abs(Math.sin(2 * a));
+    head.rotation.x = -0.15 * breath + 0.05 * Math.sin(a);
+    jaw.rotation.x = 0.5 * breath;
+    fire.scale.setScalar(Math.max(0.001, breath));
+    fire.visible = breath > 0.02;
+    legs[0].rotation.x = 0.12 * Math.sin(2 * a); legs[1].rotation.x = -0.12 * Math.sin(2 * a);
+    tail.rotation.y = 0.25 * Math.sin(a);
+  }, legs, body);
+}
+
+// ------------------------------------------------------------------ T. rex: stomps, then roars with tiny flailing arms
+function trex(t) {
+  const GR = plastic('#5c9a3f', { rough: 0.45 }), BEL = plastic('#d9e59a', { rough: 0.5 }), TOOTH = plastic('#fffaf0', { rough: 0.3 });
+  const STRIPE = plastic(t.main, { rough: 0.4 });
+  const leg = (s) => pv(s * 0.22, 0.85, -0.05,
+    mesh(G.sphere(0.24), GR, s * 0.25, 0.78, -0.05, { s: [0.9, 1.25, 1.15] }),
+    limb([s * 0.27, 0.6, -0.05], [s * 0.28, 0.15, 0.05], 0.1, GR),
+    mesh(G.sphere(0.14), GR, s * 0.28, 0.08, 0.14, { s: [1, 0.55, 1.5] }),
+    ...[-1, 0, 1].map((k) => mesh(G.cone(0.025, 0.08), TOOTH, s * 0.28 + k * 0.06, 0.06, 0.34, { rx: Math.PI / 2 })));
+  const legs = [leg(-1), leg(1)];
+  const arm = (s) => pv(s * 0.26, 1.28, 0.25, limb([s * 0.26, 1.28, 0.25], [s * 0.32, 1.15, 0.42], 0.045, GR),
+    ...[-1, 1].map((k) => mesh(G.cone(0.015, 0.05), TOOTH, s * 0.32 + k * 0.02, 1.12, 0.47, { rx: 2.2 })));
+  const arms = [arm(-1), arm(1)];
+  const teeth = (y, down) => [-1, 1].flatMap((s) => [0, 1, 2, 3, 4].map((i) => mesh(G.cone(0.022, 0.07), TOOTH, s * (0.16 - i * 0.012), y, 0.22 + i * 0.1, { rx: down ? Math.PI : 0 })));
+  const jaw = pv(0, 1.62, 0.05,
+    mesh(G.box(0.36, 0.12, 0.6, 0.05), GR, 0, 1.56, 0.36), mesh(G.box(0.3, 0.04, 0.5, 0.02), plastic('#c2414f', { rough: 0.5 }), 0, 1.63, 0.36), ...teeth(1.64, false));
+  const head = pv(0, 1.55, 0.0,
+    mesh(G.box(0.44, 0.34, 0.72, 0.14), GR, 0, 1.8, 0.32),
+    mesh(G.sphere(0.2), GR, 0, 1.75, 0.02),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.02), gloss('#1d2b12'), s * 0.07, 1.86, 0.68)),
+    ...[-1, 1].map((s) => eye(s * 0.21, 1.9, 0.28, 0.045)),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.016), plastic('#fff'), s * 0.225, 1.92, 0.31)),
+    ...[-1, 1].map((s) => mesh(G.box(0.1, 0.03, 0.05, 0.01), plastic('#3f6e2a'), s * 0.2, 1.98, 0.27, { rz: s * -0.3 })),
+    ...teeth(1.6, true), jaw);
+  const tail = pv(0, 0.95, -0.4, ...chain([[0, 0.95, -0.4], [0, 0.82, -0.62], [0.03, 0.66, -0.84], [0.08, 0.5, -1.04], [0.14, 0.36, -1.2], [0.2, 0.26, -1.32]], 0.25, 0.07, GR));
+  const body = pv(0, 0.85, 0,
+    mesh(G.sphere(0.42), GR, 0, 1.12, -0.05, { s: [0.9, 1.15, 1.1], rx: 0.3 }),
+    mesh(G.sphere(0.3), BEL, 0, 1.08, 0.16, { s: [0.85, 1.05, 0.7], rx: 0.3 }),
+    limb([0, 1.35, 0.02], [0, 1.62, 0.05], 0.2, GR),
+    mesh(G.torus(0.2, 0.045), fabric(t.main), 0, 1.45, 0.06, { rx: Math.PI / 2 + 0.2 }),
+    ...[0, 1, 2, 3].map((i) => mesh(G.sphere(0.09), STRIPE, 0, 1.4 - i * 0.2, -0.36 - i * 0.12, { s: [1.6, 0.4, 0.9], rx: -0.4 - i * 0.15 })),
+    ...arms, head, tail);
+  return toy((p) => {
+    const a = p * Math.PI * 2, clamp = (x) => Math.min(1, Math.max(0, x));
+    const roar = Math.sin(Math.PI * clamp((p - 0.5) / 0.4)), walk = 1 - roar;
+    legs[0].rotation.x = 0.35 * Math.sin(2 * a) * walk; legs[1].rotation.x = -0.35 * Math.sin(2 * a) * walk;
+    body.position.y = 0.85 + 0.035 * Math.abs(Math.cos(2 * a)) * walk;
+    body.rotation.z = 0.05 * Math.sin(2 * a) * walk;
+    head.rotation.x = -0.35 * roar + 0.05 * Math.sin(2 * a);
+    jaw.rotation.x = 0.6 * roar;
+    arms[0].rotation.x = -0.5 * roar * (0.6 + 0.4 * Math.sin(12 * a)); arms[1].rotation.x = -0.5 * roar * (0.6 - 0.4 * Math.sin(12 * a));
+    tail.rotation.y = 0.25 * Math.sin(2 * a);
+  }, legs, body);
+}
+
+// ------------------------------------------------------------------ Triceratops: plods along, then lowers its horns and charges
+function triceratops(t) {
+  const SK = plastic('#c98d4a', { rough: 0.5 }), HORN = plastic('#fff3d6', { rough: 0.3 }), FR = plastic(t.main, { rough: 0.35 }), FRL = plastic(t.light, { rough: 0.35 });
+  const leg = (x, z) => pv(x, 0.65, z, limb([x, 0.65, z], [x, 0.16, z], 0.12, SK), mesh(G.cyl(0.13, 0.15, 0.14), SK, x, 0.07, z),
+    ...[-1, 0, 1].map((k) => mesh(G.sphere(0.035), HORN, x + k * 0.06, 0.05, z + 0.13)));
+  const legs = [leg(-0.24, 0.35), leg(0.24, 0.35), leg(-0.24, -0.4), leg(0.24, -0.4)];
+  const frillKnobs = [...Array(9)].map((_, i) => { const a = Math.PI * (0.05 + 0.9 * i / 8); return mesh(G.sphere(0.06), FRL, Math.cos(a) * 0.46, 1.08 + Math.sin(a) * 0.46 * 0.85, 0.48 - Math.sin(a) * 0.2); });
+  const head = pv(0, 0.95, 0.5,
+    mesh(G.cyl(0.47, 0.47, 0.06), FR, 0, 1.12, 0.47, { rx: Math.PI / 2 - 0.45, s: [1, 1, 0.85] }),
+    ...frillKnobs,
+    mesh(G.sphere(0.27), SK, 0, 0.98, 0.72, { s: [0.9, 0.85, 1.15] }),
+    mesh(G.sphere(0.17), SK, 0, 0.88, 0.95, { s: [0.85, 0.8, 1] }),
+    mesh(G.cone(0.09, 0.17), HORN, 0, 0.82, 1.1, { rx: Math.PI / 2 + 0.5 }),
+    mesh(G.cone(0.05, 0.14), HORN, 0, 1.03, 1.0, { rx: 0.5 }),
+    ...[-1, 1].map((s) => mesh(G.cone(0.07, 0.56), HORN, s * 0.15, 1.24, 1.02, { rx: 1.05, rz: -s * 0.12 })),
+    ...[-1, 1].map((s) => eye(s * 0.19, 1.05, 0.88, 0.042)),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.015), plastic('#fff'), s * 0.2, 1.07, 0.92)),
+    smile(0.86, 1.01, 0.06, '#6a3d1e'));
+  const tail = pv(0, 0.85, -0.6, ...chain([[0, 0.85, -0.6], [0.02, 0.75, -0.82], [0.07, 0.62, -1.0], [0.14, 0.5, -1.15], [0.2, 0.42, -1.26]], 0.2, 0.06, SK));
+  const body = pv(0, 0.8, 0,
+    mesh(G.sphere(0.45), SK, 0, 0.88, -0.08, { s: [0.95, 0.85, 1.45] }),
+    mesh(G.sphere(0.3), plastic('#e8c08a', { rough: 0.5 }), 0, 0.68, 0.0, { s: [1.1, 0.5, 1.6] }),
+    ...[0, 1, 2].map((i) => mesh(G.sphere(0.12), FR, 0, 1.22 - Math.abs(i - 1) * 0.04, -0.3 + i * 0.25, { s: [1.5, 0.35, 0.9] })),
+    head, tail);
+  return toy((p) => {
+    const a = p * Math.PI * 2, clamp = (x) => Math.min(1, Math.max(0, x));
+    const charge = Math.sin(Math.PI * clamp((p - 0.55) / 0.35)), walk = 1 - 0.5 * charge;
+    const st = Math.sin(2 * a) * walk;
+    legs[0].rotation.x = 0.3 * st; legs[3].rotation.x = 0.3 * st; legs[1].rotation.x = -0.3 * st; legs[2].rotation.x = -0.3 * st;
+    body.position.y = 0.8 + 0.025 * Math.abs(Math.cos(2 * a));
+    body.rotation.x = 0.06 * charge;
+    head.rotation.x = 0.3 * charge + 0.05 * Math.sin(2 * a);
+    head.rotation.y = 0.1 * Math.sin(a) * (1 - charge);
+    tail.rotation.y = 0.3 * Math.sin(2 * a);
+  }, legs, body);
+}
+
+// ------------------------------------------------------------------ Monkey pirate: bounces on the deck and swings a cutlass
+function monkeyPirate(t) {
+  const FUR = fur('#7a4e2c'), FACE = plastic('#e9c59a', { rough: 0.5 }), HAT = plastic('#24201e', { rough: 0.5 }), WOOD = matte('#8a5a2b');
+  const SHIRT = fabric('#f4efe6'), BAND = fabric(t.main);
+  const legL = pv(-0.15, 0.6, 0, limb([-0.15, 0.6, 0], [-0.17, 0.16, 0.03], 0.09, FUR), mesh(G.sphere(0.11), FACE, -0.17, 0.07, 0.1, { s: [1, 0.55, 1.5] }));
+  const legR = pv(0.15, 0.6, 0, limb([0.15, 0.6, 0], [0.16, 0.36, 0.02], 0.09, FUR), mesh(G.cyl(0.05, 0.035, 0.3), WOOD, 0.16, 0.18, 0.02), mesh(G.cyl(0.11, 0.1, 0.05), WOOD, 0.16, 0.36, 0.02));
+  const legs = [legL, legR];
+  const blade = group(
+    mesh(G.shape([[-0.04, 0], [0.04, 0], [0.07, 0.55], [0.0, 0.78], [-0.03, 0.55]], 0.02, 0.008), STEEL(), 0, 0.08, -0.01),
+    mesh(G.torus(0.07, 0.015, Math.PI), GOLD(), 0.0, 0.06, 0, { rz: Math.PI / 2 }),
+    mesh(G.box(0.18, 0.04, 0.05, 0.015), GOLD(), 0, 0.06, 0),
+    mesh(G.cyl(0.025, 0.025, 0.14), matte('#3a2414'), 0, -0.04, 0));
+  blade.position.set(0.47, 0.8, 0.24); blade.rotation.x = 0.9;
+  const swordArm = pv(0.3, 1.18, 0, limb([0.3, 1.18, 0], [0.46, 0.82, 0.18], 0.065, FUR), mesh(G.sphere(0.08), FACE, 0.47, 0.8, 0.22), blade);
+  const leftArm = pv(-0.3, 1.18, 0, limb([-0.3, 1.18, 0], [-0.44, 0.8, 0.1], 0.065, FUR), mesh(G.sphere(0.08), FACE, -0.45, 0.77, 0.12));
+  const head = pv(0, 1.4, 0,
+    mesh(G.sphere(0.3), FUR, 0, 1.62, 0),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.12), FACE, s * 0.09, 1.66, 0.19, { s: [1, 1.1, 0.6] })),
+    mesh(G.sphere(0.16), FACE, 0, 1.52, 0.22, { s: [1.2, 0.8, 0.75] }),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.11), FUR, s * 0.31, 1.64, 0, { s: [0.5, 1, 1] })),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.07), FACE, s * 0.34, 1.64, 0.01, { s: [0.4, 1, 1] })),
+    eye(-0.09, 1.68, 0.29, 0.045), mesh(G.sphere(0.016), plastic('#fff'), -0.08, 1.7, 0.33),
+    mesh(G.cyl(0.07, 0.07, 0.03), gloss('#111'), 0.1, 1.68, 0.28, { rx: Math.PI / 2 }),
+    mesh(G.torus(0.3, 0.012), matte('#111'), 0, 1.72, 0.0, { rx: Math.PI / 2 - 0.3, rz: -0.25 }),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.018), gloss('#3a2414'), s * 0.04, 1.55, 0.37)),
+    smile(1.48, 0.34, 0.07, '#5a2a1a'),
+    mesh(G.sphere(0.28), HAT, 0, 1.9, -0.02, { s: [1.55, 0.55, 0.75] }),
+    mesh(G.torus(0.3, 0.02), GOLD(), 0, 1.84, -0.02, { rx: Math.PI / 2, s: [1.4, 0.7, 1] }),
+    at(mesh(G.star(0.06, 0.025, 0.02, 0.008), GOLD()), 0, 1.93, 0.19),
+    mesh(G.cone(0.05, 0.32), BAND, 0.3, 2.02, -0.1, { rz: -0.9, s: [1, 1, 0.4] }));
+  const tail = pv(0, 0.72, -0.25, mesh(G.tube([[0, 0.72, -0.25], [0.08, 0.5, -0.48], [0.2, 0.6, -0.72], [0.18, 0.92, -0.8], [0.02, 1.0, -0.66], [0.03, 0.86, -0.58]], 0.04), FUR));
+  const body = pv(0, 0.6, 0,
+    mesh(G.cyl(0.26, 0.24, 0.24), fabric(t.dark), 0, 0.62, 0),
+    mesh(G.sphere(0.32), SHIRT, 0, 0.98, 0, { s: [1, 1.1, 0.88] }),
+    ...[0, 1, 2].map((i) => mesh(G.torus(0.3 - Math.abs(i - 1) * 0.04, 0.025), BAND, 0, 0.9 + i * 0.13, 0, { rx: Math.PI / 2, s: [1, 0.88, 1] })),
+    mesh(G.torus(0.27, 0.035), matte('#2a1a10'), 0, 0.76, 0, { rx: Math.PI / 2, s: [1, 0.9, 1] }),
+    mesh(G.box(0.1, 0.08, 0.04, 0.015), GOLD(), 0, 0.76, 0.26),
+    swordArm, leftArm, head, tail);
+  return toy((p) => {
+    const a = p * Math.PI * 2, clamp = (x) => Math.min(1, Math.max(0, x)), ease = (x) => x * x * (3 - 2 * x);
+    const raise = p < 0.5 ? 0 : p < 0.65 ? ease((p - 0.5) / 0.15) : 1 - ease(clamp((p - 0.65) / 0.1));
+    const slash = p < 0.65 ? 0 : p < 0.75 ? ease((p - 0.65) / 0.1) : 1 - ease(clamp((p - 0.75) / 0.25));
+    swordArm.rotation.x = -1.6 * raise + 0.6 * slash;
+    swordArm.rotation.z = 0.3 * raise;
+    const hop = Math.abs(Math.sin(2 * a)) * (1 - raise);
+    body.position.y = 0.6 + 0.05 * hop;
+    legs[0].position.y = 0.6 + 0.05 * hop; legs[1].position.y = 0.6 + 0.05 * hop;
+    body.rotation.z = 0.06 * Math.sin(2 * a);
+    leftArm.rotation.x = -0.3 * Math.sin(2 * a);
+    head.rotation.z = 0.1 * Math.sin(a);
+    head.rotation.y = -0.15 * raise;
+    tail.rotation.y = 0.35 * Math.sin(a);
+  }, legs, body);
+}
+
+export const LOOK_TOYS = { pegasus, unicorn, dragon, trex, dino: triceratops, monkey: monkeyPirate, duck: mallard, lion, commando, guard, knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
