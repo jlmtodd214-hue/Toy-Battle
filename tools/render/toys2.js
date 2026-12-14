@@ -627,14 +627,20 @@ function pegasus(t) {
   const MANE = plastic(t.main, { rough: 0.35 }), MANE2 = plastic(t.light, { rough: 0.35 });
   const leg = (x, z) => pv(x, 0.8, z, limb([x, 0.8, z], [x, 0.2, z], 0.08, W), mesh(G.cyl(0.085, 0.095, 0.12), HOOF, x, 0.07, z));
   const legs = [leg(-0.16, 0.36), leg(0.16, 0.36), leg(-0.16, -0.38), leg(0.16, -0.38)];
-  // feathered wing: a fan of rounded feathers, rooted at the shoulder
+  // wings: a soft shoulder pad plus long flight feathers fanned up and back, tipped in team colour
+  const TIP = plastic(t.light, { rough: 0.3 });
   const wings = [-1, 1].map((s) => {
-    const g = new THREE.Group(); g.position.set(s * 0.22, 1.18, 0.08);
-    for (let i = 0; i < 7; i++) {
-      const f = i / 6, len = 0.75 - f * 0.35;
-      const fe = mesh(G.sphere(0.5), i % 2 ? W : W2, 0, 0, 0, { s: [len * 0.5, 0.05, 0.13] });
-      const piv = new THREE.Group(); piv.rotation.z = s * (0.95 - f * 0.9); piv.rotation.y = s * 0.25; piv.position.set(0, -f * 0.05, -f * 0.12);
-      fe.position.x = s * len * 0.45; piv.add(fe); g.add(piv);
+    const g = new THREE.Group(); g.position.set(s * 0.2, 1.2, 0.12);
+    const arm = new THREE.Group(); arm.rotation.z = s * 0.75; arm.rotation.y = s * 0.35; g.add(arm); // wing raised and swept back
+    arm.add(mesh(G.sphere(0.2), W2, s * 0.16, 0.02, -0.04, { s: [1.3, 0.38, 0.75] }));
+    for (let i = 0; i < 3; i++) arm.add(mesh(G.sphere(0.12), W, s * (0.1 + i * 0.1), -0.04, 0.06 - i * 0.04, { s: [1, 0.35, 0.6] }));
+    for (let i = 0; i < 6; i++) {
+      const f = i / 5, len = 0.62 - f * 0.22;
+      const piv = new THREE.Group(); piv.position.set(s * (0.22 + f * 0.1), 0, -0.02 - f * 0.06);
+      piv.rotation.z = s * (0.15 - f * 0.55); piv.rotation.y = s * (0.15 + f * 0.45);
+      piv.add(mesh(G.cap(0.055, len), W, s * len * 0.55, 0, 0, { rz: s * Math.PI / 2, s: [1, 1, 0.35] }));
+      piv.add(mesh(G.sphere(0.06), TIP, s * (len + 0.08), 0, 0, { s: [1.5, 1, 0.35] }));
+      arm.add(piv);
     }
     return g;
   });
@@ -663,8 +669,8 @@ function pegasus(t) {
     legs[1].rotation.x = -0.45 * Math.max(0, -step); legs[2].rotation.x = 0.3 * Math.max(0, -step);
     body.position.y = 0.9 + 0.03 * Math.abs(step);
     body.rotation.x = -0.04 * Math.sin(a);
-    const flap = 0.45 * Math.sin(a);
-    wings[0].rotation.z = -flap; wings[1].rotation.z = flap;
+    const flap = 0.35 * Math.sin(2 * a);
+    wings[0].rotation.z = flap; wings[1].rotation.z = -flap;
     head.rotation.x = 0.1 * Math.sin(2 * a + 1);
     tail.rotation.y = 0.3 * Math.sin(2 * a);
   }, legs, body);
