@@ -68,6 +68,17 @@ export function renderStatic(m, { flip = false, lite = false } = {}) {
   const src = lite ? `assets/boards/${m.id}-thumb.webp` : `assets/boards/${m.id}-${flip ? 'b' : 'r'}.webp`;
   let out = `<svg class="board board-static theme-${m.theme}" viewBox="0 0 ${W} ${H}" ${lite ? 'preserveAspectRatio="xMidYMid slice"' : ''} xmlns="http://www.w3.org/2000/svg"><defs>${BOARD_DEFS}</defs>`;
   out += `<image href="${src}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"/>`;
+  // On tall screens the view can reach past the image: fill above/below with the image's own edge colour
+  // (set as --edge-t / --edge-b by the game screen), feathered into the image so there's no hard seam.
+  if (!lite) {
+    const stop = (v, o, op = 1) => `<stop offset="${o}" style="stop-color:var(${v},#2b3d24)" stop-opacity="${op}"/>`;
+    out += `<defs><linearGradient id="edge-t" x1="0" y1="1" x2="0" y2="0">${stop('--edge-t', 0)}${stop('--edge-t-dk', 1)}</linearGradient>
+      <linearGradient id="edge-b" x1="0" y1="0" x2="0" y2="1">${stop('--edge-b', 0)}${stop('--edge-b-dk', 1)}</linearGradient>
+      <linearGradient id="feather-t" x1="0" y1="0" x2="0" y2="1">${stop('--edge-t', 0)}${stop('--edge-t', 1, 0)}</linearGradient>
+      <linearGradient id="feather-b" x1="0" y1="1" x2="0" y2="0">${stop('--edge-b', 0)}${stop('--edge-b', 1, 0)}</linearGradient></defs>
+      <rect x="0" y="${-H}" width="${W}" height="${H}" fill="url(#edge-t)"/><rect x="0" y="0" width="${W}" height="70" fill="url(#feather-t)"/>
+      <rect x="0" y="${H}" width="${W}" height="${H}" fill="url(#edge-b)"/><rect x="0" y="${H - 70}" width="${W}" height="70" fill="url(#feather-b)"/>`;
+  }
   if (!lite) {
     for (const id in m.nodes) {
       const n = m.nodes[id], [x, y, sx, sy] = L.nodes[id];
@@ -144,11 +155,11 @@ export function renderDynamic(s, m, opts = {}) {
 }
 
 // Bounding box (image space) of everything that matters: bases, H.Q. and standing troops.
-export function contentBox(m, flip) {
+export function contentBox(m, flip, tight = false) {
   const L = lay(m, flip);
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (const id in L.nodes) {
-    const [x, y, sx, sy] = L.nodes[id], hq = m.nodes[id].hq, r = (hq ? 110 : 88) * sx;
+    const [x, y, sx, sy] = L.nodes[id], hq = m.nodes[id].hq, r = (tight ? 48 : hq ? 110 : 88) * sx;
     x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r);
     y0 = Math.min(y0, y - (hq ? 150 : 200) * sx); y1 = Math.max(y1, y + (hq ? 105 : 85) * sy);
   }
