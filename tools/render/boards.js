@@ -250,7 +250,10 @@ const BASES = {
   clouds: () => group(mesh(G.box(BASE, 18, BASE, 20), plastic('#e9b45a', { rough: 0.6, clearcoat: 0.2, bump: waffleBump, bumpScale: 6 }), 0, 9, 0)),
   lava: (r) => cobbleSlab('#6e3424', '#331a12', ['#a4553a', '#b8643f', '#93482f', '#c06d47'], r),
   attic: (r) => cobbleSlab('#6d716f', '#3c3f3d', ['#9a9e9b', '#8a8e8b', '#a9ada9', '#7f8480', '#8f9a86'], r),
-  bay: () => group(mesh(G.box(BASE, 24, BASE, 18), plastic('#f2c534', { rough: 0.9, clearcoat: 0, bump: spongeBump, bumpScale: 10 }), 0, 12, 0)),
+  bay: (r) => group(mesh(G.box(BASE, 24, BASE, 18), plastic('#f2c534', { rough: 0.9, clearcoat: 0, bump: spongeBump, bumpScale: 10 }), 0, 12, 0),
+    // a patch of green grass in the middle
+    mesh(G.box(BASE - 34, 5, BASE - 34, 14), plastic('#4f9e3f', { rough: 0.95, clearcoat: 0, bump: dirtTex, bumpScale: 4 }), 0, 25, 0),
+    ...[...Array(60)].map(() => mesh(G.cone(2.2, 8 + r() * 6, 5), plastic(['#3e8a35', '#5aa845', '#6cb84a', '#2f7429'][Math.floor(r() * 4)], { rough: 0.9, clearcoat: 0 }), (r() - 0.5) * (BASE - 44), 31 + r() * 2, (r() - 0.5) * (BASE - 44), { rx: (r() - 0.5) * 0.5, rz: (r() - 0.5) * 0.5, cast: false }))),
   trenches: (r) => {
     const inner = BASE - 22, plank = inner / 4;
     return group(
