@@ -127,7 +127,7 @@ test('bricks smashes an adjacent enemy', () => {
 
 test('magnet steals from rack, lookout pins a troop', () => {
   let s = bare('trenches', { red: ['r5a', 'r1a'], blue: ['b7a', 'b6a'] });
-  s.stacks.i = ['r7a'];
+  s.stacks.k = ['r3a']; s.stacks.i = ['r7a'];
   s = E.apply(s, { type: 'place', id: 'r5a', node: 's2' });
   assert.equal(s.pending.kind, 'steal');
   s = E.apply(s, { type: 'choose', use: true });

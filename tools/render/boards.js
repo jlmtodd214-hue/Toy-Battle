@@ -608,7 +608,9 @@ export function buildBoard(mapId, flip) {
     if (flip && n.hq && m.theme !== 'hills' && m.theme !== 'stadium') obj.rotation.y = Math.PI;
     scene.add(obj);
   }
-  for (const o of PROPS[m.theme](r, m, P) || []) scene.add(o);
+  // keep edge decorations off the bases (side towers sit near the board edge)
+  const clear = (o) => !['fort', 'trenches'].includes(m.theme) || Object.values(nodes).every((p) => Math.hypot(o.position.x - p.x, o.position.z - p.z) > 105);
+  for (const o of PROPS[m.theme](r, m, P) || []) if (clear(o)) scene.add(o);
   for (const o of surroundProps(m.theme, r)) scene.add(o);
   scene.traverse((o) => {
     if (!o.isMesh || o === ground) return;
