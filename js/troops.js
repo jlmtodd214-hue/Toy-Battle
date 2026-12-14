@@ -54,7 +54,7 @@ export function troopSpriteSVG(type, color, x, y, size, seed = 0) {
 
 // Small effect icons (viewBox 0 0 24 24).
 const ICON = {
-  0: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="#ffd34d" stroke="#1d1d1d" stroke-width="1.5"/>',
+  0: '<path d="M3 9.5C4.6 10.6 6 11 7.6 10.9C8.6 9.6 10.4 8.9 12.6 9.2C12 8.1 11.8 6.9 12.2 5.7C12.9 3.7 15 2.6 17 3.1C18.6 3.5 19.6 4.7 19.9 6.1L23 6.9L20 8.4C19.6 9.6 18.7 10.6 17.6 11.1C19.6 12.1 20.9 13.8 20.8 15.8C20.6 19 17.4 21 13 21H9C5.3 21 2.6 18.7 2.4 15.4C2.3 13.2 2.6 11.3 3 9.5Z" fill="#fff" stroke="#1d1d1d" stroke-width="1.5" stroke-linejoin="round"/>',
   1: '<rect x="3" y="6" width="9" height="13" rx="2" fill="#fff" stroke="#1d1d1d" stroke-width="1.5"/><rect x="7" y="4" width="9" height="13" rx="2" fill="#fff" stroke="#1d1d1d" stroke-width="1.5"/><text x="18.5" y="22" font-size="9" font-weight="900" text-anchor="middle" fill="#1d1d1d">+2</text>',
   2: '<rect x="4" y="9" width="9" height="12" rx="2" fill="#fff" stroke="#1d1d1d" stroke-width="1.5"/><path d="M17 3v10M12 8h10" stroke="#1d1d1d" stroke-width="2.5" stroke-linecap="round"/>',
   3: '<rect x="4" y="5" width="13" height="15" rx="2" fill="#fff" stroke="#1d1d1d" stroke-width="1.5"/><path d="M7 9l7 7M14 9l-7 7" stroke="#e5484d" stroke-width="2.5" stroke-linecap="round"/><circle cx="20" cy="12.5" r="2" fill="#1d1d1d"/>',
