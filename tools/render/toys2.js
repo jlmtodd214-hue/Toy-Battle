@@ -49,7 +49,6 @@ function knightFists(t) {
   const fist = (x, y, z) => group(
     mesh(G.box(0.44, 0.38, 0.4, 0.15), ARM, x, y, z),
     ...[-0.135, -0.045, 0.045, 0.135].map((dx) => mesh(G.box(0.085, 0.11, 0.08, 0.035), ARM, x + dx, y + 0.08, z + 0.2)),
-    ...[-0.135, -0.045, 0.045, 0.135].map((dx) => mesh(G.sphere(0.028), GOLD(), x + dx, y + 0.1, z + 0.245)),
     mesh(G.box(0.1, 0.16, 0.2, 0.05), ARM, x + (x > 0 ? -0.24 : 0.24), y - 0.06, z + 0.05),
     mesh(G.cyl(0.2, 0.17, 0.2, 24), plastic(t.main, { rough: 0.5 }), x, y - 0.02, z - 0.27, { rx: Math.PI / 2 }),
     mesh(G.torus(0.19, 0.025, Math.PI * 2, 24), GOLD(), x, y - 0.02, z - 0.18));
