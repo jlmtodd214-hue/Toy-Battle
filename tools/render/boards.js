@@ -189,10 +189,17 @@ const PATHS = {
     strip(a, b, 52, 2, plastic('#5e4b36', { rough: 0.95, clearcoat: 0, bump: dirtTex, bumpScale: 3 })),
     ...along(a, b, 15, (x, z, f) => mesh(G.cyl(8 + r() * 4, 9 + r() * 4, 4, 7), plastic(['#8e8a80', '#a29d92', '#7a766d', '#b1ab9f'][Math.floor(r() * 4)], { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), x + (r() - 0.5) * 26 * f.uz, 4, z - (r() - 0.5) * 26 * f.ux, { s: [1.3, 1, 1], ry: r() * 3 }), 25),
   ],
-  bay: (a, b, r) => [
-    rod(a, b, 5, plastic('#d9c08f', { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), 6),
-    ...along(a, b, 70, (x, z) => group(mesh(G.sphere(12), plastic('#e5484d', { rough: 0.25 }), 0, 8, 0), mesh(G.torus(12, 3), plastic('#ffffff', { rough: 0.25 }), 0, 8, 0, { rx: Math.PI / 2 })).translateX(x).translateZ(z)),
-  ],
+  bay: (a, b, r) => {
+    // wooden plank bridge: deck planks, posts every so often, rope rails on both sides
+    const f = edgeFrame(a, b), off = (p, d) => ({ x: p.x - f.uz * d, z: p.z + f.ux * d });
+    const a2 = { x: a.x + f.ux * 58, z: a.z + f.uz * 58 }, b2 = { x: b.x - f.ux * 58, z: b.z - f.uz * 58 };
+    const woods = ['#a8743f', '#986636', '#b5804a', '#8f5f33'];
+    const planks = along(a, b, 15, (x, z) => mesh(G.box(12, 6, 52, 1.5), plastic(woods[Math.floor(r() * woods.length)], { rough: 0.85, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), x, 8 + (r() - 0.5) * 1.5, z, { ry: f.ang + (r() - 0.5) * 0.08 }), 50);
+    const posts = along(a, b, 60, (x, z) => group(...[-1, 1].map((sd) => mesh(G.cyl(4, 4.5, 34, 10), plastic('#6e4626', { rough: 0.9, clearcoat: 0 }), x - f.uz * 28 * sd, 17, z + f.ux * 28 * sd))), 70);
+    const rails = [-1, 1].map((sd) => rod(off(a2, 28 * sd), off(b2, 28 * sd), 1.6, matte('#d8c49a'), 28));
+    const beams = [-1, 1].map((sd) => rod(off(a2, 20 * sd), off(b2, 20 * sd), 3, plastic('#6e4626', { rough: 0.9, clearcoat: 0 }), 4));
+    return [...beams, ...planks, ...posts, ...rails];
+  },
   trenches: (a, b) => [
     strip(a, b, 62, 2, matte('#6b4a28')),
     ...along(a, b, 15, (x, z, f) => mesh(G.box(12, 5, 46, 1.5), plastic(['#a8743f', '#986636', '#b5804a'][Math.floor(Math.random() * 3)], { rough: 0.85, clearcoat: 0 }), x, 4, z, { ry: f.ang }), 10),
