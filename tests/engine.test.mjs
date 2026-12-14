@@ -105,7 +105,8 @@ test('regions award medals once', () => {
 
 test('drummer extra placement resolves troop effects before base effects', () => {
   let s = bare('clouds', { red: ['r2a', 'r6a'] });
-  s = E.apply(s, { type: 'place', id: 'r2a', node: 'S3' });
+  s.stacks.L4 = ['r1a'];
+  s = E.apply(s, { type: 'place', id: 'r2a', node: 'S4' });
   assert.equal(s.pending.kind, 'extra');
   s = E.apply(s, { type: 'choose', id: 'r6a', node: 'L3' });
   assert.equal(s.pending.kind, 'draw');
