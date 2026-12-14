@@ -1,7 +1,7 @@
 import * as E from './engine.js';
 import { MAP_LIST, MAPS, SPECIALS } from './maps.js';
 import { renderPreview } from './board.js';
-import { TROOPS, cardHTML, troopArt, effectIcon, lookSrc, effectText } from './troops.js';
+import { TROOPS, cardHTML, troopArt, effectIcon, lookSrc, effectText, badgeHTML } from './troops.js';
 import * as Looks from './looks.js';
 import { GameView } from './game.js';
 import { botAction } from './bot.js';
@@ -644,7 +644,7 @@ function abilityEditor(back) {
 function castEditor(back, draft = null) {
   draft ??= Looks.legacyDraft() || Looks.current();
   const reopen = () => castEditor(back, draft);
-  const badge = (t) => (t === 0 ? '★' : t);
+  const badge = (t) => badgeHTML(t);
   const el = screen(`
     <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">‹</button><h2>Characters</h2></header>
     <div class="form cast-form names-form">
@@ -697,7 +697,7 @@ function castEditor(back, draft = null) {
 function lookPicker(t, draft, back) {
   const cur = Looks.slot(t, draft);
   const el = screen(`
-    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">‹</button><h2>${t === 0 ? '★' : t} · ${esc(cur.name)}</h2></header>
+    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">‹</button><h2>${badgeHTML(t)} · ${esc(cur.name)}</h2></header>
     <p class="note pick-note">Choose a toy for this character.</p>
     <div class="look-grid">${Object.entries(Looks.LOOKS).map(([k, l]) => `
       <button class="look ${k === cur.look ? 'on' : ''}" data-look="${k}"><img src="${lookSrc(k, 'red')}" alt="" loading="lazy"><b>${esc(l.name)}</b><small>${esc(l.title)}</small></button>`).join('')}

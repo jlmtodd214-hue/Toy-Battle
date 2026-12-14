@@ -1,7 +1,7 @@
 // SVG board renderer. Two layers:
 //  - static: terrain art (textures, paths, bases, H.Q.) — rendered once per map/orientation
 //  - dynamic: medals, troops, highlights and tap targets — re-rendered every update
-import { TEAM, troopSpriteSVG, src } from './troops.js';
+import { TEAM, troopSpriteSVG, src, DUCK_PATH } from './troops.js';
 import { topOf, ownerOf, typeOf } from './engine.js';
 import { C, P } from './paint.js';
 import { LAYOUT } from './layout.js';
@@ -99,7 +99,8 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
     <g class="token${fresh}">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0))}</g>
     <g transform="translate(${-66 * k} ${-140 * k}) scale(${k})">
       ${C(0, 0, 21, c.main)}<circle r="21" fill="none" stroke="#fff" stroke-width="3.5"/>
-      <text y="9" text-anchor="middle" font-size="26" font-weight="900" fill="#fff" stroke="${c.dark}" stroke-width="1.5" font-family="'Lilita One', Nunito, sans-serif">${t === 0 ? '★' : t}</text>
+      ${t === 0 ? `<path d="${DUCK_PATH}" transform="translate(-12 -14) scale(1)" fill="#fff" stroke="${c.dark}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="4.6" cy="-8.1" r="1.1" fill="${c.dark}"/>`
+        : `<text y="9" text-anchor="middle" font-size="26" font-weight="900" fill="#fff" stroke="${c.dark}" stroke-width="1.5" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`}
     </g>
     ${depth > 1 ? `<g transform="translate(${64 * k} ${-134 * k}) scale(${k})">${C(0, 0, 16, '#222', 'r')}<text y="6.5" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="Nunito, sans-serif">×${depth}</text></g>` : ''}
   </g>`;
