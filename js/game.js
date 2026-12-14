@@ -6,7 +6,7 @@ import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
 
-const PROMPT_ROOM = 0; // the message bar overlaps the bottom of the map instead of reserving space
+const PROMPT_ROOM = 46; // px kept free above the tray for the message bar
 import { sfx } from './sfx.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -124,7 +124,6 @@ export class GameView {
     if (this.staticKey !== key) {
       this.$('.bl-static').innerHTML = renderStatic(m, { flip }); this.staticKey = key;
       this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}.webp`, document.baseURI).href})`);
-      this.edgeColors(`assets/boards/${m.id}-${flip ? 'b' : 'r'}.webp`);
     }
     patch(this.$('.bl-dyn'), renderDynamic(s, m, {
       flip, highlight, ghost: this.ghost, fresh: this.fresh, recent: this.recent,
@@ -205,23 +204,6 @@ export class GameView {
     this.fitBoard();
   }
 
-  // Average colour of the board image's top and bottom rows, used to fill past its edges on tall screens.
-  edgeColors(url) {
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const c = document.createElement('canvas'); c.width = 64; c.height = 64;
-        const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 64, 64);
-        const avg = (y) => { const d = g.getImageData(0, y, 64, 2).data; const t = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) t[k] += d[i + k]; return t.map((v) => Math.round(v / (d.length / 4))); };
-        const css = (rgb, f = 1) => `rgb(${rgb.map((v) => Math.round(v * f)).join(',')})`;
-        const st = this.$('.game').style, top = avg(0), bot = avg(62);
-        st.setProperty('--edge-t', css(top)); st.setProperty('--edge-t-dk', css(top, 0.55));
-        st.setProperty('--edge-b', css(bot)); st.setProperty('--edge-b-dk', css(bot, 0.55));
-      } catch { /* keep the default fill */ }
-    };
-    img.src = url;
-  }
-
   // Zoom the board so the playable area fills the space between the HUD and the tray.
   fitBoard() {
     const holder = this.$('.board-holder');
@@ -235,15 +217,7 @@ export class GameView {
     let x = cx - w / 2, y = cy - h / 2;
     // keep the view inside the rendered image when it fits, so its edges never show
     if (w <= IMG_W) x = Math.min(Math.max(x, 0), IMG_W - w);
-    if (h > IMG_H) {
-      // Taller than the image: zoom in to fill the height, trimming the sides but never past a base,
-      // then sit the map on the tray (any room still left goes up top, where the image is mirrored).
-      const tb = contentBox(this.m, this.viewer === 'blue', true);
-      w = Math.max(IMG_H * ca, tb.x1 - tb.x0); h = w / ca;
-      x = Math.min(Math.max(cx - w / 2, Math.min(tb.x0, 0)), Math.max(tb.x1, IMG_W) - w);
-      y = IMG_H - h;
-    } else y = Math.min(Math.max(y, 0), IMG_H - h);
-    // (blue sees the board rotated, but the image is rendered per side, so bottom = own side either way)
+    if (h <= IMG_H) y = Math.min(Math.max(y, 0), IMG_H - h);
     const vb = `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
     holder.querySelectorAll('svg.board').forEach((el) => el.setAttribute('viewBox', vb));
   }
