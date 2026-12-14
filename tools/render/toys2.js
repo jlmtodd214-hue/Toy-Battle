@@ -926,4 +926,4 @@ function monkeyPirate(t) {
   }, legs, body);
 }
 
-export const LOOK_TOYS = { brawler: knightFists, pegasus, unicorn, dragon, trex, dino: triceratops, monkey: monkeyPirate, duck: mallard, lion, commando, guard, knight, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
+export const LOOK_TOYS = { pegasus, unicorn, dragon, trex, dino: triceratops, monkey: monkeyPirate, duck: mallard, lion, commando, guard, knight: knightFists, ninja, wizard, golem, kraken, penguin, snowman, mouse, frog, ghost, doll: nestingDoll, mech, rocket, top };
