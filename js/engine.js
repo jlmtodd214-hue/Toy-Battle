@@ -113,8 +113,8 @@ export function canPlaceType(s, color, t, nodeId) {
   if (node.hq) return node.hq !== color && isConnected(s, color, nodeId);
   const top = topOf(s, nodeId);
   if (top && !canCover(color, t, top)) return false;
-  // Paper-plane (4): ignore the connection rule for bases (not on Force Fields).
-  if (t === 4 && node.special !== 'shield') return true;
+  // Paper-plane (4): ignore the connection rule for bases (not on Force Fields), unless jinxed.
+  if (t === 4 && node.special !== 'shield' && !s.players[color].jam) return true;
   return isConnected(s, color, nodeId);
 }
 
@@ -178,6 +178,10 @@ function doPlace(s, color, id, nodeId, extra) {
   const covered = topOf(s, nodeId);
   (s.stacks[nodeId] ||= []).push(id);
   log(s, { kind: 'place', color, id, node: nodeId, covered, extra: !!extra });
+  if (t === 4 && node.special !== 'shield' && s.players[color].jam) { // the jinx stopped this 4's ability
+    s.players[color].jam = false;
+    log(s, { kind: 'jammed', color, id });
+  }
   if (node.hq) return finish(s, color, 'hq');
   checkRegions(s);
   if (s.phase === 'over') return;

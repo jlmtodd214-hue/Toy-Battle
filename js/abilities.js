@@ -9,7 +9,7 @@ export const DEFAULTS = { revive: 'Second Wind', pick: 'Bullseye', jam: 'Jinx' }
 export const TEXT = {
   revive: 'Bring 1 of your Troops back from the discard pile to your rack.',
   pick: "See your opponent's hand and choose 1 Troop to discard.",
-  jam: "The next character ability your opponent plays does nothing.",
+  jam: "The next character ability your opponent plays does nothing (a 4 must stay connected).",
 };
 const names = { ...DEFAULTS };
 const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, MAX) : '');

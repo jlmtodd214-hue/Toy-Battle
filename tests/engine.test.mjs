@@ -215,6 +215,18 @@ test('stadium mystery towers: revive, pick, jinx', () => {
   assert.ok(s.log.some((e) => e.kind === 'jammed'));
 });
 
+test('jinx also stops the 4 from ignoring connections', () => {
+  let s = bare('stadium', { red: ['r4a', 'r4b'], blue: ['b7a'] });
+  const far = E.legalNodesForType(s, 'red', 4);
+  assert.ok(far.includes('a'), 'a 4 can normally land far away');
+  s.players.red.jam = true;
+  const near = E.legalNodesForType(s, 'red', 4);
+  assert.ok(!near.includes('a'), 'jinxed 4 must be connected');
+  s = E.apply(s, { type: 'place', id: 'r4a', node: near[0] });
+  assert.equal(s.players.red.jam, false, 'jinx used up');
+  assert.ok(s.log.some((e) => e.kind === 'jammed' && e.id === 'r4a'));
+});
+
 test('bots finish games on the stadium', () => {
   for (let g = 0; g < 30; g++) {
     let s = E.newGame({ mapId: 'stadium', seed: g + 7 });
