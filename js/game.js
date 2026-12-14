@@ -332,11 +332,21 @@ export class GameView {
     for (const e of lines) this.toast(describeEvent(e, this.viewer, this.o.names));
     this.setState(next);
     const turnOver = next.phase === 'over' || next.current !== prev.current;
-    if (turnOver) {
+    const finish = () => {
       if (next.phase === 'over') sfx(next.winner === this.viewer ? 'win' : 'lose');
       if (this.o.mode === 'local' && next.phase !== 'over') { this.passScreen = true; this.render(); }
       this.o.onCommit?.(next, this);
+    };
+    if (!turnOver) return;
+    // A tower jinx ends the turn at once, so make sure the player sees what they got before moving on.
+    const jam = lines.find((e) => e.kind === 'jam' && e.color === prev.current);
+    if (jam && next.phase !== 'over') {
+      this.afterJam = finish;
+      this.$('.sheet-layer').innerHTML = `<div class="sheet-bg"></div><div class="sheet"><h3>✨ You got ${esc(abilityName('jam'))}!</h3>
+        <p>Your opponent's next character ability won't work.</p><button class="btn go big" data-act="jam-ok">OK</button></div>`;
+      return;
     }
+    finish();
   }
 
   toast(msg, cls = '') {
@@ -506,6 +516,7 @@ export class GameView {
       case 'dismiss-recap': this.recap = null; this.recent = new Set(); return this.render();
       case 'do-draw': this.$('.sheet-layer').innerHTML = ''; sfx('draw'); return this.act({ type: 'draw' });
       case 'close-sheet': this.$('.sheet-layer').innerHTML = ''; return this.renderOverlay();
+      case 'jam-ok': { this.$('.sheet-layer').innerHTML = ''; const f = this.afterJam; this.afterJam = null; return f?.(); }
       case 'ready': this.passScreen = false; this.showRecapFor(this.s); return this.render();
       case 'see-board': this.dismissedOver = true; return this.render();
       case 'exit': return this.o.onExit?.();
