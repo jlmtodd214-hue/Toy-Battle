@@ -76,7 +76,7 @@ export function cardTab(color) {
 // Small white duck silhouette used instead of a number for the wild card (strength 0).
 export const DUCK_PATH = 'M3 9.5C4.6 10.6 6 11 7.6 10.9C8.6 9.6 10.4 8.9 12.6 9.2C12 8.1 11.8 6.9 12.2 5.7C12.9 3.7 15 2.6 17 3.1C18.6 3.5 19.6 4.7 19.9 6.1L23 6.9L20 8.4C19.6 9.6 18.7 10.6 17.6 11.1C19.6 12.1 20.9 13.8 20.8 15.8C20.6 19 17.4 21 13 21H9C5.3 21 2.6 18.7 2.4 15.4C2.3 13.2 2.6 11.3 3 9.5Z';
 export function duckIcon(cls = 'duck-ico') {
-  return `<svg class="${cls}" viewBox="0 0 24 24" aria-label="wild"><path d="${DUCK_PATH}" fill="#fff" stroke="#0b1024" stroke-width="1.4" stroke-linejoin="round"/><circle cx="16.6" cy="5.9" r="1.1" fill="#0b1024"/></svg>`;
+  return `<svg class="${cls}" viewBox="0 0 24 24" aria-label="wild"><path d="${DUCK_PATH}" fill="#fff" stroke="#0b1024" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 }
 export const badgeHTML = (t) => (t === 0 ? duckIcon() : t);
 
