@@ -7,9 +7,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { TOYS as BASE, TEAM, medalCoin } from './toys.js';
 import { LOOK_TOYS } from './toys2.js';
-import { MODEL_TOYS, loadModels } from './models.js';
-const TOYS = { ...BASE, ...LOOK_TOYS, ...MODEL_TOYS };
-export { loadModels };
+const TOYS = { ...BASE, ...LOOK_TOYS };
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
