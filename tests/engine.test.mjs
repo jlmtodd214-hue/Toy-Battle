@@ -161,12 +161,12 @@ test('fort tower retreat and ghost trunk revive and volcano push', () => {
   assert.ok(s.players.red.rack.includes('r3a'));
 
   s = bare('lava', { red: ['r7a'] });
-  s.stacks.k = ['r1a']; s.stacks.h = ['r1b']; s.stacks.f = ['b2a'];
-  s = E.apply(s, { type: 'place', id: 'r7a', node: 'i' });
+  s.stacks.j = ['r1a']; s.stacks.k = ['r1b']; s.stacks.i = ['b2a'];
+  s = E.apply(s, { type: 'place', id: 'r7a', node: 'p2' });
   assert.equal(s.pending.kind, 'push');
-  assert.deepEqual(s.pending.targets, ['f']);
-  s = E.apply(s, { type: 'choose', node: 'f', dest: 'b' });
-  assert.equal(E.topOf(s, 'b'), 'b2a');
+  assert.deepEqual(s.pending.targets, ['i']);
+  s = E.apply(s, { type: 'choose', node: 'i', dest: 'f' });
+  assert.equal(E.topOf(s, 'f'), 'b2a');
 });
 
 test('random bot games always terminate without errors', () => {
