@@ -53,6 +53,12 @@ export class GameView {
     this.render();
   }
 
+  get showDcol() {
+    if (this._dcol === undefined) { try { this._dcol = localStorage.getItem('tt.dcol') !== '0'; } catch { this._dcol = true; } }
+    return this._dcol;
+  }
+  set showDcol(v) { this._dcol = v; }
+
   get viewer() { return this.o.mode === 'local' ? this.s.current : this.o.myColor; }
   get myTurn() { return this.s.phase !== 'over' && this.s.current === this.viewer && !this.busy && !this.passScreen; }
 
@@ -152,10 +158,10 @@ export class GameView {
     patch(this.$('.hud-me'), `
       ${plate(me, 'me')}
       <div class="turn-pill ${s.current === me ? 'mine' : ''}">${turnText}</div>
-      <button class="discard-btn" data-act="discard">🗑 ${s.discard.length}</button>`);
+      <div class="discard-btns">${m.id !== 'stadium' ? `<button class="dcol-toggle ${this.showDcol ? 'on' : ''}" data-act="toggle-dcol" aria-label="${this.showDcol ? 'Hide' : 'Show'} discards beside the board">${this.showDcol ? '👁' : '🙈'}</button>` : ''}<button class="discard-btn" data-act="discard">🗑 ${s.discard.length}</button></div>`);
 
     // discarded troops shown face-up and faded beside the board: yours bottom-left, theirs top-right
-    const showCols = m.id !== 'stadium';
+    const showCols = m.id !== 'stadium' && this.showDcol;
     for (const [sel, c] of [['.dcol.mine', me], ['.dcol.theirs', op]]) {
       const ids = showCols ? s.discard.filter((id) => E.ownerOf(id) === c) : [];
       const col = this.$(sel);
@@ -526,6 +532,10 @@ export class GameView {
       case 'push-back': this.pushFrom = null; return this.render();
       case 'dismiss-recap': this.recap = null; this.recent = new Set(); return this.render();
       case 'do-draw': this.$('.sheet-layer').innerHTML = ''; sfx('draw'); return this.act({ type: 'draw' });
+      case 'toggle-dcol':
+        this.showDcol = !this.showDcol;
+        try { localStorage.setItem('tt.dcol', this.showDcol ? '1' : '0'); } catch { /* storage unavailable */ }
+        return this.render();
       case 'close-sheet': this.$('.sheet-layer').innerHTML = ''; return this.renderOverlay();
       case 'jam-ok': { this.$('.sheet-layer').innerHTML = ''; const f = this.afterJam; this.afterJam = null; return f?.(); }
       case 'ready': this.passScreen = false; this.showRecapFor(this.s); return this.render();

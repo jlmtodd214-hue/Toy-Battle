@@ -478,3 +478,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .dcard img.troop-art { position: absolute; left: -4px; top: 6px; width: 50px; height: 50px; object-fit: contain; }
 .dcard b { position: absolute; z-index: 1; left: 2px; bottom: 1px; min-width: 15px; height: 15px; border-radius: 8px; background: #b8323a; color: #fff; font: 800 10px/15px system-ui, sans-serif; text-align: center; }
 .dcard.blue b { background: #2f62b8; }
+
+.discard-btns { display: flex; gap: 6px; align-items: center; }
+.dcol-toggle { background: linear-gradient(#4a5486, #2a3157); color: #fff; border: 2px solid #0b1024; box-shadow: inset 0 2px 0 #fff4, 0 3px 0 #0006; border-radius: 10px; padding: 4px 8px; font-size: 15px; line-height: 1.2; opacity: 0.65; }
+.dcol-toggle.on { opacity: 1; }
