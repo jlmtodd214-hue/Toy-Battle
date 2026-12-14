@@ -5,6 +5,7 @@
 import * as stage from './stage.js';
 window.stage = stage;
 const mod = await import('./boards.js').catch((e) => { console.warn('boards not loaded', e.message); return null; });
+if (mod?.loadScenery) await mod.loadScenery();
 window.boards = mod;
 window.ready = true;
 </script></body></html>

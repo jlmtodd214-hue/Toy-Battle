@@ -1,0 +1,51 @@
+// CC0 scenery models (see scenery/LICENSE.txt), loaded once and cloned onto the boards.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// key: [file, { kenney: colours stored as sRGB, col: material-name -> colour }]
+const DEFS = {
+  tree: ['mg/CommonTree_1.gltf'], flowerbush: ['mg/Bush_Common_Flowers.gltf'],
+  fence: ['nk/fence_simple.glb', { kenney: 1, col: { wood: '#a6774a', woodDark: '#7a5232' } }], plankfence: ['nk/fence_planks.glb', { kenney: 1, col: { wood: '#a6774a' } }],
+  carrot: ['nk/crop_carrot.glb', { kenney: 1, col: { grass: '#4f9e3f' } }], pumpkin: ['nk/crop_pumpkin.glb', { kenney: 1, col: { grass: '#4f9e3f' } }],
+  toadstools: ['x/mushrooms.glb'],
+  lavaspire: ['nk/rock_tallA.glb', { kenney: 1, col: { dirt: '#4a3a30', grass: '#ff7a1a' } }], lavastone: ['nk/stone_tallB.glb', { kenney: 1, col: { stone: '#3d332e' } }],
+  boulder: ['mg/Rock_Medium_1.gltf'], craterrock: ['sp/Rock_Large.glb'], deadtree: ['mg/DeadTree_1.gltf'], twisted: ['mg/TwistedTree_1.gltf'], lavaplant: ['sp/Tree_Lava.glb'],
+  candles: ['kk/candleBundle.glb'], jack: ['kk/jackolantern_big.glb'], cauldron: ['kk/cauldron.glb'],
+  sail: ['wc/boat-sail-a.glb'], rowboat: ['wc/boat-row-small.glb'], fishing: ['wc/boat-fishing-small.glb'], canoe: ['nk/canoe.glb', { kenney: 1 }], flagbuoy: ['wc/buoy-flag.glb'],
+  cupcake: ['fd/cupcake.glb'], donut: ['fd/donut-sprinkles.glb'], lolly: ['fd/lollypop.glb'], swirl: ['kk/lollipopA.glb'], icecream: ['fd/ice-cream.glb'], sundae: ['fd/sundae.glb'],
+  cake: ['fd/cake-birthday.glb'], candybar: ['fd/candy-bar.glb'], cookie: ['fd/cookie-chocolate.glb'], popsicle: ['fd/popsicle.glb'], wrapped: ['kk/candyA.glb'], candybucket: ['kk/candyBucket.glb'],
+  palm: ['nk/tree_palmTall.glb', { kenney: 1, col: { leafsGreen: '#3f9a3a' } }], palmbend: ['nk/tree_palmBend.glb', { kenney: 1, col: { leafsGreen: '#3f9a3a' } }], palmshort: ['nk/tree_palmShort.glb', { kenney: 1, col: { leafsGreen: '#3f9a3a' } }],
+  buoy: ['wc/buoy.glb'], speedboat: ['wc/boat-speed-a.glb'],
+  sandspire: ['nk/stone_tallB.glb', { kenney: 1, col: { stone: '#d9b98a' } }],
+  dome: ['sp/Geodesic_Dome.glb'], pod: ['sp/House_Pod.glb'], solar: ['sp/Solar_Panel_Ground.glb'], radar: ['sp/Roof_Radar.glb'], rover: ['sp/Rover.glb'],
+  ship: ['sp/Spaceship.glb'], crate: ['sp/Pickup_Crate.glb'], moonrock: ['sp/Rock_Large.glb'], planet: ['sp/Planet.glb'], alienplant: ['sp/Tree_Spiral.glb'],
+};
+const T = {};
+export async function loadScenery() {
+  const L = new GLTFLoader(), base = new URL('./scenery/', import.meta.url).href;
+  await Promise.all(Object.entries(DEFS).map(async ([k, [file, o = {}]]) => {
+    const o3 = (await L.loadAsync(base + file)).scene;
+    o3.traverse((m) => {
+      if (!m.isMesh) return;
+      m.castShadow = m.receiveShadow = true;
+      m.material = [].concat(m.material).map((mt) => {
+        mt = mt.clone();
+        if (o.kenney) mt.color.convertSRGBToLinear();
+        if (o.col?.[mt.name]) mt.color.set(o.col[mt.name]);
+        return mt;
+      });
+      if (m.material.length === 1) m.material = m.material[0];
+    });
+    const b = new THREE.Box3().setFromObject(o3, true), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+    const k1 = 1 / Math.max(sz.x, sz.y, sz.z);
+    const g = new THREE.Group(); o3.scale.setScalar(k1); o3.position.set(-c.x * k1, -b.min.y * k1, -c.z * k1); g.add(o3);
+    T[k] = g;
+  }));
+}
+// A model scaled so its largest side is `size` board units, turned randomly (or by o.ry).
+export function sc(key, size, r, o = {}) {
+  const inner = T[key].clone(); inner.scale.setScalar(size);
+  inner.rotation.y = o.ry ?? r() * Math.PI * 2;
+  const g = new THREE.Group(); g.add(inner); return g;
+}
+export const pick = (r, keys) => keys[Math.floor(r() * keys.length)];

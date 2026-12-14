@@ -1,0 +1,8 @@
+Scenery models — all CC0 (public domain), from OpenGameArt.org:
+- nk/  Kenney "Nature Kit" (kenney.nl), CC0
+- fd/  Kenney "Food Kit", CC0
+- wc/  Kenney "Watercraft Kit", CC0
+- kk/  Kay Lousberg "KayKit Spooktober Seasonal Pack", CC0
+- sp/  Quaternius "Ultimate Space Kit", CC0
+- mg/  Quaternius "Stylized Nature MegaKit", CC0 (textures downscaled)
+- x/mushrooms.glb  Asset Quest "Free Mushroom Asset Kit" (assetquest.dev), CC0

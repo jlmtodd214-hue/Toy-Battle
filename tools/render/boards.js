@@ -3,6 +3,8 @@
 import { THREE, TEAM, plastic, matte, metal, glow, mesh, G, group, at, prng, canvasTex, noiseTex } from './lib.js';
 import { renderer, envTex, renderHQ } from './stage.js';
 import { MAP_LIST, MAPS } from '../../js/maps.js';
+import { loadScenery, sc, pick } from './scenery.js';
+export { loadScenery };
 
 export const MAP_IDS = MAP_LIST.map((m) => m.id);
 const BW = 1000, BH = 1600, BASE = 128;
@@ -499,21 +501,29 @@ function lavaPool(r) {
   return group(rim, lava, ...[...Array(5)].map(() => mesh(G.sphere(5 + r() * 6), new THREE.MeshBasicMaterial({ color: '#ffcf4a' }), (r() - 0.5) * 120, 11, (r() - 0.5) * 80, { s: [1, 0.4, 1], cast: false })));
 }
 
+const CANDY = ['cupcake', 'donut', 'lolly', 'swirl', 'icecream', 'sundae', 'cake', 'candybar', 'cookie', 'popsicle', 'wrapped', 'candybucket'];
+const LAVA_ROCKS = ['lavaspire', 'lavastone', 'boulder', 'craterrock'];
+const BOATS = ['sail', 'rowboat', 'fishing', 'canoe'];
+const SPACE = ['dome', 'pod', 'solar', 'radar', 'rover', 'ship', 'crate', 'moonrock', 'planet', 'alienplant'];
+const cloud = (r, k = 1) => group(...[...Array(6)].map(() => mesh(G.sphere((22 + r() * 18) * k), plastic('#ffffff', { rough: 0.8, clearcoat: 0 }), (r() - 0.5) * 70 * k, (10 + r() * 20) * k, (r() - 0.5) * 50 * k)));
 const PROPS = {
-  fort: (r) => [...margins(r, 22, () => bush(r, 0.9 + r() * 0.7)), ...margins(r, 8, () => rock(r, 1 + r()))],
-  clouds: (r) => margins(r, 18, () => group(...[...Array(6)].map(() => mesh(G.sphere(22 + r() * 18), plastic('#ffffff', { rough: 0.8, clearcoat: 0 }), (r() - 0.5) * 70, 10 + r() * 20, (r() - 0.5) * 50))), 80),
-  lava: (r, m, P) => [...margins(r, 16, () => bush(r, 0.8 + r() * 0.5, ['#1f5a2a', '#2c7a36', '#3c8d40'])), ...margins(r, 6, () => rock(r, 1, '#4a3a30')),
+  fort: (r) => [...margins(r, 16, () => sc('flowerbush', 70 + r() * 40, r)), ...margins(r, 4, () => sc('fence', 150, r, { ry: Math.PI / 2 + (r() - 0.5) * 0.3 }), 40), ...margins(r, 6, () => rock(r, 1 + r()))],
+  clouds: (r) => [...margins(r, 10, () => cloud(r), 80), ...margins(r, 10, () => sc(pick(r, CANDY), 75 + r() * 35, r), 70)],
+  lava: (r, m, P) => [...margins(r, 10, () => sc(pick(r, LAVA_ROCKS), 50 + r() * 40, r)), ...margins(r, 4, () => sc('lavaplant', 50 + r() * 15, r)),
     ...m.regions.filter((_, i) => i % 2 === 0).map((rg) => { const p = P({ x: rg.x, y: rg.y }); const g = lavaPool(r); g.position.set(p.x, 0, p.z); return g; })],
-  attic: (r) => [...margins(r, 10, () => mesh(G.sphere(9), plastic(['#e5484d', '#3b7dd8', '#ffd34d', '#69db7c'][Math.floor(r() * 4)], { rough: 0.05, clearcoat: 1, opacity: 0.85 }), 0, 9, 0)),
-    ...margins(r, 6, () => mesh(G.box(36, 36, 36, 5), plastic(['#e5484d', '#3b7dd8', '#ffd34d', '#69db7c'][Math.floor(r() * 4)], { rough: 0.5 }), 0, 18, 0, { ry: r() * 2 }))],
+  attic: (r) => [...margins(r, 8, () => mesh(G.sphere(9), plastic(['#e5484d', '#3b7dd8', '#ffd34d', '#69db7c'][Math.floor(r() * 4)], { rough: 0.05, clearcoat: 1, opacity: 0.85 }), 0, 9, 0)),
+    ...margins(r, 5, () => mesh(G.box(36, 36, 36, 5), plastic(['#e5484d', '#3b7dd8', '#ffd34d', '#69db7c'][Math.floor(r() * 4)], { rough: 0.5 }), 0, 18, 0, { ry: r() * 2 })),
+    ...margins(r, 4, () => sc('candles', 40 + r() * 15, r)), ...margins(r, 4, () => sc('jack', 45 + r() * 15, r)), ...margins(r, 2, () => sc('cauldron', 60, r))],
   bay: (r) => [...[...Array(40)].map(() => mesh(G.sphere(5 + r() * 14), plastic('#ffffff', { opacity: 0.35, rough: 0.05, clearcoat: 1 }), (r() - 0.5) * 880, 6, (r() - 0.5) * 1480, { cast: false })),
-    group(mesh(G.cyl(22, 22, 40, 24), metal('#c7cfd8', 0.2), 0, 30, 0), mesh(G.cyl(9, 9, 100, 16), metal('#c7cfd8', 0.2), -50, 50, 0, { rz: Math.PI / 2 })).translateX(BW / 2 - 40).translateZ(0)],
+    group(mesh(G.cyl(22, 22, 40, 24), metal('#c7cfd8', 0.2), 0, 30, 0), mesh(G.cyl(9, 9, 100, 16), metal('#c7cfd8', 0.2), -50, 50, 0, { rz: Math.PI / 2 })).translateX(BW / 2 - 40).translateZ(0),
+    ...margins(r, 4, () => sc(pick(r, BOATS), 95 + r() * 25, r), 60), ...margins(r, 4, () => sc('flagbuoy', 55, r), 60)],
   trenches: (r) => [...margins(r, 9, () => mesh(G.star(26, 11, 6, 3), plastic('#f08a5d', { rough: 0.6, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 0, 2, 0, { rx: -Math.PI / 2, rz: r() * 6 })),
     ...margins(r, 8, () => mesh(G.hemi(16), plastic('#f3a5c0', { rough: 0.4 }), 0, 0, 0, { s: [1, 0.5, 1.2] })), ...margins(r, 10, () => rock(r, 0.6, '#b5a184'))],
-  pool: (r) => [group(mesh(G.sphere(40), plastic('#ffffff', { map: beachTex, rough: 0.2 }), 0, 40, 0)).translateX(-BW / 2 + 130).translateZ(BH / 2 - 130)],
+  pool: (r) => [group(mesh(G.sphere(40), plastic('#ffffff', { map: beachTex, rough: 0.2 }), 0, 40, 0)).translateX(-BW / 2 + 130).translateZ(BH / 2 - 130),
+    ...margins(r, 4, () => sc('buoy', 45, r), 50), ...margins(r, 2, () => sc('speedboat', 90, r, { ry: (r() < 0.5 ? 0 : Math.PI) + (r() - 0.5) * 0.4 }), 40)],
   stadium: (r, m, P) => stadiumBleachers(r, Math.sign(P({ x: 500, y: 1600 }).z), Object.values(m.nodes).filter((n) => (n.special === 'snipe' || n.special === 'mystery')).map(P)),
-  hills: (r) => margins(r, 12, () => bush(r, 0.5 + r() * 0.3, ['#2f6f2a', '#3e8a35', '#4f9e3f']), 30),
-  rocket: (r) => [...margins(r, 6, () => mesh(G.box(50, 40, 50, 4), metal('#59607e', 0.5), 0, 20, 0, { ry: r() * 0.5 })),
+  hills: (r) => [...margins(r, 10, () => bush(r, 0.5 + r() * 0.3, ['#2f6f2a', '#3e8a35', '#4f9e3f']), 30), ...margins(r, 6, () => sc('carrot', 35, r), 30), ...margins(r, 5, () => sc('toadstools', 45, r), 30)],
+  rocket: (r) => [...margins(r, 4, () => sc('crate', 45 + r() * 10, r)), ...margins(r, 2, () => sc('solar', 70, r)), ...margins(r, 3, () => sc('moonrock', 50, r)),
     ...[...Array(6)].map((_, i) => mesh(G.box(8, 3, 70, 2), glow(i % 2 ? '#7df9ff' : '#ff5c9a', 1.5), i < 3 ? -BW / 2 + 30 : BW / 2 - 30, 2, -500 + (i % 3) * 500))],
 };
 function tree(r, s = 1) {
@@ -538,16 +548,17 @@ function surroundProps(theme, r) {
   const greens = { fort: ['#2f6f2a', '#3e8a35', '#4f9e3f', '#367d2e'], lava: ['#1f5a2a', '#2c7a36', '#3c8d40'] };
   const n = 46;
   for (let i = 0; i < n; i++) {
+    const k = r();
     switch (theme) {
-      case 'fort': place(r() < 0.75 ? bush(r, 1 + r() * 1.2, greens.fort) : rock(r, 1.2 + r())); break;
-      case 'lava': place(r() < 0.6 ? bush(r, 1 + r(), greens.lava) : rock(r, 1.4 + r(), '#4a3a30')); break;
-      case 'clouds': place(group(...[...Array(6)].map(() => mesh(G.sphere(26 + r() * 22), plastic('#ffffff', { rough: 0.8, clearcoat: 0 }), (r() - 0.5) * 90, 10 + r() * 24, (r() - 0.5) * 60)))); break;
-      case 'attic': place(r() < 0.5 ? mesh(G.box(40, 40, 40, 6), plastic(['#e5484d', '#3b7dd8', '#ffd34d', '#69db7c'][Math.floor(r() * 4)], { rough: 0.5 }), 0, 20, 0, { ry: r() * 2 }) : mesh(G.sphere(10), plastic(['#e5484d', '#3b7dd8', '#ffd34d', '#69db7c'][Math.floor(r() * 4)], { rough: 0.05, clearcoat: 1, opacity: 0.85 }), 0, 10, 0)); break;
-      case 'bay': place(mesh(G.sphere(8 + r() * 16), plastic('#ffffff', { opacity: 0.45, rough: 0.05, clearcoat: 1 }), 0, 8, 0, { cast: false })); break;
-      case 'trenches': place(r() < 0.4 ? mesh(G.star(26, 11, 6, 3), plastic('#f08a5d', { rough: 0.6, clearcoat: 0 }), 0, 2, 0, { rx: -Math.PI / 2, rz: r() * 6 }) : r() < 0.6 ? mesh(G.hemi(16), plastic('#f3a5c0', { rough: 0.4 }), 0, 0, 0, { s: [1, 0.5, 1.2] }) : rock(r, 0.7, '#b5a184')); break;
-      case 'pool': if (i < 10) place(mesh(G.box(70, 6, 120, 4), plastic(['#e5484d', '#3b7dd8', '#ffd34d'][i % 3], { rough: 0.6, clearcoat: 0 }), 0, 3, 0, { ry: r() })); break;
-      case 'hills': { const k = r(); place(k < 0.3 ? tree(r, 1 + r() * 0.6) : k < 0.55 ? group(burrow(['#2f7d4f', '#b8492f', '#3a6fb0', '#e0a526', '#7a4a9c'][Math.floor(r() * 5)], 0.9 + r() * 0.3)).rotateY((r() - 0.5) * 0.8) : k < 0.7 ? veggieRows(r) : k < 0.82 ? fence(r, 120 + r() * 120).rotateY(r() * 3) : bush(r, 1 + r(), ['#2f6f2a', '#3e8a35', '#4f9e3f'])); break; }
-      case 'rocket': if (i < 20) place(mesh(G.box(60, 44, 60, 5), metal('#59607e', 0.5), 0, 22, 0, { ry: r() * 0.6 })); break;
+      case 'fort': place(k < 0.35 ? sc('tree', 220 + r() * 100, r) : k < 0.7 ? sc('flowerbush', 110 + r() * 60, r) : k < 0.85 ? sc('fence', 200, r) : rock(r, 1.2 + r())); break;
+      case 'lava': place(k < 0.45 ? sc(pick(r, LAVA_ROCKS), 100 + r() * 100, r) : k < 0.65 ? sc('deadtree', 200 + r() * 80, r) : k < 0.8 ? sc('twisted', 160 + r() * 80, r) : sc('lavaplant', 90 + r() * 50, r)); break;
+      case 'clouds': place(k < 0.5 ? cloud(r, 1.25) : sc(pick(r, CANDY), 110 + r() * 90, r)); break;
+      case 'attic': place(k < 0.35 ? mesh(G.box(40, 40, 40, 6), plastic(['#e5484d', '#3b7dd8', '#ffd34d', '#69db7c'][Math.floor(r() * 4)], { rough: 0.5 }), 0, 20, 0, { ry: r() * 2 }) : k < 0.55 ? sc('jack', 70 + r() * 30, r) : k < 0.75 ? sc('candles', 60 + r() * 30, r) : k < 0.85 ? sc('cauldron', 90 + r() * 30, r) : mesh(G.sphere(10), plastic(['#e5484d', '#3b7dd8', '#ffd34d', '#69db7c'][Math.floor(r() * 4)], { rough: 0.05, clearcoat: 1, opacity: 0.85 }), 0, 10, 0)); break;
+      case 'bay': place(k < 0.7 ? mesh(G.sphere(8 + r() * 16), plastic('#ffffff', { opacity: 0.45, rough: 0.05, clearcoat: 1 }), 0, 8, 0, { cast: false }) : k < 0.88 ? sc(pick(r, BOATS), 120 + r() * 60, r) : sc('flagbuoy', 70, r)); break;
+      case 'trenches': place(k < 0.18 ? sc(pick(r, ['palmshort', 'palmbend']), 200 + r() * 80, r) : k < 0.3 ? sc('sandspire', 100 + r() * 60, r) : k < 0.5 ? mesh(G.star(26, 11, 6, 3), plastic('#f08a5d', { rough: 0.6, clearcoat: 0 }), 0, 2, 0, { rx: -Math.PI / 2, rz: r() * 6 }) : k < 0.7 ? mesh(G.hemi(16), plastic('#f3a5c0', { rough: 0.4 }), 0, 0, 0, { s: [1, 0.5, 1.2] }) : rock(r, 0.7, '#b5a184')); break;
+      case 'pool': if (i < 10) place(mesh(G.box(70, 6, 120, 4), plastic(['#e5484d', '#3b7dd8', '#ffd34d'][i % 3], { rough: 0.6, clearcoat: 0 }), 0, 3, 0, { ry: r() })); else if (i < 26) place(sc(pick(r, ['palm', 'palmbend']), 240 + r() * 100, r)); break;
+      case 'hills': place(k < 0.25 ? sc('tree', 200 + r() * 100, r) : k < 0.45 ? group(burrow(['#2f7d4f', '#b8492f', '#3a6fb0', '#e0a526', '#7a4a9c'][Math.floor(r() * 5)], 0.9 + r() * 0.3)).rotateY((r() - 0.5) * 0.8) : k < 0.57 ? veggieRows(r) : k < 0.7 ? sc('plankfence', 150, r) : k < 0.8 ? sc('pumpkin', 50 + r() * 20, r) : k < 0.88 ? sc('carrot', 45, r) : sc('toadstools', 60 + r() * 20, r)); break;
+      case 'rocket': if (i < 26) place(sc(pick(r, SPACE), 110 + r() * 100, r)); break;
     }
   }
   return out;
