@@ -98,6 +98,12 @@ export function botAction(s, level = 'normal') {
       const id = [...pd.targets].sort((a, b) => E.typeOf(b) - E.typeOf(a))[0];
       return { type: 'choose', id };
     }
+    case 'pick': {
+      const cards = s.players[E.other(me)].rack;
+      let best = 0;
+      cards.forEach((id, i) => { if (E.typeOf(id) > E.typeOf(cards[best])) best = i; });
+      return { type: 'choose', index: best };
+    }
     case 'snipe': {
       const slots = E.lockedSlots(s, E.other(me));
       const free = slots.map((l, i) => (l ? -1 : i)).filter((i) => i >= 0);

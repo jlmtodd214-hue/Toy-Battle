@@ -3,7 +3,7 @@
 // rotated for the blue player so everyone sees their own H.Q. at the bottom.
 //
 // node: { x, y, hq?: 'red'|'blue', special?: string, allow?: number[] }
-//   special: 'retreat' | 'draw' | 'push' | 'revive' | 'snipe' | 'shield' | 'restrict'
+//   special: 'retreat' | 'draw' | 'push' | 'revive' | 'snipe' | 'mystery' | 'shield' | 'restrict'
 //   allow:   strengths allowed on a restricted base / H.Q. (the joker is always allowed)
 // regions: { ring: [nodeIds around the closed zone, in order], medals }
 
@@ -13,6 +13,7 @@ export const SPECIALS = {
   push: { name: 'Toy Volcano', text: 'You may push 1 visible enemy Troop adjacent to this base onto a base adjacent to where it stood (placement rules ignored).' },
   revive: { name: 'Ghost Trunk', text: 'You may return 1 of your Troops from the discard to your rack.' },
   snipe: { name: 'Lookout Post', text: 'Point to 1 Troop on your opponent\'s rack. They cannot place it on their next turn.' },
+  mystery: { name: 'Mystery Tower', text: 'Gives you 1 of 3 random abilities.' },
   shield: { name: 'Force Field', text: 'Troop effects are not applied on this base.' },
   restrict: { name: 'Float Ring', text: 'Only Troops with the listed strengths (or the joker) can be placed here.' },
 };
@@ -327,15 +328,15 @@ M.push({
 // 10. Skyhoop Stadium (sky-sport arena) -------------------------------------------
 M.push({
   id: 'stadium', name: 'Skyhoop Stadium', theme: 'stadium', objective: 7,
-  blurb: 'Viewing Towers pin down a Troop in your opponent\'s hand.',
-  specialNames: { snipe: 'Viewing Tower' },
+  blurb: 'Viewing Towers give you a random ability.',
+  specialNames: { mystery: 'Viewing Tower' },
   nodes: {
     HB: { x: 500, y: 110, hq: 'blue' },
     a: { x: 230, y: 270 }, b: { x: 770, y: 270 },
     c: { x: 500, y: 420 },
-    d: { x: -43, y: 560, special: 'snipe' }, e: { x: 1043, y: 560, special: 'snipe' },
+    d: { x: -43, y: 560, special: 'mystery' }, e: { x: 1043, y: 560, special: 'mystery' },
     L: { x: 30, y: 800 }, m: { x: 500, y: 800 }, R: { x: 970, y: 800 },
-    f: { x: -43, y: 1040, special: 'snipe' }, g: { x: 1043, y: 1040, special: 'snipe' },
+    f: { x: -43, y: 1040, special: 'mystery' }, g: { x: 1043, y: 1040, special: 'mystery' },
     j: { x: 500, y: 1180 },
     k: { x: 230, y: 1330 }, l: { x: 770, y: 1330 },
     HR: { x: 500, y: 1490, hq: 'red' },

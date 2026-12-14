@@ -8,6 +8,7 @@ import { botAction } from './bot.js';
 import * as Net from './net.js';
 import * as Msg from './msg.js';
 import * as Names from './names.js';
+import * as Abil from './abilities.js';
 import { sfx, isMuted, setMuted } from './sfx.js';
 
 const app = document.getElementById('app');
@@ -583,6 +584,7 @@ function settings(fromOnline = false) {
     <header class="topbar">${backBtn('home')}<h2>Settings</h2></header>
     <div class="form">
       <button class="btn go" data-act="cast">🧸 Edit characters</button>
+      <button class="btn go" data-act="abilities">✨ Name tower abilities</button>
       <label class="toggle"><input type="checkbox" name="mute" ${isMuted() ? '' : 'checked'}> Sound effects</label>
       <h3>Online play (Firebase)</h3>
       ${fromOnline ? '<p class="note">Online play needs a free Firebase project. See the README for the 5-minute setup, then paste the web config below.</p>' : ''}
@@ -596,10 +598,45 @@ function settings(fromOnline = false) {
   el.addEventListener('click', (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
     if (a === 'cast') { sfx('tap'); castEditor(() => settings(fromOnline)); return; }
+    if (a === 'abilities') { sfx('tap'); abilityEditor(() => settings(fromOnline)); return; }
     if (a === 'save') {
       try { Net.saveConfig(Net.parseConfig(el.querySelector('textarea').value)); toast('Saved! Reloading…'); setTimeout(() => location.reload(), 600); } catch (e) { el.querySelector('.err').textContent = e.message; }
     }
     if (a === 'clear') { localStorage.removeItem('tt.firebase'); location.reload(); }
+  });
+}
+
+// --------------------------------------------------------------- tower ability names (shared for everyone)
+function abilityEditor(back) {
+  const cur = Abil.current();
+  const el = screen(`
+    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">‹</button><h2>Tower abilities</h2></header>
+    <div class="form names-form">
+      <p class="note">On the ${esc(MAP_LIST[0].name)} map, landing on a tower gives you 1 of these 3 abilities at random. Name them however you like. When you save, everyone sees the new names, usually within a minute. Leave a box empty for the original name.</p>
+      ${Abil.KEYS.map((k) => `<label>${esc(Abil.DEFAULTS[k])}<small class="note"> · ${esc(Abil.TEXT[k])}</small><input name="${k}" maxlength="${Abil.MAX}" value="${cur[k] === Abil.DEFAULTS[k] ? '' : esc(cur[k])}" placeholder="${esc(Abil.DEFAULTS[k])}"></label>`).join('')}
+      ${keyHTML()}
+      <div class="err"></div>
+      <button class="btn go" data-act="save-abil">Save for everyone</button>
+    </div>`, 'names');
+  el.addEventListener('click', async (ev) => {
+    const a = ev.target.closest('[data-act]')?.dataset.act;
+    if (a === 'back') { sfx('tap'); back(); }
+    if (a === 'forget-key') { Names.setKey(''); abilityEditor(back); }
+    if (a === 'save-abil') {
+      const btn = ev.target.closest('button'), err = el.querySelector('.err');
+      const keyIn = el.querySelector('[name=key]');
+      if (keyIn) { if (!keyIn.value.trim()) { err.textContent = 'Paste your GitHub access key first.'; return; } Names.setKey(keyIn.value); }
+      const vals = Object.fromEntries(Abil.KEYS.map((k) => [k, el.querySelector(`[name="${k}"]`).value]));
+      btn.disabled = true; btn.textContent = 'Saving…'; err.textContent = '';
+      try {
+        await Abil.publishAbilities(vals);
+        toast('Saved! Everyone will see the new names in about a minute.');
+        back();
+      } catch (e) {
+        if (keyIn && /access key/.test(e.message)) Names.setKey('');
+        err.textContent = e.message; btn.disabled = false; btn.textContent = 'Save for everyone';
+      }
+    }
   });
 }
 
@@ -727,7 +764,7 @@ app.addEventListener('click', (ev) => {
 });
 
 // Game links: #g=... (play by message) and ?join=CODE (online invites)
-await Promise.race([Promise.all([Names.loadNames(), Looks.loadCast()]), new Promise((r) => setTimeout(r, 2500))]);
+await Promise.race([Promise.all([Names.loadNames(), Looks.loadCast(), Abil.loadAbilities()]), new Promise((r) => setTimeout(r, 2500))]);
 const params = new URLSearchParams(location.search);
 window.addEventListener('hashchange', () => { const c = Msg.readHash(); if (c) openFromLink(c); });
 if (Msg.readHash()) {

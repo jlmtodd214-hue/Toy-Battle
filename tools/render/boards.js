@@ -340,6 +340,7 @@ const SPECIALS = {
     mesh(G.box(20, 22, 6, 3), metal('#d4a838', 0.3), 0, 40, 52),
     group(mesh(G.sphere(26), plastic('#f6f6fb', { rough: 0.5, opacity: 0.85 }), 0, 0, 0), mesh(G.cone(26, 40, 24), plastic('#f6f6fb', { rough: 0.5, opacity: 0.85 }), 0, -18, 0, { rx: Math.PI }),
       mesh(G.sphere(4), matte('#222'), -9, 4, 23), mesh(G.sphere(4), matte('#222'), 9, 4, 23)).translateY(130).translateZ(-10)),
+  mystery: (r, theme, n, p) => SPECIALS.snipe(r, theme, n, p),
   snipe: (r, theme, n, p) => theme === 'stadium' ? group(BASES.stadium(r), (() => { const t = standTower(n.y > 800 ? ['#8a1515', '#f4f1e6'] : ['#165824', '#f4f1e6'], 1, true); t.scale.set(1.25, 1.5, 1.25); return t; })()) : group(
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => mesh(G.cyl(4, 5, 90, 12), plastic('#7a5a34', { rough: 0.8, clearcoat: 0 }), sx * 40, 45, sz * 40)),
     mesh(G.box(110, 8, 110, 3), plastic('#8d6a3e', { rough: 0.8, clearcoat: 0 }), 0, 92, 0),
@@ -510,7 +511,7 @@ const PROPS = {
   trenches: (r) => [...margins(r, 9, () => mesh(G.star(26, 11, 6, 3), plastic('#f08a5d', { rough: 0.6, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 0, 2, 0, { rx: -Math.PI / 2, rz: r() * 6 })),
     ...margins(r, 8, () => mesh(G.hemi(16), plastic('#f3a5c0', { rough: 0.4 }), 0, 0, 0, { s: [1, 0.5, 1.2] })), ...margins(r, 10, () => rock(r, 0.6, '#b5a184'))],
   pool: (r) => [group(mesh(G.sphere(40), plastic('#ffffff', { map: beachTex, rough: 0.2 }), 0, 40, 0)).translateX(-BW / 2 + 130).translateZ(BH / 2 - 130)],
-  stadium: (r, m, P) => stadiumBleachers(r, Math.sign(P({ x: 500, y: 1600 }).z), Object.values(m.nodes).filter((n) => n.special === 'snipe').map(P)),
+  stadium: (r, m, P) => stadiumBleachers(r, Math.sign(P({ x: 500, y: 1600 }).z), Object.values(m.nodes).filter((n) => (n.special === 'snipe' || n.special === 'mystery')).map(P)),
   hills: (r) => margins(r, 12, () => bush(r, 0.5 + r() * 0.3, ['#2f6f2a', '#3e8a35', '#4f9e3f']), 30),
   rocket: (r) => [...margins(r, 6, () => mesh(G.box(50, 40, 50, 4), metal('#59607e', 0.5), 0, 20, 0, { ry: r() * 0.5 })),
     ...[...Array(6)].map((_, i) => mesh(G.box(8, 3, 70, 2), glow(i % 2 ? '#7df9ff' : '#ff5c9a', 1.5), i < 3 ? -BW / 2 + 30 : BW / 2 - 30, 2, -500 + (i % 3) * 500))],
@@ -655,7 +656,7 @@ export function boardLayout(mapId, flip) {
     const f = px(new THREE.Vector3(p.x, y, p.z - 64)), n = px(new THREE.Vector3(p.x, y, p.z + 64));
     nodes[id] = [r3(c[0]), r3(c[1]), r3((r[0] - l[0]) / 128), r3((n[1] - f[1]) / 128)];
     // tall special bases: placement rings circle the tower body rather than the hidden pad beneath it
-    if (m.theme === 'stadium' && m.nodes[id].special === 'snipe') nodes[id].push(r3(px(new THREE.Vector3(p.x, 120, p.z))[1]));
+    if (m.theme === 'stadium' && ['snipe', 'mystery'].includes(m.nodes[id].special)) nodes[id].push(r3(px(new THREE.Vector3(p.x, 120, p.z))[1]));
   }
   const medals = m.regions.map((rg) => {
     const c = P({ x: rg.x, y: rg.y });

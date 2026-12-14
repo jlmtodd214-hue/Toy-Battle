@@ -184,7 +184,7 @@ function doPlace(s, color, id, nodeId, extra) {
   if (node.special !== 'shield' && [1, 2, 3, 5, 6].includes(t)) {
     s.queue.troop.unshift({ t, node: nodeId, id });
   }
-  if (['retreat', 'draw', 'push', 'revive', 'snipe'].includes(node.special)) {
+  if (['retreat', 'draw', 'push', 'revive', 'snipe', 'mystery'].includes(node.special)) {
     s.queue.base.push({ special: node.special, node: nodeId, id });
   }
 }
@@ -226,6 +226,12 @@ function startTroopEffect(s, e) {
       break;
     }
   }
+  // A jinx (from a mystery tower) cancels the next character ability this player would get.
+  if (s.pending && s.players[c].jam) {
+    s.pending = null;
+    s.players[c].jam = false;
+    log(s, { kind: 'jammed', color: c, id: e.id });
+  }
 }
 
 function startBaseEffect(s, e) {
@@ -256,6 +262,21 @@ function startBaseEffect(s, e) {
       if (p.rack.length >= RACK_MAX) break;
       const targets = [...new Set(s.discard.filter((id) => ownerOf(id) === c))];
       if (targets.length) s.pending = { kind: 'revive', src: 'revive', node: e.node, targets };
+      break;
+    }
+    case 'mystery': {
+      // 1 of 3 random abilities (only ones that can do something right now)
+      const opp = s.players[other(c)];
+      const mine = [...new Set(s.discard.filter((id) => ownerOf(id) === c))];
+      const options = [];
+      if (p.rack.length < RACK_MAX && mine.length) options.push('revive');
+      if (opp.rack.length) options.push('pick');
+      options.push('jam');
+      const ability = options[Math.floor(rand(s) * options.length)];
+      log(s, { kind: 'mystery', color: c, ability });
+      if (ability === 'revive') s.pending = { kind: 'revive', src: 'mystery', ability, node: e.node, targets: mine };
+      else if (ability === 'pick') s.pending = { kind: 'pick', src: 'mystery', ability, node: e.node, cards: [...opp.rack] };
+      else { opp.jam = true; log(s, { kind: 'jam', color: c }); }
       break;
     }
     case 'snipe': {
@@ -381,6 +402,15 @@ export function apply(state, action) {
         s.discard.splice(i, 1);
         p.rack.push(action.id);
         log(s, { kind: 'revive', color: c, id: action.id });
+        break;
+      }
+      case 'pick': {
+        const opp = s.players[other(c)];
+        const id = opp.rack[action.index];
+        if (!id) throw new Error('Bad target');
+        removeFromRack(opp, id);
+        s.discard.push(id);
+        log(s, { kind: 'pick', color: c, id });
         break;
       }
       case 'snipe': {

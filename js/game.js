@@ -4,6 +4,7 @@ import { MAPS, SPECIALS, specialName } from './maps.js';
 import { renderStatic, renderDynamic, contentBox, W as IMG_W, H as IMG_H } from './board.js';
 import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt } from './troops.js';
 import { patch } from './morph.js';
+import { abilityName, mysteryText } from './abilities.js';
 
 const PROMPT_ROOM = 46; // px kept free above the tray for the message bar
 import { sfx } from './sfx.js';
@@ -23,6 +24,10 @@ export function describeEvent(e, viewer, names) {
     case 'push': return `${who} pushed ${your(e.id)} ${tName(e.id)}.`;
     case 'revive': return `${who} revived ${tName(e.id)}.`;
     case 'snipe': return `${who} pinned down a Troop on ${e.color === viewer ? "the opponent's" : 'your'} rack.`;
+    case 'mystery': return `${who} landed on a tower and got <b>${esc(abilityName(e.ability))}</b>!`;
+    case 'pick': return `${who} used ${esc(abilityName('pick'))} to discard ${your(e.id)} ${tName(e.id)}.`;
+    case 'jam': return `${who} cast ${esc(abilityName('jam'))}: ${e.color === viewer ? "your opponent's" : 'your'} next character ability won't work.`;
+    case 'jammed': return `${esc(abilityName('jam'))} blocked ${your(e.id)} ${tName(e.id)}'s ability.`;
     case 'region': return `${who} captured a region: +${e.medals} medal${e.medals > 1 ? 's' : ''}!`;
     default: return '';
   }
@@ -133,7 +138,7 @@ export class GameView {
     const plate = (c, who) => `
       <div class="plate ${c} ${s.current === c && s.phase !== 'over' ? 'active' : ''}">
         <div class="plate-avatar">${troopArt(who === 'op' ? 7 : 2, c)}</div>
-        <div class="plate-info"><div class="pname">${esc(this.o.names[c])}</div><div class="plate-sub">Reserve ${P[c].reserve.length} · Rack ${P[c].rack.length}/8</div></div>
+        <div class="plate-info"><div class="pname">${esc(this.o.names[c])}</div><div class="plate-sub">Reserve ${P[c].reserve.length} · Rack ${P[c].rack.length}/8${P[c].jam ? ` · <span class="jinxed">🚫 ${esc(abilityName('jam'))}</span>` : ''}</div></div>
         <div class="plate-medals"><img src="assets/medal.png" alt=""><b>${P[c].medals}</b><small>/${m.objective}</small></div>
       </div>`;
     patch(this.$('.hud-top'), `
@@ -252,7 +257,7 @@ export class GameView {
         <button class="btn ghosty small" data-act="cancel">✕</button><button class="btn go" data-act="confirm">Deploy</button></div>`;
     } else if (this.myTurn && pd) {
       const label = (txt, skip = true, extra = '') => `<div class="bar effect"><div class="txt">${txt}</div>${extra}${skip && !pd.mandatory ? '<button class="btn ghosty small" data-act="skip">Skip effect</button>' : ''}</div>`;
-      const src = typeof pd.src === 'number' ? TROOPS[pd.src].name : specialName(this.m, pd.src);
+      const src = pd.ability ? esc(abilityName(pd.ability)) : typeof pd.src === 'number' ? TROOPS[pd.src].name : specialName(this.m, pd.src);
       switch (pd.kind) {
         case 'draw': html = label(`<b>${src}:</b> draw ${pd.n} Troop${pd.n > 1 ? 's' : ''} from your reserve?`, true, '<button class="btn go" data-act="use">Draw</button>'); break;
         case 'steal': html = label(`<b>${src}:</b> blast 1 random Troop off your opponent's rack and discard it?`, true, '<button class="btn go" data-act="use">Blast!</button>'); break;
@@ -262,6 +267,7 @@ export class GameView {
         case 'push': html = this.pushFrom ? label(`<b>${src}:</b> tap where to push it.`, true, '<button class="btn ghosty small" data-act="push-back">Back</button>')
           : label(`<b>${src}:</b> tap an adjacent enemy Troop to push.`); break;
         case 'revive': html = label(`<b>${src}:</b> bring one of your Troops back from the discard.`, true, '<button class="btn go" data-act="revive">Choose</button>'); break;
+        case 'pick': html = label(`<b>${src}:</b> discard 1 Troop from your opponent's hand.`, true, '<button class="btn go" data-act="pick">Choose</button>'); break;
         case 'snipe': html = label(`<b>${src}:</b> point at a card on your opponent's rack (top). They can't place it next turn.`, false); break;
       }
     } else if (this.sel && this.myTurn) {
@@ -307,7 +313,7 @@ export class GameView {
     const n = this.m.nodes[nodeId];
     const st = this.s.stacks[nodeId] || [];
     let title = n.hq ? `${TEAM[n.hq].name} H.Q.` : n.special ? specialName(this.m, n.special) : 'Base';
-    let text = n.hq ? 'Place a Troop on the enemy H.Q. to win instantly. It must be connected to your H.Q.' : n.special ? SPECIALS[n.special].text : 'An ordinary base.';
+    let text = n.hq ? 'Place a Troop on the enemy H.Q. to win instantly. It must be connected to your H.Q.' : n.special === 'mystery' ? mysteryText() : n.special ? SPECIALS[n.special].text : 'An ordinary base.';
     if (n.allow) text += ` Allowed: ★ ${n.allow.join(', ')}.`;
     this.sheet(`<h3>${title}</h3><p>${text}</p>
       ${st.length ? `<h4>Stack (top first)</h4><div class="stack-list">${[...st].reverse().map((id) => cardHTML(id)).join('')}</div>` : ''}`);
@@ -322,7 +328,7 @@ export class GameView {
     const newRegions = next.log.slice(prev.log.length).filter((e) => e.kind === 'region' && e.color === this.viewer);
     if (action.type === 'place' || action.id) sfx('place');
     if (newRegions.length) { sfx('medal'); this.toast(`+${newRegions.reduce((a, e) => a + e.medals, 0)} medals!`, 'gold'); }
-    const lines = next.log.slice(prev.log.length).filter((e) => ['smash', 'steal', 'push', 'revive', 'retreat'].includes(e.kind));
+    const lines = next.log.slice(prev.log.length).filter((e) => ['smash', 'steal', 'push', 'revive', 'retreat', 'mystery', 'pick', 'jam', 'jammed'].includes(e.kind));
     for (const e of lines) this.toast(describeEvent(e, this.viewer, this.o.names));
     this.setState(next);
     const turnOver = next.phase === 'over' || next.current !== prev.current;
@@ -508,6 +514,15 @@ export class GameView {
         const ids = this.s.pending.targets;
         this.sheet(`<h3>Revive a Troop</h3><div class="stack-list pick">${ids.map((id) => `<div data-act="revive-pick" data-id="${id}">${cardHTML(id)}</div>`).join('')}</div>`);
         return;
+      }
+      case 'pick': {
+        const cards = this.s.players[E.other(this.viewer)].rack;
+        this.sheet(`<h3>${esc(abilityName('pick'))}</h3><p>Choose 1 Troop from your opponent's hand to discard.</p><div class="stack-list pick">${cards.map((id, i) => `<div data-act="pick-card" data-index="${i}">${cardHTML(id)}</div>`).join('')}</div>`);
+        return;
+      }
+      case 'pick-card': {
+        this.$('.sheet-layer').innerHTML = '';
+        return this.act({ type: 'choose', index: +el.dataset.index });
       }
       case 'revive-pick': {
         const id = el.dataset.id;

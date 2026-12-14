@@ -1,4 +1,5 @@
 // Run with: node tests/engine.test.mjs
+import { botAction } from '../js/bot.js';
 import assert from 'node:assert/strict';
 import { MAP_LIST, MAPS } from '../js/maps.js';
 import * as E from '../js/engine.js';
@@ -181,6 +182,45 @@ test('random bot games always terminate without errors', () => {
       }
       assert.equal(s.phase, 'over', `${m.id} game ${g} ended`);
     }
+  }
+});
+
+test('stadium mystery towers: revive, pick, jinx', () => {
+  const roll = (want) => {
+    for (let r = 0; r < 200; r++) {
+      let s = bare('stadium', { red: ['r7a', 'r4a'], blue: ['b3a', 'b6a', 'b2a'] });
+      s.stacks.k = ['r7c']; s.discard = ['r5b', 'b1a']; s.rng = r;
+      s = E.apply(s, { type: 'place', id: 'r7a', node: 'f' });
+      if (s.log.some((e) => e.kind === 'mystery' && e.ability === want)) return s;
+    }
+    throw new Error('never rolled ' + want);
+  };
+  let s = roll('revive');
+  assert.equal(s.pending.kind, 'revive'); assert.deepEqual(s.pending.targets, ['r5b']);
+  s = E.apply(s, { type: 'choose', id: 'r5b' });
+  assert.ok(s.players.red.rack.includes('r5b')); assert.equal(s.current, 'blue');
+
+  s = roll('pick');
+  assert.equal(s.pending.kind, 'pick');
+  const i = s.players.blue.rack.indexOf('b6a');
+  s = E.apply(s, { type: 'choose', index: i });
+  assert.ok(!s.players.blue.rack.includes('b6a')); assert.ok(s.discard.includes('b6a'));
+
+  s = roll('jam');
+  assert.equal(s.players.blue.jam, true); assert.equal(s.current, 'blue');
+  s.stacks.j = ['b7c']; s.stacks.a = ['b7d']; // give blue a connected spot
+  s = E.apply(s, { type: 'place', id: 'b6a', node: 'c' });
+  assert.equal(s.pending, null, 'jinx cancels the character ability');
+  assert.equal(s.players.blue.jam, false);
+  assert.ok(s.log.some((e) => e.kind === 'jammed'));
+});
+
+test('bots finish games on the stadium', () => {
+  for (let g = 0; g < 30; g++) {
+    let s = E.newGame({ mapId: 'stadium', seed: g + 7 });
+    let n = 0;
+    while (s.phase !== 'over' && n++ < 2000) s = E.apply(s, botAction(s));
+    assert.equal(s.phase, 'over', 'game ' + g + ' ended');
   }
 });
 
