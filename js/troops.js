@@ -41,12 +41,14 @@ const phase = (seed = 0) => -(((typeof performance !== 'undefined' ? performance
 const CARD_ART = {
   unicorn: { red: 'assets/cards/unicorn.webp', blue: 'assets/cards/unicorn-blue.webp' },
   trex: { red: 'assets/cards/trex.webp', blue: 'assets/cards/trex.webp' },
-  knight: { red: 'assets/cards/robot-red.webp', blue: 'assets/cards/robot-blue.webp' }, // Jumbo's card
+  volt: { red: 'assets/cards/robot-red.webp', blue: 'assets/cards/robot-blue.webp', zoom: 1.25 }, // XB-42's card
 };
 export function cardArtImg(type, color = 'red') {
   const a = CARD_ART[slot(type).look], f = a?.[color];
   // dx: nudge the picture sideways (percent of its width)
-  return f ? `<img class="troop-art card-img" src="${f}" alt="" draggable="false"${a.dx ? ` style="translate:${a.dx}% 0"` : ''}>` : '';
+  // zoom: show the picture larger (anchored near its upper middle so the head stays in view)
+  const st = [a?.dx ? `translate:${a.dx}% 0` : '', a?.zoom ? `scale:${a.zoom};transform-origin:50% 22%` : ''].filter(Boolean).join(';');
+  return f ? `<img class="troop-art card-img" src="${f}" alt="" draggable="false"${st ? ` style="${st}"` : ''}>` : '';
 }
 
 export function troopArt(type, color, cls = '') {
