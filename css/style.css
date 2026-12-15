@@ -533,4 +533,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .card-tab.seam .s0 { stop-color: var(--peak); }
 .card-tab.seam .s1 { stop-color: var(--top); }
 .card.blue { --top: #5891de; --peak: #669ae0; --bot: #2d64b2; }
-.card.red .card-tab.seam { top: -21px; height: 30px; }
+/* red hand cards: no light rim along the top edge, so nothing cuts across the tab */
+.game .card.red { box-shadow: inset 0 -3px 0 #0005, 0 5px 0 #0b1024; }
+.game .card.red.selected { box-shadow: 0 0 0 4px var(--gold), 0 0 22px #ffd34dcc, 0 10px 0 #0b1024; }
