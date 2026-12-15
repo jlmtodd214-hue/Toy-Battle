@@ -537,4 +537,9 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 /* hand-drawn card art (a still image instead of the 3D figure) */
 .card-art img.card-img { width: 100%; height: 100%; object-fit: contain; animation: none !important; }
 /* card art image: may poke out over the top and left edges, but is trimmed at the card's right border and above the name */
-.card-art img.card-img { clip-path: inset(-60% 9% 4% -60%); }
+/* card with still art: the picture runs under the right and bottom border (drawn on top there),
+   while it still sits over the top and left edges; the name is printed over the picture */
+.card.has-img .card-art { bottom: 3px; }
+.card-art img.card-img { clip-path: inset(-60% 2% 0 -60%); }
+.card.has-img .card-name { z-index: 2; }
+.card.has-img::after { content: ''; position: absolute; inset: -3px; border: 3px solid #0b1024; border-top-color: transparent; border-left-color: transparent; border-radius: 12px; z-index: 2; pointer-events: none; }

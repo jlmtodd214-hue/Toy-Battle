@@ -101,7 +101,7 @@ export function cardHTML(id, { count = 1, locked = false, extraClass = '' } = {}
   const color = id[0] === 'r' ? 'red' : 'blue';
   const tr = TROOPS[t];
   return `
-  <div class="card ${color} ${locked ? 'locked' : ''} ${extraClass}" data-id="${id}" data-type="${t}">
+  <div class="card ${color} ${locked ? 'locked' : ''} ${cardArtImg(t) ? 'has-img' : ''} ${extraClass}" data-id="${id}" data-type="${t}">
     ${cardTab(color, true)}
     <div class="card-badge">${badgeHTML(t)}</div>
     <div class="card-art">${cardArtImg(t) || troopArt(t, color, 'idle')}</div>
