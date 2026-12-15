@@ -37,6 +37,13 @@ export const FRAMES = 20, LOOP_S = 1.6, FRAME_PX = 384;
 const phase = (seed = 0) => -(((typeof performance !== 'undefined' ? performance.now() / 1000 : 0) + seed * 0.37) % LOOP_S).toFixed(2);
 
 // Rendered 3D toy (see tools/render). With 'idle' it plays the character's own animation loop.
+// Card-only artwork for some looks (hand and discard cards); the board keeps the 3D figure.
+const CARD_ART = { unicorn: 'assets/cards/unicorn.webp' };
+export function cardArtImg(type) {
+  const f = CARD_ART[slot(type).look];
+  return f ? `<img class="troop-art card-img" src="${f}" alt="" draggable="false">` : '';
+}
+
 export function troopArt(type, color, cls = '') {
   if (cls.includes('idle')) {
     const delay = phase(type);
@@ -97,7 +104,7 @@ export function cardHTML(id, { count = 1, locked = false, extraClass = '' } = {}
   <div class="card ${color} ${locked ? 'locked' : ''} ${extraClass}" data-id="${id}" data-type="${t}">
     ${cardTab(color, true)}
     <div class="card-badge">${badgeHTML(t)}</div>
-    <div class="card-art">${troopArt(t, color, 'idle')}</div>
+    <div class="card-art">${cardArtImg(t) || troopArt(t, color, 'idle')}</div>
     <div class="card-name">${tr.name}</div>
     ${t === 7 ? '' : `<div class="card-fx">${effectIcon(t)}</div>`}
     ${count > 1 ? `<div class="card-count">×${count}</div>` : ''}

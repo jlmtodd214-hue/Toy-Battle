@@ -533,3 +533,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .card-tab.seam .s0 { stop-color: var(--peak); }
 .card-tab.seam .s1 { stop-color: var(--top); }
 .card.blue { --top: #5891de; --peak: #669ae0; --bot: #2d64b2; }
+
+/* hand-drawn card art (a still image instead of the 3D figure) */
+.card-art img.card-img { width: 100%; height: 100%; object-fit: contain; animation: none !important; }
