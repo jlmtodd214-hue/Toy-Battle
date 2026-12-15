@@ -70,7 +70,13 @@ export const effectIconInner = (t) => ICON[t];
 
 // A full card as HTML.
 // Tab on top of a troop card: rounded arch for Blue, pointed gable for Red.
-export function cardTab(color) {
+export function cardTab(color, seam = false) {
+  if (seam) {
+    // hand cards: the tab's outline ends exactly at the card's top edge, and its fill runs on
+    // down over the card's border so the tab and card read as one shape
+    const top = color === 'blue' ? 'M2 23V14Q2 3 13 3H47Q58 3 58 14V23' : 'M2 23V15L30 2L58 15V23';
+    return `<svg class="card-tab seam" viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="${top.replace(/V23$/, 'V30').replace(/^M2 23/, 'M2 30')}Z"/><path class="line" d="${top}" vector-effect="non-scaling-stroke"/></svg>`;
+  }
   const d = color === 'blue' ? 'M2 30V14Q2 3 13 3H47Q58 3 58 14V30' : 'M2 30V15L30 2L58 15V30';
   return `<svg class="card-tab" viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" vector-effect="non-scaling-stroke"/></svg>`;
 }
@@ -88,7 +94,7 @@ export function cardHTML(id, { count = 1, locked = false, extraClass = '' } = {}
   const tr = TROOPS[t];
   return `
   <div class="card ${color} ${locked ? 'locked' : ''} ${extraClass}" data-id="${id}" data-type="${t}">
-    ${cardTab(color)}
+    ${cardTab(color, true)}
     <div class="card-badge">${badgeHTML(t)}</div>
     <div class="card-art">${troopArt(t, color, 'idle')}</div>
     <div class="card-name">${tr.name}</div>

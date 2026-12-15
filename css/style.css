@@ -521,3 +521,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 /* keep the wild card's duck inside the tab, clear of its sloped edges */
 .game .card-badge .duck-ico { width: 18px; height: 18px; margin-top: 3px; }
 @media (max-height: 760px) { .game .card-badge .duck-ico { width: 15px; height: 15px; margin-top: 2px; } }
+
+/* hand cards: tab joins the card seamlessly (outline meets the card's top edge; fill covers the border under it) */
+.card-tab.seam { top: -21px; height: 26px; }
+.card-tab.seam .fill { fill: var(--c); stroke: none; }
+.card-tab.seam .line { fill: none; stroke: #0b1024; stroke-width: 3px; }
