@@ -541,4 +541,4 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .card.has-img::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: 9px;
   border-style: solid; border-width: 0 6px 22px 0; border-image: linear-gradient(180deg, var(--top) 0%, var(--c) 38%, var(--bot) 100%) 1; }
 .card.has-img .card-name, .card.has-img .card-fx { z-index: 3; }
-.card.has-img .card-art img.card-img { clip-path: inset(-60% 2% 0 -60%); }
+.card.has-img .card-art img.card-img { clip-path: inset(-60% 6% 0 -60%); }
