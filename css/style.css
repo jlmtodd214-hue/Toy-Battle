@@ -547,5 +547,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .card.has-img .card-art { clip-path: inset(-60% 7% -12px -60%); }
 
 /* pictures marked "sides": overlap the frame left and right, trimmed at the name strip; frame only covers the bottom */
-.card.has-img:has(.card-img.sides) .card-art { clip-path: inset(-60% -60% 0 -60%); }
-.card.has-img:has(.card-img.sides)::after { clip-path: polygon(0 calc(100% - 22px), 100% calc(100% - 22px), 100% 100%, 0 100%); }
+.card.has-img:has(.card-img.sides) .card-art { clip-path: inset(-60% -60% -12px 7%); }
+/* XB-42: mirror of the usual layout — overlaps the right edge, the frame covers his left side and the bottom */
+.card.has-img:has(.card-img.sides)::after { clip-path: polygon(0 0, 6px 0, 6px calc(100% - 22px), 100% calc(100% - 22px), 100% 100%, 0 100%); }
