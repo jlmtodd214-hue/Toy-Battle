@@ -518,3 +518,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 
 /* opponent cards are upside down: their tab hangs below, so leave the tab's room under each card */
 .dcol.theirs .dcard { margin-top: 0; margin-bottom: 9px; }
+/* keep the wild card's duck inside the tab, clear of its sloped edges */
+.game .card-badge .duck-ico { width: 16px; height: 16px; margin-top: 4px; }
+@media (max-height: 760px) { .game .card-badge .duck-ico { width: 13px; height: 13px; margin-top: 3px; } }
