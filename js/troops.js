@@ -94,7 +94,7 @@ export function cardTab(color, seam = false) {
   if (seam) {
     // hand cards: the tab's outline ends exactly at the card's top edge, and its fill runs on
     // down over the card's border so the tab and card read as one shape
-    const top = color === 'blue' ? 'M2 23V14Q2 3 13 3H47Q58 3 58 14V23' : 'M2 23V15L30 2L58 15V23';
+    const top = color === 'blue' ? 'M2 23V14Q2 3 13 3H47Q58 3 58 14V23' : 'M2 23V10L30 2L58 10V23';
     const g = `tabg-${color}`;
     return `<svg class="card-tab seam" viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s0"/><stop offset="0.77" class="s1"/><stop offset="1" class="s1"/></linearGradient></defs><path class="fill" style="fill:url(#${g})" d="${top.replace(/V23$/, 'V30').replace(/^M2 23/, 'M2 30')}Z"/><path class="line" d="${top}" vector-effect="non-scaling-stroke"/></svg>`;
   }
