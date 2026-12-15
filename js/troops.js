@@ -38,9 +38,9 @@ const phase = (seed = 0) => -(((typeof performance !== 'undefined' ? performance
 
 // Rendered 3D toy (see tools/render). With 'idle' it plays the character's own animation loop.
 // Card-only artwork for some looks (hand and discard cards); the board keeps the 3D figure.
-const CARD_ART = { unicorn: 'assets/cards/unicorn.webp' };
-export function cardArtImg(type) {
-  const f = CARD_ART[slot(type).look];
+const CARD_ART = { unicorn: { red: 'assets/cards/unicorn.webp', blue: 'assets/cards/unicorn-blue.webp' } };
+export function cardArtImg(type, color = 'red') {
+  const f = CARD_ART[slot(type).look]?.[color];
   return f ? `<img class="troop-art card-img" src="${f}" alt="" draggable="false">` : '';
 }
 
@@ -101,10 +101,10 @@ export function cardHTML(id, { count = 1, locked = false, extraClass = '' } = {}
   const color = id[0] === 'r' ? 'red' : 'blue';
   const tr = TROOPS[t];
   return `
-  <div class="card ${color} ${locked ? 'locked' : ''} ${cardArtImg(t) ? 'has-img' : ''} ${extraClass}" data-id="${id}" data-type="${t}">
+  <div class="card ${color} ${locked ? 'locked' : ''} ${cardArtImg(t, color) ? 'has-img' : ''} ${extraClass}" data-id="${id}" data-type="${t}">
     ${cardTab(color, true)}
     <div class="card-badge">${badgeHTML(t)}</div>
-    <div class="card-art">${cardArtImg(t) || troopArt(t, color, 'idle')}</div>
+    <div class="card-art">${cardArtImg(t, color) || troopArt(t, color, 'idle')}</div>
     <div class="card-name">${tr.name}</div>
     ${t === 7 ? '' : `<div class="card-fx">${effectIcon(t)}</div>`}
     ${count > 1 ? `<div class="card-count">×${count}</div>` : ''}
