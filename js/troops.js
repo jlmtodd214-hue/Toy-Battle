@@ -42,6 +42,7 @@ const CARD_ART = {
   unicorn: { red: 'assets/cards/unicorn.webp', blue: 'assets/cards/unicorn-blue.webp' },
   trex: { red: 'assets/cards/trex.webp', blue: 'assets/cards/trex.webp' },
   rattles: { red: 'assets/cards/skull-red.webp', blue: 'assets/cards/skull-blue.webp' }, // Skully's card
+  knight: { red: 'assets/cards/knight-red.webp', blue: 'assets/cards/knight-blue.webp' }, // Jumbo's card
   volt: { red: 'assets/cards/robot-red.webp', blue: 'assets/cards/robot-blue.webp', zoom: 1.25, sides: true }, // XB-42's card
 };
 export function cardArtImg(type, color = 'red') {
