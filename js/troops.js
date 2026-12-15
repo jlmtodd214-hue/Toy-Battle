@@ -40,11 +40,12 @@ const phase = (seed = 0) => -(((typeof performance !== 'undefined' ? performance
 // Card-only artwork for some looks (hand and discard cards); the board keeps the 3D figure.
 const CARD_ART = {
   unicorn: { red: 'assets/cards/unicorn.webp', blue: 'assets/cards/unicorn-blue.webp' },
-  trex: { red: 'assets/cards/trex.webp', blue: 'assets/cards/trex.webp' },
+  trex: { red: 'assets/cards/trex.webp', blue: 'assets/cards/trex.webp', dx: 5 },
 };
 export function cardArtImg(type, color = 'red') {
-  const f = CARD_ART[slot(type).look]?.[color];
-  return f ? `<img class="troop-art card-img" src="${f}" alt="" draggable="false">` : '';
+  const a = CARD_ART[slot(type).look], f = a?.[color];
+  // dx: nudge the picture sideways (percent of its width)
+  return f ? `<img class="troop-art card-img" src="${f}" alt="" draggable="false"${a.dx ? ` style="translate:${a.dx}% 0"` : ''}>` : '';
 }
 
 export function troopArt(type, color, cls = '') {
