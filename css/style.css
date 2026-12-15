@@ -528,7 +528,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .card-tab.seam .line { fill: none; stroke: #0b1024; stroke-width: 3px; }
 
 /* one continuous top-to-bottom shade from the tab into the card (light at the top, dark at the bottom) */
-.card { --top: color-mix(in srgb, var(--c) 68%, #fff); --peak: color-mix(in srgb, var(--c) 52%, #fff);
+.card { --top: #ed8386; --peak: #f2a0a2;
   background: linear-gradient(180deg, var(--top) 0%, var(--c) 38%, var(--cd) 100%); }
 .card-tab.seam .s0 { stop-color: var(--peak); }
 .card-tab.seam .s1 { stop-color: var(--top); }
+.card.blue { --top: #7aa7e5; --peak: #99bbeb; }
