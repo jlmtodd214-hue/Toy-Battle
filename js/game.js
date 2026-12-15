@@ -165,10 +165,12 @@ export class GameView {
     for (const [sel, c] of [['.dcol.mine', me], ['.dcol.theirs', op]]) {
       const ids = showCols ? s.discard.filter((id) => E.ownerOf(id) === c) : [];
       const col = this.$(sel);
-      patch(col, ids.map((id) => `<div class="dcard ${c}">${cardTab(c)}<b>${badgeHTML(+id[1])}</b>${troopArt(+id[1], c)}</div>`).join(''));
+      patch(col, ids.map((id, i) => `<div class="dcard ${c}" style="z-index:${sel === '.dcol.mine' ? ids.length - i : i + 1}">${cardTab(c)}<b>${badgeHTML(+id[1])}</b>${troopArt(+id[1], c)}</div>`).join(''));
       // overlap the cards when there are more than fit in half the board's height
-      const room = this.$('.board-wrap').clientHeight / 2 - 16, n = ids.length;
-      col.style.setProperty('--dgap', `${n > 1 ? Math.min(4, (room - n * 58) / (n - 1)) : 4}px`);
+      // the two columns sit on opposite sides, so each may use nearly the board's full height;
+      // cards only overlap once even that runs out (a card is 48px tall plus a 9px tab)
+      const room = this.$('.board-wrap').clientHeight - 16, n = ids.length;
+      col.style.setProperty('--dgap', `${n > 1 ? Math.min(4, (room - n * 57) / (n - 1)) : 4}px`);
     }
 
     // rack meter (8 slots)
