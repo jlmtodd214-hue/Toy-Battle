@@ -563,3 +563,5 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 @media (max-height: 760px) { .game .card-badge { top: -19px; } }
 .game .card-badge { top: -22px; }
 @media (max-height: 760px) { .game .card-badge { top: -20px; } }
+/* cards in the hand stay still (no bobbing while they're playable) */
+.card.ready:not(.selected), .game .card.ready:not(.selected) { animation: none; }
