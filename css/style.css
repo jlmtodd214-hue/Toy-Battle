@@ -554,3 +554,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .card-fx { top: auto; bottom: 19px; right: 3px; }
 .game .card-fx { bottom: 25px; right: 4px; }
 @media (max-height: 760px) { .game .card-fx { bottom: 22px; } }
+/* numbers in the card tab sit a little higher */
+.game .card-badge { top: -20px; }
+@media (max-height: 760px) { .game .card-badge { top: -18px; } }
