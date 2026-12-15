@@ -543,4 +543,5 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
   /* only the right edge and the bottom strip; the rounded corners come from border-radius */
   clip-path: polygon(calc(100% - 6px) 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - 22px), calc(100% - 6px) calc(100% - 22px)); }
 .card.has-img .card-name, .card.has-img .card-fx { z-index: 3; }
-.card.has-img .card-art img.card-img { clip-path: inset(-60% 6% 0 -60%); }
+/* trim the picture area at the card's outer right and bottom edges (zoomed art included) */
+.card.has-img .card-art { clip-path: inset(-60% 7% -12px -60%); }
