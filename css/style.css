@@ -539,6 +539,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 /* card art image: may poke out over the top and left edges, but is trimmed at the card's right border and above the name */
 /* card with still art: the red/blue frame of the card is drawn over the picture on the right and bottom */
 .card.has-img::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: 9px;
-  border-style: solid; border-width: 0 6px 22px 0; border-image: linear-gradient(180deg, var(--top) 0%, var(--c) 38%, var(--bot) 100%) 1; }
+  background: linear-gradient(180deg, var(--top) 0%, var(--c) 38%, var(--bot) 100%);
+  /* only the right edge and the bottom strip; the rounded corners come from border-radius */
+  clip-path: polygon(calc(100% - 6px) 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - 22px), calc(100% - 6px) calc(100% - 22px)); }
 .card.has-img .card-name, .card.has-img .card-fx { z-index: 3; }
 .card.has-img .card-art img.card-img { clip-path: inset(-60% 6% 0 -60%); }
