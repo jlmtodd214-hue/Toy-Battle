@@ -546,21 +546,21 @@ function commando(t) {
   const binos = group(...[-1, 1].map((s) => mesh(G.cyl(0.05, 0.055, 0.16), DARKMETAL(), s * 0.06, 0, 0, { rx: Math.PI / 2 })), mesh(G.box(0.08, 0.04, 0.06, 0.02), DARKMETAL(), 0, 0, 0));
   binos.position.set(-0.04, 1.66, 0.34);
   // chunky orange toy flare pistol: fat barrel with a wide bore, short body, grip and trigger guard
-  const ORANGE = plastic('#f27a1a', { rough: 0.35, clearcoat: 0.4 });
+  const ORANGE = plastic('#26282d', { rough: 0.35, clearcoat: 0.4 }); // black pistol
   const flare = group(
     mesh(G.cyl(0.055, 0.055, 0.3, 24), ORANGE, 0, 0.02, 0.13, { rx: Math.PI / 2 }),
     mesh(G.torus(0.052, 0.012, Math.PI * 2, 24), plastic('#ffd24a', { rough: 0.3 }), 0, 0.02, 0.28),
     mesh(G.cyl(0.035, 0.035, 0.02, 20), matte('#3a1a08'), 0, 0.02, 0.285, { rx: Math.PI / 2 }),
     mesh(G.box(0.1, 0.1, 0.12, 0.03), ORANGE, 0, 0.01, -0.04),
-    mesh(G.box(0.08, 0.19, 0.09, 0.03), plastic('#c95a10', { rough: 0.5 }), 0, -0.1, -0.07, { rx: -0.25 }),
-    mesh(G.torus(0.04, 0.01, Math.PI, 16), plastic('#c95a10'), 0, -0.05, 0.02, { ry: Math.PI / 2, rz: Math.PI }),
-    mesh(G.box(0.03, 0.04, 0.05, 0.01), plastic('#c95a10'), 0, 0.08, -0.08));
-  flare.position.set(0.39, 1.1, 0.36); flare.rotation.set(-0.85, -0.35, 0); flare.scale.setScalar(1.5);
+    mesh(G.box(0.08, 0.19, 0.09, 0.03), plastic('#3a2a1e', { rough: 0.6 }), 0, -0.1, -0.07, { rx: -0.25 }),
+    mesh(G.torus(0.04, 0.01, Math.PI, 16), plastic('#1a1b1e'), 0, -0.05, 0.02, { ry: Math.PI / 2, rz: Math.PI }),
+    mesh(G.box(0.03, 0.04, 0.05, 0.01), plastic('#1a1b1e'), 0, 0.08, -0.08));
+  flare.position.set(0.39, 1.1, 0.36); flare.rotation.set(-0.85, -0.35, 0); flare.scale.setScalar(1.1);
   const arms = pv(0, 1.36, 0,
-    limb([-0.3, 1.36, 0], [-0.24, 1.3, 0.2], 0.075, FAT), limb([-0.24, 1.3, 0.2], [-0.1, 1.6, 0.3], 0.065, FAT),
+    limb([-0.3, 1.36, 0], [-0.36, 1.12, 0.03], 0.075, FAT), limb([-0.36, 1.12, 0.03], [-0.36, 0.93, 0.08], 0.065, FAT),
     limb([0.3, 1.36, 0], [0.36, 1.13, 0.1], 0.075, FAT), limb([0.36, 1.13, 0.1], [0.37, 1.04, 0.3], 0.065, FAT),
-    mesh(G.sphere(0.06), plastic(SKIN), -0.1, 1.62, 0.33), mesh(G.sphere(0.065), plastic(SKIN), 0.37, 1.04, 0.32),
-    binos, flare);
+    mesh(G.sphere(0.065), plastic(SKIN), -0.36, 0.9, 0.09), mesh(G.sphere(0.065), plastic(SKIN), 0.37, 1.04, 0.32),
+    flare);
   const head = pv(0, 1.42, 0,
     mesh(G.sphere(0.22), plastic(SKIN, { rough: 0.4 }), 0, 1.6, 0),
     ...[-1, 1].map((s) => mesh(G.sphere(0.045), matte('#ff8f8f'), s * 0.14, 1.54, 0.16, { s: [1, 0.6, 0.4] })),
