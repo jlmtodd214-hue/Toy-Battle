@@ -28,7 +28,8 @@ const badge = (x, y, kind, r = 25) => `<g transform="translate(${x} ${y})" filte
 
 const allowTag = (x, y, allow) => `<g transform="translate(${x} ${y})" filter="url(#b-drop-s)">
   ${P('M-46 -20 h92 l-10 40 h-72 z', '#f39a1d', 'v')}
-  <text y="10" text-anchor="middle" font-size="27" font-weight="900" fill="#fff" stroke="#8a4a00" stroke-width="1.2" font-family="Nunito, sans-serif">★ ${allow.join('/')}</text></g>`;
+  <path d="${DUCK_PATH}" transform="translate(${allow.length > 2 ? -45 : -38} -12) scale(0.95)" fill="#fff" stroke="#8a4a00" stroke-width="1.4" stroke-linejoin="round"/>
+  <text x="${allow.length > 2 ? 12 : 8}" y="10" text-anchor="middle" font-size="27" font-weight="900" fill="#fff" stroke="#8a4a00" stroke-width="1.2" font-family="Nunito, sans-serif">${allow.join('/')}</text></g>`;
 
 // ------------------------------------------------------------------ shared defs (board only)
 const BOARD_DEFS = `

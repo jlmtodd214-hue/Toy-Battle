@@ -333,7 +333,7 @@ export class GameView {
     const st = this.s.stacks[nodeId] || [];
     let title = n.hq ? `${TEAM[n.hq].name} H.Q.` : n.special ? specialName(this.m, n.special) : 'Base';
     let text = n.hq ? 'Place a Troop on the enemy H.Q. to win instantly. It must be connected to your H.Q.' : n.special === 'mystery' ? mysteryText() : n.special ? SPECIALS[n.special].text : 'An ordinary base.';
-    if (n.allow) text += ` Allowed: ★ ${n.allow.join(', ')}.`;
+    if (n.allow) text += ` Allowed: ${badgeHTML(0)} ${n.allow.join(', ')}.`;
     this.sheet(`<h3>${title}</h3><p>${text}</p>
       ${st.length ? `<h4>Stack (top first)</h4><div class="stack-list">${[...st].reverse().map((id) => cardHTML(id)).join('')}</div>` : ''}`);
   }
