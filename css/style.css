@@ -524,5 +524,11 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 
 /* hand cards: tab joins the card seamlessly (outline meets the card's top edge; fill covers the border under it) */
 .card-tab.seam { top: -21px; height: 26px; }
-.card-tab.seam .fill { fill: var(--c); stroke: none; }
+.card-tab.seam .fill { stroke: none; }
 .card-tab.seam .line { fill: none; stroke: #0b1024; stroke-width: 3px; }
+
+/* one continuous top-to-bottom shade from the tab into the card (light at the top, dark at the bottom) */
+.card { --top: color-mix(in srgb, var(--c) 68%, #fff); --peak: color-mix(in srgb, var(--c) 52%, #fff);
+  background: linear-gradient(180deg, var(--top) 0%, var(--c) 38%, var(--cd) 100%); }
+.card-tab.seam .s0 { stop-color: var(--peak); }
+.card-tab.seam .s1 { stop-color: var(--top); }
