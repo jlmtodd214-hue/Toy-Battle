@@ -638,10 +638,9 @@ function mallard(t) {
   const wings = [wing(-1), wing(1)];
   const bill = pv(0, 1.55, 0.3, mesh(G.sphere(0.15), BILL, 0, 1.55, 0.42, { s: [1.0, 0.33, 1.6] }));
   const lower = pv(0, 1.52, 0.3, mesh(G.sphere(0.11), BILL, 0, 1.5, 0.36, { s: [0.95, 0.22, 1.3] }));
-  // a little king's crown, tipped back on his head: gold band with five points, team jewels, velvet cap
+  // a little king's crown, tipped back on his head: gold band with five points, team jewels
   const crown = group(
     mesh(G.cyl(0.165, 0.15, 0.11, 32, true), GOLD(), 0, 0, 0),
-    mesh(G.hemi(0.15), fabric(t.dark), 0, 0.02, 0, { s: [1, 0.7, 1] }),
     mesh(G.torus(0.165, 0.018, Math.PI * 2, 32), GOLD(), 0, 0.055, 0, { rx: Math.PI / 2 }),
     mesh(G.torus(0.152, 0.02, Math.PI * 2, 32), GOLD(), 0, -0.055, 0, { rx: Math.PI / 2 }),
     ...[...Array(5)].map((_, i) => { const a = (i / 5) * Math.PI * 2 + Math.PI / 2; return group(
