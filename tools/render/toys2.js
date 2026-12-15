@@ -553,9 +553,6 @@ function commando(t) {
     mesh(G.box(0.08, 0.19, 0.09, 0.03), plastic('#3a2a1e', { rough: 0.6 }), 0, -0.1, -0.07, { rx: -0.25 }),
     mesh(G.torus(0.04, 0.01, Math.PI, 16), plastic('#1a1b1e'), 0, -0.05, 0.02, { ry: Math.PI / 2, rz: Math.PI }),
     mesh(G.box(0.03, 0.04, 0.05, 0.01), plastic('#1a1b1e'), 0, 0.08, -0.08));
-  // muzzle flash (scaled up only while firing)
-  const flash = mesh(G.sphere(0.07, 16, 12), glow('#ffb03a', 3), 0, 0.02, 0.33, { cast: false });
-  flare.add(flash);
   // at rest the barrel points down and forward; lifting the arm swings it up and forward
   flare.position.set(0.36, 0.9, 0.12); flare.rotation.set(1.07, 0, 0); flare.scale.setScalar(1.1);
   const gunArm = pv(0.3, 1.36, 0,
@@ -586,12 +583,11 @@ function commando(t) {
     arms, head);
   return toy((p) => {
     const a = p * Math.PI * 2;
-    // gun at his side, lift it up and forward, fire (kick + flash), then lower it again
+    // gun at his side, lift it up and forward, a little kick as he fires, then lower it again
     const ease = (x) => x * x * (3 - 2 * x), c = (x) => Math.min(1, Math.max(0, x));
     const lift = p < 0.3 ? 0 : p < 0.5 ? ease(c((p - 0.3) / 0.2)) : p < 0.8 ? 1 : 1 - ease(c((p - 0.8) / 0.2));
     const shot = spike(p, 0.6, 0.06);
     gunArm.rotation.x = -2.0 * lift + 0.25 * shot;
-    flash.scale.setScalar(0.01 + 2.2 * shot);
     body.rotation.y = 0.15 * Math.sin(a) - 0.15 * lift;
     head.rotation.x = -0.05 + 0.05 * Math.sin(2 * a) - 0.12 * lift;
     body.position.y = 0.02 * Math.abs(Math.sin(2 * a));
