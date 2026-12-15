@@ -41,6 +41,7 @@ const phase = (seed = 0) => -(((typeof performance !== 'undefined' ? performance
 const CARD_ART = {
   unicorn: { red: 'assets/cards/unicorn.webp', blue: 'assets/cards/unicorn-blue.webp' },
   trex: { red: 'assets/cards/trex.webp', blue: 'assets/cards/trex.webp' },
+  knight: { red: 'assets/cards/robot-red.webp', blue: 'assets/cards/robot-blue.webp' }, // Jumbo's card
 };
 export function cardArtImg(type, color = 'red') {
   const a = CARD_ART[slot(type).look], f = a?.[color];
