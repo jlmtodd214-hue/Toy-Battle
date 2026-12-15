@@ -638,13 +638,25 @@ function mallard(t) {
   const wings = [wing(-1), wing(1)];
   const bill = pv(0, 1.55, 0.3, mesh(G.sphere(0.15), BILL, 0, 1.55, 0.42, { s: [1.0, 0.33, 1.6] }));
   const lower = pv(0, 1.52, 0.3, mesh(G.sphere(0.11), BILL, 0, 1.5, 0.36, { s: [0.95, 0.22, 1.3] }));
+  // a little king's crown, tipped back on his head: gold band with five points, team jewels, velvet cap
+  const crown = group(
+    mesh(G.cyl(0.165, 0.15, 0.11, 32, true), GOLD(), 0, 0, 0),
+    mesh(G.hemi(0.15), fabric(t.dark), 0, 0.02, 0, { s: [1, 0.7, 1] }),
+    mesh(G.torus(0.165, 0.018, Math.PI * 2, 32), GOLD(), 0, 0.055, 0, { rx: Math.PI / 2 }),
+    mesh(G.torus(0.152, 0.02, Math.PI * 2, 32), GOLD(), 0, -0.055, 0, { rx: Math.PI / 2 }),
+    ...[...Array(5)].map((_, i) => { const a = (i / 5) * Math.PI * 2 + Math.PI / 2; return group(
+      mesh(G.cone(0.045, 0.11, 4), GOLD(), Math.cos(a) * 0.16, 0.11, Math.sin(a) * 0.16),
+      mesh(G.sphere(0.022), GOLD(), Math.cos(a) * 0.16, 0.175, Math.sin(a) * 0.16)); }),
+    ...[...Array(5)].map((_, i) => { const a = (i / 5) * Math.PI * 2 + Math.PI / 2 + Math.PI / 5;
+      return mesh(G.sphere(0.024), gloss(i % 2 ? t.main : '#2fae5e'), Math.cos(a) * 0.168, 0, Math.sin(a) * 0.168, { s: [1, 1.2, 0.6] }); }));
+  crown.position.set(0, 1.87, 0.08); crown.rotation.x = -0.18; crown.rotation.z = 0.12;
   const head = pv(0, 1.25, 0.15,
     mesh(G.sphere(0.27), HEAD, 0, 1.6, 0.12, { s: [0.95, 1, 1.1] }),
     mesh(G.cyl(0.15, 0.19, 0.32), HEAD, 0, 1.33, 0.12),
     mesh(G.torus(0.17, 0.03), WH, 0, 1.2, 0.12, { rx: Math.PI / 2 }),
     ...[-1, 1].map((s) => eye(s * 0.19, 1.66, 0.25, 0.04)),
     ...[-1, 1].map((s) => mesh(G.sphere(0.014), plastic('#fff'), s * 0.2, 1.68, 0.29)),
-    bill, lower);
+    crown, bill, lower);
   const tail = pv(0, 0.85, -0.5,
     mesh(G.cone(0.14, 0.3), DARK, 0, 0.9, -0.62, { rx: -1.9, s: [1, 1, 0.5] }),
     mesh(G.torus(0.05, 0.016, Math.PI * 1.5), DARK, 0, 1.03, -0.56, { ry: Math.PI / 2 }),
