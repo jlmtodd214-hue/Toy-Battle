@@ -707,14 +707,20 @@ export function boardLayout(mapId, flip) {
   return { nodes, medals };
 }
 
-export function renderBoardImage(mapId, flip, width = 1200, quality = 0.86) {
+// Maps whose image is rendered wider than square, so their scenery fills wide screens.
+// The camera is the same as the square render; only the frame extends left and right.
+export const WIDE = { pool: 1.5 };
+export function renderBoardImage(mapId, flip, width = 1200, quality = 0.86, wideOk = true) {
+  const wf = wideOk ? (WIDE[mapId] || 1) : 1;
   const h = Math.round(width * IH / IW);
+  width = Math.round(width * wf);
   renderer.setPixelRatio(1);
   renderer.setSize(width, h);
   renderer.setClearColor(0x000000, 1);
   renderer.toneMappingExposure = 0.82;
   const scene = buildBoard(mapId, flip);
   const { cam } = fitCamera(MAPS[mapId], flip, IW / IH);
+  if (wf !== 1) { cam.aspect = (IW * wf) / IH; cam.updateProjectionMatrix(); }
   scene.fog = null;
   // supersampled, with ambient occlusion for soft contact shadows
   const big = width >= 1000;

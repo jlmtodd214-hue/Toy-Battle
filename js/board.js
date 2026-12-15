@@ -8,6 +8,7 @@ import { LAYOUT } from './layout.js';
 
 // Image space of the rendered boards (square; see tools/render).
 export const W = 1600, H = 1600;
+const WIDE = { pool: 1.5 }; // keep in step with tools/render/boards.js
 const BASE = 128, HQ = 176;
 
 export const SPECIAL_ICON = {
@@ -67,7 +68,9 @@ export function renderStatic(m, { flip = false, lite = false } = {}) {
   const L = lay(m, flip);
   const src = lite ? `assets/boards/${m.id}-thumb.webp` : `assets/boards/${m.id}-${flip ? 'b' : 'r'}.webp`;
   let out = `<svg class="board board-static theme-${m.theme}" viewBox="0 0 ${W} ${H}" ${lite ? 'preserveAspectRatio="xMidYMid slice"' : ''} xmlns="http://www.w3.org/2000/svg"><defs>${BOARD_DEFS}</defs>`;
-  out += `<image href="${src}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"/>`;
+  // some maps are rendered wider than square (same camera) so their scenery fills wide screens
+  const wf = lite ? 1 : (WIDE[m.id] || 1);
+  out += `<image href="${src}" x="${(-W * (wf - 1)) / 2}" y="0" width="${W * wf}" height="${H}" preserveAspectRatio="none"/>`;
   if (!lite) {
     for (const id in m.nodes) {
       const n = m.nodes[id], [x, y, sx, sy] = L.nodes[id];
