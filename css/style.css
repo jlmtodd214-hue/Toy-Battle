@@ -536,3 +536,5 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 
 /* hand-drawn card art (a still image instead of the 3D figure) */
 .card-art img.card-img { width: 100%; height: 100%; object-fit: contain; animation: none !important; }
+/* card art image: may poke out over the top and left edges, but is trimmed at the card's right border and above the name */
+.card-art img.card-img { clip-path: inset(-60% 9% 4% -60%); }
