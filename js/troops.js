@@ -38,7 +38,10 @@ const phase = (seed = 0) => -(((typeof performance !== 'undefined' ? performance
 
 // Rendered 3D toy (see tools/render). With 'idle' it plays the character's own animation loop.
 // Card-only artwork for some looks (hand and discard cards); the board keeps the 3D figure.
-const CARD_ART = { unicorn: { red: 'assets/cards/unicorn.webp', blue: 'assets/cards/unicorn-blue.webp' } };
+const CARD_ART = {
+  unicorn: { red: 'assets/cards/unicorn.webp', blue: 'assets/cards/unicorn-blue.webp' },
+  trex: { red: 'assets/cards/trex.webp', blue: 'assets/cards/trex.webp' },
+};
 export function cardArtImg(type, color = 'red') {
   const f = CARD_ART[slot(type).look]?.[color];
   return f ? `<img class="troop-art card-img" src="${f}" alt="" draggable="false">` : '';
