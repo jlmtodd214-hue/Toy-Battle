@@ -113,9 +113,12 @@ function rattles(t) {
     mesh(G.sphere(0.085), matte('#141414'), 0.11, 1.8, 0.25, { s: [1, 1.1, 0.5] }),
     mesh(G.sphere(0.03), glow(t.light, 3), -0.11, 1.8, 0.29), mesh(G.sphere(0.03), glow(t.light, 3), 0.11, 1.8, 0.29),
     mesh(G.cone(0.035, 0.07, 3), matte('#141414'), 0, 1.68, 0.29, { rx: Math.PI }),
-    mesh(G.hemi(0.33), plastic(t.main), 0, 1.86, 0, { s: [1, 0.85, 1.05] }),
-    mesh(G.box(0.06, 0.2, 0.5, 0.03), plastic(t.light), 0, 2.15, 0),
-    mesh(G.torus(0.33, 0.025), plastic(t.dark), 0, 1.87, 0, { rx: Math.PI / 2, s: [1, 1.05, 1] }));
+    // pirate bandana in the team colour: snug cloth cap, a rolled band at the brow, knot and two tails at the back
+    mesh(G.hemi(0.318), fabric(t.main), 0, 1.9, -0.01, { s: [1, 0.78, 1.03] }),
+    mesh(G.torus(0.305, 0.045), fabric(t.main), 0, 1.91, 0, { rx: Math.PI / 2 + 0.12, s: [1, 1.04, 1] }),
+    mesh(G.sphere(0.075), fabric(t.main), 0.2, 1.93, -0.22, { s: [1.2, 0.9, 0.8] }),
+    mesh(G.box(0.2, 0.09, 0.03, 0.02), fabric(t.main), 0.32, 1.88, -0.27, { rz: -0.5, ry: 0.5 }),
+    mesh(G.box(0.17, 0.08, 0.03, 0.02), fabric(t.main), 0.28, 1.8, -0.3, { rz: -1.0, ry: 0.4 }));
   return toy((p) => {
     const a = p * Math.PI * 2;
     // wind up slowly, slash fast
@@ -128,7 +131,10 @@ function rattles(t) {
     skull.rotation.z = 0.1 * Math.sin(a);
     skull.rotation.y = -0.15 * ease;
   }, legs, ribs,
-  mesh(G.box(0.56, 0.16, 0.26, 0.07), BONE, 0, 0.84, 0),
+  mesh(G.box(0.56, 0.16, 0.26, 0.07), plastic('#55504d', { rough: 0.7 }), 0, 0.84, 0),
+  mesh(G.box(0.6, 0.07, 0.3, 0.03), plastic('#3d3936', { rough: 0.7 }), 0, 0.93, 0),
+  mesh(G.box(0.13, 0.1, 0.03, 0.02), GOLD(), 0, 0.93, 0.155),
+  mesh(G.box(0.07, 0.045, 0.035, 0.01), plastic('#3d3936'), 0, 0.93, 0.158),
   mesh(G.cyl(0.05, 0.05, 0.7), BONE, 0, 1.18, -0.06),
   mesh(G.box(0.06, 0.32, 0.05, 0.02), BONE, 0, 1.24, 0.28),
   mesh(G.cyl(0.04, 0.04, 0.72), BONE, 0, 1.46, -0.02, { rz: Math.PI / 2 }),
