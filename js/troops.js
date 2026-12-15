@@ -40,7 +40,7 @@ const phase = (seed = 0) => -(((typeof performance !== 'undefined' ? performance
 // Card-only artwork for some looks (hand and discard cards); the board keeps the 3D figure.
 const CARD_ART = {
   unicorn: { red: 'assets/cards/unicorn.webp', blue: 'assets/cards/unicorn-blue.webp' },
-  trex: { red: 'assets/cards/trex.webp', blue: 'assets/cards/trex.webp', dx: 5 },
+  trex: { red: 'assets/cards/trex.webp', blue: 'assets/cards/trex.webp' },
 };
 export function cardArtImg(type, color = 'red') {
   const a = CARD_ART[slot(type).look], f = a?.[color];
