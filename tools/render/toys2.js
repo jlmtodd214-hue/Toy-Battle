@@ -543,8 +543,6 @@ function guard(t) {
 // ------------------------------------------------------------------ Commando: scouts with binoculars
 function commando(t) {
   const FAT = fabric('#6f7a4a'), DK = fabric('#4d5634'), BOOT = gloss('#2a2218');
-  const binos = group(...[-1, 1].map((s) => mesh(G.cyl(0.05, 0.055, 0.16), DARKMETAL(), s * 0.06, 0, 0, { rx: Math.PI / 2 })), mesh(G.box(0.08, 0.04, 0.06, 0.02), DARKMETAL(), 0, 0, 0));
-  binos.position.set(-0.04, 1.66, 0.34);
   // chunky orange toy flare pistol: fat barrel with a wide bore, short body, grip and trigger guard
   const ORANGE = plastic('#26282d', { rough: 0.35, clearcoat: 0.4 }); // black pistol
   const flare = group(
@@ -555,16 +553,23 @@ function commando(t) {
     mesh(G.box(0.08, 0.19, 0.09, 0.03), plastic('#3a2a1e', { rough: 0.6 }), 0, -0.1, -0.07, { rx: -0.25 }),
     mesh(G.torus(0.04, 0.01, Math.PI, 16), plastic('#1a1b1e'), 0, -0.05, 0.02, { ry: Math.PI / 2, rz: Math.PI }),
     mesh(G.box(0.03, 0.04, 0.05, 0.01), plastic('#1a1b1e'), 0, 0.08, -0.08));
-  flare.position.set(0.39, 1.1, 0.36); flare.rotation.set(-0.85, -0.35, 0); flare.scale.setScalar(1.1);
+  // muzzle flash (scaled up only while firing)
+  const flash = mesh(G.sphere(0.07, 16, 12), glow('#ffb03a', 3), 0, 0.02, 0.33, { cast: false });
+  flare.add(flash);
+  // at rest the barrel points down and forward; lifting the arm swings it up and forward
+  flare.position.set(0.36, 0.9, 0.12); flare.rotation.set(1.07, 0, 0); flare.scale.setScalar(1.1);
+  const gunArm = pv(0.3, 1.36, 0,
+    limb([0.3, 1.36, 0], [0.35, 1.12, 0.03], 0.075, FAT), limb([0.35, 1.12, 0.03], [0.36, 0.93, 0.08], 0.065, FAT),
+    mesh(G.sphere(0.065), plastic(SKIN), 0.36, 0.9, 0.09), flare);
   const arms = pv(0, 1.36, 0,
     limb([-0.3, 1.36, 0], [-0.36, 1.12, 0.03], 0.075, FAT), limb([-0.36, 1.12, 0.03], [-0.36, 0.93, 0.08], 0.065, FAT),
-    limb([0.3, 1.36, 0], [0.36, 1.13, 0.1], 0.075, FAT), limb([0.36, 1.13, 0.1], [0.37, 1.04, 0.3], 0.065, FAT),
-    mesh(G.sphere(0.065), plastic(SKIN), -0.36, 0.9, 0.09), mesh(G.sphere(0.065), plastic(SKIN), 0.37, 1.04, 0.32),
-    flare);
+    mesh(G.sphere(0.065), plastic(SKIN), -0.36, 0.9, 0.09), gunArm);
   const head = pv(0, 1.42, 0,
     mesh(G.sphere(0.22), plastic(SKIN, { rough: 0.4 }), 0, 1.6, 0),
     ...[-1, 1].map((s) => mesh(G.sphere(0.045), matte('#ff8f8f'), s * 0.14, 1.54, 0.16, { s: [1, 0.6, 0.4] })),
     smile(1.51, 0.2, 0.05),
+    ...[-1, 1].map((s) => eye(s * 0.08, 1.62, 0.2, 0.035)),
+    ...[-1, 1].map((s) => mesh(G.sphere(0.011), plastic('#fff'), s * 0.08 + 0.012, 1.635, 0.232)),
     mesh(G.hemi(0.27), plastic(t.main, { rough: 0.5, clearcoat: 0.2, bump: fabricBump, bumpScale: 1 }), 0, 1.68, 0, { s: [1, 0.85, 1.05] }),
     mesh(G.torus(0.265, 0.03), plastic(t.dark), 0, 1.68, 0, { rx: Math.PI / 2, s: [1, 1.05, 1] }),
     mesh(G.box(0.2, 0.06, 0.02, 0.01), plastic(t.light), 0, 1.78, 0.25));
@@ -581,8 +586,14 @@ function commando(t) {
     arms, head);
   return toy((p) => {
     const a = p * Math.PI * 2;
-    body.rotation.y = 0.45 * Math.sin(a);
-    head.rotation.x = -0.05 + 0.05 * Math.sin(2 * a);
+    // gun at his side, lift it up and forward, fire (kick + flash), then lower it again
+    const ease = (x) => x * x * (3 - 2 * x), c = (x) => Math.min(1, Math.max(0, x));
+    const lift = p < 0.3 ? 0 : p < 0.5 ? ease(c((p - 0.3) / 0.2)) : p < 0.8 ? 1 : 1 - ease(c((p - 0.8) / 0.2));
+    const shot = spike(p, 0.6, 0.06);
+    gunArm.rotation.x = -2.0 * lift + 0.25 * shot;
+    flash.scale.setScalar(0.01 + 2.2 * shot);
+    body.rotation.y = 0.15 * Math.sin(a) - 0.15 * lift;
+    head.rotation.x = -0.05 + 0.05 * Math.sin(2 * a) - 0.12 * lift;
     body.position.y = 0.02 * Math.abs(Math.sin(2 * a));
   }, body);
 }
