@@ -558,6 +558,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .game .card-badge { top: -20px; }
 @media (max-height: 760px) { .game .card-badge { top: -18px; } }
 /* tab a touch taller and wider (outline still ends exactly at the card's top edge: 23/30 of its height) */
-.card-tab.seam { left: 18%; width: 64%; top: -23px; height: 30px; }
+.card-tab.seam { left: 17%; width: 66%; top: -24px; height: 31.3px; }
 .game .card-badge { top: -21px; }
 @media (max-height: 760px) { .game .card-badge { top: -19px; } }
+.game .card-badge { top: -22px; }
+@media (max-height: 760px) { .game .card-badge { top: -20px; } }
