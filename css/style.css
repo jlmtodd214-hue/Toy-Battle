@@ -515,3 +515,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 
 /* the opponent's discards face their side of the table */
 .dcol.theirs .dcard { transform: rotate(180deg); }
+
+/* opponent cards are upside down: their tab hangs below, so leave the tab's room under each card */
+.dcol.theirs .dcard { margin-top: 0; margin-bottom: 9px; }
