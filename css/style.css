@@ -512,3 +512,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .dcard .card-tab { top: -9px; height: 11px; }
 .dcard b { top: -10px; font-size: 10px; line-height: 12px; height: 12px; }
 .dcard b .duck-ico { width: 11px; height: 11px; }
+
+/* the opponent's discards face their side of the table */
+.dcol.theirs .dcard { transform: rotate(180deg); }

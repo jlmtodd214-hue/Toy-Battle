@@ -98,12 +98,12 @@ export function renderToy(type, color, size = 512) {
 }
 
 // Idle animation as a horizontal sprite sheet (frames left to right, one loop).
-export function renderToySheet(type, color, size = 256, frames = 20) {
+export function renderToySheet(type, color, size = 256, frames = 20, back = false) {
   renderer.setPixelRatio(1);
   renderer.setSize(size, size);
   renderer.setClearColor(0x000000, 0);
   const obj = TOYS[type](TEAM[color]);
-  obj.rotation.y = -0.32;
+  obj.rotation.y = back ? Math.PI - 0.32 : -0.32; // back: facing away from the viewer, toward the opponent
   const scene = toyScene(obj), cam = toyCamera();
   const sheet = document.createElement('canvas');
   sheet.width = size * frames; sheet.height = size;

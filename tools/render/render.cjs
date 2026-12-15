@@ -33,6 +33,14 @@ const what = process.argv[2] || 'all';
       save(`${OUT}/troops/${k}-${color}-anim.webp`, await p.evaluate(([t, c]) => window.stage.renderToySheet(t, c, 384, 20), [k, color]));
     }
   }
+  if (what === 'backs') {
+    // back views (the player's own pieces face away, toward the opponent) for every look file
+    const files = process.argv[3] ? process.argv[3].split(',') : await p.evaluate(async () => [...new Set(Object.values((await import('/js/looks.js')).LOOKS).map((l) => String(l.file)))]);
+    for (const f of files) for (const color of ['red', 'blue']) {
+      const key = /^\d$/.test(f) ? +f : f;
+      save(`${OUT}/troops/${f}-${color}-back-anim.webp`, await p.evaluate(([t, c]) => window.stage.renderToySheet(t, c, 384, 20, true), [key, color]));
+    }
+  }
   if (what === 'boards' || what === 'all') {
     const ids = await p.evaluate(() => window.boards.MAP_IDS);
     const layout = {};

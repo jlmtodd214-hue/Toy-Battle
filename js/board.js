@@ -96,7 +96,7 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
     <ellipse cx="${6 * sx}" cy="${(10 + (n - 1) * 9) * sy}" rx="${62 * sx}" ry="${60 * sy}" fill="#000" opacity=".35" filter="url(#f-blur2)"/>
     ${discs}
     <ellipse cx="0" cy="0" rx="${42 * sx}" ry="${42 * sy}" fill="${c.light}" opacity=".35"/>
-    <g class="token${fresh}">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0))}</g>
+    <g class="token${fresh}">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0), color === (opts.flip ? 'blue' : 'red'))}</g>
     <g transform="translate(${-66 * k} ${-140 * k}) scale(${k})">
       ${C(0, 0, 21, c.main)}<circle r="21" fill="none" stroke="#fff" stroke-width="3.5"/>
       ${t === 0 ? `<path d="${DUCK_PATH}" transform="translate(-12 -14) scale(1)" fill="#fff" stroke="${c.dark}" stroke-width="1.6" stroke-linejoin="round"/>`

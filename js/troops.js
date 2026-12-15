@@ -29,6 +29,8 @@ export const TROOPS = Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((t) => [t,
 
 export const src = (type, color) => `assets/troops/${fileFor(type)}-${color}.png`;
 export const sheetSrc = (type, color) => `assets/troops/${fileFor(type)}-${color}-anim.webp`;
+// Same toy seen from behind: used for the viewer's own pieces on the board (they face the opponent).
+export const backSheetSrc = (type, color) => `assets/troops/${fileFor(type)}-${color}-back-anim.webp`;
 export const lookSrc = (look, color, anim = false) => `assets/troops/${LOOKS[look].file}-${color}${anim ? '-anim.webp' : '.png'}`;
 export const FRAMES = 20, LOOP_S = 1.6, FRAME_PX = 384;
 // Phase offset tied to a shared clock, so a redraw continues the loop instead of restarting it.
@@ -44,12 +46,12 @@ export function troopArt(type, color, cls = '') {
 }
 
 // Animated toy for the board SVG: a one-frame window sliding over the sprite sheet.
-export function troopSpriteSVG(type, color, x, y, size, seed = 0) {
+export function troopSpriteSVG(type, color, x, y, size, seed = 0, back = false) {
   const xs = Array.from({ length: FRAMES }, (_, i) => -FRAME_PX * i).join(';');
   // an SVG's animation clock starts when it is inserted, so offset by the shared clock
   const begin = phase(seed);
   return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 ${FRAME_PX} ${FRAME_PX}" overflow="hidden">
-    <image href="${sheetSrc(type, color)}" width="${FRAME_PX * FRAMES}" height="${FRAME_PX}"><animate attributeName="x" values="${xs}" dur="${LOOP_S}s" begin="${begin}s" repeatCount="indefinite" calcMode="discrete"/></image></svg>`;
+    <image href="${back ? backSheetSrc(type, color) : sheetSrc(type, color)}" width="${FRAME_PX * FRAMES}" height="${FRAME_PX}"><animate attributeName="x" values="${xs}" dur="${LOOP_S}s" begin="${begin}s" repeatCount="indefinite" calcMode="discrete"/></image></svg>`;
 }
 
 // Small effect icons (viewBox 0 0 24 24).
