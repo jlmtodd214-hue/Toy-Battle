@@ -45,6 +45,7 @@ const CARD_ART = {
   knight: { red: 'assets/cards/knight-red.webp', blue: 'assets/cards/knight-blue.webp' }, // Jumbo's card
   monkey: { red: 'assets/cards/monkey-red.webp', blue: 'assets/cards/monkey-blue.webp' }, // Hook's card
   duck: { red: 'assets/cards/duck-red.webp', blue: 'assets/cards/duck-blue.webp', sides: true }, // Kwak's card
+  commando: { red: 'assets/cards/capn-red.webp', blue: 'assets/cards/capn-blue.webp', sides: true }, // Cap'n's card
   volt: { red: 'assets/cards/robot-red.webp', blue: 'assets/cards/robot-blue.webp', zoom: 1.25, sides: true }, // XB-42's card
 };
 export function cardArtImg(type, color = 'red') {
