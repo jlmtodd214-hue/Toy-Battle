@@ -11,6 +11,7 @@ export const LOOKS = {
   treads: { file: 7, name: 'Treads', title: 'Wind-up Tank', quote: 'Rolling out!' },
   pegasus: { file: 'pegasus', name: 'Skydancer', title: 'Toy Pegasus', quote: 'Up, up and away!' },
   unicorn: { file: 'unicorn', name: 'Sparkle', title: 'Toy Unicorn', quote: 'Magic on the move!' },
+  unicorn2: { file: 'unicorn2', name: 'Twinkle', title: 'Classic Toy Unicorn', quote: 'Sparkles never go out of style!' },
   dragon: { file: 'dragon', name: 'Ember', title: 'Toy Dragon', quote: 'Feeling fired up!' },
   trex: { file: 'trex', name: 'Chomper', title: 'Toy T. rex', quote: 'Tiny arms, big roar!' },
   dino: { file: 'dino', name: 'Trike', title: 'Toy Triceratops', quote: 'Horns first!' },
