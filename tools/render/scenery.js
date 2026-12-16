@@ -13,7 +13,6 @@ const DEFS = {
   grave1: ['gy/gravestone-round.glb', { tint: '#b4b4bc' }], grave2: ['gy/gravestone-cross.glb', { tint: '#b4b4bc' }], grave3: ['gy/gravestone-bevel.glb', { tint: '#b4b4bc' }], grave4: ['gy/gravestone-broken.glb', { tint: '#b4b4bc' }], grave5: ['gy/gravestone-decorative.glb', { tint: '#b4b4bc' }],
   cross: ['gy/cross.glb', { tint: '#b4b4bc' }], pine: ['gy/pine.glb', { tint: '#5f7d5a' }], pinecrooked: ['gy/pine-crooked.glb', { tint: '#5f7d5a' }], ironfence: ['gy/iron-fence.glb'], lantern: ['gy/lantern-candle.glb'], gyrocks: ['gy/rocks.glb'],
   // winter village (Kenney Holiday Kit)
-  hut: ['hk/hut.glb'], // "Snowy Wooden Hut" by gecko0307, CC BY 4.0 (see scenery/LICENSE.txt)
   sleigh: ['hk/sleigh.glb'], // "Santa Claus's Sleigh" by unleasharun, CC BY 4.0 (see scenery/LICENSE.txt)
   xmaslit: ['hk/xmas-lit.glb'], // "2.5k Followers Christmas Special" by Mateusz Woliński, CC BY 4.0 (see scenery/LICENSE.txt)
   xmaspine: ['hk/xmas-pine.glb'], // "Christmas Tree" by Marc Sawyer, CC BY 4.0 (see scenery/LICENSE.txt)

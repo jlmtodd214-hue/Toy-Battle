@@ -10,5 +10,4 @@ Scenery models — all CC0 (public domain), from OpenGameArt.org:
 - hk/  Kenney "Holiday Kit", CC0
 - hk/xmas-pine.glb  "Christmas Tree" by Marc Sawyer (https://sketchfab.com/whitewashstudio), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), source https://sketchfab.com/3d-models/christmas-tree-037e1ac7f30543d1b0f2635b1d1e2e1a — reduced polygon count and texture size
 - hk/xmas-lit.glb  "2.5k Followers Christmas Special" by Mateusz Woliński (https://sketchfab.com/jeandiz), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), source https://sketchfab.com/3d-models/25k-followers-christmas-special-1fd1cdc4c2d94ecfa8d80a25f1818e8c — reduced polygon count and texture size
-- hk/hut.glb  "Snowy Wooden Hut" by gecko0307 (https://sketchfab.com/gecko0307), CC BY 4.0, source https://sketchfab.com/3d-models/snowy-wooden-hut-857c02ab61834df8a8d125ccce6fec2a — texture size reduced
 - hk/sleigh.glb  "Santa Claus's Sleigh" by unleasharun (https://sketchfab.com/unleasharun), CC BY 4.0, source https://sketchfab.com/3d-models/santa-clauss-sleigh-00dfee50afad4153880d3a04d9a040aa — reduced polygon count and texture size

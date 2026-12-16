@@ -428,16 +428,7 @@ const HQS = {
     mesh(G.box(100, 40, 100, 6), plastic('#b08c68', { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 0, 100, 0),
     mesh(G.box(70, 14, 70, 6), plastic(t.main, { rough: 0.4 }), 0, 127, 0),
     mesh(G.box(50, 60, 10, 4), plastic(t.dark), 0, 50, 91)),
-  winter: (t) => {
-    // snowy log cabin with a team-coloured door and a team flag beside it
-    const hut = sc('hut', 210, () => 0, { ry: 0 });
-    hut.traverse((o) => { if (o.isMesh && /door/i.test(o.material.name)) { o.material = o.material.clone(); o.material.color.set(t.light); } });
-    const flag = group(mesh(G.cyl(3.5, 3.5, 190, 12), metal('#c9cdd3', 0.3), 0, 95, 0),
-      mesh(G.sphere(6), GOLDM(), 0, 192, 0),
-      mesh(new THREE.PlaneGeometry(62, 38), plastic(t.main, { side: THREE.DoubleSide, rough: 0.6 }), 32, 165, 0));
-    flag.position.set(-105, 0, 60);
-    return group(mesh(G.cyl(128, 132, 6, 40), plastic('#ffffff', { rough: 0.8, clearcoat: 0 }), 0, 3, 0, { s: [1, 1, 0.8] }), hut, flag);
-  },
+  winter: (t) => cottage(t.main, t.dark, true),
   attic: (t) => {
     const stone = plastic('#8d918e', { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 3 });
     const roofGeo = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-100, 0), new THREE.Vector2(100, 0), new THREE.Vector2(0, 70)]), { depth: 150, bevelEnabled: false });
