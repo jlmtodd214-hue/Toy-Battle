@@ -13,6 +13,7 @@ const DEFS = {
   grave1: ['gy/gravestone-round.glb', { tint: '#b4b4bc' }], grave2: ['gy/gravestone-cross.glb', { tint: '#b4b4bc' }], grave3: ['gy/gravestone-bevel.glb', { tint: '#b4b4bc' }], grave4: ['gy/gravestone-broken.glb', { tint: '#b4b4bc' }], grave5: ['gy/gravestone-decorative.glb', { tint: '#b4b4bc' }],
   cross: ['gy/cross.glb', { tint: '#b4b4bc' }], pine: ['gy/pine.glb', { tint: '#5f7d5a' }], pinecrooked: ['gy/pine-crooked.glb', { tint: '#5f7d5a' }], ironfence: ['gy/iron-fence.glb'], lantern: ['gy/lantern-candle.glb'], gyrocks: ['gy/rocks.glb'],
   // winter village (Kenney Holiday Kit)
+  xmaspine: ['hk/xmas-pine.glb'], // "Christmas Tree" by Marc Sawyer, CC BY 4.0 (see scenery/LICENSE.txt)
   snowpine1: ['hk/tree-snow-a.glb'], snowpine2: ['hk/tree-snow-b.glb'], snowpine3: ['hk/tree-snow-c.glb'], xmastree: ['hk/tree-decorated-snow.glb'],
   snowman: ['hk/snowman.glb'], snowmanhat: ['hk/snowman-hat.glb'], hklantern: ['hk/lantern.glb'], hkbench: ['hk/bench.glb'],
   gift1: ['hk/present-a-cube.glb'], gift2: ['hk/present-a-round.glb'], gift3: ['hk/present-b-cube.glb'], gift4: ['hk/present-b-rectangle.glb'],

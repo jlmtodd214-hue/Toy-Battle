@@ -593,6 +593,11 @@ function settings(fromOnline = false) {
       <div class="err"></div>
       <button class="btn go" data-act="save">Save config</button>
       ${cfg && !localStorage.getItem('tt.firebase') ? '' : cfg ? '<button class="btn ghosty" data-act="clear">Remove saved config</button>' : ''}
+      <h3>Credits</h3>
+      <p class="note credits">Christmas trees on Winter Wonderland: <a href="https://sketchfab.com/3d-models/christmas-tree-037e1ac7f30543d1b0f2635b1d1e2e1a" target="_blank" rel="noopener">"Christmas Tree"</a> by
+        <a href="https://sketchfab.com/whitewashstudio" target="_blank" rel="noopener">Marc Sawyer</a>, licensed
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (simplified for the game).<br>
+        Other scenery: free CC0 models by Kenney, Quaternius, Kay Lousberg and Asset Quest.</p>
     </div>`);
   el.querySelector('[name=mute]').onchange = (e) => setMuted(!e.target.checked);
   el.addEventListener('click', (ev) => {

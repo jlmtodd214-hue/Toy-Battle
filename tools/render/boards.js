@@ -573,7 +573,7 @@ const BOATS = ['sail', 'rowboat', 'fishing', 'canoe'];
 const GRAVES = ['grave1', 'grave2', 'grave3', 'grave4', 'grave5', 'cross'];
 const SPACE = ['dome', 'pod', 'solar', 'radar', 'rover', 'ship', 'crate', 'moonrock', 'planet', 'alienplant'];
 const cloud = (r, k = 1) => group(...[...Array(6)].map(() => mesh(G.sphere((22 + r() * 18) * k), plastic('#ffffff', { rough: 0.8, clearcoat: 0 }), (r() - 0.5) * 70 * k, (10 + r() * 20) * k, (r() - 0.5) * 50 * k)));
-const SNOWPINES = ['snowpine1', 'snowpine2', 'snowpine3'];
+const SNOWPINES = ['xmaspine'];
 function frozenPond(r, s = 1) {
   const sh = new THREE.Shape(); const n = 18;
   for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, rr = 80 + r() * 18; const x = Math.cos(a) * rr * 1.4, y = Math.sin(a) * rr; i ? sh.lineTo(x, y) : sh.moveTo(x, y); }

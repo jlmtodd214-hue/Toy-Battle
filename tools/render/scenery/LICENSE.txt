@@ -8,3 +8,4 @@ Scenery models — all CC0 (public domain), from OpenGameArt.org:
 - x/mushrooms.glb  Asset Quest "Free Mushroom Asset Kit" (assetquest.dev), CC0
 - gy/  Kenney "Graveyard Kit", CC0
 - hk/  Kenney "Holiday Kit", CC0
+- hk/xmas-pine.glb  "Christmas Tree" by Marc Sawyer (https://sketchfab.com/whitewashstudio), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), source https://sketchfab.com/3d-models/christmas-tree-037e1ac7f30543d1b0f2635b1d1e2e1a — reduced polygon count and texture size
