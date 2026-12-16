@@ -600,6 +600,10 @@ function settings(fromOnline = false) {
         Lit Christmas trees on Winter Wonderland: <a href="https://sketchfab.com/3d-models/25k-followers-christmas-special-1fd1cdc4c2d94ecfa8d80a25f1818e8c" target="_blank" rel="noopener">"2.5k Followers Christmas Special"</a> by
         <a href="https://sketchfab.com/jeandiz" target="_blank" rel="noopener">Mateusz Woliński</a>, licensed
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (simplified for the game).<br>
+        Cabins on Winter Wonderland: <a href="https://sketchfab.com/3d-models/snowy-wooden-hut-857c02ab61834df8a8d125ccce6fec2a" target="_blank" rel="noopener">"Snowy Wooden Hut"</a> by
+        <a href="https://sketchfab.com/gecko0307" target="_blank" rel="noopener">gecko0307</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.<br>
+        Sleigh on Winter Wonderland: <a href="https://sketchfab.com/3d-models/santa-clauss-sleigh-00dfee50afad4153880d3a04d9a040aa" target="_blank" rel="noopener">"Santa Claus's Sleigh"</a> by
+        <a href="https://sketchfab.com/unleasharun" target="_blank" rel="noopener">unleasharun</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (simplified for the game).<br>
         Other scenery: free CC0 models by Kenney, Quaternius, Kay Lousberg and Asset Quest.</p>
     </div>`);
   el.querySelector('[name=mute]').onchange = (e) => setMuted(!e.target.checked);

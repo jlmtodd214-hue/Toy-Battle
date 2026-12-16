@@ -410,6 +410,7 @@ function cottage(roof = '#b23a3a', trim = '#7a2020', hq = false, s = 1) {
   return g;
 }
 
+const GOLDM = () => metal('#e2b04a', 0.25);
 const HQS = {
   fort: (t) => group(
     mesh(G.cone(118, 160, 4), plastic(t.main, { rough: 0.75, clearcoat: 0, bump: dirtTex, bumpScale: 1 }), 0, 80, 0, { ry: Math.PI / 4 }),
@@ -427,7 +428,16 @@ const HQS = {
     mesh(G.box(100, 40, 100, 6), plastic('#b08c68', { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 3 }), 0, 100, 0),
     mesh(G.box(70, 14, 70, 6), plastic(t.main, { rough: 0.4 }), 0, 127, 0),
     mesh(G.box(50, 60, 10, 4), plastic(t.dark), 0, 50, 91)),
-  winter: (t) => cottage(t.main, t.dark, true),
+  winter: (t) => {
+    // snowy log cabin with a team-coloured door and a team flag beside it
+    const hut = sc('hut', 210, () => 0, { ry: 0 });
+    hut.traverse((o) => { if (o.isMesh && /door/i.test(o.material.name)) { o.material = o.material.clone(); o.material.color.set(t.light); } });
+    const flag = group(mesh(G.cyl(3.5, 3.5, 190, 12), metal('#c9cdd3', 0.3), 0, 95, 0),
+      mesh(G.sphere(6), GOLDM(), 0, 192, 0),
+      mesh(new THREE.PlaneGeometry(62, 38), plastic(t.main, { side: THREE.DoubleSide, rough: 0.6 }), 32, 165, 0));
+    flag.position.set(-105, 0, 60);
+    return group(mesh(G.cyl(128, 132, 6, 40), plastic('#ffffff', { rough: 0.8, clearcoat: 0 }), 0, 3, 0, { s: [1, 1, 0.8] }), hut, flag);
+  },
   attic: (t) => {
     const stone = plastic('#8d918e', { rough: 0.9, clearcoat: 0, bump: dirtTex, bumpScale: 3 });
     const roofGeo = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-100, 0), new THREE.Vector2(100, 0), new THREE.Vector2(0, 70)]), { depth: 150, bevelEnabled: false });
@@ -586,7 +596,8 @@ const GIFTS = ['gift1', 'gift2', 'gift3', 'gift4'];
 const PROPS = {
   winter: (r) => [...margins(r, 10, () => sc(pick(r, SNOWPINES), 80 + r() * 40, r)), ...margins(r, 5, () => sc('hklantern', 55, r), 40),
     ...margins(r, 3, () => sc('hkbench', 60, r, { ry: Math.PI / 2 + (r() < 0.5 ? 0 : Math.PI) }), 40), ...margins(r, 4, () => sc(pick(r, GIFTS), 30, r)),
-    ...margins(r, 2, () => sc('snowmanhat', 70, r, { ry: (r() - 0.5) * 0.8 }), 50), ...margins(r, 3, () => sc('caneR', 45, r))],
+    ...margins(r, 2, () => sc('snowmanhat', 70, r, { ry: (r() - 0.5) * 0.8 }), 50), ...margins(r, 3, () => sc('caneR', 45, r)),
+    (() => { const o = sc('sleigh', 150, r, { ry: Math.PI / 2 + 0.25 }); o.position.set(-BW / 2 - 20, 0, 40); return o; })()],
   fort: (r) => [...margins(r, 16, () => sc('flowerbush', 70 + r() * 40, r)), ...margins(r, 4, () => sc('fence', 150, r, { ry: Math.PI / 2 + (r() - 0.5) * 0.3 }), 40), ...margins(r, 6, () => rock(r, 1 + r()))],
   clouds: (r) => [...margins(r, 10, () => cloud(r), 80), ...margins(r, 10, () => sc(pick(r, CANDY), 75 + r() * 35, r), 70)],
   lava: (r, m, P) => [...margins(r, 10, () => sc(pick(r, LAVA_ROCKS), 50 + r() * 40, r)), ...margins(r, 4, () => sc('lavaplant', 50 + r() * 15, r)),
@@ -633,7 +644,7 @@ function surroundProps(theme, r) {
       case 'lava': place(k < 0.45 ? sc(pick(r, LAVA_ROCKS), 100 + r() * 100, r) : k < 0.65 ? sc('deadtree', 200 + r() * 80, r) : k < 0.8 ? sc('twisted', 160 + r() * 80, r) : sc('lavaplant', 90 + r() * 50, r)); break;
       case 'clouds': place(k < 0.5 ? cloud(r, 1.25) : sc(pick(r, CANDY), 110 + r() * 90, r)); break;
       case 'winter': if (i < 3) { place(frozenPond(r, 0.9 + r() * 0.4)); break; } place(k < 0.42 ? sc(pick(r, SNOWPINES), 160 + r() * 140, r) : k < 0.56 ? sc(pick(r, SNOWPINES), 140 + r() * 100, r)
-        : k < 0.64 ? sc('snowman', 90, r, { ry: (r() - 0.5) * 0.8 }) : k < 0.71 ? sc('hklantern', 85, r) : k < 0.77 ? sc('reindeer', 110, r) : k < 0.82 ? sc('sled', 90, r) : k < 0.87 ? sc('xmaslit', 230, r)
+        : k < 0.64 ? sc('snowman', 90, r, { ry: (r() - 0.5) * 0.8 }) : k < 0.71 ? sc('hklantern', 85, r) : k < 0.77 ? sc('reindeer', 110, r) : k < 0.82 ? sc('sleigh', 170, r) : k < 0.87 ? sc('xmaslit', 230, r)
         : k < 0.92 ? sc('nutcracker', 80, r, { ry: (r() - 0.5) * 0.8 }) : k < 0.96 ? sc('snowpile', 90, r) : sc('hkbench', 90, r)); break;
       case 'attic': place(k < 0.3 ? sc(pick(r, ['pine', 'pinecrooked']), 220 + r() * 120, r) : k < 0.65 ? sc(pick(r, GRAVES), 90 + r() * 40, r, { ry: (r() - 0.5) * 0.6 }) : k < 0.78 ? sc('ironfence', 140, r, { ry: r() < 0.5 ? 0 : Math.PI / 2 }) : k < 0.88 ? sc('jack', 60 + r() * 20, r) : k < 0.95 ? sc('lantern', 60, r) : sc('gyrocks', 70, r)); break;
       case 'bay': place(k < 0.7 ? mesh(G.sphere(8 + r() * 16), plastic('#ffffff', { opacity: 0.45, rough: 0.05, clearcoat: 1 }), 0, 8, 0, { cast: false }) : k < 0.88 ? sc(pick(r, BOATS), 120 + r() * 60, r) : sc('flagbuoy', 70, r)); break;
