@@ -604,6 +604,8 @@ function settings(fromOnline = false) {
         <a href="https://sketchfab.com/unleasharun" target="_blank" rel="noopener">unleasharun</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (simplified for the game).<br>
         Star's 3D figure: <a href="https://sketchfab.com/3d-models/cartoon-horse-with-animations-1210663c398745cb9898e7d66fa51500" target="_blank" rel="noopener">"Cartoon Horse with animations"</a> by
         <a href="https://sketchfab.com/jungle_jim" target="_blank" rel="noopener">Jungle Jim</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (recoloured, horn added).<br>
+        Reindeer on Winter Wonderland: <a href="https://sketchfab.com/3d-models/reindeer-3d-c98bb7b411274b4887bb6d12b4a657f2" target="_blank" rel="noopener">"Reindeer 3D"</a> by
+        <a href="https://sketchfab.com/sararoujihi" target="_blank" rel="noopener">soufiane oujihi</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.<br>
         Other scenery: free CC0 models by Kenney, Quaternius, Kay Lousberg and Asset Quest.</p>
     </div>`);
   el.querySelector('[name=mute]').onchange = (e) => setMuted(!e.target.checked);
