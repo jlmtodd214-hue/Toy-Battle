@@ -582,7 +582,7 @@ function winterDecor(r, nodes, edges) {
   const segDist = (x, z, a, b) => { const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a.x - t * dx, z - a.z - t * dz); };
   const free = (x, z, rad) => Object.values(nodes).every((p) => Math.hypot(x - p.x, z - p.z) > 120 + rad)
     && edges.every(([u, v]) => segDist(x, z, nodes[u], nodes[v]) > 45 + rad)
-    && taken.every(([tx, tz, tr]) => Math.hypot(x - tx, z - tz) > tr + rad + 12);
+    && taken.every(([tx, tz, tr]) => Math.hypot(x - tx, z - tz) > 0.85 * (tr + rad));
   const put = (o, x, z, rad) => { o.position.x = x; o.position.z = z; taken.push([x, z, rad]); out.push(o); return o; };
   // where things may go: the board's side margins, and the table around the board
   const spot = (inBoard) => inBoard
@@ -592,24 +592,25 @@ function winterDecor(r, nodes, edges) {
     for (let k = 0; k < n; k++) for (let t = 0; t < tries; t++) { const [x, z] = spot(inBoard); if (free(x, z, rad)) { put(make(), x, z, rad); break; } }
   };
   // fixed pieces: the sleigh on the left, one reindeer on each side, well apart
-  put(sc('sleigh', 150, r, { ry: Math.PI / 2 + 0.25 }), -BW / 2 - 60, 40, 95);
-  put(sc('reindeer2', 120, r, { ry: 0.9 }), -BW / 2 - 70, -430, 55);
-  put(sc('reindeer2', 120, r, { ry: -2.2 }), BW / 2 + 90, 380, 55);
-  // ponds first (big), then lit trees, then the forest of pines, then the small things
-  scatter(2, () => frozenPond(r, 1), 150, false);
-  scatter(3, () => sc('xmaslit', 230, r), 70, false);
-  scatter(36, () => sc('xmaspine', 170 + r() * 120, r), 65, false);
-  scatter(10, () => sc('xmaspine', 95 + r() * 35, r), 38, true);
-  scatter(2, () => sc('snowmanhat', 75, r, { ry: (r() - 0.5) * 0.8 }), 32, true);
-  scatter(4, () => sc('hklantern', 55, r), 18, true);
-  scatter(2, () => sc('hkbench', 60, r, { ry: Math.PI / 2 }), 34, true);
-  scatter(4, () => sc(pick(r, GIFTS), 30, r), 18, true);
-  scatter(3, () => sc('caneR', 45, r), 14, true);
-  scatter(2, () => sc('snowman', 90, r, { ry: (r() - 0.5) * 0.8 }), 40, false);
-  scatter(3, () => sc('hklantern', 85, r), 24, false);
-  scatter(2, () => sc('nutcracker', 80, r, { ry: (r() - 0.5) * 0.8 }), 30, false);
-  scatter(3, () => sc('hkbench', 90, r), 48, false);
-  scatter(5, () => sc('snowpile', 90, r), 45, false);
+  put(sc('sleigh', 200, r, { ry: Math.PI / 2 + 0.25 }), -BW / 2 - 80, 40, 90);
+  put(sc('reindeer2', 170, r, { ry: 0.9 }), -BW / 2 - 90, -430, 50);
+  put(sc('reindeer2', 170, r, { ry: -2.2 }), BW / 2 + 110, 380, 50);
+  // ponds first (big), then lit trees, then a dense forest of big pines, then the small things
+  scatter(2, () => frozenPond(r, 1.3), 170, false);
+  scatter(4, () => sc('xmaslit', 320, r), 70, false);
+  scatter(48, () => sc('xmaspine', 260 + r() * 160, r), 55, false);
+  scatter(12, () => sc('xmaspine', 140 + r() * 50, r), 34, true);
+  scatter(2, () => sc('snowmanhat', 105, r, { ry: (r() - 0.5) * 0.8 }), 30, true);
+  scatter(4, () => sc('hklantern', 80, r), 14, true);
+  scatter(2, () => sc('hkbench', 85, r, { ry: Math.PI / 2 }), 30, true);
+  scatter(5, () => sc(pick(r, GIFTS), 44, r), 14, true);
+  scatter(3, () => sc('caneR', 65, r), 12, true);
+  scatter(3, () => sc('snowman', 135, r, { ry: (r() - 0.5) * 0.8 }), 40, false);
+  scatter(4, () => sc('hklantern', 120, r), 22, false);
+  scatter(2, () => sc('nutcracker', 120, r, { ry: (r() - 0.5) * 0.8 }), 28, false);
+  scatter(3, () => sc('hkbench', 125, r), 45, false);
+  scatter(6, () => sc(pick(r, GIFTS), 60, r), 20, false);
+  scatter(5, () => sc('snowpile', 130, r), 40, false);
   return out;
 }
 function frozenPond(r, s = 1) {
