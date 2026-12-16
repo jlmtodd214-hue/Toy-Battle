@@ -7,7 +7,9 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { TOYS as BASE, TEAM, medalCoin } from './toys.js';
 import { LOOK_TOYS } from './toys2.js';
-const TOYS = { ...BASE, ...LOOK_TOYS };
+import { loadHorse, starHorse } from './horse.js';
+const TOYS = { ...BASE, ...LOOK_TOYS, unicorn: starHorse, starhorse: starHorse }; // Star (unicorn look) uses the horse model
+export { loadHorse };
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
