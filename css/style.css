@@ -303,6 +303,8 @@ img.troop-art { width: 100%; height: 100%; object-fit: contain; display: block; 
 .game[data-theme="rocket"] { background: #181c2d; }
 .game[data-theme="hills"] { background: #3f7a26; }
 .game[data-theme="stadium"] { background: #5b4a3a; }
+.game[data-theme="winter"] { background: #dfe7f3; }
+.game[data-theme="village"] { background: #1d2a44; }
 .game .board-wrap { position: absolute; inset: 0; z-index: 0; }
 .game .board-holder > div { inset: 0; }
 .bl-static svg { filter: none; }

@@ -7,3 +7,4 @@ Scenery models — all CC0 (public domain), from OpenGameArt.org:
 - mg/  Quaternius "Stylized Nature MegaKit", CC0 (textures downscaled)
 - x/mushrooms.glb  Asset Quest "Free Mushroom Asset Kit" (assetquest.dev), CC0
 - gy/  Kenney "Graveyard Kit", CC0
+- hk/  Kenney "Holiday Kit", CC0
