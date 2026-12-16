@@ -574,6 +574,44 @@ const GRAVES = ['grave1', 'grave2', 'grave3', 'grave4', 'grave5', 'cross'];
 const SPACE = ['dome', 'pod', 'solar', 'radar', 'rover', 'ship', 'crate', 'moonrock', 'planet', 'alienplant'];
 const cloud = (r, k = 1) => group(...[...Array(6)].map(() => mesh(G.sphere((22 + r() * 18) * k), plastic('#ffffff', { rough: 0.8, clearcoat: 0 }), (r() - 0.5) * 70 * k, (10 + r() * 20) * k, (r() - 0.5) * 50 * k)));
 const SNOWPINES = ['xmaspine'];
+
+// Winter scenery laid out so nothing overlaps: each item has a footprint radius and is only placed
+// where it clears the bases, the paths, the board's playing area and everything already placed.
+function winterDecor(r, nodes, edges) {
+  const out = [], taken = [];
+  const segDist = (x, z, a, b) => { const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a.x - t * dx, z - a.z - t * dz); };
+  const free = (x, z, rad) => Object.values(nodes).every((p) => Math.hypot(x - p.x, z - p.z) > 120 + rad)
+    && edges.every(([u, v]) => segDist(x, z, nodes[u], nodes[v]) > 45 + rad)
+    && taken.every(([tx, tz, tr]) => Math.hypot(x - tx, z - tz) > tr + rad + 12);
+  const put = (o, x, z, rad) => { o.position.x = x; o.position.z = z; taken.push([x, z, rad]); out.push(o); return o; };
+  // where things may go: the board's side margins, and the table around the board
+  const spot = (inBoard) => inBoard
+    ? [(r() < 0.5 ? -1 : 1) * (BW / 2 - 20 - r() * 70), (r() - 0.5) * BH * 0.95]
+    : [(r() < 0.5 ? -1 : 1) * (BW / 2 + 40 + r() * 560), (r() - 0.5) * 2300];
+  const scatter = (n, make, rad, inBoard, tries = 400) => {
+    for (let k = 0; k < n; k++) for (let t = 0; t < tries; t++) { const [x, z] = spot(inBoard); if (free(x, z, rad)) { put(make(), x, z, rad); break; } }
+  };
+  // fixed pieces: the sleigh on the left, one reindeer on each side, well apart
+  put(sc('sleigh', 150, r, { ry: Math.PI / 2 + 0.25 }), -BW / 2 - 60, 40, 95);
+  put(sc('reindeer2', 120, r, { ry: 0.9 }), -BW / 2 - 70, -430, 55);
+  put(sc('reindeer2', 120, r, { ry: -2.2 }), BW / 2 + 90, 380, 55);
+  // ponds first (big), then lit trees, then the forest of pines, then the small things
+  scatter(2, () => frozenPond(r, 1), 150, false);
+  scatter(3, () => sc('xmaslit', 230, r), 70, false);
+  scatter(36, () => sc('xmaspine', 170 + r() * 120, r), 65, false);
+  scatter(10, () => sc('xmaspine', 95 + r() * 35, r), 38, true);
+  scatter(2, () => sc('snowmanhat', 75, r, { ry: (r() - 0.5) * 0.8 }), 32, true);
+  scatter(4, () => sc('hklantern', 55, r), 18, true);
+  scatter(2, () => sc('hkbench', 60, r, { ry: Math.PI / 2 }), 34, true);
+  scatter(4, () => sc(pick(r, GIFTS), 30, r), 18, true);
+  scatter(3, () => sc('caneR', 45, r), 14, true);
+  scatter(2, () => sc('snowman', 90, r, { ry: (r() - 0.5) * 0.8 }), 40, false);
+  scatter(3, () => sc('hklantern', 85, r), 24, false);
+  scatter(2, () => sc('nutcracker', 80, r, { ry: (r() - 0.5) * 0.8 }), 30, false);
+  scatter(3, () => sc('hkbench', 90, r), 48, false);
+  scatter(5, () => sc('snowpile', 90, r), 45, false);
+  return out;
+}
 function frozenPond(r, s = 1) {
   const sh = new THREE.Shape(); const n = 18;
   for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, rr = 80 + r() * 18; const x = Math.cos(a) * rr * 1.4, y = Math.sin(a) * rr; i ? sh.lineTo(x, y) : sh.moveTo(x, y); }
@@ -585,12 +623,7 @@ function frozenPond(r, s = 1) {
 }
 const GIFTS = ['gift1', 'gift2', 'gift3', 'gift4'];
 const PROPS = {
-  winter: (r) => [...margins(r, 10, () => sc(pick(r, SNOWPINES), 80 + r() * 40, r)), ...margins(r, 5, () => sc('hklantern', 55, r), 40),
-    ...margins(r, 3, () => sc('hkbench', 60, r, { ry: Math.PI / 2 + (r() < 0.5 ? 0 : Math.PI) }), 40), ...margins(r, 4, () => sc(pick(r, GIFTS), 30, r)),
-    ...margins(r, 2, () => sc('snowmanhat', 70, r, { ry: (r() - 0.5) * 0.8 }), 50), ...margins(r, 3, () => sc('caneR', 45, r)),
-    (() => { const o = sc('sleigh', 150, r, { ry: Math.PI / 2 + 0.25 }); o.position.set(-BW / 2 - 20, 0, 40); return o; })(),
-    // a couple of reindeer resting by the sleigh
-    ...[[-BW / 2 - 40, -130, 0.5], [-BW / 2 - 5, -205, 0.2]].map(([x, z, ry]) => { const o = sc('reindeer2', 115, r, { ry }); o.position.set(x, 0, z); return o; })],
+  winter: () => [], // placed by winterDecor (no overlaps)
   fort: (r) => [...margins(r, 16, () => sc('flowerbush', 70 + r() * 40, r)), ...margins(r, 4, () => sc('fence', 150, r, { ry: Math.PI / 2 + (r() - 0.5) * 0.3 }), 40), ...margins(r, 6, () => rock(r, 1 + r()))],
   clouds: (r) => [...margins(r, 10, () => cloud(r), 80), ...margins(r, 10, () => sc(pick(r, CANDY), 75 + r() * 35, r), 70)],
   lava: (r, m, P) => [...margins(r, 10, () => sc(pick(r, LAVA_ROCKS), 50 + r() * 40, r)), ...margins(r, 4, () => sc('lavaplant', 50 + r() * 15, r)),
@@ -636,9 +669,7 @@ function surroundProps(theme, r) {
       case 'fort': place(k < 0.35 ? sc('tree', 220 + r() * 100, r) : k < 0.7 ? sc('flowerbush', 110 + r() * 60, r) : k < 0.85 ? sc('fence', 200, r) : rock(r, 1.2 + r())); break;
       case 'lava': place(k < 0.45 ? sc(pick(r, LAVA_ROCKS), 100 + r() * 100, r) : k < 0.65 ? sc('deadtree', 200 + r() * 80, r) : k < 0.8 ? sc('twisted', 160 + r() * 80, r) : sc('lavaplant', 90 + r() * 50, r)); break;
       case 'clouds': place(k < 0.5 ? cloud(r, 1.25) : sc(pick(r, CANDY), 110 + r() * 90, r)); break;
-      case 'winter': if (i < 3) { place(frozenPond(r, 0.9 + r() * 0.4)); break; } place(k < 0.42 ? sc(pick(r, SNOWPINES), 160 + r() * 140, r) : k < 0.56 ? sc(pick(r, SNOWPINES), 140 + r() * 100, r)
-        : k < 0.64 ? sc('snowman', 90, r, { ry: (r() - 0.5) * 0.8 }) : k < 0.71 ? sc('hklantern', 85, r) : k < 0.77 ? sc('reindeer2', 150, r) : k < 0.82 ? sc('sleigh', 170, r) : k < 0.87 ? sc('xmaslit', 230, r)
-        : k < 0.92 ? sc('nutcracker', 80, r, { ry: (r() - 0.5) * 0.8 }) : k < 0.96 ? sc('snowpile', 90, r) : sc('hkbench', 90, r)); break;
+      case 'winter': break; // placed by winterDecor
       case 'attic': place(k < 0.3 ? sc(pick(r, ['pine', 'pinecrooked']), 220 + r() * 120, r) : k < 0.65 ? sc(pick(r, GRAVES), 90 + r() * 40, r, { ry: (r() - 0.5) * 0.6 }) : k < 0.78 ? sc('ironfence', 140, r, { ry: r() < 0.5 ? 0 : Math.PI / 2 }) : k < 0.88 ? sc('jack', 60 + r() * 20, r) : k < 0.95 ? sc('lantern', 60, r) : sc('gyrocks', 70, r)); break;
       case 'bay': place(k < 0.7 ? mesh(G.sphere(8 + r() * 16), plastic('#ffffff', { opacity: 0.45, rough: 0.05, clearcoat: 1 }), 0, 8, 0, { cast: false }) : k < 0.88 ? sc(pick(r, BOATS), 120 + r() * 60, r) : sc('flagbuoy', 70, r)); break;
       case 'trenches': place(k < 0.18 ? sc(pick(r, ['palmshort', 'palmbend']), 200 + r() * 80, r) : k < 0.3 ? sc('sandspire', 100 + r() * 60, r) : k < 0.5 ? mesh(G.star(26, 11, 6, 3), plastic('#f08a5d', { rough: 0.6, clearcoat: 0 }), 0, 2, 0, { rx: -Math.PI / 2, rz: r() * 6 }) : k < 0.7 ? mesh(G.hemi(16), plastic('#f3a5c0', { rough: 0.4 }), 0, 0, 0, { s: [1, 0.5, 1.2] }) : rock(r, 0.7, '#b5a184')); break;
@@ -698,6 +729,7 @@ export function buildBoard(mapId, flip) {
   const clear = (o) => !['fort', 'trenches', 'clouds', 'rocket', 'lava', 'attic', 'pool', 'bay', 'winter'].includes(m.theme) || Object.values(nodes).every((p) => Math.hypot(o.position.x - p.x, o.position.z - p.z) > 130);
   for (const o of PROPS[m.theme](r, m, P) || []) if (clear(o)) scene.add(o);
   for (const o of surroundProps(m.theme, r)) scene.add(o);
+  if (m.theme === 'winter') for (const o of winterDecor(r, nodes, m.edges)) scene.add(o);
   scene.traverse((o) => {
     if (!o.isMesh || o === ground) return;
     const mt = o.material;
