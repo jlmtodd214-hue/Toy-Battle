@@ -1,10 +1,11 @@
 // SVG board renderer. Two layers:
 //  - static: terrain art (textures, paths, bases, H.Q.) — rendered once per map/orientation
 //  - dynamic: medals, troops, highlights and tap targets — re-rendered every update
-import { TEAM, troopSpriteSVG, src, DUCK_PATH } from './troops.js';
+import { TEAM, troopSpriteSVG, src, DUCK_PATH, cardArtSrc } from './troops.js';
 import { topOf, ownerOf, typeOf } from './engine.js';
 import { C, P } from './paint.js';
 import { LAYOUT } from './layout.js';
+import { FLAT_LAYOUT } from './layout-flat.js';
 
 // Image space of the rendered boards (square; see tools/render).
 export const W = 1600, H = 1600;
@@ -62,7 +63,7 @@ const BOARD_DEFS = `
 
 // ------------------------------------------------------------------ rendering
 // Node positions on the angled renders: [x, y, scaleX, scaleY] in the 1000 x 1600 image space.
-const lay = (m, flip) => LAYOUT[m.id][flip ? 'b' : 'r'];
+const lay = (m, flip) => (FLAT_LAYOUT[m.id] || LAYOUT[m.id])[flip ? 'b' : 'r'];
 
 // Terrain is a pre-rendered 3D image (tools/render); effect badges are drawn on top.
 export function renderStatic(m, { flip = false, lite = false } = {}) {
@@ -82,10 +83,46 @@ export function renderStatic(m, { flip = false, lite = false } = {}) {
   return out + '</svg>';
 }
 
+// Flat (2D) boards: a troop lies on its base as a flat card, the way it looks in the hand.
+// The opponent's cards are turned around to face their side of the table.
+const CARD_W = 112, CARD_H = 140;
+function flatCardSVG(t, color, mine, k = 1) {
+  const c = TEAM[color], w = CARD_W * k, h = CARD_H * k, pic = cardArtSrc(t, color) || src(t, color);
+  const num = t === 0 ? `<path d="${DUCK_PATH}" transform="translate(-11 ${-h / 2 - 13}) scale(0.92)" fill="#fff" stroke="${c.dark}" stroke-width="1.6" stroke-linejoin="round"/>`
+    : `<text y="${-h / 2 + 4}" text-anchor="middle" font-size="${24 * k}" font-weight="900" fill="#fff" stroke="${c.dark}" stroke-width="1.2" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`;
+  const tab = color === 'blue' ? `M${-w * 0.3} ${-h / 2 + 2}V${-h / 2 - 10}Q${-w * 0.3} ${-h / 2 - 20} ${-w * 0.2} ${-h / 2 - 20}H${w * 0.2}Q${w * 0.3} ${-h / 2 - 20} ${w * 0.3} ${-h / 2 - 10}V${-h / 2 + 2}Z`
+    : `M${-w * 0.3} ${-h / 2 + 2}V${-h / 2 - 10}L0 ${-h / 2 - 22}L${w * 0.3} ${-h / 2 - 10}V${-h / 2 + 2}Z`;
+  return `<g transform="rotate(${mine ? 0 : 180})">
+    <rect x="${-w / 2 + 4}" y="${-h / 2 + 6}" width="${w}" height="${h}" rx="${12 * k}" fill="#000" opacity=".35" filter="url(#f-blur2)"/>
+    <path d="${tab}" fill="${c.main}" stroke="#0b1024" stroke-width="3"/>
+    <rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${12 * k}" fill="${c.main}" stroke="#0b1024" stroke-width="3"/>
+    <path d="M${-w * 0.3 + 1.5} ${-h / 2 - 1}H${w * 0.3 - 1.5}V${-h / 2 + 3}H${-w * 0.3 + 1.5}Z" fill="${c.main}"/>
+    <rect x="${-w / 2 + 7 * k}" y="${-h / 2 + 7 * k}" width="${w - 14 * k}" height="${h - 34 * k}" rx="${7 * k}" fill="#eef1f6"/>
+    <image href="${pic}" x="${-w / 2 + 7 * k}" y="${-h / 2 + 7 * k}" width="${w - 14 * k}" height="${h - 34 * k}" preserveAspectRatio="xMidYMid meet"/>
+    ${num}
+  </g>`;
+}
+function flatTokenSVG(s, nodeId, [x, y, sx], opts) {
+  const st = s.stacks[nodeId], top = topOf(s, nodeId), color = ownerOf(top), t = typeOf(top), depth = st.length;
+  const mine = color === (opts.flip ? 'blue' : 'red');
+  // covered troops peek out underneath as the team-coloured edges of the cards below
+  let under = '';
+  for (let i = Math.min(depth, 4) - 1; i >= 1; i--) {
+    const id = st[st.length - 1 - i], tc = TEAM[ownerOf(id)];
+    under += `<rect x="${-CARD_W * sx / 2 + i * 5}" y="${-CARD_H * sx / 2 + i * 5}" width="${CARD_W * sx}" height="${CARD_H * sx}" rx="${12 * sx}" fill="${tc.dark}" stroke="#0b1024" stroke-width="3"/>`;
+  }
+  const fresh = opts.fresh?.has(nodeId) ? ' fresh' : '';
+  return `<g class="stack flat" data-node="${nodeId}" transform="translate(${x} ${y})">${under}
+    <g class="token${fresh}">${flatCardSVG(t, color, mine, sx)}</g>
+    ${depth > 1 ? `<g transform="translate(${50 * sx} ${-62 * sx}) scale(${sx})">${C(0, 0, 16, '#222', 'r')}<text y="6.5" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="Nunito, sans-serif">×${depth}</text></g>` : ''}
+  </g>`;
+}
+
 // A troop stands on its base as a 3D figure; covered troops show as stacked discs.
 function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   const st = s.stacks[nodeId];
   if (!st || !st.length) return '';
+  if (opts.flat) return flatTokenSVG(s, nodeId, [x, y, sx, sy], opts);
   const top = topOf(s, nodeId);
   const color = ownerOf(top), t = typeOf(top), c = TEAM[color];
   const depth = st.length, k = sx;
@@ -112,6 +149,7 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
 
 export function renderDynamic(s, m, opts = {}) {
   const L = lay(m, !!opts.flip);
+  opts = { ...opts, flat: !!m.flat };
   let out = `<svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
   out += '<g class="medals">';
   m.regions.forEach((r, i) => {
@@ -136,7 +174,8 @@ export function renderDynamic(s, m, opts = {}) {
   out += '</g>';
   if (opts.ghost) {
     const [x, y, sx, sy] = L.nodes[opts.ghost.node], t = typeOf(opts.ghost.id), color = ownerOf(opts.ghost.id), c = TEAM[color];
-    out += `<g class="ghost-token" transform="translate(${x} ${y})"><ellipse rx="${56 * sx}" ry="${56 * sy}" fill="${c.main}" stroke="#fff" stroke-width="5"/>
+    if (m.flat) out += `<g class="ghost-token" transform="translate(${x} ${y})" opacity=".85">${flatCardSVG(t, color, color === (opts.flip ? 'blue' : 'red'), sx)}</g>`;
+    else out += `<g class="ghost-token" transform="translate(${x} ${y})"><ellipse rx="${56 * sx}" ry="${56 * sy}" fill="${c.main}" stroke="#fff" stroke-width="5"/>
       <g class="bob t${t}"><image href="${src(t, color)}" x="${-110 * sx}" y="${-186 * sx}" width="${220 * sx}" height="${220 * sx}"/></g></g>`;
   }
   // tap targets: base footprint plus the space a standing figure occupies, nearest on top

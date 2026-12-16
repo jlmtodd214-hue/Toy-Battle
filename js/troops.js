@@ -48,6 +48,9 @@ const CARD_ART = {
   commando: { red: 'assets/cards/capn-red.webp', blue: 'assets/cards/capn-blue.webp', sides: true }, // Cap'n's card
   volt: { red: 'assets/cards/robot-red.webp', blue: 'assets/cards/robot-blue.webp', zoom: 1.25, sides: true }, // XB-42's card
 };
+// Path of a look's still card picture for this team, or null when it has none.
+export const cardArtSrc = (type, color = 'red') => CARD_ART[slot(type).look]?.[color] || null;
+
 export function cardArtImg(type, color = 'red') {
   const a = CARD_ART[slot(type).look], f = a?.[color];
   // dx: nudge the picture sideways (percent of its width)

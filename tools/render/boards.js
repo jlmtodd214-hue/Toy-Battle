@@ -6,7 +6,7 @@ import { MAP_LIST, MAPS } from '../../js/maps.js';
 import { loadScenery, sc, pick } from './scenery.js';
 export { loadScenery };
 
-export const MAP_IDS = MAP_LIST.map((m) => m.id);
+export const MAP_IDS = MAP_LIST.filter((m) => !m.flat).map((m) => m.id); // flat boards are pictures, not 3D renders
 const BW = 1000, BH = 1600, BASE = 128;
 // Rendered image space: square, so wide phone screens still show real terrain at the sides.
 export const IW = 1600, IH = 1600;
