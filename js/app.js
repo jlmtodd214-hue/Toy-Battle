@@ -597,6 +597,9 @@ function settings(fromOnline = false) {
       <p class="note credits">Christmas trees on Winter Wonderland: <a href="https://sketchfab.com/3d-models/christmas-tree-037e1ac7f30543d1b0f2635b1d1e2e1a" target="_blank" rel="noopener">"Christmas Tree"</a> by
         <a href="https://sketchfab.com/whitewashstudio" target="_blank" rel="noopener">Marc Sawyer</a>, licensed
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (simplified for the game).<br>
+        Lit Christmas trees on Winter Wonderland: <a href="https://sketchfab.com/3d-models/25k-followers-christmas-special-1fd1cdc4c2d94ecfa8d80a25f1818e8c" target="_blank" rel="noopener">"2.5k Followers Christmas Special"</a> by
+        <a href="https://sketchfab.com/jeandiz" target="_blank" rel="noopener">Mateusz Woliński</a>, licensed
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (simplified for the game).<br>
         Other scenery: free CC0 models by Kenney, Quaternius, Kay Lousberg and Asset Quest.</p>
     </div>`);
   el.querySelector('[name=mute]').onchange = (e) => setMuted(!e.target.checked);
