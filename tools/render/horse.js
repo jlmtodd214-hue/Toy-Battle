@@ -75,12 +75,10 @@ function addHorn(model, t) {
   const at = new THREE.Vector3((box.min.x + box.max.x) / 2, brow.y - 0.02 * len, brow.z - 0.075 * len);
   let bone = null, best = Infinity;
   mesh.skeleton.bones.forEach((b) => { const d = b.getWorldPosition(new THREE.Vector3()).distanceTo(at); if (d < best) { best = d; bone = b; } });
-  const H = 0.28 * len, R = 0.055 * len;
+  const H = 0.23 * len, R = 0.045 * len;
   const mat = new THREE.MeshPhysicalMaterial({ color: t.main, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2 });
   const horn = new THREE.Group();
   horn.add(new THREE.Mesh(new THREE.ConeGeometry(R, H, 32), mat));
-  const ridge = new THREE.MeshPhysicalMaterial({ color: t.light, roughness: 0.3, clearcoat: 0.8 });
-  for (let i = 0; i < 4; i++) { const k = (i + 0.6) / 5; const ring = new THREE.Mesh(new THREE.TorusGeometry(R * (1 - k) * 1.02, R * 0.12, 8, 24), ridge); ring.position.y = -H / 2 + k * H; ring.rotation.x = Math.PI / 2 + 0.25; horn.add(ring); }
   horn.children[0].castShadow = true;
   // stand it on the brow, leaning forward a little
   horn.position.copy(at).add(new THREE.Vector3(0, H * 0.46, H * 0.06));
