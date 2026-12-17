@@ -112,7 +112,7 @@ export function duckIcon(cls = 'duck-ico') {
 }
 export const badgeHTML = (t) => (t === 0 ? duckIcon() : t);
 
-export function cardHTML(id, { count = 1, locked = false, extraClass = '' } = {}) {
+export function cardHTML(id, { count = 1, locked = false, extraClass = '', still = false } = {}) {
   const t = +id[1];
   const color = id[0] === 'r' ? 'red' : 'blue';
   const tr = TROOPS[t];
@@ -120,7 +120,7 @@ export function cardHTML(id, { count = 1, locked = false, extraClass = '' } = {}
   <div class="card ${color} ${locked ? 'locked' : ''} ${cardArtImg(t, color) ? 'has-img' : ''} ${extraClass}" data-id="${id}" data-type="${t}">
     ${cardTab(color, true)}
     <div class="card-badge">${badgeHTML(t)}</div>
-    <div class="card-art">${cardArtImg(t, color) || troopArt(t, color, 'idle')}</div>
+    <div class="card-art">${cardArtImg(t, color) || troopArt(t, color, still ? '' : 'idle')}</div>
     <div class="card-name">${tr.name}</div>
     ${t === 7 ? '' : `<div class="card-fx">${effectIcon(t)}</div>`}
     ${count > 1 ? `<div class="card-count">×${count}</div>` : ''}
