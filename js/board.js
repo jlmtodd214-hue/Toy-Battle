@@ -1,7 +1,7 @@
 // SVG board renderer. Two layers:
 //  - static: terrain art (textures, paths, bases, H.Q.) — rendered once per map/orientation
 //  - dynamic: medals, troops, highlights and tap targets — re-rendered every update
-import { TEAM, troopSpriteSVG, src, DUCK_PATH, cardHTML } from './troops.js';
+import { TEAM, TROOPS, troopSpriteSVG, src, DUCK_PATH, cardArtInfo, effectIconInner } from './troops.js';
 import { topOf, ownerOf, typeOf } from './engine.js';
 import { C, P } from './paint.js';
 import { LAYOUT } from './layout.js';
@@ -85,14 +85,52 @@ export function renderStatic(m, { flip = false, lite = false } = {}) {
 
 // Flat (2D) boards: a troop lies on its base as a flat card, the way it looks in the hand.
 // The opponent's cards are turned around to face their side of the table.
-const CARD_W = 112, CARD_H = 149, CARD_PX = 90; // board units; the hand card is laid out at 90 x 120 px and scaled up
+// ---- cards lying on a 2D board: the hand card redrawn in plain SVG (same geometry as the hand card's CSS,
+// laid out in a 90 x 120 box). Plain SVG draws identically in every browser.
+const CARD_W = 112, CARD_H = 149; // board units
+const CARD_LOOK = { red: { top: '#e9646a', peak: '#eb7074', mid: '#e5484d', bot: '#c7363c' }, blue: { top: '#5891de', peak: '#669ae0', mid: '#3b7dd8', bot: '#2d64b2' } };
+export const FLAT_DEFS = `
+  ${['red', 'blue'].map((c) => `<linearGradient id="fc-body-${c}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${CARD_LOOK[c].top}"/><stop offset=".38" stop-color="${CARD_LOOK[c].mid}"/><stop offset="1" stop-color="${CARD_LOOK[c].bot}"/></linearGradient>
+  <linearGradient id="fc-tab-${c}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${CARD_LOOK[c].peak}"/><stop offset="${c === 'blue' ? '.77' : '.7'}" stop-color="${CARD_LOOK[c].top}"/><stop offset="1" stop-color="${CARD_LOOK[c].top}"/></linearGradient>`).join('')}
+  <radialGradient id="fc-panel" gradientUnits="userSpaceOnUse" cx="45" cy="39.1" r="66.5"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#d9dee6"/><stop offset="1" stop-color="#9aa3ae"/></radialGradient>
+  <linearGradient id="fc-pin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".4"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+  <linearGradient id="fc-fx" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d7dce3"/></linearGradient>
+  <clipPath id="fc-inner"><rect x="3" y="3" width="84" height="114" rx="9"/></clipPath>
+  <clipPath id="fc-frame-r"><path d="M81 3H87V117H3V95H81Z"/></clipPath>
+  <clipPath id="fc-frame-l"><path d="M3 3H9V95H87V117H3Z"/></clipPath>
+  <filter id="fc-ds" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.4"/><feOffset dy="2" result="o"/><feFlood flood-color="#000" flood-opacity=".33"/><feComposite in2="o" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+// tab (arch for blue, gable for red) mapped from its 60 x 30 design box into the card's coordinates
+const tabX = (x) => +(17.27 + x * 0.924).toFixed(2), tabY = (y) => +(-21 + y * 1.0433).toFixed(2);
+const TAB = {
+  blue: { line: `M${tabX(2)} ${tabY(23)}V${tabY(14)}Q${tabX(2)} ${tabY(3)} ${tabX(13)} ${tabY(3)}H${tabX(47)}Q${tabX(58)} ${tabY(3)} ${tabX(58)} ${tabY(14)}V${tabY(23)}`,
+    fill: `M${tabX(2)} ${tabY(30)}V${tabY(14)}Q${tabX(2)} ${tabY(3)} ${tabX(13)} ${tabY(3)}H${tabX(47)}Q${tabX(58)} ${tabY(3)} ${tabX(58)} ${tabY(14)}V${tabY(30)}Z` },
+  red: { line: `M${tabX(2)} ${tabY(23)}V${tabY(10)}L${tabX(30)} ${tabY(2)}L${tabX(58)} ${tabY(10)}V${tabY(23)}`,
+    fill: `M${tabX(2)} ${tabY(30)}V${tabY(10)}L${tabX(30)} ${tabY(2)}L${tabX(58)} ${tabY(10)}V${tabY(30)}Z` },
+};
 function flatCardSVG(id, mine, k = 1) {
-  // the very same card markup and styles as the hand (tab, frame, picture overlap, ability icon, name), shown still
-  const w = CARD_W * k, h = CARD_H * k, sc = w / CARD_PX;
-  return `<foreignObject x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" style="overflow:visible">
-    <div xmlns="http://www.w3.org/1999/xhtml" class="flatcard" style="width:${w}px;height:${h}px;transform:rotate(${mine ? 0 : 180}deg)">
-      <div style="width:${CARD_PX}px;height:120px;transform:scale(${sc});transform-origin:0 0">${cardHTML(id, { still: true })}</div>
-    </div></foreignObject>`;
+  const t = +id[1], color = id[0] === 'r' ? 'red' : 'blue', tab = TAB[color], sc = (CARD_W * k) / 90;
+  const art = cardArtInfo(t, color);
+  const pic = art ? art.src : src(t, color);
+  // picture: scaled 1.14 about (45,76); a zoomed picture is also scaled about its 22% line; trimmed by the frame rules
+  const imgAttrs = art?.zoom ? ` transform="translate(45 ${(7 + 0.22 * 92).toFixed(2)}) scale(${art.zoom}) translate(-45 ${-(7 + 0.22 * 92).toFixed(2)})"` : (art?.dx ? ` transform="translate(${(80 * art.dx / 100).toFixed(2)} 0)"` : '');
+  const clip = art ? (art.sides ? 'M10.6 -48H133V111H10.6Z' : 'M-43 -48H79.4V111H-43Z') : null;
+  const artEl = `<g transform="translate(45 76) scale(1.14) translate(-45 -76)">${clip ? `<clipPath id="fc-art-${art.sides ? 's' : 'n'}"><path d="${clip}"/></clipPath>` : ''}
+      <g ${clip ? `clip-path="url(#fc-art-${art.sides ? 's' : 'n'})"` : ''}><g${imgAttrs}><image href="${pic}" x="5" y="7" width="80" height="92" preserveAspectRatio="xMidYMid meet" filter="url(#fc-ds)"/></g></g></g>`;
+  const frame = art ? `<rect x="3" y="3" width="84" height="114" rx="9" fill="url(#fc-body-${color})" clip-path="url(#fc-frame-${art.sides ? 'l' : 'r'})"/>` : '';
+  const badge = t === 0 ? `<path d="${DUCK_PATH}" transform="translate(36 -16) scale(.75)" fill="#fff" stroke="#0b1024" stroke-width="1.6" stroke-linejoin="round"/>`
+    : `<text x="45" y="-2" text-anchor="middle" font-size="17" fill="#fff" stroke="#0b1024" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`;
+  const fx = t === 7 ? '' : `<g filter="url(#fc-ds)"><rect x="63.5" y="72.5" width="19" height="19" rx="5.5" fill="url(#fc-fx)" stroke="#000" stroke-opacity=".47"/><g transform="translate(64 73) scale(${(18 / 24).toFixed(4)})">${effectIconInner(t)}</g></g>`;
+  return `<g transform="rotate(${mine ? 0 : 180}) scale(${sc.toFixed(4)}) translate(-45 -60)">
+    <rect x="0" y="5" width="90" height="120" rx="12" fill="#0b1024"/>
+    <rect x="0" y="0" width="90" height="120" rx="12" fill="#0b1024"/>
+    <rect x="3" y="3" width="84" height="114" rx="9" fill="url(#fc-body-${color})"/>
+    <g clip-path="url(#fc-inner)"><rect x="3" y="3" width="84" height="2" fill="#fff" fill-opacity=".53"/><rect x="3" y="114" width="84" height="3" fill="#000" fill-opacity=".33"/></g>
+    <rect x="9" y="9" width="72" height="86" rx="6" fill="url(#fc-panel)"/><rect x="9" y="9" width="72" height="8" rx="6" fill="url(#fc-pin)"/>
+    <path d="${tab.fill}" fill="url(#fc-tab-${color})"/><path d="${tab.line}" fill="none" stroke="#0b1024" stroke-width="3"/>
+    ${artEl}${frame}${badge}
+    <text x="45" y="110" text-anchor="middle" font-size="14" fill="#fff" stroke="#000" stroke-opacity=".55" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round" font-family="'Lilita One', Nunito, sans-serif">${TROOPS[t].name}</text>
+    ${fx}
+  </g>`;
 }
 function flatTokenSVG(s, nodeId, [x, y, sx], opts) {
   const st = s.stacks[nodeId], top = topOf(s, nodeId), color = ownerOf(top), t = typeOf(top), depth = st.length;
@@ -142,7 +180,7 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
 export function renderDynamic(s, m, opts = {}) {
   const L = lay(m, !!opts.flip);
   opts = { ...opts, flat: !!m.flat };
-  let out = `<svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  let out = `<svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${m.flat ? `<defs>${FLAT_DEFS}</defs>` : ''}`;
   out += '<g class="medals">';
   m.regions.forEach((r, i) => {
     const taken = s.taken[i];

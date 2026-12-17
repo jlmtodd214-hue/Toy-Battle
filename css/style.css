@@ -573,6 +573,3 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .mode-toggle b { padding: 2px 10px; font-weight: 400; color: #555; background: #e9edf3; }
 .mode-toggle b.on { background: var(--ink); color: #fff; }
 
-/* cards lying on a 2D board: identical to the hand cards, just not interactive */
-.flatcard { position: relative; pointer-events: none; }
-.game .flatcard .card { width: 90px; height: 120px; max-width: none; aspect-ratio: auto; margin: 0; transition: none; animation: none; }

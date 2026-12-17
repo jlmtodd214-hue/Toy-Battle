@@ -51,6 +51,12 @@ const CARD_ART = {
 // Path of a look's still card picture for this team, or null when it has none.
 export const cardArtSrc = (type, color = 'red') => CARD_ART[slot(type).look]?.[color] || null;
 
+// Still card picture and its overlap options (sides / zoom / dx) for the 2D boards.
+export function cardArtInfo(type, color = 'red') {
+  const a = CARD_ART[slot(type).look], f = a?.[color];
+  return f ? { src: f, sides: !!a.sides, zoom: a.zoom || 0, dx: a.dx || 0 } : null;
+}
+
 export function cardArtImg(type, color = 'red') {
   const a = CARD_ART[slot(type).look], f = a?.[color];
   // dx: nudge the picture sideways (percent of its width)
