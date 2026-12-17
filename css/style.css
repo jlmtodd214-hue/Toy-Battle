@@ -567,3 +567,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 @media (max-height: 760px) { .game .card-badge { top: -20px; } }
 /* cards in the hand stay still (no bobbing while they're playable) */
 .card.ready:not(.selected), .game .card.ready:not(.selected) { animation: none; }
+
+/* 3D / 2D switch on a map card */
+.mode-toggle { display: inline-flex; margin-top: 6px; border: 2px solid var(--ink); border-radius: 99px; overflow: hidden; font-family: 'Lilita One'; font-size: 13px; }
+.mode-toggle b { padding: 2px 10px; font-weight: 400; color: #555; background: #e9edf3; }
+.mode-toggle b.on { background: var(--ink); color: #fff; }

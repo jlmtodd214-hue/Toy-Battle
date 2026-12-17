@@ -136,6 +136,9 @@ function boardNames(back) {
 }
 
 // --------------------------------------------------------------- map picker
+// Play the Backyard Fort as a flat, top-down 2D board (troops as cards) instead of 3D.
+const fortFlat = () => { try { return localStorage.getItem('tt.fort2d') === '1'; } catch { return false; } };
+
 function mapPicker(title, onPick, { allowRandom = true, back = 'home' } = {}) {
   const reopen = () => mapPicker(title, onPick, { allowRandom, back });
   const el = screen(`
@@ -143,13 +146,22 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home' } = {}) {
     <div class="map-grid">
       ${allowRandom ? `<button class="map-card random" data-map="random"><div class="mp-prev"><div class="dice">🎲</div></div><div class="mp-name">Random</div><div class="mp-blurb">Surprise me</div></button>` : ''}
       ${MAP_LIST.map((m) => `<button class="map-card" data-map="${m.id}"><div class="mp-prev">${renderPreview(m)}</div>
-        <div class="mp-name">${esc(m.name)}</div><div class="mp-blurb">${m.blurb}</div><div class="mp-obj"><span class="medal-ico"></span>${m.objective} to win</div></button>`).join('')}
+        <div class="mp-name">${esc(m.name)}</div><div class="mp-blurb">${m.blurb}</div><div class="mp-obj"><span class="medal-ico"></span>${m.objective} to win</div>
+        ${MAPS[m.id + '2d'] ? `<span class="mode-toggle" role="switch" aria-checked="${fortFlat()}" data-act="flat-mode"><b class="${fortFlat() ? '' : 'on'}">3D</b><b class="${fortFlat() ? 'on' : ''}">2D</b></span>` : ''}</button>`).join('')}
     </div>`, 'maps');
   el.addEventListener('click', (ev) => {
     if (ev.target.closest('[data-act=board-names]')) { sfx('tap'); boardNames(reopen); return; }
+    const tg = ev.target.closest('[data-act=flat-mode]');
+    if (tg) {
+      // 3D / 2D switch on the fort's card (remembered on this device)
+      const on = !fortFlat(); try { localStorage.setItem('tt.fort2d', on ? '1' : '0'); } catch { /* storage unavailable */ }
+      tg.setAttribute('aria-checked', on); tg.children[0].className = on ? '' : 'on'; tg.children[1].className = on ? 'on' : '';
+      sfx('tap'); return;
+    }
     const b = ev.target.closest('[data-map]');
     if (!b) return;
     let id = b.dataset.map;
+    if (MAPS[id + '2d'] && fortFlat()) id += '2d';
     if (id === 'random') id = MAP_LIST[Math.floor(Math.random() * MAP_LIST.length)].id;
     sfx('tap');
     onPick(id);

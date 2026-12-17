@@ -53,6 +53,10 @@ M.push({
   ],
 });
 
+// Backyard Fort, 2D: the same board seen straight down, with troops placed as flat cards
+// (chosen with the 2D toggle on the fort's card in the map picker; not listed on its own).
+M.push({ ...JSON.parse(JSON.stringify(M[0])), id: 'fort2d', flat: true, hidden: true });
+
 // 2. Candy Clouds -------------------------------------------------------------
 M.push({
   id: 'clouds', name: 'Candy Clouds', theme: 'clouds', objective: 8,
@@ -442,4 +446,6 @@ for (const m of M) {
 
 export const MAPS = Object.fromEntries(M.map((m) => [m.id, m]));
 // Order shown in the map picker (Skyhoop Stadium first).
-export const MAP_LIST = [MAPS.stadium, ...M.filter((m) => m.id !== 'stadium')];
+export const MAP_LIST = [MAPS.stadium, ...M.filter((m) => m.id !== 'stadium' && !m.hidden)];
+// the 2D fort always carries the fort's (possibly renamed) name
+Object.defineProperty(MAPS.fort2d, 'name', { get: () => `${MAPS.fort.name} (2D)`, set: () => {} });
