@@ -40,7 +40,9 @@ const phase = (seed = 0) => -(((typeof performance !== 'undefined' ? performance
 // Card-only artwork for some looks (hand and discard cards); the board keeps the 3D figure.
 const CARD_ART = {
   unicorn: { red: 'assets/cards/unicorn.webp', blue: 'assets/cards/unicorn-blue.webp' },
+  unicorn2: { red: 'assets/cards/unicorn.webp', blue: 'assets/cards/unicorn-blue.webp' }, // Twinkle uses Star's card picture
   trex: { red: 'assets/cards/trex.webp', blue: 'assets/cards/trex.webp' },
+  trex2: { red: 'assets/cards/trex.webp', blue: 'assets/cards/trex.webp' }, // Stomper uses Roxy's card picture
   rattles: { red: 'assets/cards/skull-red.webp', blue: 'assets/cards/skull-blue.webp' }, // Skully's card
   knight: { red: 'assets/cards/knight-red.webp', blue: 'assets/cards/knight-blue.webp' }, // Jumbo's card
   monkey: { red: 'assets/cards/monkey-red.webp', blue: 'assets/cards/monkey-blue.webp' }, // Hook's card
