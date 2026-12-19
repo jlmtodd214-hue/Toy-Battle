@@ -446,6 +446,6 @@ for (const m of M) {
 
 export const MAPS = Object.fromEntries(M.map((m) => [m.id, m]));
 // Order shown in the map picker (Skyhoop Stadium first).
-export const MAP_LIST = [MAPS.stadium, ...M.filter((m) => m.id !== 'stadium' && !m.hidden)];
+export const MAP_LIST = [MAPS.winter, MAPS.stadium, ...M.filter((m) => m.id !== 'stadium' && m.id !== 'winter' && !m.hidden)];
 // the 2D fort always carries the fort's (possibly renamed) name
 Object.defineProperty(MAPS.fort2d, 'name', { get: () => `${MAPS.fort.name} (2D)`, set: () => {} });
