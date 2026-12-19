@@ -139,10 +139,14 @@ function boardNames(back) {
 // Play the Backyard Fort as a flat, top-down 2D board (troops as cards) instead of 3D.
 const fortFlat = () => { try { return localStorage.getItem('tt.fort2d') === '1'; } catch { return false; } };
 
-function mapPicker(title, onPick, { allowRandom = true, back = 'home' } = {}) {
-  const reopen = () => mapPicker(title, onPick, { allowRandom, back });
+// Bot strength, remembered on this device: 'expert' (default) or 'normal'.
+const botLevel = () => { try { return localStorage.getItem('tt.botlevel') || 'expert'; } catch { return 'expert'; } };
+
+function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick = false } = {}) {
+  const reopen = () => mapPicker(title, onPick, { allowRandom, back, levelPick });
   const el = screen(`
     <header class="topbar">${backBtn(back)}<h2>${title}</h2><button class="icon-btn gear" data-act="board-names" aria-label="Board names">⚙️</button></header>
+    ${levelPick ? `<div class="level-pick">Bot strength <span class="mode-toggle" data-act="bot-level"><b class="${botLevel() === 'normal' ? 'on' : ''}" data-l="normal">Normal</b><b class="${botLevel() === 'expert' ? 'on' : ''}" data-l="expert">Expert</b></span></div>` : ''}
     <div class="map-grid">
       ${allowRandom ? `<button class="map-card random" data-map="random"><div class="mp-prev"><div class="dice">🎲</div></div><div class="mp-name">Random</div><div class="mp-blurb">Surprise me</div></button>` : ''}
       ${MAP_LIST.map((m) => `<button class="map-card" data-map="${m.id}"><div class="mp-prev">${renderPreview(m)}</div>
@@ -151,6 +155,8 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home' } = {}) {
     </div>`, 'maps');
   el.addEventListener('click', (ev) => {
     if (ev.target.closest('[data-act=board-names]')) { sfx('tap'); boardNames(reopen); return; }
+    const lv = ev.target.closest('[data-act=bot-level] b');
+    if (lv) { try { localStorage.setItem('tt.botlevel', lv.dataset.l); } catch { /* storage unavailable */ } lv.parentElement.querySelectorAll('b').forEach((b) => { b.className = b === lv ? 'on' : ''; }); sfx('tap'); return; }
     const tg = ev.target.closest('[data-act=flat-mode]');
     if (tg) {
       // 3D / 2D switch on the fort's card (remembered on this device)
@@ -781,7 +787,7 @@ app.addEventListener('click', (ev) => {
   if (to === 'home') home();
   else if (to === 'online') lobby();
   else if (to === 'msg') msgHome();
-  else if (to === 'bot') mapPicker('Play vs Bot', (id) => startBot(id));
+  else if (to === 'bot') mapPicker('Play vs Bot', (id) => startBot(id, botLevel()), { levelPick: true });
   else if (to === 'bot-resume') playBot(store.get('tt.bot'));
   else if (to === 'local') mapPicker('Pass & Play', (id) => setupLocal(id));
   else if (to === 'local-resume') playLocal(store.get('tt.local'));

@@ -3,7 +3,7 @@ import { botAction } from '../js/bot.js';
 import assert from 'node:assert/strict';
 import { MAP_LIST, MAPS } from '../js/maps.js';
 import * as E from '../js/engine.js';
-import { botTurnActions } from '../js/bot.js';
+import { botTurnActions, expertAction } from '../js/bot.js';
 
 let passed = 0;
 const test = (name, fn) => {
@@ -233,6 +233,15 @@ test('bots finish games on the stadium', () => {
     let n = 0;
     while (s.phase !== 'over' && n++ < 2000) s = E.apply(s, botAction(s));
     assert.equal(s.phase, 'over', 'game ' + g + ' ended');
+  }
+});
+
+test('expert bot plays legal moves to the end of a game', () => {
+  for (const mapId of ['fort', 'pool', 'stadium']) {
+    let s = E.newGame({ mapId, seed: 99 });
+    let n = 0;
+    while (s.phase !== 'over' && n++ < 400) s = E.apply(s, s.current === 'red' ? expertAction(s, { budgetMs: 20 }) : botAction(s));
+    assert.equal(s.phase, 'over', mapId + ' ended');
   }
 });
 

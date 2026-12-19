@@ -573,3 +573,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .mode-toggle b { padding: 2px 10px; font-weight: 400; color: #555; background: #e9edf3; }
 .mode-toggle b.on { background: var(--ink); color: #fff; }
 
+
+.level-pick { display: flex; align-items: center; justify-content: center; gap: 10px; color: #fff; font-family: 'Lilita One'; font-size: 16px; margin: 4px 0 10px; }
+.level-pick .mode-toggle { margin: 0; cursor: pointer; }
+.level-pick .mode-toggle b { padding: 4px 14px; font-size: 14px; }
