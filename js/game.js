@@ -7,7 +7,6 @@ import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
 
 const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
-const HINT_TURNS = 4; // the "how to play a card" hint shows on each player's first two turns
 import { sfx } from './sfx.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -256,7 +255,10 @@ export class GameView {
     // keep the view inside the rendered image when it fits, so its edges never show
     if (w <= IMG_W) x = Math.min(Math.max(x, 0), IMG_W - w);
     if (h <= IMG_H) y = Math.min(Math.max(y, 0), IMG_H - h);
-    else y = Math.max(IMG_H - h, y - saved * (w / cw)); // map shorter than the space: follow the chest down
+    else { // map shorter than the space: tuck the gaps under the HUD (22px) and the lid first, then split the rest
+      const px = w / cw, gap = (h - IMG_H) / px;
+      y = -px * (gap <= 22 + LID_OVERLAP ? Math.min(gap, 22) : 22 + (gap - 22 - LID_OVERLAP) / 2);
+    }
     const vb = `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
     holder.querySelectorAll('svg.board').forEach((el) => el.setAttribute('viewBox', vb));
   }
@@ -313,8 +315,6 @@ export class GameView {
       const t = E.typeOf(this.sel);
       const legal = this.legalFor(t).length;
       html = `<div class="bar info"><div class="txt"><b>${TROOPS[t].name}</b> · ${TROOPS[t].title}<br><span>${TROOPS[t].effect}</span>${legal ? '' : '<br><em>No legal slot right now.</em>'}</div></div>`;
-    } else if (this.myTurn && !pd && s.turn <= HINT_TURNS) {
-      html = '<div class="bar hint"><div class="txt">Drag a card onto a glowing slot, or tap a card then a slot. Or draw 2.</div></div>';
     }
     el.innerHTML = html;
   }
