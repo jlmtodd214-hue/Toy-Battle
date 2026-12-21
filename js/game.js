@@ -7,6 +7,7 @@ import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
 
 const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
+const HINT_TURNS = 4; // the "how to play a card" hint shows on each player's first two turns
 import { sfx } from './sfx.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -76,6 +77,7 @@ export class GameView {
         <div class="chest-box">
           <button class="draw-btn" type="button"></button>
           <div class="hand"></div>
+          <div class="chest-front"></div>
           <div class="rack-meter"></div>
         </div>
       </footer>
@@ -157,11 +159,15 @@ export class GameView {
 
     // my HUD
     const turnText = s.phase === 'over' ? 'Game over'
-      : this.passScreen ? '' : s.current === me ? (s.pending ? 'Resolve effect' : 'Your turn') : `${esc(this.o.names[op])}'s turn…`;
+      : this.passScreen ? '' : s.current === me ? (s.pending ? 'Resolve effect' : 'Your turn') : `${esc(this.o.names[op])}'s turn`;
     patch(this.$('.hud-me'), `
-      ${plate(me, 'me')}
-      <div class="turn-pill ${s.current === me ? 'mine' : ''}">${turnText}</div>
-      <div class="discard-btns">${m.id !== 'stadium' ? `<button class="dcol-toggle ${this.showDcol ? 'on' : ''}" data-act="toggle-dcol" aria-label="${this.showDcol ? 'Hide' : 'Show'} discards beside the board">${this.showDcol ? '👁' : '🙈'}</button>` : ''}<button class="discard-btn" data-act="discard">🗑 ${s.discard.length}</button></div>`);
+      <div class="nameplate ${me} ${s.current === me && s.phase !== 'over' ? 'active' : ''}">
+        <i class="np-gem"></i><b class="np-name">${esc(this.o.names[me])}</b>
+        <span class="np-turn">${P[me].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : turnText}</span>
+        <span class="np-stars"><img src="assets/medal.png" alt="Stars"><b>${P[me].medals}</b><small>/${m.objective}</small></span>
+      </div>
+      ${m.id !== 'stadium' ? `<button class="brass dcol-toggle ${this.showDcol ? 'on' : ''}" data-act="toggle-dcol" aria-label="${this.showDcol ? 'Hide' : 'Show'} discards beside the board">${this.showDcol ? '👁' : '🙈'}</button>` : ''}
+      <button class="brass discard-btn" data-act="discard" aria-label="Discard pile, ${s.discard.length} cards">🗑 ${s.discard.length}</button>`);
 
     // discarded troops shown face-up and faded beside the board: yours bottom-left, theirs top-right
     const showCols = m.id !== 'stadium' && this.showDcol;
@@ -209,20 +215,23 @@ export class GameView {
       patch(hand, cards.map((c) => cardHTML(c.id, {
         locked: c.locked,
         extraClass: `${this.sel === c.id ? 'selected' : ''} ${selectable && !c.locked && this.legalFor(c.t).length ? 'ready' : ''}`,
-      })).join('') || '<div class="empty-hand">No Troops on your rack — draw!</div>');
+      })).join('') || '<div class="empty-hand">No Troops in your chest — draw!</div>');
     }
+    this.markSlid();
 
     this.renderPrompt();
     this.renderOverlay();
-    // Size the board from the chest at its normal height; when a longer message stretches the lid it
-    // covers the bottom of the map instead of shrinking it. The lid's rounded top may overlap the board.
-    const g = this.$('.game'), lid = this.$('.chest-lid');
-    const stretch = Math.max(0, lid.offsetHeight - parseFloat(getComputedStyle(lid).minHeight));
-    const tray = this.$('.hand-area').offsetHeight - stretch - LID_OVERLAP, top = this.$('.hud-top').offsetHeight;
+    // Messages float over the lid, so the chest's height is constant. The lid is a little shorter than it
+    // used to be (--lid-saved): that uncovers more map below the board instead of zooming it (see fitBoard).
+    const g = this.$('.game');
+    const tray = this.$('.hand-area').offsetHeight - LID_OVERLAP, top = this.$('.hud-top').offsetHeight;
     if (!(Math.abs(tray - (this.trayH || 0)) <= 3)) { this.trayH = tray; g.style.setProperty('--tray-h', tray + 'px'); } // ignore pixel-level wobble
     g.style.setProperty('--top-h', Math.max(0, top - 22) + 'px');
     this.fitBoard();
   }
+
+  // Once the hand has been slid over, cards go behind the draw pile's wall (see .hand.slid).
+  markSlid() { const h = this.$('.hand'); h.classList.toggle('slid', h.scrollLeft > 2); }
 
   // Zoom the board so the playable area fills the space between the HUD and the tray.
   fitBoard() {
@@ -234,7 +243,8 @@ export class GameView {
       col.style.setProperty('--dgap', `${n > 1 ? Math.min(4, (room - n * 57) / (n - 1)) : 4}px`);
     }
     const holder = this.$('.board-holder');
-    const cw = holder.clientWidth, ch = holder.clientHeight;
+    const saved = parseFloat(getComputedStyle(this.$('.chest')).getPropertyValue('--lid-saved')) || 0;
+    const cw = holder.clientWidth, ch = holder.clientHeight - saved;
     if (!cw || !ch) return;
     const b = contentBox(this.m, this.viewer === 'blue');
     let w = b.x1 - b.x0, h = b.y1 - b.y0;
@@ -242,9 +252,11 @@ export class GameView {
     if (w / h > ca) h = w / ca; else w = h * ca;
     const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
     let x = cx - w / 2, y = cy - h / 2;
+    h += saved * (w / cw); // the uncovered strip, at the same zoom
     // keep the view inside the rendered image when it fits, so its edges never show
     if (w <= IMG_W) x = Math.min(Math.max(x, 0), IMG_W - w);
     if (h <= IMG_H) y = Math.min(Math.max(y, 0), IMG_H - h);
+    else y = Math.max(IMG_H - h, y - saved * (w / cw)); // map shorter than the space: follow the chest down
     const vb = `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
     holder.querySelectorAll('svg.board').forEach((el) => el.setAttribute('viewBox', vb));
   }
@@ -301,7 +313,7 @@ export class GameView {
       const t = E.typeOf(this.sel);
       const legal = this.legalFor(t).length;
       html = `<div class="bar info"><div class="txt"><b>${TROOPS[t].name}</b> · ${TROOPS[t].title}<br><span>${TROOPS[t].effect}</span>${legal ? '' : '<br><em>No legal slot right now.</em>'}</div></div>`;
-    } else if (this.myTurn && !pd) {
+    } else if (this.myTurn && !pd && s.turn <= HINT_TURNS) {
       html = '<div class="bar hint"><div class="txt">Drag a card onto a glowing slot, or tap a card then a slot. Or draw 2.</div></div>';
     }
     el.innerHTML = html;
@@ -439,6 +451,7 @@ export class GameView {
 
     // drag & drop from the hand (Clash Royale style)
     const hand = this.$('.hand');
+    hand.addEventListener('scroll', () => this.markSlid(), { passive: true });
     hand.addEventListener('pointerdown', (ev) => {
       const card = ev.target.closest('.card');
       if (!card || card.classList.contains('locked') || !this.canSelectCards()) return;

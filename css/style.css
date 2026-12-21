@@ -567,29 +567,60 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 /* ---- toy chest tray ----
    The chest runs off the right edge of the screen, and the cards slide in from there.
    The chest picture is 1229 units wide; --u is one picture unit. It is cut into three slices: the lid's top
-   (188u), a middle that stretches with the message, and the box with five compartments plus the front (433u). */
+   (188u), a plain middle, and the velvet box plus its front (433u). */
 .game .hand-area.chest { --u: calc(min(100vw, 560px) / 1229); padding: 0 0 var(--safe-b); background: none; border: 0; box-shadow: none; border-radius: 0; filter: drop-shadow(0 -3px 6px #0006); }
 .game .hand-area.chest::before { content: ''; position: absolute; inset: calc(100% - 300 * var(--u) - var(--safe-b)) 0 0; background: linear-gradient(#0000, #1a0f07 60%); z-index: -1; }
-.chest-lid { position: relative; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; min-height: calc(393 * var(--u)); padding: calc(66 * var(--u)) calc(40 * var(--u)) 16px; }
+.game .chest { --lid: 120px; --lid-saved: 18; --tuck: 9px; }
+.chest-lid { position: relative; box-sizing: border-box; height: var(--lid); }
 .chest-lid::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(188 * var(--u) + 1px); background: url(../assets/ui/chest-top.webp) 0 0 / 100% 100%; }
 .chest-lid::after { content: ''; position: absolute; left: 0; right: 0; top: calc(188 * var(--u)); bottom: -1px; background: url(../assets/ui/chest-mid.webp) 0 0 / 100% 100%; }
-.chest-lid > * { position: relative; z-index: 1; }
 .chest-box { position: relative; height: calc(433 * var(--u)); background: url(../assets/ui/chest-box.webp) 0 0 / 100% 100%; }
-.game .chest .prompt { margin: 0 0 6px; }
-.game .chest .hud-me { margin: 0; }
+.game .chest .hud-me { position: absolute; z-index: 1; left: calc(98 * var(--u)); right: 10px; bottom: 21px; margin: 0; gap: 7px; }
+.game .chest .prompt { position: absolute; z-index: 4; left: 8px; right: 8px; bottom: calc(21px + 34px + 6px); margin: 0; }
+/* brass nameplate and buttons */
+.nameplate, .game .chest .brass { box-sizing: border-box; height: 34px; border: 1.5px solid #6b3a05; border-radius: 9px; color: #4a2600; background: linear-gradient(#ffe9a0, #f3bb3c 45%, #d08f1a); box-shadow: inset 0 1.5px 0 #fff6cf, inset 0 -2px 0 #a8690d88, 0 2px 4px #0009; }
+.nameplate { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; padding: 0 9px; }
+.np-gem { flex: none; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid #6b3a05; box-shadow: 0 1px 0 #fff6cf; }
+.nameplate.red .np-gem { background: radial-gradient(circle at 35% 30%, #ffc2c4, #e2353b 50%, #8f1d22); }
+.nameplate.blue .np-gem { background: radial-gradient(circle at 35% 30%, #cfe3ff, #2f78e0 50%, #173f7a); }
+.np-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 17px 'Lilita One', sans-serif; text-shadow: 0 1px 0 #fff3bf; }
+.np-name { flex: 0 1 auto; }
+.np-turn { flex: 1 0 auto; max-width: 60%; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 12.5px 'Nunito', sans-serif; color: #6b3d06; }
+.nameplate.active .np-turn { font: 14px 'Lilita One', sans-serif; color: #a3180f; }
+.np-jam { color: #a3180f; font-weight: 800; }
+.np-stars { flex: none; display: flex; align-items: center; gap: 2px; }
+.np-stars img { width: 22px; height: 22px; }
+.np-stars b { font: 18px 'Lilita One', sans-serif; text-shadow: 0 1px 0 #fff3bf; }
+.np-stars small { font-weight: 800; font-size: 12px; }
+.game .chest .brass { flex: none; min-width: 40px; padding: 0 8px; font: 800 14px 'Nunito', sans-serif; cursor: pointer; }
+.game .chest .brass:active { transform: translateY(1px); }
 .game .chest .draw-btn { position: absolute; left: calc(92 * var(--u)); width: calc(196 * var(--u)); bottom: calc(146 * var(--u)); }
 .game .chest .db-card .card-back { width: calc(142 * var(--u)); height: calc(190 * var(--u)); }
 .game .chest .draw-btn small { color: #fff; white-space: nowrap; font-size: calc(35 * var(--u)); text-shadow: 0 1px 2px #000, 0 0 3px #000; }
-.game .chest .hand { position: absolute; left: calc(307 * var(--u) - 12px); right: 0; bottom: calc(141 * var(--u)); margin: 0; padding: 44px 14px 6px 12px; gap: calc(16.5 * var(--u)); scroll-padding-left: 12px; pointer-events: none; }
-.game .chest .hand > * { pointer-events: auto; }
-.game .chest .hand .card { width: calc(195 * var(--u)); max-width: none; }
-.game .chest .hand .card-name { font-size: calc(36 * var(--u)); }
-.game .chest .empty-hand { color: #fff; align-self: center; text-shadow: 0 1px 3px #000; }
-.game .chest .rack-meter { position: absolute; left: calc(118 * var(--u)); right: calc(118 * var(--u)); bottom: calc(88 * var(--u)); margin: 0; justify-content: space-between; gap: 0; }
+.game .chest .hand { position: absolute; left: calc(307 * var(--u) - 12px); right: 0; bottom: calc(141 * var(--u) - var(--tuck) - 6px); margin: 0; padding: 44px 14px 6px 12px; gap: calc(16.5 * var(--u)); scroll-padding-left: 12px; pointer-events: none; }
+/* once the hand has been slid over, cards disappear behind the draw pile's (leaning) wall */
+.game .chest .hand.slid { clip-path: polygon(calc(12px - 3 * var(--u)) 0, 100% 0, 100% 100%, calc(12px - 37 * var(--u)) 100%, calc(12px - 3 * var(--u)) calc(100% - 269 * var(--u))); }
+.game .chest .hand > .card { pointer-events: auto; z-index: 1; }
+/* the chest's front, drawn again above the cards so their bottoms are tucked in behind it */
+.chest-front { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(141 * var(--u)); background: url(../assets/ui/chest-box.webp) 0 100% / 100% calc(433 * var(--u)); pointer-events: none; }
+.chest-front::before { content: ''; position: absolute; left: calc(98 * var(--u)); right: 0; bottom: 100%; height: 7px; background: linear-gradient(#0000, #1a000088); }
+/* cards are taller by --tuck, the part hidden behind the front; everything printed on them moves up by as much */
+.game .chest .hand .card { width: calc(195 * var(--u)); max-width: none; aspect-ratio: auto; height: calc(260 * var(--u) + var(--tuck)); }
+.game .chest .hand .card:not(.selected) { box-shadow: inset 0 2px 0 #fff5, 3px 5px 9px #1a0004cc, -2px 3px 7px #1a000499; }
+.game .chest .hand .card::before { bottom: calc(22px + var(--tuck)); }
+.game .chest .hand .card-art { bottom: calc(18px + var(--tuck)); }
+.game .chest .hand .card-fx { bottom: calc(23px + var(--tuck)); }
+.game .chest .hand .card-name { bottom: calc(3px + var(--tuck)); font-size: calc(36 * var(--u)); }
+.game .chest .empty-hand { position: relative; z-index: 1; color: #fff; align-self: center; text-shadow: 0 1px 3px #000; }
+.game .chest .rack-meter { position: absolute; z-index: 3; left: calc(118 * var(--u)); right: calc(118 * var(--u)); bottom: calc(88 * var(--u)); margin: 0; justify-content: space-between; gap: 0; }
 .game .chest .rm-bar { flex: none; width: calc(390 * var(--u)); padding: 3px; background: #3a1c08; box-shadow: inset 0 2px 3px #000a, 0 1px 0 #ffc37a88; }
 .game .chest .rm-bar i { height: calc(24 * var(--u)); }
 .game .chest .rm-bar i:not(.on) { background: #5b300f; }
 .game .chest .rm-bar.red i.on { background: #ff4a4f; box-shadow: inset 0 2px 0 #ff9a9c; }
 .game .chest .rm-bar.blue i.on { background: #3f8cff; box-shadow: inset 0 2px 0 #9cc6ff; }
-/* short phones: just enough lid for a two-line message, so it never reaches down over the bottom base */
-@media (max-height: 760px) { .chest-lid { min-height: 104px; padding-top: calc(54 * var(--u)); padding-bottom: 11px; } .game .chest .prompt { margin-bottom: 4px; } }
+@media (max-height: 760px) {
+  .game .chest { --lid: 92px; --lid-saved: 12; }
+  .game .chest .hud-me { bottom: 15px; }
+  .game .chest .prompt { bottom: calc(15px + 30px + 4px); }
+  .nameplate, .game .chest .brass { height: 30px; }
+}
