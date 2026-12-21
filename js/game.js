@@ -76,7 +76,6 @@ export class GameView {
         <div class="chest-box">
           <button class="draw-btn" type="button"></button>
           <div class="hand"></div>
-          <div class="hand-more" aria-hidden="true">›</div>
           <div class="rack-meter"></div>
         </div>
       </footer>
@@ -213,7 +212,6 @@ export class GameView {
       })).join('') || '<div class="empty-hand">No Troops on your rack — draw!</div>');
     }
 
-    this.handMore();
     this.renderPrompt();
     this.renderOverlay();
     // Size the board from the chest at its normal height; when a longer message stretches the lid it
@@ -224,12 +222,6 @@ export class GameView {
     if (!(Math.abs(tray - (this.trayH || 0)) <= 3)) { this.trayH = tray; g.style.setProperty('--tray-h', tray + 'px'); } // ignore pixel-level wobble
     g.style.setProperty('--top-h', Math.max(0, top - 22) + 'px');
     this.fitBoard();
-  }
-
-  // Little arrow at the chest's right wall while more cards are waiting off to the side.
-  handMore() {
-    const h = this.$('.hand');
-    this.$('.hand-more').classList.toggle('show', h.scrollWidth - h.clientWidth - h.scrollLeft > 24);
   }
 
   // Zoom the board so the playable area fills the space between the HUD and the tray.
@@ -447,7 +439,6 @@ export class GameView {
 
     // drag & drop from the hand (Clash Royale style)
     const hand = this.$('.hand');
-    hand.addEventListener('scroll', () => this.handMore(), { passive: true });
     hand.addEventListener('pointerdown', (ev) => {
       const card = ev.target.closest('.card');
       if (!card || card.classList.contains('locked') || !this.canSelectCards()) return;
