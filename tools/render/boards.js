@@ -804,6 +804,24 @@ export function boardLayout(mapId, flip) {
 // Maps whose image is rendered wider than square, so their scenery fills wide screens.
 // The camera is the same as the square render; only the frame extends left and right.
 export const WIDE = { pool: 1.5 };
+// The ground beyond the board image, seen by the same camera: a strip that carries on below it (behind the
+// chest) or above it (behind the HUD). It overlaps the image by EXT.lap and fades in there, so no seam shows.
+export const EXT = { bot: 1000, top: 500, lap: 40 }; // in 1600-unit image space; keep in step with js/board.js
+export function renderBoardExt(mapId, flip, side, scale = 1.5, quality = 0.8) {
+  const wf = WIDE[mapId] || 1, fw = IW * wf, h = EXT[side] + EXT.lap;
+  const w = Math.round(fw * scale), ph = Math.round(h * scale);
+  renderer.toneMappingExposure = 0.82;
+  const scene = buildBoard(mapId, flip);
+  const { cam } = fitCamera(MAPS[mapId], flip, IW / IH);
+  cam.setViewOffset(fw, IH, 0, side === 'bot' ? IH - EXT.lap : -EXT[side], fw, h); // also sets the aspect
+  const canvas = renderHQ(scene, cam, w, ph, { ss: 2, ao: { radius: 26, thickness: 12, intensity: 0.85 }, clearAlpha: 1 });
+  renderer.toneMappingExposure = 1.05;
+  const g = canvas.getContext('2d'), lap = EXT.lap * scale;
+  const fade = side === 'bot' ? g.createLinearGradient(0, 0, 0, lap) : g.createLinearGradient(0, ph, 0, ph - lap);
+  fade.addColorStop(0, '#0000'); fade.addColorStop(1, '#000');
+  g.globalCompositeOperation = 'destination-in'; g.fillStyle = fade; g.fillRect(0, 0, w, ph);
+  return canvas.toDataURL('image/webp', quality);
+}
 export function renderBoardImage(mapId, flip, width = 1200, quality = 0.86, wideOk = true) {
   const wf = wideOk ? (WIDE[mapId] || 1) : 1;
   const h = Math.round(width * IH / IW);

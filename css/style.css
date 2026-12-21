@@ -634,20 +634,9 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .game .chest .rm-bar i:not(.on) { background: #5b300f; }
 .game .chest .rm-bar.red i.on { background: #ff4a4f; box-shadow: inset 0 2px 0 #ff9a9c; }
 .game .chest .rm-bar.blue i.on { background: #3f8cff; box-shadow: inset 0 2px 0 #9cc6ff; }
-/* the gang crowded in behind the chest (see render() in game.js): each stands --step below the one before and in
-   front of them, placed so the face falls in the gap beside the chest. --p is 1/430 of the tray's width. */
-.game .chest { --p: calc(var(--w) / 430); --step: calc((var(--lid) + 88 * var(--p)) / 4); }
-.pals { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
-.pal { position: absolute; top: calc(var(--i) * var(--step) - 9px); height: calc(80 * var(--p)); width: auto; max-width: none; filter: drop-shadow(0 -1px 3px #0009); }
-.pal.p7, .pal.p5 { margin-top: calc(11 * var(--p)); }
-.pal.p7 { left: calc(-1 * var(--p)); }
-.pal.p2 { left: calc(-5 * var(--p)); }
-.pal.p4 { left: calc(-8 * var(--p)); }
-.pal.p1 { left: calc(-10 * var(--p)); }
-.pal.p5 { right: calc(-17 * var(--p)); }
-.pal.p6 { right: calc(-3 * var(--p)); transform: scaleX(-1); }
-.pal.p3 { right: calc(-12 * var(--p)); }
-.pal.p0 { right: calc(-9 * var(--p)); }
+/* the board's ground carries on behind the chest and the HUD (see renderStatic) */
+.game .board-wrap { overflow: visible; }
+.game .hand-area.chest::before { display: none; }
 @media (max-height: 760px) {
   .game .chest { --lid: 94px; --lid-saved: 12; }
   .lid-name, .lid-coins { height: calc(64 * var(--u)); }

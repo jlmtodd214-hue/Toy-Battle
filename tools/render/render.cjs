@@ -55,5 +55,13 @@ const what = process.argv[2] || 'all';
       if (!flip) save(`${OUT}/boards/${id}-thumb.webp`, await p.evaluate(([id]) => window.boards.renderBoardImage(id, false, 400, 0.8, false), [id]));
     }
   }
+  if (what === 'ext') {
+    // the ground beyond each board image (see renderBoardExt)
+    const ids = process.argv[3] ? process.argv[3].split(',') : await p.evaluate(() => window.boards.MAP_IDS);
+    for (const id of ids) for (const flip of [false, true]) for (const side of ['bot', 'top']) {
+      await p.reload(); await p.waitForFunction(() => window.ready, null, { timeout: 60000 });
+      save(`${OUT}/boards/${id}-${flip ? 'b' : 'r'}-${side}.webp`, await p.evaluate(([id, f, s]) => window.boards.renderBoardExt(id, f, s), [id, flip, side]));
+    }
+  }
   await b.close();
 })();

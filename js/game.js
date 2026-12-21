@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
 import { renderStatic, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
-import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc } from './troops.js';
+import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
 
@@ -65,7 +65,6 @@ export class GameView {
       <header class="hud hud-top"></header>
       <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
       <footer class="hand-area chest">
-        <div class="pals"></div>
         <div class="chest-lid">
           <div class="prompt"></div>
           <div class="hud-me"></div>
@@ -175,10 +174,6 @@ export class GameView {
       const col = this.$(sel);
       patch(col, ids.map((id, i) => `<div class="dcard ${c}" style="z-index:${ids.length - i}">${flatCardImg(id)}</div>`).join(''));
     }
-
-    // the whole gang crowds in behind the chest, four a side from top to bottom, in your team's card pictures
-    const pal = (t, i) => { const src = cardArtSrc(t, me); return src ? `<img class="pal p${t}" style="--i:${i % 4}" src="${src}" alt="">` : ''; };
-    patch(this.$('.pals'), [7, 2, 4, 1, 5, 6, 3, 0].map(pal).join(''));
 
     // rack meter: 8 slots on the front of the chest, 4 on each side of the lock
     const lockedMe = E.lockedSlots(s, me);

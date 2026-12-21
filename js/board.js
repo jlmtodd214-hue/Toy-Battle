@@ -9,6 +9,7 @@ import { FLAT_LAYOUT } from './layout-flat.js';
 
 // Image space of the rendered boards (square; see tools/render).
 export const W = 1600, H = 1600;
+const EXT = { bot: 1000, top: 500, lap: 40 }; // ground strips beyond the image (tools/render/boards.js renderBoardExt)
 const WIDE = { pool: 1.5 }; // keep in step with tools/render/boards.js
 const BASE = 128, HQ = 176;
 
@@ -74,6 +75,11 @@ export function renderStatic(m, { flip = false, lite = false } = {}) {
   const wf = lite ? 1 : (WIDE[m.id] || 1);
   out += `<image href="${src}" x="${(-W * (wf - 1)) / 2}" y="0" width="${W * wf}" height="${H}" preserveAspectRatio="none"/>`;
   if (!lite) {
+    // the ground carries on past the image: behind the chest below, behind the HUD above (overflow is visible)
+    const strip = (side, y) => `<image href="${src.replace('.webp', `-${side}.webp`)}" x="${(-W * (wf - 1)) / 2}" y="${y}" width="${W * wf}" height="${EXT[side] + EXT.lap}" preserveAspectRatio="none"/>`;
+    // each strip is followed by a flipped copy of itself, for screens that show even more ground
+    const bot = strip('bot', H - EXT.lap), top = strip('top', -EXT.top);
+    out += `<g transform="translate(0 ${2 * (H + EXT.bot)}) scale(1 -1)">${bot}</g>${bot}<g transform="translate(0 ${-2 * EXT.top}) scale(1 -1)">${top}</g>${top}`;
     for (const id in m.nodes) {
       const n = m.nodes[id], [x, y, sx, sy] = L.nodes[id];
       if (n.special && n.special !== 'restrict') out += `<g transform="translate(${x + 60 * sx} ${y + 50 * sy}) scale(${sx})">${badge(0, 0, n.special)}</g>`;
