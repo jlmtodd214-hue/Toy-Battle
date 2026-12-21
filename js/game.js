@@ -1,4 +1,4 @@
-// The in-game screen: board, HUD, hand (drag or tap to deploy), effect prompts.
+// The in-game screen: board, HUD, hand (tap a card, then a base, to deploy), effect prompts.
 import * as E from './engine.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
 import { renderStatic, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
@@ -77,7 +77,6 @@ export class GameView {
         </div>
       </footer>
       <div class="turn-banner"></div>
-      <div class="drag-layer"></div>
       <div class="sheet-layer"></div>
     </div>`;
   }
@@ -446,21 +445,19 @@ export class GameView {
       const a = ev.target.closest('[data-act]');
       if (a) return this.onAct(a.dataset.act, a);
       const hit = ev.target.closest('.hit');
-      if (hit && !this.dragging) return this.tapNode(hit.dataset.node);
+      if (hit) return this.tapNode(hit.dataset.node);
       const back = ev.target.closest('.op-rack .card-back');
       if (back && this.myTurn && this.s.pending?.kind === 'snipe') {
         if (back.classList.contains('locked')) return this.toast('Already pinned.');
         return this.act({ type: 'choose', index: +back.dataset.index });
       }
-      const card = ev.target.closest('.hand .card');
-      if (card && !this.suppressClick) return this.onCardTap(card);
-      const dbtn = ev.target.closest('.draw-btn');
-      if (dbtn && !this.suppressClick) return this.onDraw();
+      if (this.suppressClick || (this.tapDone && ev.detail)) return;
+      clearTimeout(this.tapTimer);
+      this.chestTap(ev.target);
     });
 
-    // drag & drop from the hand (Clash Royale style)
-    const hand = this.$('.hand');
-    const box = this.$('.chest-box'); // a sideways swipe anywhere on the box slides the hand
+    // a sideways swipe anywhere on the box slides the hand
+    const hand = this.$('.hand'), box = this.$('.chest-box');
     box.addEventListener('wheel', (ev) => {
       ev.preventDefault();
       this.slideHand((this.handPos || 0) + (ev.deltaX || ev.deltaY) / 120);
@@ -468,12 +465,11 @@ export class GameView {
       this.wheelTimer = setTimeout(() => this.slideHand(Math.round(this.handPos)), 160);
     }, { passive: false });
     box.addEventListener('pointerdown', (ev) => {
-      const card = ev.target.closest('.hand .card');
-      const canDrag = card && !card.classList.contains('locked') && this.canSelectCards();
-      this.dragStart = { x: ev.clientX, y: ev.clientY, card, id: ev.pointerId, canDrag, pos: this.handPos || 0 };
+      this.tapDone = false;
+      this.swipe = { target: ev.target, x: ev.clientX, y: ev.clientY, id: ev.pointerId, pos: this.handPos || 0 };
     });
     window.addEventListener('pointermove', this._mv = (ev) => {
-      const d = this.dragStart;
+      const d = this.swipe;
       if (!d || d.id !== ev.pointerId) return;
       const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
       if (d.sliding) {
@@ -482,36 +478,43 @@ export class GameView {
         d.lastX = ev.clientX; d.lastT = ev.timeStamp;
         return this.slideHand(d.pos - (ev.clientX - d.slideX) / this.handStep);
       }
-      if (!this.dragging) {
-        if (d.canDrag && dy < -12 && Math.abs(dy) > Math.abs(dx)) this.beginDrag(d.card, ev);
-        else if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
-          d.sliding = true; d.slideX = d.lastX = ev.clientX; d.lastT = ev.timeStamp;
-          hand.classList.add('sliding');
-        }
-        return;
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+        d.sliding = true; d.slideX = d.lastX = ev.clientX; d.lastT = ev.timeStamp;
+        hand.classList.add('sliding');
       }
-      ev.preventDefault();
-      this.moveDrag(ev);
     }, { passive: false });
-    window.addEventListener('pointerup', this._up = (ev) => {
-      if (this.dragging) this.endDrag(ev);
+    this._up = (ev) => {
+      const d = this.swipe;
       this.endSlide(ev);
-      this.dragStart = null;
-    });
-    window.addEventListener('pointercancel', this._cancel = (ev) => { if (this.dragging) this.cancelDrag(); this.endSlide(ev); this.dragStart = null; });
+      this.swipe = null;
+      // browsers can leave out the click of a tap that comes soon after a flick: if none arrives, act on the tap here
+      if (ev.type === 'pointerup' && d && !d.sliding && d.id === ev.pointerId && Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 10) {
+        clearTimeout(this.tapTimer);
+        this.tapTimer = setTimeout(() => { this.tapDone = true; if (d.target.isConnected) this.chestTap(d.target); }, 80);
+      }
+    };
+    window.addEventListener('pointerup', this._up);
+    window.addEventListener('pointercancel', this._up);
   }
 
   destroy() {
     window.removeEventListener('pointermove', this._mv);
     window.removeEventListener('pointerup', this._up);
-    window.removeEventListener('pointercancel', this._cancel);
+    window.removeEventListener('pointercancel', this._up);
     window.removeEventListener('resize', this._resize);
     clearTimeout(this.botTimer);
+    clearTimeout(this.tapTimer);
+  }
+
+  chestTap(el) {
+    const card = el.closest('.hand .card');
+    if (card) this.onCardTap(card);
+    else if (el.closest('.draw-btn')) this.onDraw();
   }
 
   // Finger lifted after sliding the hand: glide on a little, then settle on a whole card.
   endSlide(ev) {
-    const d = this.dragStart;
+    const d = this.swipe;
     if (!d?.sliding || d.id !== ev.pointerId) return;
     this.$('.hand').classList.remove('sliding');
     const flick = ev.timeStamp - d.lastT < 80 ? (d.speed || 0) * 180 / this.handStep : 0;
@@ -519,48 +522,6 @@ export class GameView {
     this.suppressClick = true;
     setTimeout(() => { this.suppressClick = false; }, 50);
   }
-
-  beginDrag(card, ev) {
-    const id = card.dataset.id, type = E.typeOf(id);
-    if (!E.placeableRack(this.s, this.viewer).includes(id)) return;
-    this.dragging = { id, type, over: null };
-    this.sel = id; this.ghost = null; this.recap = null;
-    this.render();
-    const fl = document.createElement('div');
-    fl.className = 'drag-card';
-    fl.innerHTML = cardHTML(id);
-    this.$('.drag-layer').appendChild(fl);
-    this.dragEl = fl;
-    this.moveDrag(ev);
-    sfx('tap');
-  }
-
-  moveDrag(ev) {
-    const fl = this.dragEl;
-    fl.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px)`;
-    fl.style.visibility = 'hidden';
-    const under = document.elementFromPoint(ev.clientX, ev.clientY - 30);
-    fl.style.visibility = '';
-    const hit = under?.closest?.('.hit');
-    const node = hit?.dataset.node || null;
-    const legal = node && this.legalFor(this.dragging.type).includes(node);
-    fl.classList.toggle('over-legal', !!legal);
-    this.root.querySelectorAll('.hl g.hover, .hl .hover').forEach((g) => g.classList.remove('hover'));
-    if (legal) this.root.querySelector(`.hl [data-node="${node}"]`)?.classList.add('hover');
-    this.dragging.over = legal ? node : null;
-  }
-
-  endDrag() {
-    const d = this.dragging;
-    this.dragEl?.remove();
-    this.dragging = null;
-    this.suppressClick = true;
-    setTimeout(() => { this.suppressClick = false; }, 50);
-    if (d.over) { this.ghost = { id: d.id, node: d.over }; sfx('tap'); }
-    this.render();
-  }
-
-  cancelDrag() { this.dragEl?.remove(); this.dragging = null; this.render(); }
 
   onCardTap(card) {
     if (!this.canSelectCards()) {

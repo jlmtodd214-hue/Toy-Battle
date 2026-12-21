@@ -184,10 +184,6 @@ code { background: #0003; padding: 1px 5px; border-radius: 5px; }
 .card-back { width: 40px; height: 54px; border-radius: 8px; border: 3px solid var(--ink); display: flex; align-items: center; justify-content: center; color: #fff9; font-size: 18px;
   background: repeating-linear-gradient(45deg, #ffffff22 0 6px, transparent 6px 12px), var(--red); flex: none; transition: transform .2s; }
 .card-back.blue { background: repeating-linear-gradient(45deg, #ffffff22 0 6px, transparent 6px 12px), var(--blue); }
-.drag-layer { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
-.drag-card { position: absolute; left: 0; top: 0; margin: -110px 0 0 -33px; transition: none; filter: drop-shadow(0 10px 8px #0008); }
-.drag-card .card { transform: scale(1.15) rotate(-4deg); }
-.drag-card.over-legal .card { box-shadow: 0 0 0 4px var(--go), 0 8px 14px #000a; transform: scale(1.25); }
 
 /* sheets & overlays */
 .sheet-layer { position: absolute; inset: 0; pointer-events: none; z-index: 20; }

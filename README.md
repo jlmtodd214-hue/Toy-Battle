@@ -117,7 +117,7 @@ node tests/engine.test.mjs
 | `js/maps.js` | The 8 maps: nodes, paths, regions, special bases. |
 | `js/board.js` | SVG board rendering and themes. |
 | `js/troops.js` | Characters, card art, effect icons. |
-| `js/game.js` | Game screen: hand, drag-to-deploy, effect prompts, recap. |
+| `js/game.js` | Game screen: hand, tap-to-deploy, effect prompts, recap. |
 | `js/app.js` | Menus, lobby, bot and pass & play drivers. |
 | `js/net.js` | Firebase auth, matchmaking and turn sync. |
 | `js/bot.js` | Practice bot. |
