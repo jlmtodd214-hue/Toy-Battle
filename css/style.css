@@ -307,27 +307,11 @@ img.troop-art { width: 100%; height: 100%; object-fit: contain; display: block; 
 .game .prompt { position: absolute; left: 8px; right: 8px; bottom: calc(var(--tray-h, 196px) + 6px); z-index: 4; }
 .game .toast-layer { top: 84px; }
 
-/* plates (player banners) */
-.plate { display: flex; align-items: center; gap: 6px; padding: 3px 8px 3px 3px; border-radius: 12px; min-width: 0; flex: 1 1 auto; max-width: 250px;
-  background: linear-gradient(#3d4c9a, #222c66); border: 2px solid #0b1024; box-shadow: inset 0 2px 0 #ffffff44, 0 3px 0 #0007; }
-.plate.red { background: linear-gradient(#d4484d, #8f1d22); }
-.plate.blue { background: linear-gradient(#4a86dc, #173f7a); }
-.plate.active { box-shadow: inset 0 2px 0 #ffffff44, 0 3px 0 #0007; }
-.plate-avatar { width: 40px; height: 40px; border-radius: 9px; background: radial-gradient(#ffffff55, #0003); flex: none; overflow: hidden; }
-.plate-info { min-width: 0; flex: 1; }
-.plate .pname { color: #fff !important; font-size: 16px; text-shadow: 0 2px 0 #0008; max-width: 100%; }
-.plate-sub { font-size: 10.5px; color: #ffffffcc; white-space: nowrap; font-weight: 800; }
-.plate-medals { display: flex; align-items: center; gap: 2px; background: #0b102488; border-radius: 10px; padding: 2px 7px 2px 3px; flex: none; }
-.plate-medals img { width: 24px; height: 24px; }
-.plate-medals b { font-family: 'Lilita One'; font-size: 20px; color: var(--gold); text-shadow: 0 2px 0 #000; }
-.plate-medals small { font-size: 11px; color: #fff9; font-weight: 800; }
 
 /* card tray */
 .game .hand-area { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; border: 0; padding: 8px 8px calc(8px + var(--safe-b));
   background: linear-gradient(#2a3157f4, #141a33fa); border-top: 3px solid #0b1024; box-shadow: 0 -2px 0 #ffffff22 inset, 0 -8px 20px #0007; border-radius: 22px 22px 0 0; }
 .game .hud-me { margin-bottom: 4px; }
-.game .hud-me .plate { flex: 0 1 auto; max-width: 200px; }
-.game .hud-me .plate-avatar { display: none; }
 .turn-pill { font-size: 14px; padding: 5px 14px; }
 .turn-pill.mine { background: linear-gradient(#ffe066, #f2a900); color: #4a2a00; }
 .discard-btn { background: linear-gradient(#4a5486, #2a3157); border: 2px solid #0b1024; box-shadow: inset 0 2px 0 #fff4, 0 3px 0 #0006; border-radius: 10px; }
@@ -389,7 +373,6 @@ body { background: #141a33; }
 .game .rack-meter { margin-top: 10px; }
 .game .rm-bar i { height: 16px; }
 .game .hud-me { margin-bottom: 8px; }
-.game .hud-me .plate { max-width: 230px; }
 .game .board-wrap { bottom: var(--tray-h, 196px); }
 .turn-banner .tb-inner { white-space: nowrap; font-size: clamp(30px, 11vw, 52px); }
 /* short screens (iPhone SE / mini): compact tray so the board keeps most of the screen */
@@ -402,15 +385,10 @@ body { background: #141a33; }
   .game .db-card .card-back { width: 50px; height: 66px; }
   .game .draw-btn small { font-size: 9.5px; }
   .game .hud-me { margin-bottom: 4px; }
-  .game .hud-me .plate { padding: 2px 6px; }
-  .game .plate-sub { display: none; }
-  .game .plate-medals img { width: 18px; height: 18px; }
-  .game .plate-medals b { font-size: 16px; }
   .turn-pill { font-size: 12px; padding: 4px 10px; }
   .game .rack-meter { margin-top: 6px; }
   .game .rm-bar i { height: 10px; }
   .rm-label { font-size: 16px; }
-  .game .hud-top .plate-avatar { width: 32px; height: 32px; }
 }
 
 /* real window height (set from JS) — fixes the short viewport of iOS home-screen apps */
@@ -452,7 +430,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .look img { width: 100%; aspect-ratio: 1/1; object-fit: contain; }
 .look b { font-size: 13px; }
 .look small { font-size: 10px; opacity: .75; text-align: center; }
-.plate-sub .jinxed { color: #ffb0b0; font-weight: 800; }
 
 /* discarded troops beside the board (faded, face up, not animated) */
 
@@ -564,10 +541,10 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .lid-coins { position: absolute; z-index: 1; top: calc(94 * var(--u)); height: calc(84 * var(--u)); left: calc(90 * var(--u)); right: calc(90 * var(--u)); display: flex; justify-content: space-between; }
 .lid-coins > div { width: calc(425 * var(--u)); display: flex; align-items: center; justify-content: center; gap: calc(16 * var(--u)); }
 /* gold inlay lettering */
-.turn-sign, .coin-count { font-family: 'Lilita One', sans-serif; font-weight: 400; color: #f7c04a; text-shadow: 0 -1px 0 #4a1c02, 0 1.5px 0 #ffd98a55, 0 0 2px #3a1400; }
+.turn-sign, .coin-count, .rim-name b { font-family: 'Lilita One', sans-serif; font-weight: 400; color: #f7c04a; text-shadow: 0 -1px 0 #4a1c02, 0 1.5px 0 #ffd98a55, 0 0 2px #3a1400; }
 /* sockets carved in the plank; a won medal drops into the next one */
-.lid-coins i { flex: 0 0 calc(64 * var(--u)); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 65%, #6b2e08, #2a0f02 75%); box-shadow: inset 0 2px 3px #000d, 0 1px 0 #ffbf7a77; }
-.lid-coins i.won { background: url(../assets/medal.png) center / 112% no-repeat; box-shadow: 0 0 0 1px #4a1c02, 0 1px 3px #000a, 0 0 6px #ffcf4a88; }
+.lid-coins i, .rim-coins i { flex: 0 0 calc(64 * var(--u)); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 65%, #6b2e08, #2a0f02 75%); box-shadow: inset 0 2px 3px #000d, 0 1px 0 #ffbf7a77; }
+.lid-coins i.won, .rim-coins i.won { background: url(../assets/medal.png) center / 112% no-repeat; box-shadow: 0 0 0 1px #4a1c02, 0 1px 3px #000a, 0 0 6px #ffcf4a88; }
 .lid-row { position: absolute; z-index: 1; left: calc(104 * var(--u)); right: calc(104 * var(--u)); bottom: 16px; height: 28px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
 .lid-row > :last-child { justify-self: end; }
 /* your coin total, inlaid in the wood at the end of the coin slots */
@@ -576,11 +553,47 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .turn-sign { font-size: 16px; white-space: nowrap; max-width: 48vw; overflow: hidden; text-overflow: ellipsis; opacity: .75; padding: 2px 8px; }
 .turn-sign.lit { opacity: 1; color: #ffe487; text-shadow: 0 -1px 0 #4a1c02, 0 0 6px #ffab1f, 0 0 14px #ff8a00cc; }
 .np-jam { color: #ff9b8a; }
-.game .chest .brass { position: relative; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 27px; min-width: 40px; padding: 0 9px; border: 1.5px solid #5a2d05; border-radius: 8px; color: #552a02; background: linear-gradient(#ffe07a, #f0ae2e 45%, #c9821a); box-shadow: inset 0 1.5px 0 #fff3bd, inset 0 -2px 0 #97590b99, 0 2px 3px #000a; opacity: 1; cursor: pointer; }
-.game .chest .brass::before { content: ''; position: absolute; inset: -8px -6px; } /* bigger tap area */
-.game .chest .brass svg { width: 18px; height: 18px; }
-.game .chest .brass b { font: 15px 'Lilita One', sans-serif; }
-.game .chest .brass:active { transform: translateY(1px); }
+.game .brass { position: relative; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 27px; min-width: 40px; padding: 0 9px; border: 1.5px solid #5a2d05; border-radius: 8px; color: #552a02; background: linear-gradient(#ffe07a, #f0ae2e 45%, #c9821a); box-shadow: inset 0 1.5px 0 #fff3bd, inset 0 -2px 0 #97590b99, 0 2px 3px #000a; opacity: 1; cursor: pointer; }
+.game .brass::before { content: ''; position: absolute; inset: -8px -6px; } /* bigger tap area */
+.game .brass svg { width: 18px; height: 18px; }
+.game .brass b { font: 15px 'Lilita One', sans-serif; }
+.game .brass:active { transform: translateY(1px); }
+/* ---- top bar: the opponent's side, set into a wooden rim cut from the chest's own artwork ---- */
+.game .hud-top { height: calc(78px + var(--safe-t)); padding: calc(4px + var(--safe-t)) 14px 0; align-items: flex-start; gap: 8px; background: none; pointer-events: none; }
+.game .hud-top > * { position: relative; pointer-events: auto; }
+.game .hud-top .rim { position: absolute; inset: 0 -3px 11px; pointer-events: none; border: solid #0000; border-width: 0 41px 19px; border-image: url(../assets/ui/hud-rim.webp) 0 185 85 185 fill / 0 41px 19px 41px stretch; filter: drop-shadow(0 3px 5px #0007); }
+.game .hud-top .menu-btn { flex: none; width: 36px; height: 36px; min-width: 0; padding: 0; margin: 3px 0 0; border-radius: 10px; }
+.game .hud-top .menu-btn svg { width: 22px; height: 22px; }
+.game .hud-top .msg-pic { position: relative; left: 0; bottom: 0; flex: none; width: 50px; height: 50px; }
+.game .hud-top .msg-pic img { height: 49px; bottom: 5px; animation: none; }
+.game .hud-top .msg-pic.turn::before { border-color: #ffe487; box-shadow: 0 0 0 1.5px #2a0f02, 0 0 10px 3px #ffc935cc, inset 0 3px 8px #0006; }
+.rim-info { flex: 1 1 0; min-width: 0; overflow: hidden; padding-top: 2px; }
+.rim-name { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; font-size: 11px; font-weight: 800; }
+.rim-name b { font-size: 18px; line-height: 21px; overflow: hidden; text-overflow: ellipsis; }
+.rim-coins { display: flex; align-items: center; gap: 3px; height: 20px; }
+.game .rim-coins i { flex: 0 1 16px; min-width: 0; }
+.rim-coins .coin-count { font-size: 17px; margin-left: 4px; }
+.rim-cards { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 40px; }
+.rim-cards small { font: 700 11px/12px Nunito, sans-serif; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; margin-top: 2px; }
+.game .op-rack { margin: 0; padding: 0; height: 30px; }
+.game .op-rack .card-back { flex: none; width: 22px; height: 30px; margin: 0 0 0 calc(var(--step) - 22px); border-width: 2px; box-shadow: inset 0 1px 0 #fff6, -1px 1px 3px #1a0004aa; }
+.game .op-rack .card-back:first-child { margin-left: 0; }
+.game .op-rack .card-back span { display: none; }
+.game .op-rack.sniping .card-back { width: 30px; height: 42px; margin-left: -4px; box-shadow: 0 0 0 2px var(--gold), 0 2px 5px #000a; }
+.game .op-rack.sniping + small { display: none; }
+.hud-top:has(.sniping) .rim-coins i { display: none; } /* big cards to tap: the total is enough */
+.hud-top:has(.sniping) .rim-coins .coin-count { margin-left: 0; }
+@media (max-width: 400px) { .game .op-rack.sniping .card-back:not(:first-child) { margin-left: -9px; } }
+.game .dcol.theirs { margin-top: 10px; }
+@media (max-height: 760px) {
+  .game .hud-top { height: calc(70px + var(--safe-t)); padding-top: calc(2px + var(--safe-t)); }
+  .game .hud-top .rim { inset: 0 -3px 9px; border-width: 0 35px 16px; border-image-width: 0 35px 16px 35px; }
+  .game .hud-top .menu-btn { width: 34px; height: 34px; }
+  .game .hud-top .msg-pic { width: 46px; height: 46px; }
+  .game .hud-top .msg-pic img { height: 44px; }
+  .rim-name b { font-size: 16px; line-height: 19px; }
+}
+
 /* messages: a dark walnut panel with a gold edge, the character popping out of its left side */
 .game .chest .prompt { position: absolute; z-index: 4; left: calc(8px + var(--over)); right: calc(8px + var(--over)); bottom: 46px; margin: 0; }
 .chest.picking .turn-sign { visibility: hidden; } /* the lifted card stands there */
@@ -659,12 +672,12 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .game .hand-area.chest::before { display: none; }
 @media (max-height: 760px), (min-width: 500px) { /* less room between the two rows */
   .lid-coins { top: calc(77 * var(--u)); height: calc(60 * var(--u)); }
-  .lid-coins i { flex-basis: calc(54 * var(--u)); }
+  .lid-coins i, .rim-coins i { flex-basis: calc(54 * var(--u)); }
 }
 @media (max-height: 760px) {
   .game .chest { --lid: calc(94px - 31 * var(--u)); --lid-saved: 12; }
   .lid-row { bottom: 11px; height: 21px; }
-  .game .chest .brass { height: 21px; }
+  .game .brass { height: 21px; }
   .turn-sign { font-size: 15px; }
   .game .chest .prompt { bottom: 35px; }
 }

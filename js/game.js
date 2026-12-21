@@ -8,6 +8,7 @@ import { abilityName, mysteryText } from './abilities.js';
 
 const HAND_SHOWN = 4, CARD_STEP = 203; // cards shown in full; card spacing in chest units (see layoutHand)
 const ICON_BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21M9 5V3H15V5M5 6L6.5 21H17.5L19 6M10 10V17M14 10V17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_MENU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H20M4 12H20M4 18H20" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
 const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
 import { sfx } from './sfx.js';
 
@@ -143,16 +144,22 @@ export class GameView {
     const lockedOp = E.lockedSlots(s, op);
     const sniping = this.myTurn && s.pending?.kind === 'snipe';
     this.$('.game').dataset.theme = m.theme;
-    const plate = (c, who) => `
-      <div class="plate ${c} ${s.current === c && s.phase !== 'over' ? 'active' : ''}">
-        <div class="plate-avatar">${troopArt(who === 'op' ? 7 : 2, c)}</div>
-        <div class="plate-info"><div class="pname">${esc(this.o.names[c])}</div><div class="plate-sub">Reserve ${P[c].reserve.length} · Rack ${P[c].rack.length}/8${P[c].jam ? ` · <span class="jinxed">🚫 ${esc(abilityName('jam'))}</span>` : ''}</div></div>
-        <div class="plate-medals"><img src="assets/medal.png" alt=""><b>${P[c].medals}</b><small>/${m.objective}</small></div>
-      </div>`;
+    // The opponent's side is built into a wooden rim that matches your chest: portrait, inlaid name, carved
+    // coin sockets with the total, and their cards face down over the number still in their reserve.
+    const held = P[op].rack.length, faceSrc = cardArtSrc(7, op), turnOp = s.current === op && s.phase !== 'over';
+    const sock = (c) => Array.from({ length: m.objective }, (_, i) => `<i class="${i < P[c].medals ? 'won' : ''}"></i>`).join('');
     patch(this.$('.hud-top'), `
-      <button class="icon-btn back" data-act="menu" aria-label="Menu">☰</button>
-      ${plate(op, 'op')}
-      <div class="op-rack ${sniping ? 'sniping' : ''}">${P[op].rack.map((_, i) => cardBackHTML(op, lockedOp[i], i)).join('')}</div>`);
+      <div class="rim"></div>
+      <button class="brass menu-btn" data-act="menu" aria-label="Menu">${ICON_MENU}</button>
+      <div class="msg-pic ${op} ${turnOp ? 'turn' : ''}">${faceSrc ? `<img src="${faceSrc}" alt="">` : troopArt(7, op)}</div>
+      <div class="rim-info">
+        <div class="rim-name"><b>${esc(this.o.names[op])}</b>${P[op].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : ''}</div>
+        <div class="rim-coins" role="img" aria-label="${P[op].medals} of ${m.objective} medals">${sock(op)}<span class="coin-count" aria-hidden="true">${P[op].medals}<small>/${m.objective}</small></span></div>
+      </div>
+      <div class="rim-cards" aria-label="${held} cards in hand, ${P[op].reserve.length} in reserve">
+        <div class="op-rack ${sniping ? 'sniping' : ''}" style="--step:${Math.min(14, 74 / Math.max(1, held - 1)).toFixed(1)}px">${P[op].rack.map((_, i) => cardBackHTML(op, lockedOp[i], i)).join('')}</div>
+        <small>${P[op].reserve.length} left</small>
+      </div>`);
 
     // my HUD
     const turnText = s.phase === 'over' ? 'Game over'
@@ -251,9 +258,9 @@ export class GameView {
   fitBoard() {
     // discard columns sit on opposite sides, so each may use nearly the board's full height; cards only
     // overlap once that runs out (a card is 48px tall plus a 9px tab)
-    const room = this.$('.board-wrap').clientHeight - 16;
+    const space = this.$('.board-wrap').clientHeight - 16;
     for (const col of this.root.querySelectorAll('.dcol')) {
-      const n = col.childElementCount;
+      const n = col.childElementCount; const room = space - (col.classList.contains('theirs') ? 10 : 0); // theirs starts lower, clear of the top rim
       col.style.setProperty('--dgap', `${n > 1 ? Math.min(4, (room - n * 57) / (n - 1)) : 4}px`);
     }
     const holder = this.$('.board-holder');
