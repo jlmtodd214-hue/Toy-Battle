@@ -237,16 +237,26 @@ svg .bob.t3, .troop-art.t3.idle { animation: stomp 2.2s ease-in-out infinite; }
 @keyframes wiggle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 @keyframes pulse { 50% { box-shadow: 0 0 0 4px #ffd34d55; } }
 
-/* board highlights */
-.hl-ring { stroke-width: 10; stroke-dasharray: 26 14; animation: dash 1s linear infinite; }
-.hl-place .hl-ring { stroke: #fff; fill: #ffffff2a; filter: drop-shadow(0 0 8px #fff); }
-.hl-target .hl-ring { stroke: #ff3b3b; fill: #ff3b3b33; filter: drop-shadow(0 0 8px #ff3b3b); }
-.hl-own .hl-ring { stroke: #7df9ff; fill: #7df9ff33; }
-.hl-dest .hl-ring { stroke: #ff9f1c; fill: #ff9f1c33; }
-.hl .hover .hl-ring { stroke-width: 16; fill: #3ccf6e66; stroke: #3ccf6e; }
-.recent rect { animation: recent 1.4s ease-in-out infinite; }
+/* board highlights: pads of light on the ground (drawn by padSVG). No blur filters: they redraw every frame */
+.pad circle:not(.pad-fill), .pad path { fill: none; }
+.pad circle, .pad path { stroke-linecap: round; transform-box: fill-box; transform-origin: center; }
+.pad .pad-fill { stroke: none; animation: padGlow 1.8s ease-in-out infinite; }
+.pad .pad-edge { stroke: #0b1024; stroke-opacity: .5; stroke-width: 13; }
+.pad .pad-line { stroke: var(--h); stroke-width: 7.5; }
+.pad .pad-shine { stroke: #fff; stroke-opacity: .85; stroke-width: 2.5; }
+.pad .pad-wave { stroke: var(--h); stroke-width: 6; animation: padWave 1.8s ease-out infinite; }
+.pad-marks { transform-box: fill-box; transform-origin: center; animation: padBreathe 1.8s ease-in-out infinite; }
+.pad-marks path { stroke: #fff; stroke-width: 8; }
+.pad-marks.edge path { stroke: #0b1024; stroke-opacity: .5; stroke-width: 14; }
+.pad-target .pad-marks:not(.edge) path { stroke: #ff3d3d; }
+.hl.picked .pad:not(.pad-on) { opacity: .45; }
+.hl.picked .pad:not(.pad-on) * { animation: none; }
+.hl.picked .pad:not(.pad-on) .pad-wave { display: none; }
+@keyframes padGlow { 50% { opacity: .6; } }
+@keyframes padWave { from { transform: scale(.55); opacity: 0; } 35% { opacity: .75; } to { transform: scale(1.3); opacity: 0; } }
+@keyframes padBreathe { 50% { transform: scale(1.07); } }
+.recent ellipse { animation: recent 1.4s ease-in-out infinite; }
 .ghost-token { opacity: .8; animation: ghosty 1s ease-in-out infinite; }
-@keyframes dash { to { stroke-dashoffset: -40; } }
 @keyframes recent { 50% { opacity: .25; } }
 @keyframes ghosty { 50% { opacity: .5; } }
 .flag { transform-box: fill-box; transform-origin: 0 50%; animation: flag 1.2s ease-in-out infinite; }
@@ -353,7 +363,6 @@ img.troop-art { width: 100%; height: 100%; object-fit: contain; display: block; 
 @keyframes slam { 0% { opacity: 0; transform: scale(2.4); } 18% { opacity: 1; transform: scale(1); } 75% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.9) translateY(-20px); } }
 
 /* board figure + rings */
-.hl-ring { stroke-width: 9; }
 svg .stack .bob { transform-origin: 50% 100%; }
 .game .board-wrap { top: var(--top-h, 52px); bottom: calc(var(--tray-h, 196px) - 14px); }
 /* effect / help bar lives inside the tray so it never covers the board */

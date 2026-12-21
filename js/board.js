@@ -80,11 +80,7 @@ export function renderStatic(m, { flip = false, lite = false } = {}) {
     // each strip is followed by a flipped copy of itself, for screens that show even more ground
     const bot = strip('bot', H - EXT.lap), top = strip('top', -EXT.top);
     out += `<g transform="translate(0 ${2 * (H + EXT.bot)}) scale(1 -1)">${bot}</g>${bot}<g transform="translate(0 ${-2 * EXT.top}) scale(1 -1)">${top}</g>${top}`;
-    for (const id in m.nodes) {
-      const n = m.nodes[id], [x, y, sx, sy] = L.nodes[id];
-      if (n.special && n.special !== 'restrict') out += `<g transform="translate(${x + 60 * sx} ${y + 50 * sy}) scale(${sx})">${badge(0, 0, n.special)}</g>`;
-      if (n.allow) out += `<g transform="translate(${x} ${y + (n.hq ? 92 : 80) * sy}) scale(${sx})">${allowTag(0, 0, n.allow)}</g>`;
-    }
+    for (const id in m.nodes) out += signs(m.nodes[id], L.nodes[id]);
   }
   return out + '</svg>';
 }
@@ -186,10 +182,28 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   </g>`;
 }
 
+// What a base does (its symbol) and who may land on it (its tag).
+const signs = (n, [x, y, sx, sy]) => (n.special && n.special !== 'restrict' ? `<g transform="translate(${x + 60 * sx} ${y + 50 * sy}) scale(${sx})">${badge(0, 0, n.special)}</g>` : '')
+  + (n.allow ? `<g transform="translate(${x} ${y + (n.hq ? 92 : 80) * sy}) scale(${sx})">${allowTag(0, 0, n.allow)}</g>` : '');
+
+// Marked bases: a pad of light lying on the ground, drawn as circles in the ground's own perspective.
+// place = you may deploy here, on = the base you picked, target = enemy, own = your troop, dest = push it here
+const HL = { place: '#ffc935', on: '#35d45c', target: '#ff3d3d', own: '#35d6ff', dest: '#ffc935' };
+const HL_DEFS = Object.entries(HL).map(([k, c]) => `<radialGradient id="hl-${k}"><stop offset=".35" stop-color="${c}" stop-opacity=".06"/><stop offset="1" stop-color="${c}" stop-opacity=".5"/></radialGradient>`).join('');
+const arc = (r, mid, half) => { const at = (d) => `${(r * Math.cos(d * Math.PI / 180)).toFixed(1)} ${(r * Math.sin(d * Math.PI / 180)).toFixed(1)}`; return `M${at(mid - half)}A${r} ${r} 0 0 1 ${at(mid + half)}`; };
+function padSVG([x, y0, sx, sy, ry], r, kind, id) {
+  const a = r - 16, b = r + 22;
+  const marks = `<path d="${kind === 'target' ? `M${a} 0H${b}M${-a} 0H${-b}M0 ${a}V${b}M0 ${-a}V${-b}` : [45, 135, 225, 315].map((d) => arc(r + 17, d, 17)).join('')}"/>`;
+  return `<g class="pad pad-${kind}" data-node="${id}" style="--h:${HL[kind]}" transform="translate(${x} ${ry ?? y0}) scale(${sx} ${sy})">
+    <circle class="pad-fill" r="${r}" fill="url(#hl-${kind})"/><circle class="pad-wave" r="${r}"/>
+    <circle class="pad-edge" r="${r}"/><circle class="pad-line" r="${r}"/><circle class="pad-shine" r="${r - 5}"/>
+    <g class="pad-marks edge">${marks}</g><g class="pad-marks">${marks}</g></g>`;
+}
+
 export function renderDynamic(s, m, opts = {}) {
   const L = lay(m, !!opts.flip);
   opts = { ...opts, flat: !!m.flat };
-  let out = `<svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${m.flat ? `<defs>${FLAT_DEFS}</defs>` : ''}`;
+  let out = `<svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${m.flat ? `<defs>${FLAT_DEFS}</defs>` : ''}${opts.highlight?.length ? `<defs>${HL_DEFS}</defs>` : ''}`;
   out += '<g class="medals">';
   m.regions.forEach((r, i) => {
     const taken = s.taken[i];
@@ -200,10 +214,12 @@ export function renderDynamic(s, m, opts = {}) {
   });
   out += '</g>';
   const ring = (id, rpx, cls, extra = '') => { const [x, y0, sx, sy, ry] = L.nodes[id], y = ry ?? y0; return `<ellipse class="${cls}" cx="${x}" cy="${y}" rx="${rpx * sx}" ry="${rpx * sy}" fill="none" ${extra}/>`; };
-  if (opts.recent) for (const id of opts.recent) out += `<g class="recent">${ring(id, 82, '', 'stroke="#ff9f1c" stroke-width="8"')}</g>`;
+  if (opts.recent) for (const id of opts.recent) out += `<g class="recent">${ring(id, 82, '', 'stroke="#0b1024" stroke-opacity=".4" stroke-width="9"')}${ring(id, 82, '', 'stroke="#fff" stroke-width="4.5"')}</g>`;
   if (opts.highlight) {
-    out += '<g class="hl">';
-    for (const [id, kind] of opts.highlight) out += `<g class="hl-${kind}" data-node="${id}">${ring(id, m.nodes[id].hq ? 104 : 80, 'hl-ring')}</g>`;
+    const picked = opts.ghost?.node;
+    out += `<g class="hl ${picked ? 'picked' : ''}">`;
+    for (const [id, kind] of opts.highlight) out += padSVG(L.nodes[id], m.nodes[id].hq ? 104 : 80, id === picked ? 'on' : kind, id);
+    for (const [id] of opts.highlight) out += signs(m.nodes[id], L.nodes[id]); // keep them readable on top of the pads
     out += '</g>';
   }
   // troops, far to near so nearer figures overlap farther ones

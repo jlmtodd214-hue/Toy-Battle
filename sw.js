@@ -1,5 +1,5 @@
 // Offline cache for the app shell. Bump VERSION when you deploy changes.
-const VERSION = 'tt-v204';
+const VERSION = 'tt-v205';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/game.js',
