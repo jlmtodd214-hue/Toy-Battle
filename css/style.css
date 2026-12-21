@@ -566,9 +566,11 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
    Cards are placed by layoutHand() in game.js, not by scrolling (iOS would not scroll them).
    The chest picture is 1229 units wide; --u is one picture unit. It is cut into three slices: the lid's top
    (200u), a plain middle, and the velvet box plus its front (433u). */
-.game .hand-area.chest { --w: min(100vw, 560px); --u: calc(var(--w) / 1229); padding: 0 0 var(--safe-b); background: none; border: 0; box-shadow: none; border-radius: 0; filter: drop-shadow(0 -3px 6px #0006); }
+.game .hand-area.chest { --w: min(100vw, 560px); --over: calc(var(--w) * .015); --u: calc(var(--w) * 1.03 / 1229); padding: 0 0 var(--safe-b); background: none; border: 0; box-shadow: none; border-radius: 0; filter: drop-shadow(0 -3px 6px #0006); }
 .game .hand-area.chest::before { content: ''; position: absolute; inset: calc(100% - 300 * var(--u) - var(--safe-b)) 0 0; background: linear-gradient(#0000, #1a0f07 60%); z-index: -1; }
-.game .chest { --lid: calc(122px - 18 * var(--u)); --lid-saved: 18; --tuck: 9px; }
+.game .chest { --lid: calc(122px - 31 * var(--u)); --lid-saved: 18; --tuck: 9px; }
+/* the chest is a touch wider than the screen, so its corners meet the edges */
+.chest-lid, .chest-box { margin: 0 calc(-1 * var(--over)); }
 .chest-lid { position: relative; box-sizing: border-box; height: var(--lid); }
 .chest-lid::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(200 * var(--u) + 1px); background: url(../assets/ui/chest-top.webp) 0 0 / 100% 100%; }
 .chest-lid::after { content: ''; position: absolute; left: 0; right: 0; top: calc(200 * var(--u)); bottom: -1px; background: url(../assets/ui/chest-mid.webp) 0 0 / 100% 100%; }
@@ -576,8 +578,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 /* HUD built into the lid. Row 1 sits on the lid's wide plank either side of the clasp, row 2 under it. */
 .game .chest .hud-me { display: block; margin: 0; }
 .lid-name, .lid-coins { position: absolute; z-index: 1; top: calc(94 * var(--u)); height: calc(84 * var(--u)); width: calc(425 * var(--u)); display: flex; align-items: center; }
-.lid-name { left: calc(98 * var(--u)); gap: 6px; }
-.lid-coins { right: calc(98 * var(--u)); justify-content: flex-end; gap: calc(7 * var(--u)); }
+.lid-name { left: calc(90 * var(--u)); gap: 6px; }
+.lid-coins { right: calc(90 * var(--u)); justify-content: flex-end; gap: calc(7 * var(--u)); }
 /* gold inlay lettering */
 .lid-name b, .turn-sign { font-family: 'Lilita One', sans-serif; font-weight: 400; color: #f7c04a; text-shadow: 0 -1px 0 #4a1c02, 0 1.5px 0 #ffd98a55, 0 0 2px #3a1400; }
 .lid-name b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(58 * var(--u)); line-height: 1.25; }
@@ -589,7 +591,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 /* sockets carved in the plank; a won medal drops into the next one */
 .lid-coins i { flex: 0 1 calc(52 * var(--u)); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 65%, #6b2e08, #2a0f02 75%); box-shadow: inset 0 2px 3px #000d, 0 1px 0 #ffbf7a77; }
 .lid-coins i.won { background: url(../assets/medal.png) center / 112% no-repeat; box-shadow: 0 0 0 1px #4a1c02, 0 1px 3px #000a, 0 0 6px #ffcf4a88; }
-.lid-row { position: absolute; z-index: 1; left: calc(112 * var(--u)); right: calc(112 * var(--u)); bottom: 16px; height: 28px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.lid-row { position: absolute; z-index: 1; left: calc(104 * var(--u)); right: calc(104 * var(--u)); bottom: 16px; height: 28px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
 .lid-row > :last-child { justify-self: end; }
 .turn-sign { font-size: 16px; white-space: nowrap; max-width: 48vw; overflow: hidden; text-overflow: ellipsis; opacity: .75; padding: 2px 8px; }
 .turn-sign.lit { opacity: 1; color: #ffe487; text-shadow: 0 -1px 0 #4a1c02, 0 0 6px #ffab1f, 0 0 14px #ff8a00cc; }
@@ -600,7 +602,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .game .chest .brass b { font: 15px 'Lilita One', sans-serif; }
 .game .chest .brass:active { transform: translateY(1px); }
 /* messages: a parchment note tacked to the lid */
-.game .chest .prompt { position: absolute; z-index: 4; left: 8px; right: 8px; bottom: 48px; margin: 0; }
+.game .chest .prompt { position: absolute; z-index: 4; left: calc(8px + var(--over)); right: calc(8px + var(--over)); bottom: 48px; margin: 0; }
 .game .chest .prompt .bar { background: linear-gradient(#fff3d0, #f0d79c); color: #43230a; border: 1.5px solid #7a4a16; border-radius: 7px; padding-left: 20px; padding-right: 20px; box-shadow: inset 0 0 12px #c08a3a66, 0 3px 6px #0009; }
 .game .chest .prompt .bar::before, .game .chest .prompt .bar::after { content: ''; position: absolute; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff0a8, #dc9a22 60%, #7a4a06); box-shadow: 0 1px 2px #0009; }
 .game .chest .prompt .bar::before { left: 6px; }
@@ -612,7 +614,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
   -webkit-mask-image: linear-gradient(90deg, #0000, #000 var(--fl)); mask-image: linear-gradient(90deg, #0000, #000 var(--fl));
   /* the right side follows the chest's leaning wall, so waiting cards are behind it */
   --x0: calc(10px - 288 * var(--u)); --y0: calc(100% + 160 * var(--u) - var(--tuck));
-  clip-path: polygon(0 0, calc(1136 * var(--u) + var(--x0)) 0, calc(1136 * var(--u) + var(--x0)) calc(var(--y0) - 449 * var(--u)), calc(1116 * var(--u) + var(--x0)) calc(var(--y0) - 449 * var(--u)), calc(1124 * var(--u) + var(--x0)) calc(var(--y0) - 211 * var(--u)), calc(1137 * var(--u) + var(--x0)) 100%, 0 100%); }
+  clip-path: polygon(0 0, calc(1128 * var(--u) + var(--x0)) 0, calc(1128 * var(--u) + var(--x0)) calc(var(--y0) - 449 * var(--u)), calc(1124 * var(--u) + var(--x0)) calc(var(--y0) - 449 * var(--u)), calc(1124 * var(--u) + var(--x0)) calc(var(--y0) - 211 * var(--u)), calc(1137 * var(--u) + var(--x0)) 100%, 0 100%); }
 .game .chest .hand > .card { position: absolute; left: 10px; bottom: 0; pointer-events: auto; touch-action: none; transform: translateX(var(--x, 0)); transition: transform .28s cubic-bezier(.2, .8, .3, 1), box-shadow .15s; }
 .game .chest .hand.sliding > .card { transition: none; }
 .game .chest .hand > .card.locked { transform: translateX(var(--x, 0)) rotate(-6deg); }
@@ -638,13 +640,13 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .game .board-wrap { overflow: visible; }
 .game .hand-area.chest::before { display: none; }
 @media (max-height: 760px), (min-width: 500px) { /* less room between the two rows */
-  .lid-name, .lid-coins { top: calc(86 * var(--u)); height: calc(60 * var(--u)); }
-  .lid-coins i { flex-basis: calc(46 * var(--u)); }
+  .lid-name, .lid-coins { top: calc(75 * var(--u)); height: calc(60 * var(--u)); }
+  .lid-coins i { flex-basis: calc(43 * var(--u)); }
 }
 @media (max-height: 760px) {
-  .game .chest { --lid: calc(94px - 18 * var(--u)); --lid-saved: 12; }
-  .lid-row { bottom: 12px; height: 23px; }
-  .game .chest .brass { height: 23px; }
+  .game .chest { --lid: calc(94px - 31 * var(--u)); --lid-saved: 12; }
+  .lid-row { bottom: 11px; height: 21px; }
+  .game .chest .brass { height: 21px; }
   .turn-sign { font-size: 15px; }
   .game .chest .prompt { bottom: 36px; }
 }
