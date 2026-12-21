@@ -563,3 +563,34 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .dcard { position: relative; flex: 0 0 auto; width: 36px; height: 48px; margin-top: 9px; }
 .dcol.theirs .dcard { margin-top: 0; margin-bottom: 9px; transform: rotate(180deg); }
 .dcard svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* ---- toy chest tray ----
+   The chest picture is 1229 units wide; --u is one picture unit. It is cut into three slices: the lid's top
+   (188u), a middle that stretches with the message, and the box with five compartments plus the front (433u). */
+.game .hand-area.chest { --u: calc(min(100vw, 560px) / 1229); padding: 0 0 var(--safe-b); background: none; border: 0; box-shadow: none; border-radius: 0; filter: drop-shadow(0 -3px 6px #0006); }
+.game .hand-area.chest::before { content: ''; position: absolute; inset: calc(100% - 300 * var(--u) - var(--safe-b)) 0 0; background: linear-gradient(#0000, #1a0f07 60%); z-index: -1; }
+.chest-lid { position: relative; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; min-height: calc(393 * var(--u)); padding: calc(66 * var(--u)) calc(40 * var(--u)) 16px; }
+.chest-lid::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(188 * var(--u) + 1px); background: url(../assets/ui/chest-top.webp) 0 0 / 100% 100%; }
+.chest-lid::after { content: ''; position: absolute; left: 0; right: 0; top: calc(188 * var(--u)); bottom: -1px; background: url(../assets/ui/chest-mid.webp) 0 0 / 100% 100%; }
+.chest-lid > * { position: relative; z-index: 1; }
+.chest-box { position: relative; height: calc(433 * var(--u)); background: url(../assets/ui/chest-box.webp) 0 0 / 100% 100%; }
+.game .chest .prompt { margin: 0 0 6px; }
+.game .chest .hud-me { margin: 0; }
+.game .chest .draw-btn { position: absolute; left: calc(92 * var(--u)); width: calc(196 * var(--u)); bottom: calc(146 * var(--u)); }
+.game .chest .db-card .card-back { width: calc(142 * var(--u)); height: calc(190 * var(--u)); }
+.game .chest .draw-btn small { color: #fff; white-space: nowrap; font-size: calc(35 * var(--u)); text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+.game .chest .hand { position: absolute; left: calc(307 * var(--u) - 12px); right: calc(79 * var(--u)); bottom: calc(141 * var(--u)); margin: 0; padding: 44px 0 6px 12px; gap: calc(16.5 * var(--u)); scroll-padding-left: 12px; pointer-events: none; }
+.game .chest .hand > * { pointer-events: auto; }
+.game .chest .hand .card { width: calc(195 * var(--u)); max-width: none; }
+.game .chest .hand .card-name { font-size: calc(36 * var(--u)); }
+.game .chest .empty-hand { color: #fff; align-self: center; text-shadow: 0 1px 3px #000; }
+.hand-more { position: absolute; right: calc(22 * var(--u)); bottom: calc(230 * var(--u)); width: 24px; height: 34px; border-radius: 9px; background: #ffd34d; border: 2px solid #0b1024; color: #4a2a00; font: 24px/26px 'Lilita One', sans-serif; text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.hand-more.show { opacity: 1; }
+.game .chest .rack-meter { position: absolute; left: calc(118 * var(--u)); right: calc(118 * var(--u)); bottom: calc(88 * var(--u)); margin: 0; justify-content: space-between; gap: 0; }
+.game .chest .rm-bar { flex: none; width: calc(390 * var(--u)); padding: 3px; background: #3a1c08; box-shadow: inset 0 2px 3px #000a, 0 1px 0 #ffc37a88; }
+.game .chest .rm-bar i { height: calc(24 * var(--u)); }
+.game .chest .rm-bar i:not(.on) { background: #5b300f; }
+.game .chest .rm-bar.red i.on { background: #ff4a4f; box-shadow: inset 0 2px 0 #ff9a9c; }
+.game .chest .rm-bar.blue i.on { background: #3f8cff; box-shadow: inset 0 2px 0 #9cc6ff; }
+/* short phones: just enough lid for a two-line message, so it never reaches down over the bottom base */
+@media (max-height: 760px) { .chest-lid { min-height: 104px; padding-top: calc(54 * var(--u)); padding-bottom: 11px; } .game .chest .prompt { margin-bottom: 4px; } }

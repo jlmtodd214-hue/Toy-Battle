@@ -6,7 +6,7 @@ import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML } from './tro
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
 
-const PROMPT_ROOM = 46; // px kept free above the tray for the message bar
+const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
 import { sfx } from './sfx.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -68,14 +68,17 @@ export class GameView {
       <svg class="flat-defs" width="0" height="0" aria-hidden="true"><defs>${FLAT_DEFS}</defs></svg>
       <header class="hud hud-top"></header>
       <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
-      <footer class="hand-area">
-        <div class="prompt"></div>
-        <div class="hud-me"></div>
-        <div class="hand-row">
+      <footer class="hand-area chest">
+        <div class="chest-lid">
+          <div class="prompt"></div>
+          <div class="hud-me"></div>
+        </div>
+        <div class="chest-box">
           <button class="draw-btn" type="button"></button>
           <div class="hand"></div>
+          <div class="hand-more" aria-hidden="true">›</div>
+          <div class="rack-meter"></div>
         </div>
-        <div class="rack-meter"></div>
       </footer>
       <div class="turn-banner"></div>
       <div class="drag-layer"></div>
@@ -169,9 +172,11 @@ export class GameView {
       patch(col, ids.map((id, i) => `<div class="dcard ${c}" style="z-index:${ids.length - i}">${flatCardImg(id)}</div>`).join(''));
     }
 
-    // rack meter (8 slots)
+    // rack meter: 8 slots on the front of the chest, 4 on each side of the lock
     const lockedMe = E.lockedSlots(s, me);
-    patch(this.$('.rack-meter'), `<div class="rm-bar ${me}">${[...Array(8)].map((_, i) => `<i class="${i < P[me].rack.length ? (lockedMe[i] ? 'on pin' : 'on') : ''}"></i>`).join('')}</div><span class="rm-label">${P[me].rack.length}<small>/8</small></span>`);
+    const pip = (i) => `<i class="${i < P[me].rack.length ? (lockedMe[i] ? 'on pin' : 'on') : ''}"></i>`;
+    this.$('.rack-meter').setAttribute('aria-label', `${P[me].rack.length} of 8 Troops in your chest`);
+    patch(this.$('.rack-meter'), [[0, 1, 2, 3], [4, 5, 6, 7]].map((g) => `<div class="rm-bar ${me}">${g.map(pip).join('')}</div>`).join(''));
 
     // big "your turn" banner when the turn comes to you
     const mineNow = this.myTurn && !s.pending;
@@ -186,7 +191,7 @@ export class GameView {
     const canDraw = this.myTurn && !s.pending && E.canDraw(s, me);
     const n = E.drawableCount(s, me, 2);
     this.$('.draw-btn').className = `draw-btn ${me} ${canDraw ? '' : 'disabled'}`;
-    patch(this.$('.draw-btn'), `<div class="db-card">${cardBackHTML(me)}<b>+${n || 2}</b></div><small>Draw · ${P[me].reserve.length} left</small>`);
+    patch(this.$('.draw-btn'), `<div class="db-card">${cardBackHTML(me)}<b>+${n || 2}</b></div><small>${P[me].reserve.length} left</small>`);
 
     // hand: group duplicates
     const hand = this.$('.hand');
@@ -208,15 +213,23 @@ export class GameView {
       })).join('') || '<div class="empty-hand">No Troops on your rack — draw!</div>');
     }
 
+    this.handMore();
     this.renderPrompt();
     this.renderOverlay();
-    // Size the board from the tray *without* the message bar (plus room for a typical one-line
-    // message), so longer descriptions overlap the bottom of the map instead of shrinking it.
-    const g = this.$('.game'), promptH = this.$('.prompt').offsetHeight;
-    const tray = this.$('.hand-area').offsetHeight - (promptH ? promptH + 4 : 0) + PROMPT_ROOM, top = this.$('.hud-top').offsetHeight;
+    // Size the board from the chest at its normal height; when a longer message stretches the lid it
+    // covers the bottom of the map instead of shrinking it. The lid's rounded top may overlap the board.
+    const g = this.$('.game'), lid = this.$('.chest-lid');
+    const stretch = Math.max(0, lid.offsetHeight - parseFloat(getComputedStyle(lid).minHeight));
+    const tray = this.$('.hand-area').offsetHeight - stretch - LID_OVERLAP, top = this.$('.hud-top').offsetHeight;
     if (!(Math.abs(tray - (this.trayH || 0)) <= 3)) { this.trayH = tray; g.style.setProperty('--tray-h', tray + 'px'); } // ignore pixel-level wobble
     g.style.setProperty('--top-h', Math.max(0, top - 22) + 'px');
     this.fitBoard();
+  }
+
+  // Little arrow at the chest's right wall while more cards are waiting off to the side.
+  handMore() {
+    const h = this.$('.hand');
+    this.$('.hand-more').classList.toggle('show', h.scrollWidth - h.clientWidth - h.scrollLeft > 24);
   }
 
   // Zoom the board so the playable area fills the space between the HUD and the tray.
@@ -434,6 +447,7 @@ export class GameView {
 
     // drag & drop from the hand (Clash Royale style)
     const hand = this.$('.hand');
+    hand.addEventListener('scroll', () => this.handMore(), { passive: true });
     hand.addEventListener('pointerdown', (ev) => {
       const card = ev.target.closest('.card');
       if (!card || card.classList.contains('locked') || !this.canSelectCards()) return;
