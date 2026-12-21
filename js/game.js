@@ -71,7 +71,7 @@ export class GameView {
         </div>
         <div class="chest-box">
           <button class="draw-btn" type="button"></button>
-          <div class="hand"></div>
+          <div class="hand-win"><div class="hand"></div></div>
           <div class="chest-front"></div>
           <div class="rack-meter"></div>
         </div>
@@ -233,14 +233,19 @@ export class GameView {
   // and the row slides sideways (handPos = how many cards have gone past on the left).
   layoutHand() {
     const hand = this.$('.hand'), cards = [...hand.querySelectorAll('.card')], u = this.$('.chest-box').offsetWidth / 1229;
-    const end = Math.max(0, cards.length - HAND_SHOWN);
+    this.handEnd = Math.max(0, cards.length - HAND_SHOWN);
     this.handStep = CARD_STEP * u;
-    this.handPos = Math.min(end, Math.max(0, this.handPos || 0));
-    hand.style.setProperty('--fl', this.handPos > 0.02 ? '16px' : '0px'); // cards fade out beside the draw pile
-    cards.forEach((c, i) => c.style.setProperty('--x', `${((i - this.handPos) * this.handStep).toFixed(1)}px`));
+    cards.forEach((c, i) => c.style.setProperty('--x', `${(i * this.handStep).toFixed(1)}px`));
+    this.slideHand(this.handPos);
   }
 
-  slideHand(pos) { this.handPos = pos; this.layoutHand(); }
+  // Runs on every frame of a swipe: only moves the finished row, so nothing is measured or redrawn.
+  slideHand(pos) {
+    this.handPos = Math.min(this.handEnd, Math.max(0, pos || 0));
+    const hand = this.$('.hand');
+    hand.style.transform = `translate3d(${(-this.handPos * this.handStep).toFixed(1)}px,0,0)`;
+    hand.parentNode.classList.toggle('past', this.handPos > 0.02); // cards fade out beside the draw pile
+  }
 
   // Zoom the board so the playable area fills the space between the HUD and the tray.
   fitBoard() {
@@ -489,6 +494,7 @@ export class GameView {
         return this.slideHand(d.pos - (ev.clientX - d.slideX) / this.handStep);
       }
       if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+        d.pos = -new DOMMatrix(getComputedStyle(hand).transform).m41 / this.handStep; // may still be gliding: carry on from what is seen
         d.sliding = true; d.slideX = d.lastX = ev.clientX; d.lastT = ev.timeStamp;
         hand.classList.add('sliding');
       }

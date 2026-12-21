@@ -541,13 +541,13 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
    Cards are placed by layoutHand() in game.js, not by scrolling (iOS would not scroll them).
    The chest picture is 1229 units wide; --u is one picture unit. It is cut into three slices: the lid's top
    (200u), a plain middle, and the velvet box plus its front (433u). */
-.game .hand-area.chest { --w: min(100vw, 560px); --over: calc(var(--w) * .015); --u: calc(var(--w) * 1.03 / 1229); padding: 0 0 var(--safe-b); background: none; border: 0; box-shadow: none; border-radius: 0; filter: drop-shadow(0 -3px 6px #0006); }
+.game .hand-area.chest { --w: min(100vw, 560px); --over: calc(var(--w) * .015); --u: calc(var(--w) * 1.03 / 1229); padding: 0 0 var(--safe-b); background: none; border: 0; box-shadow: none; border-radius: 0; filter: none; }
 .game .hand-area.chest::before { content: ''; position: absolute; inset: calc(100% - 300 * var(--u) - var(--safe-b)) 0 0; background: linear-gradient(#0000, #1a0f07 60%); z-index: -1; }
 .game .chest { --lid: calc(122px - 31 * var(--u)); --lid-saved: 18; --tuck: 9px; }
 /* the chest is a touch wider than the screen, so its corners meet the edges */
 .chest-lid, .chest-box { margin: 0 calc(-1 * var(--over)); }
 .chest-lid { position: relative; box-sizing: border-box; height: var(--lid); }
-.chest-lid::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(200 * var(--u) + 1px); background: url(../assets/ui/chest-top.webp) 0 0 / 100% 100%; }
+.chest-lid::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(200 * var(--u) + 1px); background: url(../assets/ui/chest-top.webp) 0 0 / 100% 100%; filter: drop-shadow(0 -3px 6px #0006); /* never on the whole chest: every swipe would redraw it */ }
 .chest-lid::after { content: ''; position: absolute; left: 0; right: 0; top: calc(200 * var(--u)); bottom: -1px; background: url(../assets/ui/chest-mid.webp) 0 0 / 100% 100%; }
 .chest-box { touch-action: none; position: relative; height: calc(449 * var(--u)); background: url(../assets/ui/chest-box.webp) 0 0 / 100% 100%; }
 /* HUD built into the lid. Row 1 sits on the lid's wide plank either side of the clasp, row 2 under it. */
@@ -616,13 +616,16 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .game .chest .draw-btn { position: absolute; left: calc(126 * var(--u)); width: calc(150 * var(--u)); bottom: calc(164 * var(--u)); }
 .game .chest .db-card .card-back { width: calc(140 * var(--u)); height: calc(187 * var(--u)); }
 .game .chest .draw-btn small { color: #fff; white-space: nowrap; font-size: calc(35 * var(--u)); text-shadow: 0 1px 2px #000, 0 0 3px #000; }
-.game .chest .hand { --fl: 0px; position: absolute; z-index: 1; left: calc(288 * var(--u) - 10px); width: calc(910 * var(--u) + 10px); height: calc(267 * var(--u) + var(--tuck) + 60px); bottom: calc(160 * var(--u) - var(--tuck)); margin: 0; padding: 0; overflow: visible; pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, #0000, #000 var(--fl)); mask-image: linear-gradient(90deg, #0000, #000 var(--fl));
+/* .hand-win is the still window, .hand the row of cards that slides behind it as one ready-drawn layer */
+.hand-win.past { --fl: 16px; }
+.game .chest .hand { position: absolute; inset: 0; margin: 0; padding: 0; overflow: visible; pointer-events: none; will-change: transform; transition: transform .28s cubic-bezier(.2, .8, .3, 1); }
+.game .chest .hand.sliding { transition: none; }
+.hand-win { position: absolute; z-index: 1; left: calc(288 * var(--u) - 10px); width: calc(910 * var(--u) + 10px); height: calc(267 * var(--u) + var(--tuck) + 60px); bottom: calc(160 * var(--u) - var(--tuck)); pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, #0000, #000 var(--fl, 0px)); mask-image: linear-gradient(90deg, #0000, #000 var(--fl, 0px));
   /* the right side follows the chest's leaning wall, so waiting cards are behind it */
   --x0: calc(10px - 288 * var(--u)); --y0: calc(100% + 160 * var(--u) - var(--tuck));
   clip-path: polygon(0 0, calc(1128 * var(--u) + var(--x0)) 0, calc(1128 * var(--u) + var(--x0)) calc(var(--y0) - 449 * var(--u)), calc(1124 * var(--u) + var(--x0)) calc(var(--y0) - 449 * var(--u)), calc(1124 * var(--u) + var(--x0)) calc(var(--y0) - 211 * var(--u)), calc(1137 * var(--u) + var(--x0)) 100%, 0 100%); }
 .game .chest .hand > .card { position: absolute; left: 10px; bottom: 0; pointer-events: auto; touch-action: none; transform: translateX(var(--x, 0)); transition: transform .28s cubic-bezier(.2, .8, .3, 1), box-shadow .15s; }
-.game .chest .hand.sliding > .card { transition: none; }
 .game .chest .hand > .card.locked { transform: translateX(var(--x, 0)) rotate(-6deg); }
 .game .chest .hand > .card.selected { z-index: 1; transform: translateX(var(--x, 0)) translateY(-16px) scale(1.06); }
 /* the chest's front, drawn again above the cards so their bottoms are tucked in behind it */
