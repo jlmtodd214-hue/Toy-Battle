@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
 import { renderStatic, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
-import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML } from './troops.js';
+import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
 
@@ -70,7 +70,7 @@ export class GameView {
       <header class="hud hud-top"></header>
       <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
       <footer class="hand-area chest">
-        <img class="pal pals" src="assets/ui/chest-pals.webp" alt=""><img class="pal skully" src="assets/ui/chest-skully.webp" alt="">
+        <div class="pals back"></div>
         <div class="chest-lid">
           <div class="prompt"></div>
           <div class="hud-me"></div>
@@ -80,7 +80,7 @@ export class GameView {
           <div class="hand"></div>
           <div class="chest-front"></div>
           <div class="rack-meter"></div>
-          <img class="pal robot" src="assets/ui/chest-robot.webp" alt=""><img class="pal duck" src="assets/ui/chest-duck.webp" alt="">
+          <div class="pals front"></div>
         </div>
       </footer>
       <div class="turn-banner"></div>
@@ -178,6 +178,11 @@ export class GameView {
       const col = this.$(sel);
       patch(col, ids.map((id, i) => `<div class="dcard ${c}" style="z-index:${ids.length - i}">${flatCardImg(id)}</div>`).join(''));
     }
+
+    // characters around the chest, in your team's colour (their card pictures)
+    const pal = (t) => { const src = cardArtSrc(t, me); return src ? `<img class="pal p${t}" src="${src}" alt="">` : ''; };
+    patch(this.$('.pals.back'), [7, 4, 1, 6].map(pal).join(''));
+    patch(this.$('.pals.front'), [5, 0].map(pal).join(''));
 
     // rack meter: 8 slots on the front of the chest, 4 on each side of the lock
     const lockedMe = E.lockedSlots(s, me);

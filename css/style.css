@@ -568,7 +568,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
    Cards are placed by layoutHand() in game.js, not by scrolling (iOS would not scroll them).
    The chest picture is 1229 units wide; --u is one picture unit. It is cut into three slices: the lid's top
    (200u), a plain middle, and the velvet box plus its front (433u). */
-.game .hand-area.chest { --w: min(100vw, 560px); --u: calc(var(--w) * .93 / 1229); padding: 0 calc(var(--w) * .035) var(--safe-b); background: none; border: 0; box-shadow: none; border-radius: 0; filter: drop-shadow(0 -3px 6px #0006); }
+.game .hand-area.chest { --w: min(100vw, 560px); --u: calc(var(--w) * .96 / 1229); padding: 0 calc(var(--w) * .02) var(--safe-b); background: none; border: 0; box-shadow: none; border-radius: 0; filter: drop-shadow(0 -3px 6px #0006); }
 .game .hand-area.chest::before { content: ''; position: absolute; inset: calc(100% - 300 * var(--u) - var(--safe-b)) 0 0; background: linear-gradient(#0000, #1a0f07 60%); z-index: -1; }
 .game .chest { --lid: 122px; --lid-saved: 18; --tuck: 9px; }
 .chest-lid { position: relative; box-sizing: border-box; height: var(--lid); }
@@ -576,7 +576,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .chest-lid::after { content: ''; position: absolute; left: 0; right: 0; top: calc(200 * var(--u)); bottom: -1px; background: url(../assets/ui/chest-mid.webp) 0 0 / 100% 100%; }
 .chest-box { position: relative; height: calc(449 * var(--u)); background: url(../assets/ui/chest-box.webp) 0 0 / 100% 100%; }
 .game .chest .hud-me { position: absolute; z-index: 1; left: calc(100 * var(--u)); right: calc(100 * var(--u)); bottom: 21px; margin: 0; gap: 5px; }
-.game .chest .prompt { position: absolute; z-index: 4; left: -6px; right: -6px; bottom: calc(21px + 34px + 6px); margin: 0; }
+.game .chest .prompt { position: absolute; z-index: 4; left: calc(8px - var(--w) * .02); right: calc(8px - var(--w) * .02); bottom: calc(21px + 34px + 6px); margin: 0; }
 /* brass nameplate and buttons */
 .nameplate, .game .chest .brass { box-sizing: border-box; height: 34px; border: 1.5px solid #6b3a05; border-radius: 9px; color: #4a2600; background: linear-gradient(#ffe9a0, #f3bb3c 45%, #d08f1a); box-shadow: inset 0 1.5px 0 #fff6cf, inset 0 -2px 0 #a8690d88, 0 2px 4px #0009; }
 .nameplate { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; padding: 0 7px; }
@@ -619,17 +619,23 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .game .chest .rm-bar i:not(.on) { background: #5b300f; }
 .game .chest .rm-bar.red i.on { background: #ff4a4f; box-shadow: inset 0 2px 0 #ff9a9c; }
 .game .chest .rm-bar.blue i.on { background: #3f8cff; box-shadow: inset 0 2px 0 #9cc6ff; }
-/* the gang around the chest: two behind the lid, two sitting in front of its corners */
-.pal { position: absolute; pointer-events: none; height: auto; }
-.pal.pals { left: calc(var(--w) * -.012); top: -10px; width: calc(var(--w) * .172); }
-.pal.skully { right: calc(var(--w) * -.04); top: 10px; width: calc(var(--w) * .16); }
-.pal.robot { z-index: 3; left: calc(var(--w) * -.034); bottom: 0; width: calc(var(--w) * .095); }
-.pal.duck { z-index: 3; right: calc(var(--w) * -.036); bottom: 0; width: calc(var(--w) * .125); }
+/* the gang around the chest: four behind it, two standing in front of its corners. --p is 1/430 of the tray's width.
+   They may be cropped a little by the edge of the screen. */
+.game .chest { --p: calc(var(--w) / 430); }
+.pals { position: absolute; left: 0; right: 0; bottom: var(--safe-b); top: 0; pointer-events: none; }
+.pals.front { z-index: 3; bottom: 0; left: calc(var(--w) * -.02); right: calc(var(--w) * -.02); }
+.pal { position: absolute; width: auto; max-width: none; filter: drop-shadow(0 2px 2px #0007); }
+.pal.p7 { left: calc(-3 * var(--p)); top: 4px; height: calc(74 * var(--p)); }
+.pal.p4 { left: calc(-7 * var(--p)); bottom: calc(94 * var(--p)); height: calc(76 * var(--p)); }
+.pal.p1 { right: calc(-17 * var(--p)); top: 4px; height: calc(74 * var(--p)); }
+.pal.p6 { right: calc(-3 * var(--p)); bottom: calc(88 * var(--p)); height: calc(78 * var(--p)); transform: scaleX(-1); }
+.pal.p5 { left: calc(-7 * var(--p)); bottom: calc(2 * var(--p)); height: calc(74 * var(--p)); }
+.pal.p0 { right: calc(-7 * var(--p)); bottom: calc(2 * var(--p)); height: calc(58 * var(--p)); }
 @media (max-height: 760px) {
   .game .chest { --lid: 94px; --lid-saved: 12; }
   .game .chest .hud-me { bottom: 15px; }
+  .pal.p7 { top: -6px; } .pal.p1 { top: -6px; }
   .game .chest .prompt { bottom: calc(15px + 30px + 4px); }
   .nameplate, .game .chest .brass { height: 30px; }
   .np-name { font-size: 15px; } .nameplate.active .np-turn { font-size: 12.5px; } .np-stars b { font-size: 16px; } .np-stars img { width: 18px; height: 18px; }
-  .pal.skully { top: -2px; }
 }
