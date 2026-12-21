@@ -471,15 +471,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .plate-sub .jinxed { color: #ffb0b0; font-weight: 800; }
 
 /* discarded troops beside the board (faded, face up, not animated) */
-.dcol { position: absolute; left: 4px; bottom: 6px; z-index: 2; width: 44px; max-height: calc(50% - 10px); display: flex; flex-direction: column-reverse; pointer-events: none; }
-.dcol.theirs { left: auto; right: 4px; bottom: auto; top: 6px; flex-direction: column; }
-.dcol.mine .dcard + .dcard { margin-bottom: var(--dgap, 4px); }
-.dcol.theirs .dcard + .dcard { margin-top: var(--dgap, 4px); }
-.dcard { position: relative; flex: 0 0 auto; width: 44px; height: 58px; border-radius: 7px; border: 2px solid #b8323a; background: linear-gradient(#fff6, #fff2), #e9eef6; box-shadow: 0 2px 4px #0005; opacity: 0.72; overflow: hidden; }
-.dcard.blue { border-color: #2f62b8; }
-.dcard img.troop-art { position: absolute; left: -4px; top: 6px; width: 50px; height: 50px; object-fit: contain; }
-.dcard b { position: absolute; z-index: 1; left: 2px; bottom: 1px; min-width: 15px; height: 15px; border-radius: 8px; background: #b8323a; color: #fff; font: 800 10px/15px system-ui, sans-serif; text-align: center; }
-.dcard.blue b { background: #2f62b8; }
 
 .discard-btns { display: flex; gap: 6px; align-items: center; }
 .dcol-toggle { background: linear-gradient(#4a5486, #2a3157); color: #fff; border: 2px solid #0b1024; box-shadow: inset 0 2px 0 #fff4, 0 3px 0 #0006; border-radius: 10px; padding: 4px 8px; font-size: 15px; line-height: 1.2; opacity: 0.65; }
@@ -493,33 +484,17 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 @media (max-height: 760px) { .game .card-badge { top: -18px; } }
 .game .hand { padding-top: 34px; }
 .card-detail .card { margin-top: 26px; }
-.dcard { overflow: visible; margin-top: 10px; }
-.dcard .card-tab { top: -11px; height: 13px; left: 22%; width: 56%; }
-.dcard.red .card-tab path { fill: #e2565c; stroke: #b8323a; }
-.dcard.blue .card-tab path { fill: #4a7fd6; stroke: #2f62b8; }
-.dcard b { left: 50%; bottom: auto; top: -11px; transform: translateX(-50%); background: none; font-size: 11px; line-height: 13px; height: 13px; }
-.dcard.blue b { background: none; }
-.dcard img.troop-art { top: 2px; }
 /* hand cards: plain white number sitting in the tab (no coin) */
 .game .card-badge { background: none; border: 0; box-shadow: none; color: #fff; font-size: 17px; width: 28px; height: 22px; top: -17px; text-shadow: 0 1px 0 #0b1024, 0 0 3px #0b1024aa; }
 @media (max-height: 760px) { .game .card-badge { font-size: 14px; top: -15px; } }
 .duck-ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; display: inline-block; }
 .game .card-badge .duck-ico { width: 22px; height: 22px; }
-.dcard b .duck-ico { width: 12px; height: 12px; vertical-align: -2px; }
 
 /* smaller discard cards; each column can use nearly the full board height */
-.dcol { width: 36px; max-height: calc(100% - 12px); }
-.dcard { width: 36px; height: 48px; margin-top: 9px; border-radius: 6px; }
-.dcard img.troop-art { left: -2px; top: 3px; width: 40px; height: 40px; }
-.dcard .card-tab { top: -9px; height: 11px; }
-.dcard b { top: -10px; font-size: 10px; line-height: 12px; height: 12px; }
-.dcard b .duck-ico { width: 11px; height: 11px; }
 
 /* the opponent's discards face their side of the table */
-.dcol.theirs .dcard { transform: rotate(180deg); }
 
 /* opponent cards are upside down: their tab hangs below, so leave the tab's room under each card */
-.dcol.theirs .dcard { margin-top: 0; margin-bottom: 9px; }
 /* keep the wild card's duck inside the tab, clear of its sloped edges */
 .game .card-badge .duck-ico { width: 18px; height: 18px; margin-top: 3px; }
 @media (max-height: 760px) { .game .card-badge .duck-ico { width: 15px; height: 15px; margin-top: 2px; } }
@@ -577,3 +552,14 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .level-pick { display: flex; align-items: center; justify-content: center; gap: 10px; color: #fff; font-family: 'Lilita One'; font-size: 16px; margin: 4px 0 10px; }
 .level-pick .mode-toggle { margin: 0; cursor: pointer; }
 .level-pick .mode-toggle b { padding: 4px 14px; font-size: 14px; }
+
+/* discard columns: the same flat cards as on the 2D boards, small and slightly faded.
+   A card is 48px tall plus a 9px tab; .theirs is turned around, so its tab hangs below. */
+.flat-defs { position: absolute; }
+.dcol { position: absolute; left: 4px; bottom: 6px; z-index: 2; width: 36px; max-height: calc(100% - 12px); display: flex; flex-direction: column-reverse; pointer-events: none; opacity: 0.8; } /* faded as a group, so overlapped cards don't show through */
+.dcol.theirs { left: auto; right: 4px; bottom: auto; top: 6px; flex-direction: column; }
+.dcol.mine .dcard + .dcard { margin-bottom: var(--dgap, 4px); }
+.dcol.theirs .dcard + .dcard { margin-top: var(--dgap, 4px); }
+.dcard { position: relative; flex: 0 0 auto; width: 36px; height: 48px; margin-top: 9px; }
+.dcol.theirs .dcard { margin-top: 0; margin-bottom: 9px; transform: rotate(180deg); }
+.dcard svg { display: block; width: 100%; height: 100%; overflow: visible; }

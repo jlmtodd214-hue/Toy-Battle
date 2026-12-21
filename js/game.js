@@ -1,8 +1,8 @@
 // The in-game screen: board, HUD, hand (drag or tap to deploy), effect prompts.
 import * as E from './engine.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
-import { renderStatic, renderDynamic, contentBox, W as IMG_W, H as IMG_H } from './board.js';
-import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, cardTab, badgeHTML, cardArtImg } from './troops.js';
+import { renderStatic, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
+import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
 
@@ -65,6 +65,7 @@ export class GameView {
   shell() {
     return `
     <div class="game">
+      <svg class="flat-defs" width="0" height="0" aria-hidden="true"><defs>${FLAT_DEFS}</defs></svg>
       <header class="hud hud-top"></header>
       <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
       <footer class="hand-area">
@@ -165,12 +166,7 @@ export class GameView {
     for (const [sel, c] of [['.dcol.mine', me], ['.dcol.theirs', op]]) {
       const ids = showCols ? s.discard.filter((id) => E.ownerOf(id) === c) : [];
       const col = this.$(sel);
-      patch(col, ids.map((id, i) => `<div class="dcard ${c}" style="z-index:${ids.length - i}">${cardTab(c)}<b>${badgeHTML(+id[1])}</b>${cardArtImg(+id[1], c) || troopArt(+id[1], c)}</div>`).join(''));
-      // overlap the cards when there are more than fit in half the board's height
-      // the two columns sit on opposite sides, so each may use nearly the board's full height;
-      // cards only overlap once even that runs out (a card is 48px tall plus a 9px tab)
-      const room = this.$('.board-wrap').clientHeight - 16, n = ids.length;
-      col.style.setProperty('--dgap', `${n > 1 ? Math.min(4, (room - n * 57) / (n - 1)) : 4}px`);
+      patch(col, ids.map((id, i) => `<div class="dcard ${c}" style="z-index:${ids.length - i}">${flatCardImg(id)}</div>`).join(''));
     }
 
     // rack meter (8 slots)
@@ -225,6 +221,13 @@ export class GameView {
 
   // Zoom the board so the playable area fills the space between the HUD and the tray.
   fitBoard() {
+    // discard columns sit on opposite sides, so each may use nearly the board's full height; cards only
+    // overlap once that runs out (a card is 48px tall plus a 9px tab)
+    const room = this.$('.board-wrap').clientHeight - 16;
+    for (const col of this.root.querySelectorAll('.dcol')) {
+      const n = col.childElementCount;
+      col.style.setProperty('--dgap', `${n > 1 ? Math.min(4, (room - n * 57) / (n - 1)) : 4}px`);
+    }
     const holder = this.$('.board-holder');
     const cw = holder.clientWidth, ch = holder.clientHeight;
     if (!cw || !ch) return;

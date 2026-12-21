@@ -107,7 +107,7 @@ const TAB = {
   red: { line: `M${tabX(2)} ${tabY(23)}V${tabY(10)}L${tabX(30)} ${tabY(2)}L${tabX(58)} ${tabY(10)}V${tabY(23)}`,
     fill: `M${tabX(2)} ${tabY(30)}V${tabY(10)}L${tabX(30)} ${tabY(2)}L${tabX(58)} ${tabY(10)}V${tabY(30)}Z` },
 };
-function flatCardSVG(id, mine, k = 1) {
+export function flatCardSVG(id, mine, k = 1) {
   const t = +id[1], color = id[0] === 'r' ? 'red' : 'blue', tab = TAB[color], sc = (CARD_W * k) / 90;
   const art = cardArtInfo(t, color);
   const pic = art ? art.src : src(t, color);
@@ -132,6 +132,9 @@ function flatCardSVG(id, mine, k = 1) {
     ${fx}
   </g>`;
 }
+// The same flat card as a standalone picture (used by the discard columns; needs FLAT_DEFS on the page).
+export const flatCardImg = (id) => `<svg viewBox="${-CARD_W / 2} ${-CARD_H / 2} ${CARD_W} ${CARD_H}" aria-hidden="true">${flatCardSVG(id, true)}</svg>`;
+
 function flatTokenSVG(s, nodeId, [x, y, sx], opts) {
   const st = s.stacks[nodeId], top = topOf(s, nodeId), color = ownerOf(top), t = typeOf(top), depth = st.length;
   const mine = color === (opts.flip ? 'blue' : 'red');
