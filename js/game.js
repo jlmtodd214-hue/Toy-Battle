@@ -54,6 +54,9 @@ export class GameView {
     window.addEventListener('resize', this._resize = () => this.fitBoard());
     this.showRecapFor(this.s, true);
     this.render();
+    // have every portrait ready before a message needs it
+    this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => cardArtSrc(t, c))).filter(Boolean)
+      .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; });
     if (!this.m.flat) {
       this.stopSprites = playSprites(this.$('.bl-dyn'));
       this.warmTimer = setTimeout(() => this.warm(), 2500);
@@ -325,7 +328,7 @@ export class GameView {
   renderPrompt() {
     const el = this.$('.prompt');
     const s = this.s, pd = s.pending;
-    const face = (t, color) => { const src = cardArtSrc(t, color); return `<div class="msg-pic ${color}">${src ? `<img src="${src}" alt="">` : troopArt(t, color)}</div>`; };
+    const face = (t, color) => { const src = cardArtSrc(t, color); return `<div class="msg-pic ${color}">${src ? `<img src="${src}" alt="" decoding="sync">` : troopArt(t, color)}</div>`; };
     const icon = (k) => `<div class="msg-pic base">${SPECIAL_ICON[k] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${SPECIAL_ICON[k]}</svg>` : '<b>★</b>'}</div>`;
     const btn = (act, label, cls = '') => `<button class="msg-btn ${cls}" data-act="${act}">${label}</button>`;
     const panel = (kind, pic, tag, title, text, btns = '', close = '') => `<div class="msg ${kind}">${pic}<div class="msg-txt">${tag ? `<small>${tag}</small>` : ''}<h4>${title}</h4>${text ? `<p>${text}</p>` : ''}</div>${btns ? `<div class="msg-btns">${btns}</div>` : ''}${close ? `<button class="msg-x" data-act="${close}" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>` : ''}</div>`;
@@ -357,10 +360,7 @@ export class GameView {
       html = panel('info', face(t, this.viewer), TROOPS[t].title, TROOPS[t].name, `${TROOPS[t].brief}${legal ? '' : ' <em>No open base for it right now.</em>'}`);
     }
     this.$('.chest').classList.toggle('picking', !!html && !!this.sel);
-    if (html === this.promptHtml) return;
-    // slide in when a new message appears, but stay still while it only changes its words
-    el.classList.toggle('still', !!this.promptHtml && !!html);
-    el.innerHTML = this.promptHtml = html;
+    patch(el, html); // a panel that is already up stays put and only changes its words and picture
   }
 
   renderOverlay() {
