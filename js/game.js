@@ -163,7 +163,7 @@ export class GameView {
     patch(this.$('.hud-me'), `
       <div class="lid-coins" role="img" aria-label="${got} of ${m.objective} medals"><div>${sockets(0, half)}</div><div>${sockets(half, m.objective)}</div></div>
       <div class="lid-row">
-        <div></div>
+        <div><span class="coin-count" aria-hidden="true"><img src="assets/medal.png" alt=""><b>${got}</b><small>/${m.objective}</small></span></div>
         <div class="turn-sign ${active ? 'lit' : ''}">${P[me].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : turnText}</div>
         <div><button class="brass discard-btn" data-act="discard" aria-label="Discard pile, ${s.discard.length} cards">${ICON_BIN}<b>${s.discard.length}</b></button></div>
       </div>`);

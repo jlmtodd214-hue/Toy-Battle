@@ -561,6 +561,11 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .lid-coins i.won { background: url(../assets/medal.png) center / 112% no-repeat; box-shadow: 0 0 0 1px #4a1c02, 0 1px 3px #000a, 0 0 6px #ffcf4a88; }
 .lid-row { position: absolute; z-index: 1; left: calc(104 * var(--u)); right: calc(104 * var(--u)); bottom: 16px; height: 28px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
 .lid-row > :last-child { justify-self: end; }
+/* your coin total: a plaque carved into the lid, opposite the discard button (not a button itself, so not solid brass) */
+.coin-count { box-sizing: border-box; display: inline-flex; align-items: center; height: 27px; padding: 0 9px 0 4px; border: 1.5px solid #d9982c; border-radius: 8px; background: linear-gradient(#220c02, #4a200a); box-shadow: 0 0 0 1px #4a1c02, inset 0 2px 4px #000c, 0 1.5px 0 1px #ffbf7a55; font-family: 'Lilita One', sans-serif; line-height: 1; white-space: nowrap; vertical-align: top; }
+.coin-count img { width: 20px; height: 20px; margin-right: 4px; }
+.coin-count b { font-weight: 400; font-size: 17px; color: #ffd45e; }
+.coin-count small { font-size: 13px; color: #e2b97f; margin-left: 1px; }
 .turn-sign { font-size: 16px; white-space: nowrap; max-width: 48vw; overflow: hidden; text-overflow: ellipsis; opacity: .75; padding: 2px 8px; }
 .turn-sign.lit { opacity: 1; color: #ffe487; text-shadow: 0 -1px 0 #4a1c02, 0 0 6px #ffab1f, 0 0 14px #ff8a00cc; }
 .np-jam { color: #ff9b8a; }
@@ -649,7 +654,10 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 @media (max-height: 760px) {
   .game .chest { --lid: calc(94px - 31 * var(--u)); --lid-saved: 12; }
   .lid-row { bottom: 11px; height: 21px; }
-  .game .chest .brass { height: 21px; }
+  .game .chest .brass, .coin-count { height: 21px; }
+  .coin-count img { width: 16px; height: 16px; }
+  .coin-count b { font-size: 15px; }
+  .coin-count small { font-size: 12px; }
   .turn-sign { font-size: 15px; }
   .game .chest .prompt { bottom: 35px; }
 }
