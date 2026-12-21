@@ -230,7 +230,7 @@ export class GameView {
     this.fitBoard();
   }
 
-  // Once the hand has been slid over, cards go behind the draw pile's wall (see .hand.slid).
+  // Once the hand has been slid over, cards fade out beside the draw pile (see .hand.slid).
   markSlid() { const h = this.$('.hand'); h.classList.toggle('slid', h.scrollLeft > 2); }
 
   // Zoom the board so the playable area fills the space between the HUD and the tray.
