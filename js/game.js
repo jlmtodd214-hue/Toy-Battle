@@ -1,8 +1,8 @@
 // The in-game screen: board, HUD, hand (tap a card, then a base, to deploy), effect prompts.
 import * as E from './engine.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
-import { renderStatic, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
-import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML } from './troops.js';
+import { SPECIAL_ICON, renderStatic, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
+import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
 
@@ -116,7 +116,10 @@ export class GameView {
     const evs = s.log.filter((e) => e.turn === last.turn && e.color === last.color && !['end', 'skip', 'start'].includes(e.kind));
     if (!evs.length) return;
     this.recent = new Set(evs.flatMap((e) => [e.node, e.dest].filter(Boolean)));
-    this.recap = { color: last.color, lines: evs.map((e) => describeEvent(e, viewer, this.o.names)).filter(Boolean) };
+    const name = esc(this.o.names[last.color]) + ' ';
+    const lines = evs.map((e) => describeEvent(e, viewer, this.o.names)).filter(Boolean)
+      .map((l) => (l.startsWith(name) ? l[name.length].toUpperCase() + l.slice(name.length + 1) : l));
+    this.recap = { color: last.color, lines, id: evs.find((e) => e.kind === 'place')?.id };
     if (!initial) sfx('turn');
   }
 
@@ -154,12 +157,11 @@ export class GameView {
     // my HUD
     const turnText = s.phase === 'over' ? 'Game over'
       : this.passScreen ? '' : s.current === me ? (s.pending ? 'Resolve effect' : 'Your turn') : `${esc(this.o.names[op])}'s turn`;
-    // your own HUD is part of the lid: gold-inlaid name, carved coin sockets, turn sign, two brass fittings
-    const active = s.current === me && s.phase !== 'over', got = P[me].medals;
-    const sockets = Array.from({ length: m.objective }, (_, i) => `<i class="${i < got ? 'won' : ''}"></i>`).join('');
+    // your own HUD is part of the lid: coin sockets carved either side of the lock, turn sign, discard button
+    const active = s.current === me && s.phase !== 'over', got = P[me].medals, half = Math.ceil(m.objective / 2);
+    const sockets = (from, to) => Array.from({ length: to - from }, (_, i) => `<i class="${from + i < got ? 'won' : ''}"></i>`).join('');
     patch(this.$('.hud-me'), `
-      <div class="lid-name ${me} ${active ? 'active' : ''}"><i class="gem"></i><b>${esc(this.o.names[me])}</b></div>
-      <div class="lid-coins" role="img" aria-label="${got} of ${m.objective} medals">${sockets}</div>
+      <div class="lid-coins" role="img" aria-label="${got} of ${m.objective} medals"><div>${sockets(0, half)}</div><div>${sockets(half, m.objective)}</div></div>
       <div class="lid-row">
         <div></div>
         <div class="turn-sign ${active ? 'lit' : ''}">${P[me].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : turnText}</div>
@@ -293,38 +295,46 @@ export class GameView {
     return out;
   }
 
+  // Messages are one kind of panel set into the chest lid: portrait, gold headline, short text, buttons.
   renderPrompt() {
     const el = this.$('.prompt');
     const s = this.s, pd = s.pending;
+    const face = (t, color) => { const src = cardArtSrc(t, color); return `<div class="msg-pic ${color}">${src ? `<img src="${src}" alt="">` : troopArt(t, color)}</div>`; };
+    const icon = (k) => `<div class="msg-pic base">${SPECIAL_ICON[k] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${SPECIAL_ICON[k]}</svg>` : '<b>★</b>'}</div>`;
+    const btn = (act, label, cls = '') => `<button class="msg-btn ${cls}" data-act="${act}">${label}</button>`;
+    const panel = (kind, pic, tag, title, text, btns = '', close = '') => `<div class="msg ${kind}">${pic}<div class="msg-txt">${tag ? `<small>${tag}</small>` : ''}<h4>${title}</h4>${text ? `<p>${text}</p>` : ''}</div>${btns ? `<div class="msg-btns">${btns}</div>` : ''}${close ? `<button class="msg-x" data-act="${close}" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>` : ''}</div>`;
     let html = '';
     if (this.recap && !this.ghost) {
-      html = `<div class="bar recap ${this.recap.color}"><div class="txt">${this.recap.lines.map((l) => `<div>${l}</div>`).join('')}</div>
-        <button class="btn small" data-act="dismiss-recap">OK</button></div>`;
+      const { color, lines, id } = this.recap;
+      html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), btn('dismiss-recap', 'OK'));
     } else if (this.ghost) {
       const t = E.typeOf(this.ghost.id);
-      html = `<div class="bar confirm"><div class="txt"><b>Deploy ${TROOPS[t].name}?</b> <span>${TROOPS[t].effect}</span></div>
-        <button class="btn ghosty small" data-act="cancel">✕</button><button class="btn go" data-act="confirm">Deploy</button></div>`;
+      html = panel('confirm', face(t, this.viewer), '', `Deploy ${TROOPS[t].name}?`, TROOPS[t].brief, btn('confirm', 'Deploy', 'go'), 'cancel');
     } else if (this.myTurn && pd) {
-      const label = (txt, skip = true, extra = '') => `<div class="bar effect"><div class="txt">${txt}</div>${extra}${skip && !pd.mandatory ? '<button class="btn ghosty small" data-act="skip">Skip effect</button>' : ''}</div>`;
       const src = pd.ability ? esc(abilityName(pd.ability)) : typeof pd.src === 'number' ? TROOPS[pd.src].name : specialName(this.m, pd.src);
+      const pic = typeof pd.src === 'number' ? face(pd.src, this.viewer) : icon(pd.src);
+      const ask = (title, text, btns = '', skip = true) => panel('effect', pic, src, title, text, btns + (skip && !pd.mandatory ? btn('skip', 'Skip', 'quiet') : ''));
       switch (pd.kind) {
-        case 'draw': html = label(`<b>${src}:</b> draw ${pd.n} Troop${pd.n > 1 ? 's' : ''} from your reserve?`, true, '<button class="btn go" data-act="use">Draw</button>'); break;
-        case 'steal': html = label(`<b>${src}:</b> blast 1 random Troop off your opponent's rack and discard it?`, true, '<button class="btn go" data-act="use">Blast!</button>'); break;
-        case 'extra': html = label(`<b>${src}:</b> pick a card and place 1 extra Troop.`); break;
-        case 'smash': html = label(`<b>${src}:</b> tap an adjacent enemy Troop to smash it.`); break;
-        case 'retreat': html = label(`<b>${src}:</b> tap one of your other Troops to return it to your rack.`); break;
-        case 'push': html = this.pushFrom ? label(`<b>${src}:</b> tap where to push it.`, true, '<button class="btn ghosty small" data-act="push-back">Back</button>')
-          : label(`<b>${src}:</b> tap an adjacent enemy Troop to push.`); break;
-        case 'revive': html = label(`<b>${src}:</b> bring one of your Troops back from the discard.`, true, '<button class="btn go" data-act="revive">Choose</button>'); break;
-        case 'pick': html = label(`<b>${src}:</b> discard 1 Troop from your opponent's hand.`, true, '<button class="btn go" data-act="pick">Choose</button>'); break;
-        case 'snipe': html = label(`<b>${src}:</b> point at a card on your opponent's rack (top). They can't place it next turn.`, false); break;
+        case 'draw': html = ask(`Draw ${pd.n} Troop${pd.n > 1 ? 's' : ''}?`, 'From your reserve.', btn('use', 'Draw', 'go')); break;
+        case 'steal': html = ask('Blast a Troop?', "Discards 1 random Troop from your opponent's rack.", btn('use', 'Blast!', 'go')); break;
+        case 'extra': html = ask('Place 1 extra Troop', 'Pick a card, then a base.'); break;
+        case 'smash': html = ask('Smash an enemy Troop', 'Tap one right next to your Troop.'); break;
+        case 'retreat': html = ask('Bring a Troop back', 'Tap one of your other Troops to return it to your rack.'); break;
+        case 'push': html = this.pushFrom ? ask('Push it where?', 'Tap a glowing base.', btn('push-back', 'Back', 'quiet'))
+          : ask('Push an enemy Troop', 'Tap one right next to your Troop.'); break;
+        case 'revive': html = ask('Revive a Troop?', 'Brings one of yours back from the discard.', btn('revive', 'Choose', 'go')); break;
+        case 'pick': html = ask('Discard a Troop?', "Choose 1 from your opponent's hand.", btn('pick', 'Choose', 'go')); break;
+        case 'snipe': html = ask('Pin down a card', "Tap a card on your opponent's rack (top). They can't place it next turn.", '', false); break;
       }
     } else if (this.sel && this.myTurn) {
-      const t = E.typeOf(this.sel);
-      const legal = this.legalFor(t).length;
-      html = `<div class="bar info"><div class="txt"><b>${TROOPS[t].name}</b> · ${TROOPS[t].title}<br><span>${TROOPS[t].effect}</span>${legal ? '' : '<br><em>No legal slot right now.</em>'}</div></div>`;
+      const t = E.typeOf(this.sel), legal = this.legalFor(t).length;
+      html = panel('info', face(t, this.viewer), TROOPS[t].title, TROOPS[t].name, `${TROOPS[t].brief}${legal ? '' : ' <em>No open base for it right now.</em>'}`);
     }
-    el.innerHTML = html;
+    this.$('.chest').classList.toggle('picking', !!html && !!this.sel);
+    if (html === this.promptHtml) return;
+    // slide in when a new message appears, but stay still while it only changes its words
+    el.classList.toggle('still', !!this.promptHtml && !!html);
+    el.innerHTML = this.promptHtml = html;
   }
 
   renderOverlay() {

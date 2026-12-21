@@ -18,12 +18,24 @@ const EFFECTS = {
   6: 'You may draw 1 Troop from your reserve and place it on your rack.',
   7: 'No effect.',
 };
+// The same in a few words, for the in-game message panels (they must not cover the board).
+const EFFECTS_SHORT = {
+  0: 'Goes on top of any enemy Troop, but any enemy Troop can cover it.',
+  1: 'Draw up to 2 Troops from your reserve.',
+  2: 'Lets you place 1 extra Troop right away.',
+  3: 'Smash 1 enemy Troop one path away.',
+  4: 'Goes on any base. Only the enemy H.Q. still needs a path.',
+  5: "Blast 1 random Troop off your opponent's rack.",
+  6: 'Draw 1 Troop from your reserve.',
+  7: 'No effect, just the strongest Troop.',
+};
 export const effectText = (t, name) => EFFECTS[t].replaceAll('{n}', name);
 const troop = (t) => ({
   get name() { return slot(t).name; },
   get title() { return LOOKS[slot(t).look].title; },
   get quote() { return LOOKS[slot(t).look].quote; },
   get effect() { return EFFECTS[t].replaceAll('{n}', slot(t).name); },
+  brief: EFFECTS_SHORT[t],
 });
 export const TROOPS = Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((t) => [t, troop(t)]));
 
