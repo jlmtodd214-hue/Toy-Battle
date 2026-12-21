@@ -6,6 +6,7 @@ import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML } from './tro
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
 
+const HAND_SHOWN = 4, HAND_ROOM = 868, CARD_W = 195; // cards shown in full; hand and card width in chest units (see layoutHand)
 const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
 import { sfx } from './sfx.js';
 
@@ -216,7 +217,7 @@ export class GameView {
         extraClass: `${this.sel === c.id ? 'selected' : ''} ${selectable && !c.locked && this.legalFor(c.t).length ? 'ready' : ''}`,
       })).join('') || '<div class="empty-hand">No Troops in your chest — draw!</div>');
     }
-    this.markSlid();
+    this.layoutHand();
 
     this.renderPrompt();
     this.renderOverlay();
@@ -229,8 +230,25 @@ export class GameView {
     this.fitBoard();
   }
 
-  // Once the hand has been slid over, cards fade out beside the draw pile (see .hand.slid).
-  markSlid() { const h = this.$('.hand'); h.classList.toggle('slid', h.scrollLeft > 2); }
+  // Lay the cards out inside the chest. Four show in full; the rest wait stacked against the right wall and are
+  // pulled off the top of that stack as the hand slides (handPos = how many cards have been pulled across), while
+  // the cards that make room for them stack up beside the draw pile. Units are 1/1229 of the chest's width.
+  layoutHand() {
+    const cards = [...this.$('.hand').querySelectorAll('.card')], u = this.$('.chest-box').offsetWidth / 1229;
+    const extra = Math.max(0, cards.length - HAND_SHOWN), last = HAND_SHOWN - 1;
+    const peek = extra ? Math.min(28, 66 / extra) : 0; // how much of each stacked card shows
+    const step = Math.min(214, (HAND_ROOM - CARD_W - extra * peek) / last);
+    this.handStep = step * u;
+    this.handPos = Math.min(extra, Math.max(0, this.handPos || 0));
+    cards.forEach((c, i) => {
+      const at = i - this.handPos; // 0..last = shown in full
+      const x = this.handPos * peek + Math.min(Math.max(at, 0), last) * step + (at < 0 ? at : Math.max(0, at - last)) * peek;
+      c.style.setProperty('--x', `${(x * u).toFixed(1)}px`);
+      c.style.zIndex = Math.round(100 - Math.abs(at - last / 2) * 8);
+    });
+  }
+
+  slideHand(pos) { this.handPos = pos; this.layoutHand(); }
 
   // Zoom the board so the playable area fills the space between the HUD and the tray.
   fitBoard() {
@@ -451,19 +469,34 @@ export class GameView {
 
     // drag & drop from the hand (Clash Royale style)
     const hand = this.$('.hand');
-    hand.addEventListener('scroll', () => this.markSlid(), { passive: true });
+    hand.addEventListener('wheel', (ev) => {
+      ev.preventDefault();
+      this.slideHand((this.handPos || 0) + (ev.deltaX || ev.deltaY) / 120);
+      clearTimeout(this.wheelTimer);
+      this.wheelTimer = setTimeout(() => this.slideHand(Math.round(this.handPos)), 160);
+    }, { passive: false });
     hand.addEventListener('pointerdown', (ev) => {
       const card = ev.target.closest('.card');
-      if (!card || card.classList.contains('locked') || !this.canSelectCards()) return;
-      this.dragStart = { x: ev.clientX, y: ev.clientY, card, id: ev.pointerId };
+      if (!card) return;
+      const canDrag = !card.classList.contains('locked') && this.canSelectCards();
+      this.dragStart = { x: ev.clientX, y: ev.clientY, card, id: ev.pointerId, canDrag, pos: this.handPos || 0 };
     });
     window.addEventListener('pointermove', this._mv = (ev) => {
       const d = this.dragStart;
       if (!d || d.id !== ev.pointerId) return;
       const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
+      if (d.sliding) {
+        ev.preventDefault();
+        d.speed = 0.6 * (d.speed || 0) + 0.4 * (ev.clientX - d.lastX) / Math.max(1, ev.timeStamp - d.lastT); // px per ms
+        d.lastX = ev.clientX; d.lastT = ev.timeStamp;
+        return this.slideHand(d.pos - (ev.clientX - d.slideX) / this.handStep);
+      }
       if (!this.dragging) {
-        if (dy < -12 && Math.abs(dy) > Math.abs(dx)) this.beginDrag(d.card, ev);
-        else if (Math.abs(dx) > 12) { this.dragStart = null; }
+        if (d.canDrag && dy < -12 && Math.abs(dy) > Math.abs(dx)) this.beginDrag(d.card, ev);
+        else if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+          d.sliding = true; d.slideX = d.lastX = ev.clientX; d.lastT = ev.timeStamp;
+          hand.classList.add('sliding');
+        }
         return;
       }
       ev.preventDefault();
@@ -471,9 +504,10 @@ export class GameView {
     }, { passive: false });
     window.addEventListener('pointerup', this._up = (ev) => {
       if (this.dragging) this.endDrag(ev);
+      this.endSlide(ev);
       this.dragStart = null;
     });
-    window.addEventListener('pointercancel', this._cancel = () => { if (this.dragging) this.cancelDrag(); this.dragStart = null; });
+    window.addEventListener('pointercancel', this._cancel = (ev) => { if (this.dragging) this.cancelDrag(); this.endSlide(ev); this.dragStart = null; });
   }
 
   destroy() {
@@ -482,6 +516,17 @@ export class GameView {
     window.removeEventListener('pointercancel', this._cancel);
     window.removeEventListener('resize', this._resize);
     clearTimeout(this.botTimer);
+  }
+
+  // Finger lifted after sliding the hand: glide on a little, then settle on a whole card.
+  endSlide(ev) {
+    const d = this.dragStart;
+    if (!d?.sliding || d.id !== ev.pointerId) return;
+    this.$('.hand').classList.remove('sliding');
+    const flick = ev.timeStamp - d.lastT < 80 ? (d.speed || 0) * 180 / this.handStep : 0;
+    this.slideHand(Math.round(this.handPos - flick));
+    this.suppressClick = true;
+    setTimeout(() => { this.suppressClick = false; }, 50);
   }
 
   beginDrag(card, ev) {
@@ -534,6 +579,9 @@ export class GameView {
     }
     if (card.classList.contains('locked')) return this.toast('Pinned down this turn.');
     const id = card.dataset.id;
+    // tapping a card that is still in a stack pulls it out as well
+    const i = [...card.parentNode.querySelectorAll('.card')].indexOf(card);
+    this.handPos = Math.min(i, Math.max(i - HAND_SHOWN + 1, this.handPos || 0));
     this.sel = this.sel === id ? null : id;
     this.ghost = null; this.recap = null;
     sfx('tap');
