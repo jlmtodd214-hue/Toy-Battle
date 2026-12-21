@@ -6,7 +6,7 @@ import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML } from './tro
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
 
-const HAND_SHOWN = 4, CARD_STEP = 204; // cards shown in full; card spacing in chest units (see layoutHand)
+const HAND_SHOWN = 4, CARD_STEP = 203; // cards shown in full; card spacing in chest units (see layoutHand)
 const ICON_BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21M9 5V3H15V5M5 6L6.5 21H17.5L19 6M10 10V17M14 10V17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
 import { sfx } from './sfx.js';
