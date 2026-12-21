@@ -619,22 +619,22 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .game .chest .rm-bar i:not(.on) { background: #5b300f; }
 .game .chest .rm-bar.red i.on { background: #ff4a4f; box-shadow: inset 0 2px 0 #ff9a9c; }
 .game .chest .rm-bar.blue i.on { background: #3f8cff; box-shadow: inset 0 2px 0 #9cc6ff; }
-/* the gang around the chest: four behind it, two standing in front of its corners. --p is 1/430 of the tray's width.
-   They may be cropped a little by the edge of the screen. */
-.game .chest { --p: calc(var(--w) / 430); }
-.pals { position: absolute; left: 0; right: 0; bottom: var(--safe-b); top: 0; pointer-events: none; }
-.pals.front { z-index: 3; bottom: 0; left: calc(var(--w) * -.02); right: calc(var(--w) * -.02); }
-.pal { position: absolute; width: auto; max-width: none; filter: drop-shadow(0 2px 2px #0007); }
-.pal.p7 { left: calc(-3 * var(--p)); top: 4px; height: calc(74 * var(--p)); }
-.pal.p4 { left: calc(-7 * var(--p)); bottom: calc(94 * var(--p)); height: calc(76 * var(--p)); }
-.pal.p1 { right: calc(-17 * var(--p)); top: 4px; height: calc(74 * var(--p)); }
-.pal.p6 { right: calc(-3 * var(--p)); bottom: calc(88 * var(--p)); height: calc(78 * var(--p)); transform: scaleX(-1); }
-.pal.p5 { left: calc(-7 * var(--p)); bottom: calc(2 * var(--p)); height: calc(74 * var(--p)); }
-.pal.p0 { right: calc(-7 * var(--p)); bottom: calc(2 * var(--p)); height: calc(58 * var(--p)); }
+/* the gang crowded in behind the chest (see render() in game.js): each stands --step below the one before and in
+   front of them, placed so the face falls in the gap beside the chest. --p is 1/430 of the tray's width. */
+.game .chest { --p: calc(var(--w) / 430); --step: calc((var(--lid) + 88 * var(--p)) / 4); }
+.pals { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
+.pal { position: absolute; top: calc(var(--i) * var(--step) - 9px); height: calc(80 * var(--p)); width: auto; max-width: none; filter: drop-shadow(0 -1px 3px #0009); }
+.pal.p7 { left: calc(-1 * var(--p)); }
+.pal.p2 { left: calc(-5 * var(--p)); }
+.pal.p4 { left: calc(-8 * var(--p)); }
+.pal.p1 { left: calc(-10 * var(--p)); }
+.pal.p5 { right: calc(-17 * var(--p)); }
+.pal.p6 { right: calc(-3 * var(--p)); transform: scaleX(-1); }
+.pal.p3 { right: calc(-12 * var(--p)); }
+.pal.p0 { right: calc(-9 * var(--p)); }
 @media (max-height: 760px) {
   .game .chest { --lid: 94px; --lid-saved: 12; }
   .game .chest .hud-me { bottom: 15px; }
-  .pal.p7 { top: -6px; } .pal.p1 { top: -6px; }
   .game .chest .prompt { bottom: calc(15px + 30px + 4px); }
   .nameplate, .game .chest .brass { height: 30px; }
   .np-name { font-size: 15px; } .nameplate.active .np-turn { font-size: 12.5px; } .np-stars b { font-size: 16px; } .np-stars img { width: 18px; height: 18px; }
