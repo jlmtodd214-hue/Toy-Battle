@@ -1,28 +1,56 @@
-// Offline cache for the app shell. Bump VERSION when you deploy changes.
-const VERSION = 'tt-v206';
+// Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+// phones then fetch the new files in the background and switch over (see the end of js/app.js).
+const VERSION = 'tt-v207';
+const PICTURES = 'tt-pictures'; // kept from version to version
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/app.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/game.js',
-  'js/bot.js', 'js/net.js', 'js/config.js', 'js/sfx.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/msg.js', 'js/names.js', 'js/looks.js', 'js/morph.js', 'js/abilities.js', 'assets/names.json', 'assets/abilities.json', 'assets/cast.json',
-  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp',
+  'js/app.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/game.js', 'js/net.js', 'js/config.js',
+  'js/msg.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/morph.js', 'js/bot.js', 'js/bot-worker.js',
+  'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+  'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/medal.png',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png',
 ];
+const LIVE = /\/assets\/(names|abilities|cast)\.json$/; // edited from inside the app, for everyone
+const PICTURE = /\/assets\/.*\.(webp|png|jpg|woff2)$/;
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // ?v= gets past any copy of the previous version still held between here and the server
+  const save = async (c, f) => { const res = await fetch(`${f}?v=${VERSION}`, { cache: 'reload' }); if (!res.ok) throw new Error(f); await c.put(f, res); };
+  e.waitUntil(caches.open(VERSION).then((c) => Promise.all(SHELL.map((f) => save(c, f)))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== PICTURES).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
-// Network first for our own files (so updates show up), cache as fallback.
+
+const checked = new Set(); // pictures already compared with the server since this worker started
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  // Always revalidate with the server (skips the browser's 10-minute cache) so updates show up right away.
-  e.respondWith(
-    fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
-      const copy = res.clone();
-      caches.open(VERSION).then((c) => c.put(e.request, copy));
+  const fresh = (cache) => {
+    let stored;
+    const net = fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
+      if (res.ok) { const copy = res.clone(); stored = caches.open(cache).then((c) => c.put(url.href, copy)); }
       return res;
-    }).catch(() => caches.match(e.request, { ignoreSearch: true }))
-  );
+    });
+    e.waitUntil(net.then(() => stored).catch(() => {})); // stay awake until it is saved
+    return net;
+  };
+  e.respondWith((async () => {
+    const app = await caches.open(VERSION), saved = await app.match(url.href, { ignoreSearch: true });
+    if (LIVE.test(url.pathname)) { // newest first, but give up waiting after a moment
+      const net = fresh(VERSION);
+      if (!saved) return net;
+      net.catch(() => {});
+      return Promise.race([net.catch(() => saved), new Promise((r) => setTimeout(r, 400, saved))]);
+    }
+    if (saved) return saved;
+    if (PICTURE.test(url.pathname)) { // saved copy now, checked quietly for a newer one
+      const pic = await (await caches.open(PICTURES)).match(url.href);
+      if (!pic) { checked.add(url.href); return fresh(PICTURES); }
+      if (!checked.has(url.href)) { checked.add(url.href); fresh(PICTURES).catch(() => checked.delete(url.href)); }
+      return pic;
+    }
+    return fresh(VERSION);
+  })());
 });

@@ -169,7 +169,7 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   }
   const fresh = opts.fresh?.has(nodeId) ? ' fresh' : '';
   return `<g class="stack" data-node="${nodeId}" transform="translate(${x} ${y})">
-    <ellipse cx="${6 * sx}" cy="${(10 + (n - 1) * 9) * sy}" rx="${62 * sx}" ry="${60 * sy}" fill="#000" opacity=".35" filter="url(#f-blur2)"/>
+    <ellipse cx="${6 * sx}" cy="${(10 + (n - 1) * 9) * sy}" rx="${62 * sx + 6}" ry="${60 * sy + 6}" fill="url(#tok-shade)"/>
     ${discs}
     <ellipse cx="0" cy="0" rx="${42 * sx}" ry="${42 * sy}" fill="${c.light}" opacity=".35"/>
     <g class="token${fresh}">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0), color === (opts.flip ? 'blue' : 'red'))}</g>
@@ -200,6 +200,11 @@ function padSVG([x, y0, sx, sy, ry], r, kind, id) {
     <g class="pad-marks edge">${marks}</g><g class="pad-marks">${marks}</g></g>`;
 }
 
+// Soft shadow under a troop's disc: a gradient that matches a 2px blur, without filtering on every redraw.
+const SHADE = `<radialGradient id="tok-shade">${[[.8, .35], [.85, .33], [.88, .28], [.91, .175], [.94, .07], [.97, .02], [1, 0]].map(([o, a]) => `<stop offset="${o}" stop-opacity="${a}"/>`).join('')}</radialGradient>`;
+
+// Two stacked drawings: what lies on the ground (coins, rings) and what stands on it (toys, tap areas). They
+// animate at different moments, so keeping them apart means neither redraws the other.
 export function renderDynamic(s, m, opts = {}) {
   const L = lay(m, !!opts.flip);
   opts = { ...opts, flat: !!m.flat };
@@ -215,13 +220,15 @@ export function renderDynamic(s, m, opts = {}) {
   out += '</g>';
   const ring = (id, rpx, cls, extra = '') => { const [x, y0, sx, sy, ry] = L.nodes[id], y = ry ?? y0; return `<ellipse class="${cls}" cx="${x}" cy="${y}" rx="${rpx * sx}" ry="${rpx * sy}" fill="none" ${extra}/>`; };
   if (opts.recent) for (const id of opts.recent) out += `<g class="recent">${ring(id, 82, '', 'stroke="#0b1024" stroke-opacity=".4" stroke-width="9"')}${ring(id, 82, '', 'stroke="#fff" stroke-width="4.5"')}</g>`;
+  let marked = '';
   if (opts.highlight) {
     const picked = opts.ghost?.node;
     out += `<g class="hl ${picked ? 'picked' : ''}">`;
     for (const [id, kind] of opts.highlight) out += padSVG(L.nodes[id], m.nodes[id].hq ? 104 : 80, id === picked ? 'on' : kind, id);
-    for (const [id] of opts.highlight) out += signs(m.nodes[id], L.nodes[id]); // keep them readable on top of the pads
+    for (const [id] of opts.highlight) marked += signs(m.nodes[id], L.nodes[id]); // keep them readable on top of the pads
     out += '</g>';
   }
+  out += `</svg><svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs>${SHADE}</defs>${marked}`;
   // troops, far to near so nearer figures overlap farther ones
   const ids = Object.keys(s.stacks).filter((id) => s.stacks[id].length).sort((a, b) => L.nodes[a][1] - L.nodes[b][1]);
   out += '<g class="tokens">';

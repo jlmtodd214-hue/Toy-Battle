@@ -39,11 +39,11 @@ const troop = (t) => ({
 });
 export const TROOPS = Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((t) => [t, troop(t)]));
 
-export const src = (type, color) => `assets/troops/${fileFor(type)}-${color}.png`;
+export const src = (type, color) => `assets/troops/${fileFor(type)}-${color}.webp`;
 export const sheetSrc = (type, color) => `assets/troops/${fileFor(type)}-${color}-anim.webp`;
 // Same toy seen from behind: used for the viewer's own pieces on the board (they face the opponent).
 export const backSheetSrc = (type, color) => `assets/troops/${fileFor(type)}-${color}-back-anim.webp`;
-export const lookSrc = (look, color, anim = false) => `assets/troops/${LOOKS[look].file}-${color}${anim ? '-anim.webp' : '.png'}`;
+export const lookSrc = (look, color, anim = false) => `assets/troops/${LOOKS[look].file}-${color}${anim ? '-anim.webp' : '.webp'}`;
 export const FRAMES = 20, LOOP_S = 1.6, FRAME_PX = 384;
 // Phase offset tied to a shared clock, so a redraw continues the loop instead of restarting it.
 const phase = (seed = 0) => -(((typeof performance !== 'undefined' ? performance.now() / 1000 : 0) + seed * 0.37) % LOOP_S).toFixed(2);
@@ -88,13 +88,26 @@ export function troopArt(type, color, cls = '') {
   return `<img class="troop-art t${type} ${cls}" src="${src(type, color)}" alt="" draggable="false">`;
 }
 
-// Animated toy for the board SVG: a one-frame window sliding over the sprite sheet.
+// Animated toy for the board SVG: a one-frame window sliding over the sprite sheet. Every toy turns its page on
+// the same beat (playSprites), so the board is redrawn 12 times a second however many toys stand on it.
+const BEAT = LOOP_S * 1000 / FRAMES;
+const frameX = (offset) => -FRAME_PX * ((Math.floor(performance.now() / BEAT) + offset) % FRAMES);
 export function troopSpriteSVG(type, color, x, y, size, seed = 0, back = false) {
-  const xs = Array.from({ length: FRAMES }, (_, i) => -FRAME_PX * i).join(';');
-  // an SVG's animation clock starts when it is inserted, so offset by the shared clock
-  const begin = phase(seed);
   return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 ${FRAME_PX} ${FRAME_PX}" overflow="hidden">
-    <image href="${back ? backSheetSrc(type, color) : sheetSrc(type, color)}" width="${FRAME_PX * FRAMES}" height="${FRAME_PX}"><animate attributeName="x" values="${xs}" dur="${LOOP_S}s" begin="${begin}s" repeatCount="indefinite" calcMode="discrete"/></image></svg>`;
+    <image class="flip" data-o="${Math.round(seed * 0.37 / LOOP_S * FRAMES) % FRAMES}" href="${back ? backSheetSrc(type, color) : sheetSrc(type, color)}" width="${FRAME_PX * FRAMES}" height="${FRAME_PX}"/></svg>`;
+}
+export function drawSprites(root) {
+  for (const im of root.getElementsByClassName('flip')) {
+    const x = String(frameX(+im.dataset.o));
+    if (im.getAttribute('x') !== x) im.setAttribute('x', x);
+  }
+}
+// Returns a function that stops the loop. Nothing runs while the app is in the background.
+export function playSprites(root) {
+  let timer;
+  const beat = () => { if (!document.hidden) drawSprites(root); timer = setTimeout(beat, BEAT - (performance.now() % BEAT) + 1); };
+  beat();
+  return () => clearTimeout(timer);
 }
 
 // Small effect icons (viewBox 0 0 24 24).

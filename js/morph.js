@@ -7,7 +7,6 @@ const keyOf = (n) => (n.nodeType === 1 ? n.getAttribute('data-k') || n.getAttrib
 
 // Attributes that are recomputed from the clock on each render; rewriting them would restart animations.
 function volatile(el, name, oldV, newV) {
-  if (name === 'begin' && el.localName === 'animate') return true;
   if (name === 'style' && /animation-delay/.test(oldV) && oldV.replace(/animation-delay:[^;]*;?/, '') === newV.replace(/animation-delay:[^;]*;?/, '')) return true;
   if (name === 'viewBox' && el.classList?.contains('board')) return true; // set by fitBoard after rendering
   return false;
@@ -18,7 +17,7 @@ function syncAttrs(from, to) {
     const old = from.getAttribute(name);
     if (old !== value && !(old !== null && volatile(from, name, old, value))) from.setAttribute(name, value);
   }
-  for (const { name } of [...from.attributes]) if (!to.hasAttribute(name) && !(name === 'viewBox' && from.classList?.contains('board'))) from.removeAttribute(name);
+  for (const { name } of [...from.attributes]) if (!to.hasAttribute(name) && !(name === 'viewBox' && from.classList?.contains('board')) && !(name === 'x' && from.classList?.contains('flip'))) from.removeAttribute(name);
 }
 
 function morphNode(from, to) {

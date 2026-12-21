@@ -60,7 +60,10 @@ function screen(html, cls = '') {
 const backBtn = (to = 'home') => `<button class="icon-btn" data-nav="${to}" aria-label="Back">‹</button>`;
 
 // --------------------------------------------------------------- home
+let updateReady = false;
+const useUpdate = () => { if (updateReady && app.querySelector('.title-art')) location.reload(); };
 function home() {
+  if (updateReady) return location.reload();
   const online = !!Net.getConfig();
   const bot = store.get('tt.bot');
   const local = store.get('tt.local');
@@ -197,12 +200,38 @@ function playBot(g) {
   runBot(view, g);
 }
 
+// Ask the bot for a move. It thinks in a worker so the screen keeps moving; without one it thinks here.
+let botWorker, botAsk = 0;
+const botWaiting = new Map();
+function think(s, level) {
+  if (botWorker === undefined) {
+    try {
+      botWorker = new Worker(new URL('./bot-worker.js', import.meta.url), { type: 'module' });
+      const settle = (id, action) => { botWaiting.get(id)?.(action); botWaiting.delete(id); };
+      botWorker.onmessage = ({ data }) => settle(data.id, data.action);
+      botWorker.onerror = () => { botWorker = null; for (const id of [...botWaiting.keys()]) settle(id, null); };
+    } catch { botWorker = null; }
+  }
+  if (!botWorker) return Promise.resolve(botAction(s, level));
+  return new Promise((done) => {
+    const id = ++botAsk;
+    botWaiting.set(id, done);
+    setTimeout(() => { if (botWaiting.delete(id)) done(null); }, 5000); // never leave the game waiting
+    botWorker.postMessage({ id, state: s, level });
+  }).then((a) => a || botAction(s, level));
+}
+
 function runBot(v, g) {
-  const step = () => {
+  // the bot starts thinking right away; the pause only keeps its moves easy to follow
+  const later = (ms) => {
+    const s = v.s, move = think(s, g.level);
+    v.botTimer = setTimeout(async () => { const a = await move; if (v.s === s) step(a); }, ms);
+  };
+  const step = (action) => {
     if (v !== view) return;
     const s = v.s;
     if (s.phase === 'over' || s.current === g.human) return;
-    const next = E.apply(s, botAction(s, g.level));
+    const next = E.apply(s, action);
     v.setState(next);
     g.state = next; store.set('tt.bot', g);
     if (next.phase === 'over' || next.current === g.human) {
@@ -210,10 +239,10 @@ function runBot(v, g) {
       v.showRecapFor(next); v.render();
       return;
     }
-    v.botTimer = setTimeout(step, 750);
+    later(750);
   };
   clearTimeout(v.botTimer);
-  if (v.s.current !== g.human && v.s.phase !== 'over') v.botTimer = setTimeout(step, 900);
+  if (v.s.current !== g.human && v.s.phase !== 'over') later(900);
 }
 
 function forfeit(s, loser) {
@@ -810,5 +839,10 @@ if (Msg.readHash()) {
 }
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // The app opens from its saved copy. When a new version has been fetched, switch to it as soon as no game is open.
+  const updating = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) { updateReady = true; useUpdate(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
 }

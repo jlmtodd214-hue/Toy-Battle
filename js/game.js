@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
 import { SPECIAL_ICON, renderStatic, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
-import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc } from './troops.js';
+import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
 
@@ -54,6 +54,19 @@ export class GameView {
     window.addEventListener('resize', this._resize = () => this.fitBoard());
     this.showRecapFor(this.s, true);
     this.render();
+    if (!this.m.flat) {
+      this.stopSprites = playSprites(this.$('.bl-dyn'));
+      this.warmTimer = setTimeout(() => this.warm(), 2500);
+    }
+  }
+
+  // Quietly fetch the toys that may still come, so a freshly placed one shows up at once.
+  async warm() {
+    const me = this.viewer;
+    for (const t of [0, 1, 2, 3, 4, 5, 6, 7]) for (const url of [backSheetSrc(t, me), sheetSrc(t, E.other(me))]) {
+      if (!this.root.isConnected || !this.$('.bl-dyn')) return;
+      try { await (await fetch(url)).blob(); } catch { return; }
+    }
   }
 
   get viewer() { return this.o.mode === 'local' ? this.s.current : this.o.myColor; }
@@ -132,11 +145,12 @@ export class GameView {
     const key = m.id + flip;
     if (this.staticKey !== key) {
       this.$('.bl-static').innerHTML = renderStatic(m, { flip }); this.staticKey = key;
-      this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}.webp`, document.baseURI).href})`);
+      this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}-blur.webp`, document.baseURI).href})`);
     }
     patch(this.$('.bl-dyn'), renderDynamic(s, m, {
       flip, highlight, ghost: this.ghost, fresh: this.fresh, recent: this.recent,
     }));
+    if (!m.flat) drawSprites(this.$('.bl-dyn'));
     this.fresh = new Set();
 
     // top HUD (opponent)
@@ -282,7 +296,7 @@ export class GameView {
       y = -px * (gap <= 22 + LID_OVERLAP ? Math.min(gap, 22) : 22 + (gap - 22 - LID_OVERLAP) / 2);
     }
     const vb = `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
-    holder.querySelectorAll('svg.board').forEach((el) => el.setAttribute('viewBox', vb));
+    holder.querySelectorAll('svg.board').forEach((el) => { if (el.getAttribute('viewBox') !== vb) el.setAttribute('viewBox', vb); });
   }
 
   canSelectCards() {
@@ -527,6 +541,8 @@ export class GameView {
     window.removeEventListener('resize', this._resize);
     clearTimeout(this.botTimer);
     clearTimeout(this.tapTimer);
+    clearTimeout(this.warmTimer);
+    this.stopSprites?.();
   }
 
   chestTap(el) {
