@@ -6,7 +6,7 @@ import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML } from './tro
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
 
-const HAND_SHOWN = 4, HAND_ROOM = 868, CARD_W = 195; // cards shown in full; hand and card width in chest units (see layoutHand)
+const HAND_SHOWN = 4, HAND_ROOM = 862, CARD_W = 200; // cards shown in full; hand and card width in chest units (see layoutHand)
 const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
 import { sfx } from './sfx.js';
 
@@ -70,6 +70,7 @@ export class GameView {
       <header class="hud hud-top"></header>
       <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
       <footer class="hand-area chest">
+        <img class="pal pals" src="assets/ui/chest-pals.webp" alt=""><img class="pal skully" src="assets/ui/chest-skully.webp" alt="">
         <div class="chest-lid">
           <div class="prompt"></div>
           <div class="hud-me"></div>
@@ -79,6 +80,7 @@ export class GameView {
           <div class="hand"></div>
           <div class="chest-front"></div>
           <div class="rack-meter"></div>
+          <img class="pal robot" src="assets/ui/chest-robot.webp" alt=""><img class="pal duck" src="assets/ui/chest-duck.webp" alt="">
         </div>
       </footer>
       <div class="turn-banner"></div>
