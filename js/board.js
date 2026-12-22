@@ -81,7 +81,7 @@ export function renderStatic(m, { flip = false } = {}) {
   // each strip is followed by a flipped copy of itself, for screens that show even more ground
   const bot = strip('bot', H - EXT.lap), top = strip('top', -EXT.top);
   out += `<g transform="translate(0 ${2 * (H + EXT.bot)}) scale(1 -1)">${bot}</g>${bot}<g transform="translate(0 ${-2 * EXT.top}) scale(1 -1)">${top}</g>${top}`;
-  for (const id in m.nodes) out += signs(m.nodes[id], L.nodes[id]);
+  if (!m.painted) for (const id in m.nodes) out += signs(m.nodes[id], L.nodes[id]);
   return out + '</svg>';
 }
 
@@ -238,7 +238,7 @@ export function renderDynamic(s, m, opts = {}) {
     const picked = opts.ghost?.node;
     out += `<g class="hl ${picked ? 'picked' : ''}">`;
     for (const [id, kind] of opts.highlight) out += padSVG(L.nodes[id], m.nodes[id].hq ? 104 : 80, id === picked ? 'on' : kind, id);
-    for (const [id] of opts.highlight) marked += signs(m.nodes[id], L.nodes[id]); // keep them readable on top of the pads
+    if (!m.painted) for (const [id] of opts.highlight) marked += signs(m.nodes[id], L.nodes[id]); // keep them readable on top of the pads
     out += '</g>';
   }
   out += `</svg><svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs>${SHADE}</defs>${marked}`;
@@ -254,10 +254,13 @@ export function renderDynamic(s, m, opts = {}) {
     else out += `<g class="ghost-token" transform="translate(${x} ${y})"><ellipse rx="${56 * sx}" ry="${56 * sy}" fill="${c.main}" stroke="#fff" stroke-width="5"/>
       <g class="bob t${t}"><image href="${src(t, color)}" x="${-110 * sx}" y="${-186 * sx}" width="${220 * sx}" height="${220 * sx}"/></g></g>`;
   }
-  // tap targets: base footprint plus the space a standing figure occupies, nearest on top
+  // tap targets: base footprint plus the space a standing figure occupies, nearest on top. A tower (foot = how far it
+  // reaches down) is tappable all over; its toy may stand in front of an H.Q., so marked bases go above the others there
+  // and the tower stays below an H.Q. that can be taken.
   out += '<g class="hits">';
-  for (const id of Object.keys(m.nodes).sort((a, b) => L.nodes[a][1] - L.nodes[b][1])) {
-    const [x, y, sx, sy] = L.nodes[id], w = (m.nodes[id].hq ? 190 : 150) * sx, up = 150 * sx, down = 75 * sy;
+  const lit = new Set((opts.highlight || []).map(([id]) => id)), prizes = [...lit].filter((id) => m.nodes[id].hq).map((id) => L.nodes[id]), late = (id) => (m.painted && lit.has(id) ? 1e4 : 0);
+  for (const id of Object.keys(m.nodes).sort((a, b) => late(a) - late(b) || L.nodes[a][1] - L.nodes[b][1])) {
+    const [x, y, sx, sy, , foot] = L.nodes[id], w = (m.nodes[id].hq ? 190 : 150) * sx, inFront = foot && prizes.some(([hx, hy]) => Math.abs(x - hx) < 150 && y > hy && y - hy < 200), up = (inFront ? 60 : 150) * sx, down = foot || 75 * sy;
     out += `<rect class="hit" data-node="${id}" x="${x - w / 2}" y="${y - up}" width="${w}" height="${up + down}" fill="transparent"/>`;
   }
   return out + '</g></svg>';
@@ -272,6 +275,7 @@ export function contentBox(m, flip) {
     x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r);
     y0 = Math.min(y0, y - (hq ? 150 : 200) * sx); y1 = Math.max(y1, y + (hq ? 105 : 85) * sy);
   }
+  if (m.room) { x0 = Math.min(x0, m.room[0]); x1 = Math.max(x1, m.room[1]); }
   return { x0, x1, y0, y1 };
 }
 
