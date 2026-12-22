@@ -14,8 +14,8 @@ export { loadHorse, loadDino };
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.NeutralToneMapping; // keeps paint colours pure (ACES washed reds out to pink)
+renderer.toneMappingExposure = 1;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
@@ -23,9 +23,33 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 export { renderer, envTex };
 
+// The look of the character cards: warm light from the front, a violet-blue glow round the edges, deep shadows,
+// rich paint. LOOK holds the numbers; grade() is the last step on every picture.
+export const LOOK = {
+  toy: { key: 2.7, env: 0.66, hemi: 0.5, rimL: 3.2, rimR: 2.4, fill: 0.4 },
+  board: { key: 1.75, env: 0.3, hemi: 0.5, rim: 0.8 },
+  grade: { toy: { contrast: 0.42, sat: 1.05, vib: 0.2 }, board: { contrast: 0.5, sat: 1.05, vib: 0.3, cap: 0.62 } },
+};
+export function grade(canvas, { contrast = 0, sat = 1, vib = 0, gamma = 1, cap = 1 } = {}) {
+  const g = canvas.getContext('2d'), im = g.getImageData(0, 0, canvas.width, canvas.height), d = im.data;
+  // S-curve: darks go deeper, lights stay bright
+  const curve = new Float32Array(256).map((_, i) => { const x = (i / 255) ** gamma, s = x * x * (3 - 2 * x); return (x + (s - x) * contrast) * 255; });
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const r = curve[d[i]], gr = curve[d[i + 1]], b = curve[d[i + 2]];
+    const l = 0.299 * r + 0.587 * gr + 0.114 * b, mx = Math.max(r, gr, b), s = mx ? (mx - Math.min(r, gr, b)) / mx : 0;
+    let k = 1 + (sat - 1 + vib * (1 - s)) * Math.min(1, s * 6); // muted colours gain most, greys and whites stay clean
+    if (s * k > cap) k = (cap + (s * k - cap) * 0.4) / s; // ease off before colours turn neon
+    d[i] = l + (r - l) * k; d[i + 1] = l + (gr - l) * k; d[i + 2] = l + (b - l) * k;
+  }
+  g.putImageData(im, 0, 0);
+  return canvas;
+}
+
 // High-quality still: render at ss× size with ambient occlusion, then downsample (anti-aliasing).
-export function renderHQ(scene, cam, w, h, { ss = 2, ao = null, clearAlpha = 0 } = {}) {
-  const W = w * ss, H = h * ss;
+export function renderHQ(scene, cam, w, h, { ss = 2, ao = null, clearAlpha = 0, look = null } = {}) {
+  ss = Math.min(ss, Math.sqrt(33e6 / (w * h))); // Chrome quietly shrinks bigger canvases, which shifted the wide pool board
+  const W = Math.floor(w * ss), H = Math.floor(h * ss);
   renderer.setPixelRatio(1);
   renderer.setSize(W, H);
   renderer.setClearColor(0x000000, clearAlpha);
@@ -51,13 +75,14 @@ export function renderHQ(scene, cam, w, h, { ss = 2, ao = null, clearAlpha = 0 }
   const g = c.getContext('2d');
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.drawImage(renderer.domElement, 0, 0, W, H, 0, 0, w, h);
-  return c;
+  return look ? grade(c, look) : c;
 }
 
 export function toyScene(obj) {
   const scene = new THREE.Scene();
-  scene.environment = envTex;
-  const key = new THREE.DirectionalLight('#fff6e8', 2.4);
+  const L = LOOK.toy;
+  scene.environment = envTex; scene.environmentIntensity = L.env;
+  const key = new THREE.DirectionalLight('#ffedd2', L.key);
   key.position.set(3, 6, 4);
   key.castShadow = true;
   key.shadow.mapSize.set(4096, 4096);
@@ -65,14 +90,17 @@ export function toyScene(obj) {
   key.shadow.radius = 10;
   key.shadow.bias = -0.0005;
   scene.add(key);
-  const rim = new THREE.DirectionalLight('#cfe0ff', 1.2);
-  rim.position.set(-4, 3, -3);
+  const rim = new THREE.DirectionalLight('#5b6bff', L.rimL);
+  rim.position.set(-4, 2.2, -3);
   scene.add(rim);
-  scene.add(new THREE.HemisphereLight('#ffffff', '#6b5a4a', 0.5));
-  const fill = new THREE.DirectionalLight('#ffe9d2', 0.55);
+  const rim2 = new THREE.DirectionalLight('#7a6bff', L.rimR);
+  rim2.position.set(4.5, 2, -3.5);
+  scene.add(rim2);
+  scene.add(new THREE.HemisphereLight('#dfe6ff', '#6b4a3a', L.hemi));
+  const fill = new THREE.DirectionalLight('#ffe2c4', L.fill);
   fill.position.set(-3, 1.5, 5);
   scene.add(fill);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.ShadowMaterial({ opacity: 0.32 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.ShadowMaterial({ color: '#140a2e', opacity: 0.42 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -80,7 +108,7 @@ export function toyScene(obj) {
   return scene;
 }
 
-const TOY_AO = { radius: 0.18, thickness: 1, intensity: 0.9 };
+const TOY_AO = { radius: 0.2, thickness: 1, intensity: 1 };
 
 function toyCamera() {
   const cam = new THREE.PerspectiveCamera(25, 1, 0.1, 100);
@@ -97,7 +125,7 @@ export function renderToy(type, color, size = 512) {
   obj.rotation.y = -0.32;
   obj.userData.anim?.(0.3);
   const scene = toyScene(obj);
-  return renderHQ(scene, toyCamera(), size, size, { ao: TOY_AO }).toDataURL('image/png');
+  return renderHQ(scene, toyCamera(), size, size, { ao: TOY_AO, look: LOOK.grade.toy }).toDataURL('image/png');
 }
 
 // Idle animation as a horizontal sprite sheet (frames left to right, one loop).
@@ -113,7 +141,7 @@ export function renderToySheet(type, color, size = 256, frames = 20, back = fals
   const g = sheet.getContext('2d');
   for (let i = 0; i < frames; i++) {
     obj.userData.anim(i / frames);
-    g.drawImage(renderHQ(scene, cam, size, size, { ao: TOY_AO }), i * size, 0);
+    g.drawImage(renderHQ(scene, cam, size, size, { ao: TOY_AO, look: LOOK.grade.toy }), i * size, 0);
   }
   return sheet.toDataURL('image/webp', 0.86);
 }

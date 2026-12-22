@@ -1,7 +1,7 @@
 // 3D board dioramas, rendered top-down (orthographic) into images.
 // World units = board pixels: x = node.x - 500, z = node.y - 800, y = up.
 import { THREE, TEAM, plastic, matte, metal, glow, mesh, G, group, at, prng, canvasTex, noiseTex } from './lib.js';
-import { renderer, envTex, renderHQ } from './stage.js';
+import { renderer, envTex, renderHQ, LOOK } from './stage.js';
 import { MAP_LIST, MAPS } from '../../js/maps.js';
 import { loadScenery, sc, pick } from './scenery.js';
 export { loadScenery };
@@ -256,7 +256,7 @@ const spongeBump = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fi
 const waffleBump = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#555'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let i = 0; i <= 6; i++) { g.fillRect(i * 42 - 5, 0, 10, h); g.fillRect(0, i * 42 - 5, w, 10); } }, { srgb: false });
 
 const BASES = {
-  fort: (r) => cobbleSlab('#868b91', '#55595e', ['#b8bcc0', '#a5aaaf', '#c6c9cc', '#9da1a5'], r),
+  fort: (r) => cobbleSlab('#6f7382', '#3a3c48', ['#a3a5b2', '#8f92a1', '#b0b1bb', '#868998'], r),
   clouds: () => group(mesh(G.box(BASE, 18, BASE, 20), plastic('#e9b45a', { rough: 0.6, clearcoat: 0.2, bump: waffleBump, bumpScale: 6 }), 0, 9, 0)),
   lava: (r) => cobbleSlab('#6e3424', '#331a12', ['#a4553a', '#b8643f', '#93482f', '#c06d47'], r),
   winter: (r) => group(cobbleSlab('#8d929a', '#5b6068', ['#d9dde3', '#c9ced6', '#e4e7ec', '#bfc5ce'], r),
@@ -302,10 +302,10 @@ function castleTower(r) {
   const S = 132, H = TOWER_H;
   const stone = (c, rep = 1) => { const b = brickBump.clone(); b.needsUpdate = true; b.wrapS = b.wrapT = THREE.RepeatWrapping; b.repeat.set(rep, rep * 1.3); return plastic(c, { rough: 0.9, clearcoat: 0, bump: b, bumpScale: 3 }); };
   const parts = [
-    mesh(G.box(S + 10, 12, S + 10, 3), plastic('#6f747a', { rough: 0.9, clearcoat: 0 }), 0, 6, 0),
-    mesh(G.box(S, H - 20, S, 3), stone('#a9adb2', 1.4), 0, 12 + (H - 20) / 2, 0),
-    mesh(G.box(S + 14, 14, S + 14, 3), stone('#9a9fa5', 2), 0, H - 4, 0),
-    mesh(G.box(S + 8, 4, S + 8, 1), plastic('#8c9197', { rough: 0.85, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), 0, H + 4, 0),
+    mesh(G.box(S + 10, 12, S + 10, 3), plastic('#555967', { rough: 0.9, clearcoat: 0 }), 0, 6, 0),
+    mesh(G.box(S, H - 20, S, 3), stone('#888b99', 1.4), 0, 12 + (H - 20) / 2, 0),
+    mesh(G.box(S + 14, 14, S + 14, 3), stone('#747786', 2), 0, H - 4, 0),
+    mesh(G.box(S + 8, 4, S + 8, 1), plastic('#777a88', { rough: 0.85, clearcoat: 0, bump: dirtTex, bumpScale: 2 }), 0, H + 4, 0),
     // arched door and arrow slits
     mesh(G.box(34, 46, 4, 2), matte('#2a1d14'), 0, 35, S / 2 + 1),
     mesh(G.cyl(17, 17, 4, 24), matte('#2a1d14'), 0, 58, S / 2 + 1, { rx: Math.PI / 2 }),
@@ -319,7 +319,7 @@ function castleTower(r) {
   for (let i = 0; i < M; i++) for (const side of [0, 1, 2, 3]) {
     const u = -(S + 14) / 2 + step * (i + 0.5);
     const [x, z] = [[u, (S + 14) / 2 - 7], [(S + 14) / 2 - 7, -u], [-u, -(S + 14) / 2 + 7], [-(S + 14) / 2 + 7, u]][side];
-    parts.push(mesh(G.box(step * 0.55, 22, 14, 2), stone('#b3b7bc', 0.4), x, H + 14 + (r() - 0.5) * 1.5, z));
+    parts.push(mesh(G.box(step * 0.55, 22, 14, 2), stone('#9c9eab', 0.4), x, H + 14 + (r() - 0.5) * 1.5, z));
   }
   return group(parts);
 }
@@ -683,12 +683,13 @@ function surroundProps(theme, r) {
 }
 
 // ------------------------------------------------------------ assemble + render
+const GROUND_TINT = { fort: '#bfe08e', hills: '#bfe08e', stadium: '#d3dcc0' }; // deeper grass
 export function buildBoard(mapId, flip) {
   const m = MAPS[mapId];
   const r = prng(mapId.length * 977 + 13);
   const P = (n) => (flip ? { x: 500 - n.x, z: 800 - n.y } : { x: n.x - 500, z: n.y - 800 });
   const scene = new THREE.Scene();
-  scene.environment = envTex;
+  scene.environment = envTex; scene.environmentIntensity = LOOK.board.env / 0.4;
   const tex = GROUNDS[m.theme](r);
   // The board's own ground continues past its edges (mirrored tiles join without seams).
   const K = 5;
@@ -696,7 +697,7 @@ export function buildBoard(mapId, flip) {
   const groundGeo = new THREE.PlaneGeometry(BW * K, BH * K);
   const uv = groundGeo.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * K - (K - 1) / 2, uv.getY(i) * K - (K - 1) / 2);
-  const ground = mesh(groundGeo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0, bumpMap: dirtTex, bumpScale: 0.6, envMapIntensity: 0.25 }), 0, 0, 0, { rx: -Math.PI / 2, cast: false });
+  const ground = mesh(groundGeo, new THREE.MeshStandardMaterial({ map: tex, color: GROUND_TINT[m.theme] || '#ffffff', roughness: 0.95, metalness: 0, bumpMap: dirtTex, bumpScale: 0.6, envMapIntensity: 0.25 }), 0, 0, 0, { rx: -Math.PI / 2, cast: false });
   if (flip) ground.rotation.z = Math.PI;
   scene.add(ground);
   if (m.theme === 'stadium') {
@@ -737,14 +738,19 @@ export function buildBoard(mapId, flip) {
     if (!mt.userData.boardAdj) { mt.userData.boardAdj = true; mt.envMapIntensity = (mt.envMapIntensity ?? 1) * 0.4; if (mt.emissiveIntensity > 1) mt.emissiveIntensity *= 0.55; }
   });
 
-  const sun = new THREE.DirectionalLight('#fff1dc', 2.1);
-  sun.position.set(-800, 1000, -1000);
+  // lit like the character cards (and from the same side as the toys that stand here): warm from the front, violet-blue from behind
+  const L = LOOK.board, dim = ['rocket', 'attic', 'lava'].includes(m.theme) ? 0.8 : 1;
+  const sun = new THREE.DirectionalLight('#ffe9c8', L.key);
+  sun.position.set(860, 1150, 760);
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
-  Object.assign(sun.shadow.camera, { left: -1000, right: 1000, top: 1100, bottom: -1100, near: 100, far: 3000 });
+  Object.assign(sun.shadow.camera, { left: -1100, right: 1100, top: 1200, bottom: -1200, near: 100, far: 3600 });
   sun.shadow.radius = 5; sun.shadow.bias = -0.0004;
   scene.add(sun);
-  scene.add(new THREE.HemisphereLight('#ffffff', '#55483c', m.theme === 'rocket' || m.theme === 'attic' || m.theme === 'lava' ? 0.45 : 0.55));
+  const rim = new THREE.DirectionalLight('#6a6cff', L.rim);
+  rim.position.set(-900, 420, -1000);
+  scene.add(rim);
+  scene.add(new THREE.HemisphereLight('#dfe6ff', '#4a3550', L.hemi * dim));
   return scene;
 }
 
@@ -810,12 +816,10 @@ export const EXT = { bot: 1000, top: 500, lap: 40 }; // in 1600-unit image space
 export function renderBoardExt(mapId, flip, side, scale = 1.5, quality = 0.8) {
   const wf = WIDE[mapId] || 1, fw = IW * wf, h = EXT[side] + EXT.lap;
   const w = Math.round(fw * scale), ph = Math.round(h * scale);
-  renderer.toneMappingExposure = 0.82;
   const scene = buildBoard(mapId, flip);
   const { cam } = fitCamera(MAPS[mapId], flip, IW / IH);
   cam.setViewOffset(fw, IH, 0, side === 'bot' ? IH - EXT.lap : -EXT[side], fw, h); // also sets the aspect
-  const canvas = renderHQ(scene, cam, w, ph, { ss: 2, ao: { radius: 26, thickness: 12, intensity: 0.85 }, clearAlpha: 1 });
-  renderer.toneMappingExposure = 1.05;
+  const canvas = renderHQ(scene, cam, w, ph, { ss: 2, ao: { radius: 26, thickness: 12, intensity: 0.85 }, clearAlpha: 1, look: LOOK.grade.board });
   const g = canvas.getContext('2d'), lap = EXT.lap * scale;
   const fade = side === 'bot' ? g.createLinearGradient(0, 0, 0, lap) : g.createLinearGradient(0, ph, 0, ph - lap);
   fade.addColorStop(0, '#0000'); fade.addColorStop(1, '#000');
@@ -829,14 +833,12 @@ export function renderBoardImage(mapId, flip, width = 1200, quality = 0.86, wide
   renderer.setPixelRatio(1);
   renderer.setSize(width, h);
   renderer.setClearColor(0x000000, 1);
-  renderer.toneMappingExposure = 0.82;
   const scene = buildBoard(mapId, flip);
   const { cam } = fitCamera(MAPS[mapId], flip, IW / IH);
   if (wf !== 1) { cam.aspect = (IW * wf) / IH; cam.updateProjectionMatrix(); }
   scene.fog = null;
   // supersampled, with ambient occlusion for soft contact shadows
   const big = width >= 1000;
-  const canvas = renderHQ(scene, cam, width, h, { ss: big ? 2 : 1, ao: big ? { radius: 26, thickness: 12, intensity: 0.85 } : null, clearAlpha: 1 });
-  renderer.toneMappingExposure = 1.05;
+  const canvas = renderHQ(scene, cam, width, h, { ss: big ? 2 : 1, ao: big ? { radius: 26, thickness: 12, intensity: 0.85 } : null, clearAlpha: 1, look: LOOK.grade.board });
   return canvas.toDataURL('image/webp', quality);
 }
