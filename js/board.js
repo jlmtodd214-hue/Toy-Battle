@@ -69,21 +69,19 @@ const BOARD_DEFS = `
 const lay = (m, flip) => (FLAT_LAYOUT[m.id] || LAYOUT[m.id])[flip ? 'b' : 'r'];
 
 // Terrain is a pre-rendered 3D image (tools/render); effect badges are drawn on top.
-export function renderStatic(m, { flip = false, lite = false } = {}) {
+export function renderStatic(m, { flip = false } = {}) {
   const L = lay(m, flip);
-  const src = lite ? `assets/boards/${m.id}-thumb.webp` : `assets/boards/${m.id}-${flip ? 'b' : 'r'}.webp`;
-  let out = `<svg class="board board-static theme-${m.theme}" viewBox="0 0 ${W} ${H}" ${lite ? 'preserveAspectRatio="xMidYMid slice"' : ''} xmlns="http://www.w3.org/2000/svg"><defs>${BOARD_DEFS}</defs>`;
+  const src = `assets/boards/${m.id}-${flip ? 'b' : 'r'}.webp`;
+  let out = `<svg class="board board-static theme-${m.theme}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs>${BOARD_DEFS}</defs>`;
   // some maps are rendered wider than square (same camera) so their scenery fills wide screens
-  const wf = lite ? 1 : (WIDE[m.id] || 1);
+  const wf = WIDE[m.id] || 1;
   out += `<image href="${src}" x="${(-W * (wf - 1)) / 2}" y="0" width="${W * wf}" height="${H}" preserveAspectRatio="none"/>`;
-  if (!lite) {
-    // the ground carries on past the image: behind the chest below, behind the HUD above (overflow is visible)
-    const strip = (side, y) => `<image href="${src.replace('.webp', `-${side}.webp`)}" x="${(-W * (wf - 1)) / 2}" y="${y}" width="${W * wf}" height="${EXT[side] + EXT.lap}" preserveAspectRatio="none"/>`;
-    // each strip is followed by a flipped copy of itself, for screens that show even more ground
-    const bot = strip('bot', H - EXT.lap), top = strip('top', -EXT.top);
-    out += `<g transform="translate(0 ${2 * (H + EXT.bot)}) scale(1 -1)">${bot}</g>${bot}<g transform="translate(0 ${-2 * EXT.top}) scale(1 -1)">${top}</g>${top}`;
-    for (const id in m.nodes) out += signs(m.nodes[id], L.nodes[id]);
-  }
+  // the ground carries on past the image: behind the chest below, behind the HUD above (overflow is visible)
+  const strip = (side, y) => `<image href="${src.replace('.webp', `-${side}.webp`)}" x="${(-W * (wf - 1)) / 2}" y="${y}" width="${W * wf}" height="${EXT[side] + EXT.lap}" preserveAspectRatio="none"/>`;
+  // each strip is followed by a flipped copy of itself, for screens that show even more ground
+  const bot = strip('bot', H - EXT.lap), top = strip('top', -EXT.top);
+  out += `<g transform="translate(0 ${2 * (H + EXT.bot)}) scale(1 -1)">${bot}</g>${bot}<g transform="translate(0 ${-2 * EXT.top}) scale(1 -1)">${top}</g>${top}`;
+  for (const id in m.nodes) out += signs(m.nodes[id], L.nodes[id]);
   return out + '</svg>';
 }
 
@@ -263,4 +261,5 @@ export function contentBox(m, flip) {
   return { x0, x1, y0, y1 };
 }
 
-export function renderPreview(m) { return renderStatic(m, { lite: true }); }
+// the map selector's picture, made from the board by tools/render/shrink.py
+export const renderPreview = (m) => `<img src="assets/boards/${m.id}-card.webp" alt="" loading="lazy">`;

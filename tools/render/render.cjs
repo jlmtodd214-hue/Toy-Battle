@@ -52,7 +52,6 @@ const what = process.argv[2] || 'all';
       // fresh page per board so graphics memory doesn't pile up across high-resolution renders
       await p.reload(); await p.waitForFunction(() => window.ready, null, { timeout: 60000 });
       save(`${OUT}/boards/${id}-${flip ? 'b' : 'r'}.webp`, await p.evaluate(([id, f]) => window.boards.renderBoardImage(id, f, 2400, 0.84), [id, flip]));
-      if (!flip) save(`${OUT}/boards/${id}-thumb.webp`, await p.evaluate(([id]) => window.boards.renderBoardImage(id, false, 400, 0.8, false), [id]));
     }
   }
   if (what === 'ext') {

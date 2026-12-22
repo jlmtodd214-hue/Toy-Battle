@@ -151,8 +151,8 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
     <header class="topbar">${backBtn(back)}<h2>${title}</h2><button class="icon-btn gear" data-act="board-names" aria-label="Board names">⚙️</button></header>
     ${levelPick ? `<div class="level-pick">Bot strength <span class="mode-toggle" data-act="bot-level"><b class="${botLevel() === 'normal' ? 'on' : ''}" data-l="normal">Normal</b><b class="${botLevel() === 'expert' ? 'on' : ''}" data-l="expert">Expert</b></span></div>` : ''}
     <div class="map-grid">
-      ${allowRandom ? `<button class="map-card random" data-map="random"><div class="mp-prev"><div class="dice">🎲</div></div><div class="mp-name">Random</div><div class="mp-blurb">Surprise me</div></button>` : ''}
-      ${MAP_LIST.map((m) => `<button class="map-card" data-map="${m.id}"><div class="mp-prev">${renderPreview(m)}</div>
+      ${allowRandom ? `<button class="map-card random" data-map="random"><div class="mp-prev">${MAP_LIST.slice(0, 4).map(renderPreview).join('')}<div class="dice">🎲</div></div><div class="mp-name">Random</div><div class="mp-blurb">Surprise me</div></button>` : ''}
+      ${MAP_LIST.map((m) => `<button class="map-card" data-map="${m.id}"><div class="mp-prev">${renderPreview((fortFlat() && MAPS[m.id + '2d']) || m)}</div>
         <div class="mp-name">${esc(m.name)}</div><div class="mp-blurb">${m.blurb}</div><div class="mp-obj"><span class="medal-ico"></span>${m.objective} to win</div>
         ${MAPS[m.id + '2d'] ? `<span class="mode-toggle" role="switch" aria-checked="${fortFlat()}" data-act="flat-mode"><b class="${fortFlat() ? '' : 'on'}">3D</b><b class="${fortFlat() ? 'on' : ''}">2D</b></span>` : ''}</button>`).join('')}
     </div>`, 'maps');
@@ -165,6 +165,8 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
       // 3D / 2D switch on the fort's card (remembered on this device)
       const on = !fortFlat(); try { localStorage.setItem('tt.fort2d', on ? '1' : '0'); } catch { /* storage unavailable */ }
       tg.setAttribute('aria-checked', on); tg.children[0].className = on ? '' : 'on'; tg.children[1].className = on ? 'on' : '';
+      const card = tg.closest('.map-card'), id = card.dataset.map;
+      card.querySelector('.mp-prev').innerHTML = renderPreview(MAPS[on ? id + '2d' : id]);
       sfx('tap'); return;
     }
     const b = ev.target.closest('[data-map]');
