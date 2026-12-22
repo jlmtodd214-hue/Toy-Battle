@@ -152,6 +152,9 @@ M.push({
   ],
 });
 
+// The graveyard's 2D map, like the fort's: the same toys on a picture seen from above.
+M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'attic'))), id: 'attic2d', flat: true, hidden: true });
+
 // 5. Bathtub Bay (asymmetric: blue has 2 H.Q., red has 1) ----------------------
 M.push({
   id: 'bay', name: 'Bathtub Bay', theme: 'bay', objective: 5,
@@ -447,5 +450,5 @@ for (const m of M) {
 export const MAPS = Object.fromEntries(M.map((m) => [m.id, m]));
 // Order shown in the map picker (Skyhoop Stadium first).
 export const MAP_LIST = [MAPS.winter, MAPS.stadium, ...M.filter((m) => m.id !== 'stadium' && m.id !== 'winter' && !m.hidden)];
-// the 2D fort always carries the fort's (possibly renamed) name
-Object.defineProperty(MAPS.fort2d, 'name', { get: () => `${MAPS.fort.name} (2D)`, set: () => {} });
+// a 2D map always carries its 3D map's (possibly renamed) name
+for (const id of ['fort', 'attic']) Object.defineProperty(MAPS[id + '2d'], 'name', { get: () => `${MAPS[id].name} (2D)`, set: () => {} });

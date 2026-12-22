@@ -1,5 +1,5 @@
 """Ground beyond the flat (picture) boards: <id>-<view>-bot/top.webp, matching renderBoardExt in boards.js.
-Run from the repo root: python3 tools/render/flat_ext.py"""
+Run from the repo root: python3 tools/render/flat_ext.py [board...]"""
 import cv2, numpy as np
 from PIL import Image
 EXT = {'bot': 1000, 'top': 500}; LAP = 40
@@ -27,11 +27,11 @@ def quilt(src, ok, seed, h, P=96, O=32):
             done[y:y+P, x:x+P] = 1
     return out[O:O+h, :w]
 
-def column(img, x0, x1, h):
+def column(img, x0, x1, h, top=980):
     """Continue a tree-lined side by repeating it, joined where two rows of the picture match best."""
     c = img[:, x0:x1]; H = len(c); F = 60
     tail = c[-F:]
-    top = 980 # below the river
+    # top: 980 = below the river
     d = cv2.matchTemplate(c[top:H-280], tail, cv2.TM_SQDIFF)[:, 0]; s = top + int(d.argmin())
     out = c.copy(); a = np.linspace(0, 1, F, dtype=np.float32)[:, None, None]
     while len(out) < H + h:
@@ -39,8 +39,10 @@ def column(img, x0, x1, h):
         out = np.concatenate([out, c[s+F:]])
     return out[H-LAP:H+h]
 
-def castle(img, h):
-    W = img.shape[1]; n = 205
+def graves(img, h): return castle(img, h, 128, 1120)
+
+def castle(img, h, n=205, top=980):
+    W = img.shape[1]
     hsv = cv2.cvtColor(img.astype(np.uint8), cv2.COLOR_RGB2HSV)
     ok = (hsv[..., 0] > 36) & (hsv[..., 0] < 52) & (hsv[..., 1] > 150) & (hsv[..., 2] > 150)
     ok = cv2.morphologyEx(ok.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3)))
@@ -48,8 +50,8 @@ def castle(img, h):
     grass = quilt(img, ok, img[-32:, 100:W-100], h)
     grass = np.concatenate([img[-LAP:, 100:W-100], grass])
     out = np.zeros((h + LAP, W, 3), np.float32); out[:, 100:W-100] = grass
-    a = np.minimum(1, np.maximum(0, (n - np.arange(n)) / 50.0)).astype(np.float32)[None, :, None]
-    L = column(img, 0, n, h); R = column(img, W-n, W, h)
+    a = np.minimum(1, np.maximum(0, (n - np.arange(n)) / min(50.0, n - 102))).astype(np.float32)[None, :, None]
+    L = column(img, 0, n, h, top); R = column(img, W-n, W, h, top)
     out[:, :n] = out[:, :n] * (1-a) + L * a; out[:, W-n:] = out[:, W-n:] * (1-a[:, ::-1]) + R * a[:, ::-1]
     return out
 
@@ -58,7 +60,9 @@ def night(img, h):
     soft = cv2.GaussianBlur(out, (0, 0), 26); t = np.clip((np.arange(len(out)) - LAP / 2) / 60, 0, 1).astype(np.float32)[:, None, None]
     return (out * (1-t) + soft * t) * (1 - .4 * t)
 
-for name, fn in (('fort2d', castle), ('village', night)):
+import sys
+for name, fn in (('fort2d', castle), ('village', night), ('attic2d', graves)):
+    if sys.argv[1:] and name not in sys.argv[1:]: continue
     for v in 'rb':
         img = np.asarray(Image.open(f'assets/boards/{name}-{v}.webp').convert('RGB')).astype(np.float32)
         for side, h in EXT.items():

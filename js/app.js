@@ -157,9 +157,9 @@ function boardNames(back) {
 }
 
 // --------------------------------------------------------------- map picker
-// The Backyard Fort is played on its flat, top-down 2D map unless 3D was chosen; the toys are the same.
-const fortFlat = () => { try { return localStorage.getItem('tt.fort2d') !== '0'; } catch { return true; } };
-const shown = (m) => (fortFlat() && MAPS[m.id + '2d']) || m; // the version of a map that will be played
+// Maps with a flat, top-down 2D version (id + '2d') are played on it unless 3D was chosen; the toys are the same.
+const isFlat = (id) => { try { return localStorage.getItem(`tt.${id}2d`) !== '0'; } catch { return true; } };
+const shown = (m) => (isFlat(m.id) && MAPS[m.id + '2d']) || m; // the version of a map that will be played
 
 // Bot strength, remembered on this device: 'expert' (default) or 'normal'.
 const botLevel = () => { try { return localStorage.getItem('tt.botlevel') || 'expert'; } catch { return 'expert'; } };
@@ -173,7 +173,7 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
       ${allowRandom ? `<button class="map-card random" data-map="random"><div class="mp-prev">${MAP_LIST.slice(0, 4).map((m) => renderPreview(shown(m))).join('')}<div class="dice"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="13" fill="#d8232c" stroke="#2a0f02" stroke-width="3"/><rect x="10" y="9" width="44" height="42" rx="10" fill="#f0474d"/><g fill="#fff6e0"><circle cx="20" cy="20" r="5"/><circle cx="44" cy="20" r="5"/><circle cx="32" cy="31" r="5"/><circle cx="20" cy="42" r="5"/><circle cx="44" cy="42" r="5"/></g></svg></div></div><div class="mp-name">Random</div><div class="mp-blurb">Surprise me</div></button>` : ''}
       ${MAP_LIST.map((m) => `<button class="map-card" data-map="${m.id}"><div class="mp-prev">${renderPreview(shown(m))}</div>
         <div class="mp-name">${esc(m.name)}</div><div class="mp-blurb">${m.blurb}</div><div class="mp-obj"><i class="medal-ico"></i>${m.objective} to win</div>
-        ${MAPS[m.id + '2d'] ? `<span class="mode-toggle" role="switch" aria-checked="${fortFlat()}" data-act="flat-mode"><b class="${fortFlat() ? 'on' : ''}">2D</b><b class="${fortFlat() ? '' : 'on'}">3D</b></span>` : ''}</button>`).join('')}
+        ${MAPS[m.id + '2d'] ? `<span class="mode-toggle" role="switch" aria-checked="${isFlat(m.id)}" data-act="flat-mode"><b class="${isFlat(m.id) ? 'on' : ''}">2D</b><b class="${isFlat(m.id) ? '' : 'on'}">3D</b></span>` : ''}</button>`).join('')}
     </div>`, 'maps');
   el.addEventListener('click', (ev) => {
     if (ev.target.closest('[data-act=board-names]')) { sfx('tap'); boardNames(reopen); return; }
@@ -181,10 +181,9 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
     if (lv) { try { localStorage.setItem('tt.botlevel', lv.dataset.l); } catch { /* storage unavailable */ } lv.parentElement.querySelectorAll('b').forEach((b) => { b.className = b === lv ? 'on' : ''; }); sfx('tap'); return; }
     const tg = ev.target.closest('[data-act=flat-mode]');
     if (tg) {
-      // 3D / 2D switch on the fort's card (remembered on this device)
-      const on = !fortFlat(); try { localStorage.setItem('tt.fort2d', on ? '1' : '0'); } catch { /* storage unavailable */ }
+      // 3D / 2D switch on a map's card (remembered on this device)
+      const card = tg.closest('.map-card'), id = card.dataset.map, on = !isFlat(id); try { localStorage.setItem(`tt.${id}2d`, on ? '1' : '0'); } catch { /* storage unavailable */ }
       tg.setAttribute('aria-checked', on); tg.children[0].className = on ? 'on' : ''; tg.children[1].className = on ? '' : 'on';
-      const card = tg.closest('.map-card'), id = card.dataset.map;
       card.querySelector('.mp-prev').innerHTML = renderPreview(shown(MAPS[id]));
       const mix = el.querySelector(`.random img[src*="/${id}"]`); if (mix) mix.outerHTML = renderPreview(shown(MAPS[id]));
       sfx('tap'); return;
