@@ -57,7 +57,7 @@ export class GameView {
     // have every portrait ready before a message needs it
     this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => cardArtSrc(t, c))).filter(Boolean)
       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; });
-    if (!this.m.flat) {
+    if (!this.m.cards) {
       this.stopSprites = playSprites(this.$('.bl-dyn'));
       this.warmTimer = setTimeout(() => this.warm(), 2500);
     }
@@ -153,7 +153,7 @@ export class GameView {
     patch(this.$('.bl-dyn'), renderDynamic(s, m, {
       flip, highlight, ghost: this.ghost, fresh: this.fresh, recent: this.recent,
     }));
-    if (!m.flat) drawSprites(this.$('.bl-dyn'));
+    if (!m.cards) drawSprites(this.$('.bl-dyn'));
     this.fresh = new Set();
 
     // top HUD (opponent)
@@ -298,6 +298,8 @@ export class GameView {
       const px = w / cw, gap = (h - IMG_H) / px;
       y = -px * (gap <= 22 + LID_OVERLAP ? Math.min(gap, 22) : 22 + (gap - 22 - LID_OVERLAP) / 2);
     }
+    // toys on the far row of a map seen straight down stand taller than the map: show a little ground above it
+    if (this.m.flat && !this.m.cards) y = Math.min(y, -46 - 8 * (w / cw));
     const vb = `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
     holder.querySelectorAll('svg.board').forEach((el) => { if (el.getAttribute('viewBox') !== vb) el.setAttribute('viewBox', vb); });
   }

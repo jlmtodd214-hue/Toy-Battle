@@ -85,7 +85,7 @@ export function renderStatic(m, { flip = false } = {}) {
   return out + '</svg>';
 }
 
-// Flat (2D) boards: a troop lies on its base as a flat card, the way it looks in the hand.
+// Card boards (m.cards): a troop lies on its base as a flat card, the way it looks in the hand.
 // The opponent's cards are turned around to face their side of the table.
 // ---- cards lying on a 2D board: the hand card redrawn in plain SVG (same geometry as the hand card's CSS,
 // laid out in a 90 x 120 box). Plain SVG draws identically in every browser.
@@ -153,12 +153,17 @@ function flatTokenSVG(s, nodeId, [x, y, sx], opts) {
   </g>`;
 }
 
+// On a map seen straight down the toys are still seen at an angle: lay their disc back to match, a little lower
+// so the toy is centred on its base.
+const stand = (y, sy) => [y + 18, sy * .74];
+
 // A troop stands on its base as a 3D figure; covered troops show as stacked discs.
 function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   const st = s.stacks[nodeId];
   if (!st || !st.length) return '';
-  if (opts.flat) return flatTokenSVG(s, nodeId, [x, y, sx, sy], opts);
+  if (opts.cards) return flatTokenSVG(s, nodeId, [x, y, sx, sy], opts);
   const top = topOf(s, nodeId);
+  if (opts.above) [y, sy] = stand(y, sy);
   const color = ownerOf(top), t = typeOf(top), c = PAINT[color];
   const depth = st.length, k = sx;
   let discs = '';
@@ -207,8 +212,8 @@ const SHADE = `<radialGradient id="tok-shade">${[[.8, .35], [.85, .33], [.88, .2
 // animate at different moments, so keeping them apart means neither redraws the other.
 export function renderDynamic(s, m, opts = {}) {
   const L = lay(m, !!opts.flip);
-  opts = { ...opts, flat: !!m.flat };
-  let out = `<svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${m.flat ? `<defs>${FLAT_DEFS}</defs>` : ''}${opts.highlight?.length ? `<defs>${HL_DEFS}</defs>` : ''}`;
+  opts = { ...opts, cards: !!m.cards, above: !!m.flat && !m.cards };
+  let out = `<svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${m.cards ? `<defs>${FLAT_DEFS}</defs>` : ''}${opts.highlight?.length ? `<defs>${HL_DEFS}</defs>` : ''}`;
   out += '<g class="medals">';
   m.regions.forEach((r, i) => {
     const taken = s.taken[i];
@@ -235,8 +240,9 @@ export function renderDynamic(s, m, opts = {}) {
   for (const id of ids) out += tokenSVG(s, id, L.nodes[id], opts);
   out += '</g>';
   if (opts.ghost) {
-    const [x, y, sx, sy] = L.nodes[opts.ghost.node], t = typeOf(opts.ghost.id), color = ownerOf(opts.ghost.id), c = PAINT[color];
-    if (m.flat) out += `<g class="ghost-token" transform="translate(${x} ${y})" opacity=".85">${flatCardSVG(opts.ghost.id, color === (opts.flip ? 'blue' : 'red'), sx)}</g>`;
+    let [x, y, sx, sy] = L.nodes[opts.ghost.node]; if (opts.above) [y, sy] = stand(y, sy);
+    const t = typeOf(opts.ghost.id), color = ownerOf(opts.ghost.id), c = PAINT[color];
+    if (m.cards) out += `<g class="ghost-token" transform="translate(${x} ${y})" opacity=".85">${flatCardSVG(opts.ghost.id, color === (opts.flip ? 'blue' : 'red'), sx)}</g>`;
     else out += `<g class="ghost-token" transform="translate(${x} ${y})"><ellipse rx="${56 * sx}" ry="${56 * sy}" fill="${c.main}" stroke="#fff" stroke-width="5"/>
       <g class="bob t${t}"><image href="${src(t, color)}" x="${-110 * sx}" y="${-186 * sx}" width="${220 * sx}" height="${220 * sx}"/></g></g>`;
   }

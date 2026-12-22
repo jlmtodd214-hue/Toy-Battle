@@ -157,7 +157,7 @@ function boardNames(back) {
 }
 
 // --------------------------------------------------------------- map picker
-// Play the Backyard Fort as a flat, top-down 2D board (troops as cards) instead of 3D.
+// Play the Backyard Fort on its flat, top-down 2D map instead of the 3D one; the toys are the same.
 const fortFlat = () => { try { return localStorage.getItem('tt.fort2d') === '1'; } catch { return false; } };
 
 // Bot strength, remembered on this device: 'expert' (default) or 'normal'.

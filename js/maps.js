@@ -53,7 +53,7 @@ M.push({
   ],
 });
 
-// Backyard Fort, 2D: the same board seen straight down, with troops placed as flat cards
+// Backyard Fort, 2D: the same board seen straight down, with the same standing toys on it
 // (chosen with the 2D toggle on the fort's card in the map picker; not listed on its own).
 M.push({ ...JSON.parse(JSON.stringify(M[0])), id: 'fort2d', flat: true, hidden: true });
 
@@ -356,7 +356,7 @@ M.push({
 
 // Holiday Village: a flat (2D) picture board with the Haunted Graveyard's layout and rules.
 M.push({
-  id: 'village', name: 'Holiday Village', theme: 'village', objective: 7, flat: true,
+  id: 'village', name: 'Holiday Village', theme: 'village', objective: 7, flat: true, cards: true,
   specialNames: { revive: 'Christmas Tree' },
   blurb: 'Christmas Trees bring a fallen Troop back.',
   nodes: {
