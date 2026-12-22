@@ -36,8 +36,21 @@ def forest(o, i, end):
             if xa >= xb or ya >= yb: continue
             q = al[ya-y0:yb-y0, xa-x0:xb-x0, None]; o[ya:yb, xa:xb] = o[ya:yb, xa:xb] * (1 - q) + img[ya-y0:yb-y0, xa-x0:xb-x0] * q
     return o
-def ground(p):
-    i = cv2.imread(p); h, w = i.shape[:2]; P = 520  # mirrored scenery beyond the picture, blurred away from its edge
+def no_snowman(i):
+    """Blue view: the upper of the two snowmen on the left goes; snow shaded from what surrounds it takes its place."""
+    x0, y0, x1, y1 = 20, 165, 190, 385; c = i[y0:y1, x0:x1].astype(np.float32); m = np.zeros(c.shape[:2], np.uint8)
+    for q in ([(86, 224), (110, 216), (138, 224), (142, 246), (136, 262), (152, 284), (152, 300), (137, 302), (142, 325), (134, 345), (70, 345), (66, 318), (50, 314), (40, 285), (40, 256), (54, 247), (76, 252)],
+              [(60, 326), (98, 332), (98, 374), (66, 370), (60, 356)],  # a scrap of bush and the ragged edge of the paving
+              [(112, 190), (131, 188), (139, 212), (151, 225), (156, 240), (154, 268), (120, 268)]):
+        cv2.fillPoly(m, [np.array(q) - (x0, y0)], 1)
+    m = cv2.dilate(m, np.ones((3, 3))); h = cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_BGR2HSV)
+    snow = cv2.erode(((h[..., 2] > 195) & (h[..., 0] > 112) & (h[..., 0] < 145) & (m == 0)).astype(np.uint8), np.ones((5, 5)))
+    k = 1 - snow[..., None].astype(np.float32); f = c * (1 - k) + c[snow > 0].mean(0) * k  # only snow lends its colour
+    for _ in range(6000): f = f * (1 - k) + cv2.blur(f, (3, 3)) * k
+    f += np.random.default_rng(1).normal(0, 1.2, f.shape[:2] + (1,)); a = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.6)[..., None]
+    i[y0:y1, x0:x1] = np.clip(c * (1 - a) + f * a, 0, 255); return i
+def ground(p, v):
+    i = cv2.imread(p); i = no_snowman(i) if v == 'b' else i; h, w = i.shape[:2]; P = 520  # mirrored scenery beyond the picture, blurred away from its edge
     b = cv2.copyMakeBorder(i, P, P, P, P, cv2.BORDER_REFLECT_101)
     M = np.float32([[K, 0, X0 - P * K], [0, K, Y0 - P * K + TOP]]); size = (1600, TOP + 1600 + BOT)
     o = cv2.warpAffine(b, M, size, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
@@ -50,7 +63,7 @@ def ground(p):
     return np.clip(o * 1.4 - s * .4, 0, 255).astype(np.uint8)
 def save(n, i): cv2.imwrite(f'assets/boards/winter2d-{n}.webp', i, [cv2.IMWRITE_WEBP_QUALITY, 84])
 for v, p in zip('rb', sys.argv[1:3]):
-    g = ground(p); save(v, g[TOP:TOP + 1600])
+    g = ground(p, v); save(v, g[TOP:TOP + 1600])
     a = np.clip(np.arange(BOT + LAP) / LAP, 0, 1)[:, None] * np.ones((1, 1600)) * 255
     save(v + '-bot', np.dstack([g[TOP + 1600 - LAP:], a]).astype(np.uint8))
     a = np.clip(np.arange(TOP + LAP)[::-1] / LAP, 0, 1)[:, None] * np.ones((1, 1600)) * 255
