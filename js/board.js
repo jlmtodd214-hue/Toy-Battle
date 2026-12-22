@@ -9,6 +9,8 @@ import { FLAT_LAYOUT } from './layout-flat.js';
 
 // Image space of the rendered boards (square; see tools/render).
 export const W = 1600, H = 1600;
+// discs and badges of the standing toys, in the same rich paint as the cards
+const PAINT = { red: { main: '#dc2a30', dark: '#8a1319', light: '#ff8a80' }, blue: { main: '#1f68dc', dark: '#123a80', light: '#7db4ff' } };
 const EXT = { bot: 1000, top: 500, lap: 40 }; // ground strips beyond the image (tools/render/boards.js renderBoardExt)
 const WIDE = { pool: 1.5 }; // keep in step with tools/render/boards.js
 const BASE = 128, HQ = 176;
@@ -159,12 +161,12 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   if (!st || !st.length) return '';
   if (opts.flat) return flatTokenSVG(s, nodeId, [x, y, sx, sy], opts);
   const top = topOf(s, nodeId);
-  const color = ownerOf(top), t = typeOf(top), c = TEAM[color];
+  const color = ownerOf(top), t = typeOf(top), c = PAINT[color];
   const depth = st.length, k = sx;
   let discs = '';
   const n = Math.min(depth, 4);
   for (let i = n - 1; i >= 0; i--) {
-    const id = st[st.length - 1 - i], tc = TEAM[ownerOf(id)];
+    const id = st[st.length - 1 - i], tc = PAINT[ownerOf(id)];
     discs += `<ellipse cx="0" cy="${i * 9 * sy}" rx="${56 * sx}" ry="${56 * sy}" fill="${i ? tc.dark : tc.main}" stroke="${i ? '#0008' : '#fff'}" stroke-width="${i ? 2 : 4}"/>`;
   }
   const fresh = opts.fresh?.has(nodeId) ? ' fresh' : '';
@@ -235,7 +237,7 @@ export function renderDynamic(s, m, opts = {}) {
   for (const id of ids) out += tokenSVG(s, id, L.nodes[id], opts);
   out += '</g>';
   if (opts.ghost) {
-    const [x, y, sx, sy] = L.nodes[opts.ghost.node], t = typeOf(opts.ghost.id), color = ownerOf(opts.ghost.id), c = TEAM[color];
+    const [x, y, sx, sy] = L.nodes[opts.ghost.node], t = typeOf(opts.ghost.id), color = ownerOf(opts.ghost.id), c = PAINT[color];
     if (m.flat) out += `<g class="ghost-token" transform="translate(${x} ${y})" opacity=".85">${flatCardSVG(opts.ghost.id, color === (opts.flip ? 'blue' : 'red'), sx)}</g>`;
     else out += `<g class="ghost-token" transform="translate(${x} ${y})"><ellipse rx="${56 * sx}" ry="${56 * sy}" fill="${c.main}" stroke="#fff" stroke-width="5"/>
       <g class="bob t${t}"><image href="${src(t, color)}" x="${-110 * sx}" y="${-186 * sx}" width="${220 * sx}" height="${220 * sx}"/></g></g>`;
