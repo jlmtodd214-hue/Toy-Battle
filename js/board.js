@@ -212,7 +212,7 @@ const SHADE = `<radialGradient id="tok-shade">${[[.8, .35], [.85, .33], [.88, .2
 // animate at different moments, so keeping them apart means neither redraws the other.
 export function renderDynamic(s, m, opts = {}) {
   const L = lay(m, !!opts.flip);
-  opts = { ...opts, cards: !!m.cards, above: !!m.flat && !m.cards };
+  opts = { ...opts, cards: !!m.cards, above: !!m.flat && !m.cards && !m.tilted };
   let out = `<svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${m.cards ? `<defs>${FLAT_DEFS}</defs>` : ''}${opts.highlight?.length ? `<defs>${HL_DEFS}</defs>` : ''}`;
   out += '<g class="medals">';
   m.regions.forEach((r, i) => {

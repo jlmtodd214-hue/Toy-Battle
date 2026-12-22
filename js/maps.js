@@ -428,6 +428,9 @@ M.push({
   ],
 });
 
+// Its 2D map is a picture drawn at the 3D map's own angle (tilted), so toys stand on it just as they do there.
+M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'winter'))), id: 'winter2d', flat: true, tilted: true, hidden: true });
+
 // A map can give its special bases a themed name (same effect).
 export const specialName = (m, type) => m?.specialNames?.[type] || SPECIALS[type]?.name;
 
@@ -451,4 +454,4 @@ export const MAPS = Object.fromEntries(M.map((m) => [m.id, m]));
 // Order shown in the map picker (Skyhoop Stadium first).
 export const MAP_LIST = [MAPS.winter, MAPS.stadium, ...M.filter((m) => m.id !== 'stadium' && m.id !== 'winter' && !m.hidden)];
 // a 2D map always carries its 3D map's (possibly renamed) name
-for (const id of ['fort', 'attic']) Object.defineProperty(MAPS[id + '2d'], 'name', { get: () => `${MAPS[id].name} (2D)`, set: () => {} });
+for (const id of ['fort', 'attic', 'winter']) Object.defineProperty(MAPS[id + '2d'], 'name', { get: () => `${MAPS[id].name} (2D)`, set: () => {} });
