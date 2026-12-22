@@ -423,7 +423,8 @@ for (const m of M) {
 export const MAPS = Object.fromEntries(M.map((m) => [m.id, m]));
 // A map that is no longer in the game had these same bases, paths and rules: games begun on it carry on here.
 MAPS.village = MAPS.winter2d;
-// Order shown in the map picker (Skyhoop Stadium first).
-export const MAP_LIST = [MAPS.winter, MAPS.stadium, ...M.filter((m) => m.id !== 'stadium' && m.id !== 'winter' && !m.hidden)];
+// Order shown in the map picker: these first, then the rest as listed above.
+const FIRST = ['winter', 'stadium', 'fort', 'clouds', 'rocket'];
+export const MAP_LIST = [...FIRST.map((id) => MAPS[id]), ...M.filter((m) => !FIRST.includes(m.id) && !m.hidden)];
 // a 2D map always carries its 3D map's (possibly renamed) name
 for (const id of ['fort', 'attic', 'winter', 'trenches', 'rocket']) Object.defineProperty(MAPS[id + '2d'], 'name', { get: () => `${MAPS[id].name} (2D)`, set: () => {} });
