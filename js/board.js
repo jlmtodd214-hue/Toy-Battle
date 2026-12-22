@@ -142,7 +142,7 @@ export function flatCardImg(id) {
 // so the toy is centred on its base.
 const stand = (y, sy) => [y + 18, sy * .74];
 
-// A troop stands on its base as a 3D figure; covered troops show as stacked discs.
+// A troop stands on its base as a 3D figure, in a ring of its team's colour; covered troops show as disc edges below it.
 function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   const st = s.stacks[nodeId];
   if (!st || !st.length) return '';
@@ -150,17 +150,20 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   if (opts.above) [y, sy] = stand(y, sy);
   const color = ownerOf(top), t = typeOf(top), c = PAINT[color];
   const depth = st.length, k = sx;
+  // The base shows through the ring, so nothing is drawn inside it: covered discs are only the edges that show below
+  // it, and the shadow has a hole where it lies.
+  const n = Math.min(depth, 4), rx = 56 * sx, ry = 56 * sy, X = 62 * sx + 6, Y = 60 * sy + 6, sh = (10 + (n - 1) * 9) * sy;
+  const oval = (cx, cy, a, b) => `M${cx - a} ${cy}a${a} ${b} 0 1 0 ${2 * a} 0a${a} ${b} 0 1 0 ${-2 * a} 0Z`;
   let discs = '';
-  const n = Math.min(depth, 4);
-  for (let i = n - 1; i >= 0; i--) {
-    const id = st[st.length - 1 - i], tc = PAINT[ownerOf(id)];
-    discs += `<ellipse cx="0" cy="${i * 9 * sy}" rx="${56 * sx}" ry="${56 * sy}" fill="${i ? tc.dark : tc.main}" stroke="${i ? '#0008' : '#fff'}" stroke-width="${i ? 2 : 4}"/>`;
+  for (let i = n - 1; i >= 1; i--) {
+    const y0 = (i - 1) * 9 * sy, y1 = i * 9 * sy;
+    discs += `<path d="M${-rx} ${y1}A${rx} ${ry} 0 0 0 ${rx} ${y1}V${y0}A${rx} ${ry} 0 0 1 ${-rx} ${y0}Z" fill="${PAINT[ownerOf(st[depth - 1 - i])].dark}" stroke="#0008" stroke-width="2"/>`;
   }
+  discs += `<ellipse rx="${rx}" ry="${ry}" fill="none" stroke="${c.main}" stroke-width="8"/>`;
   const fresh = opts.fresh?.has(nodeId) ? ' fresh' : '';
   return `<g class="stack" data-node="${nodeId}" transform="translate(${x} ${y})">
-    <ellipse cx="${6 * sx}" cy="${(10 + (n - 1) * 9) * sy}" rx="${62 * sx + 6}" ry="${60 * sy + 6}" fill="url(#tok-shade)"/>
+    <path d="${oval(6 * sx, sh, X, Y)}${oval(0, 0, rx, ry)}" fill-rule="evenodd" fill="url(#tok-shade)"/>
     ${discs}
-    <ellipse cx="0" cy="0" rx="${42 * sx}" ry="${42 * sy}" fill="${c.light}" opacity=".35"/>
     <g class="token${fresh}">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0), color === (opts.flip ? 'blue' : 'red'))}</g>
     <g transform="translate(${-66 * k} ${-140 * k}) scale(${k})">
       ${C(0, 0, 21, c.main)}<circle r="21" fill="none" stroke="#fff" stroke-width="3.5"/>
