@@ -55,13 +55,8 @@ def castle(img, h, n=205, top=980):
     out[:, :n] = out[:, :n] * (1-a) + L * a; out[:, W-n:] = out[:, W-n:] * (1-a[:, ::-1]) + R * a[:, ::-1]
     return out
 
-def night(img, h):
-    out = np.concatenate([img[-LAP:], img[::-1][:h]])
-    soft = cv2.GaussianBlur(out, (0, 0), 26); t = np.clip((np.arange(len(out)) - LAP / 2) / 60, 0, 1).astype(np.float32)[:, None, None]
-    return (out * (1-t) + soft * t) * (1 - .4 * t)
-
 import sys
-for name, fn in (('fort2d', castle), ('village', night), ('attic2d', graves)):
+for name, fn in (('fort2d', castle), ('attic2d', graves)):
     if sys.argv[1:] and name not in sys.argv[1:]: continue
     for v in 'rb':
         img = np.asarray(Image.open(f'assets/boards/{name}-{v}.webp').convert('RGB')).astype(np.float32)

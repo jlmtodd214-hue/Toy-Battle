@@ -357,41 +357,6 @@ M.push({
   ],
 });
 
-// Holiday Village: a flat (2D) picture board with the Haunted Graveyard's layout and rules.
-M.push({
-  id: 'village', name: 'Holiday Village', theme: 'village', objective: 7, flat: true, cards: true,
-  specialNames: { revive: 'Christmas Tree' },
-  blurb: 'Christmas Trees bring a fallen Troop back.',
-  nodes: {
-    HB: { x: 840, y: 140, hq: 'blue' },
-    a: { x: 300, y: 140 }, b: { x: 540, y: 360 },
-    p1: { x: 130, y: 360, special: 'revive' }, p2: { x: 860, y: 360, special: 'revive' },
-    c: { x: 320, y: 580 }, d: { x: 690, y: 570 },
-    L: { x: 120, y: 800 }, M: { x: 500, y: 800 }, R: { x: 880, y: 800 },
-    e: { x: 310, y: 1030 }, f: { x: 680, y: 1020 },
-    p3: { x: 140, y: 1240, special: 'revive' }, p4: { x: 870, y: 1240, special: 'revive' },
-    g: { x: 460, y: 1240 }, j: { x: 700, y: 1460 },
-    HR: { x: 160, y: 1460, hq: 'red' },
-  },
-  edges: [
-    ['a', 'HB'], ['a', 'p1'], ['a', 'c'], ['a', 'b'], ['HB', 'b'], ['b', 'p2'], ['b', 'd'], ['p1', 'c'], ['p2', 'd'], ['c', 'd'],
-    ['c', 'L'], ['c', 'M'], ['d', 'M'], ['d', 'R'],
-    ['j', 'HR'], ['j', 'p4'], ['j', 'f'], ['j', 'g'], ['HR', 'g'], ['g', 'p3'], ['g', 'e'], ['p4', 'f'], ['p3', 'e'], ['f', 'e'],
-    ['f', 'R'], ['f', 'M'], ['e', 'M'], ['e', 'L'],
-  ],
-  regions: [
-    { ring: ['a', 'p1', 'c'], medals: 1 },
-    { ring: ['a', 'b', 'd', 'c'], medals: 2 },
-    { ring: ['b', 'p2', 'd'], medals: 1 },
-    { ring: ['c', 'd', 'M'], medals: 1 },
-    { ring: ['L', 'c', 'M', 'e'], medals: 2 },
-    { ring: ['d', 'R', 'f', 'M'], medals: 2 },
-    { ring: ['e', 'M', 'f'], medals: 1 },
-    { ring: ['g', 'p3', 'e'], medals: 1 },
-    { ring: ['j', 'g', 'e', 'f'], medals: 2 },
-    { ring: ['j', 'p4', 'f'], medals: 1 },
-  ],
-});
 // Winter Wonderland: a 3D snowy village with the Haunted Graveyard's layout and rules.
 M.push({
   id: 'winter', name: 'Winter Wonderland', theme: 'winter', objective: 7,
@@ -454,6 +419,8 @@ for (const m of M) {
 }
 
 export const MAPS = Object.fromEntries(M.map((m) => [m.id, m]));
+// A map that is no longer in the game had these same bases, paths and rules: games begun on it carry on here.
+MAPS.village = MAPS.winter2d;
 // Order shown in the map picker (Skyhoop Stadium first).
 export const MAP_LIST = [MAPS.winter, MAPS.stadium, ...M.filter((m) => m.id !== 'stadium' && m.id !== 'winter' && !m.hidden)];
 // a 2D map always carries its 3D map's (possibly renamed) name

@@ -85,11 +85,9 @@ export function renderStatic(m, { flip = false } = {}) {
   return out + '</svg>';
 }
 
-// Card boards (m.cards): a troop lies on its base as a flat card, the way it looks in the hand.
-// The opponent's cards are turned around to face their side of the table.
-// ---- cards lying on a 2D board: the hand card redrawn in plain SVG (same geometry as the hand card's CSS,
-// laid out in a 90 x 120 box). Plain SVG draws identically in every browser.
-const CARD_W = 112, CARD_H = 149; // board units
+// ---- discarded cards: the hand card redrawn in plain SVG (same geometry as the hand card's CSS, laid out in a
+// 90 x 120 box). Plain SVG draws identically in every browser.
+const CARD_W = 112, CARD_H = 149;
 const CARD_LOOK = { red: { top: '#e9646a', peak: '#eb7074', mid: '#e5484d', bot: '#c7363c' }, blue: { top: '#5891de', peak: '#669ae0', mid: '#3b7dd8', bot: '#2d64b2' } };
 export const FLAT_DEFS = `
   ${['red', 'blue'].map((c) => `<linearGradient id="fc-body-${c}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${CARD_LOOK[c].top}"/><stop offset=".38" stop-color="${CARD_LOOK[c].mid}"/><stop offset="1" stop-color="${CARD_LOOK[c].bot}"/></linearGradient>
@@ -109,16 +107,10 @@ const TAB = {
   red: { line: `M${tabX(2)} ${tabY(23)}V${tabY(10)}L${tabX(30)} ${tabY(2)}L${tabX(58)} ${tabY(10)}V${tabY(23)}`,
     fill: `M${tabX(2)} ${tabY(30)}V${tabY(10)}L${tabX(30)} ${tabY(2)}L${tabX(58)} ${tabY(10)}V${tabY(30)}Z` },
 };
-// part: 'under' = only what lies behind the picture, 'over' = only what lies in front of it (see flatCardImg)
-export function flatCardSVG(id, mine, k = 1, part = '') {
-  const t = +id[1], color = id[0] === 'r' ? 'red' : 'blue', tab = TAB[color], sc = (CARD_W * k) / 90;
+// part: 'under' = what lies behind the picture, 'over' = what lies in front of it (see flatCardImg)
+function flatCardSVG(id, part) {
+  const t = +id[1], color = id[0] === 'r' ? 'red' : 'blue', tab = TAB[color];
   const art = cardArtInfo(t, color);
-  const pic = art ? art.src : src(t, color);
-  // picture: scaled 1.14 about (45,76); a zoomed picture is also scaled about its 22% line; trimmed by the frame rules
-  const imgAttrs = art?.zoom ? ` transform="translate(45 ${(7 + 0.22 * 92).toFixed(2)}) scale(${art.zoom}) translate(-45 ${-(7 + 0.22 * 92).toFixed(2)})"` : (art?.dx ? ` transform="translate(${(80 * art.dx / 100).toFixed(2)} 0)"` : '');
-  const clip = art ? (art.sides ? 'M10.6 -48H133V111H10.6Z' : 'M-43 -48H79.4V111H-43Z') : null;
-  const artEl = `<g transform="translate(45 76) scale(1.14) translate(-45 -76)">${clip ? `<clipPath id="fc-art-${art.sides ? 's' : 'n'}"><path d="${clip}"/></clipPath>` : ''}
-      <g ${clip ? `clip-path="url(#fc-art-${art.sides ? 's' : 'n'})"` : ''}><g${imgAttrs}><image href="${pic}" x="5" y="7" width="80" height="92" preserveAspectRatio="xMidYMid meet"/></g></g></g>`;
   const frame = art ? `<rect x="3" y="3" width="84" height="114" rx="9" fill="url(#fc-body-${color})" clip-path="url(#fc-frame-${art.sides ? 'l' : 'r'})"/>` : '';
   const badge = t === 0 ? `<path d="${DUCK_PATH}" transform="translate(36 -16) scale(.75)" fill="#fff" stroke="#0b1024" stroke-width="1.6" stroke-linejoin="round"/>`
     : `<text x="45" y="-2" text-anchor="middle" font-size="17" fill="#fff" stroke="#0b1024" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`;
@@ -132,33 +124,18 @@ export function flatCardSVG(id, mine, k = 1, part = '') {
   const over = `${frame}${badge}
     <text x="45" y="110" text-anchor="middle" font-size="14" fill="#fff" stroke="#000" stroke-opacity=".55" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round" font-family="'Lilita One', Nunito, sans-serif">${TROOPS[t].name}</text>
     ${fx}`;
-  return `<g transform="rotate(${mine ? 0 : 180}) scale(${sc.toFixed(4)}) translate(-45 -60)">${part === 'over' ? '' : under}${part ? '' : artEl}${part === 'under' ? '' : over}</g>`;
+  return `<g transform="scale(${(CARD_W / 90).toFixed(4)}) translate(-45 -60)">${part === 'under' ? under : over}</g>`;
 }
 // The same flat card on its own, for the discard columns (needs FLAT_DEFS on the page). Its picture is an ordinary
 // <img> between two drawings: Safari could leave a picture inside a drawing blank when it was added during a game.
 export function flatCardImg(id) {
   const t = +id[1], color = id[0] === 'r' ? 'red' : 'blue', art = cardArtInfo(t, color), z = art?.zoom || 1, k = 1.14 * z;
-  const svg = (part) => `<svg viewBox="${-CARD_W / 2} ${-CARD_H / 2} ${CARD_W} ${CARD_H}" aria-hidden="true">${flatCardSVG(id, true, 1, part)}</svg>`;
-  // the picture's place in the 90 x 120 card, and the box that trims it on the frame's side (same sums as in flatCardSVG)
+  const svg = (part) => `<svg viewBox="${-CARD_W / 2} ${-CARD_H / 2} ${CARD_W} ${CARD_H}" aria-hidden="true">${flatCardSVG(id, part)}</svg>`;
+  // the picture's place in the 90 x 120 card (scaled 1.14 about (45,76), a zoomed one also about its 22% line), and the
+  // box that trims it on the frame's side
   const x = 45 - 40 * k + (z === 1 ? 1.14 * .8 * (art?.dx || 0) : 0), y = 76 + 1.14 * (27.24 - 20.24 * z - 76), box = art?.sides ? [5.8, -65, 145, 181] : [-55, -65, art ? 139.2 : 200, 181];
   const pct = (v, of) => `${(100 * v / of).toFixed(2)}%`;
   return `${svg('under')}<div class="dart" style="left:${pct(box[0], 90)};top:${pct(box[1], 120)};width:${pct(box[2], 90)};height:${pct(box[3], 120)}"><img src="${art ? art.src : src(t, color)}" alt="" style="left:${pct(x - box[0], box[2])};top:${pct(y - box[1], box[3])};width:${pct(80 * k, box[2])};height:${pct(92 * k, box[3])}"></div>${svg('over')}`;
-}
-
-function flatTokenSVG(s, nodeId, [x, y, sx], opts) {
-  const st = s.stacks[nodeId], top = topOf(s, nodeId), color = ownerOf(top), t = typeOf(top), depth = st.length;
-  const mine = color === (opts.flip ? 'blue' : 'red');
-  // covered troops peek out underneath as the team-coloured edges of the cards below
-  let under = '';
-  for (let i = Math.min(depth, 4) - 1; i >= 1; i--) {
-    const id = st[st.length - 1 - i], tc = TEAM[ownerOf(id)];
-    under += `<rect x="${-CARD_W * sx / 2 + i * 5}" y="${-CARD_H * sx / 2 + i * 5}" width="${CARD_W * sx}" height="${CARD_H * sx}" rx="${12 * sx}" fill="${tc.dark}" stroke="#0b1024" stroke-width="3"/>`;
-  }
-  const fresh = opts.fresh?.has(nodeId) ? ' fresh' : '';
-  return `<g class="stack flat" data-node="${nodeId}" transform="translate(${x} ${y})">${under}
-    <g class="token${fresh}">${flatCardSVG(top, mine, sx)}</g>
-    ${depth > 1 ? `<g transform="translate(${50 * sx} ${-62 * sx}) scale(${sx})">${C(0, 0, 16, '#222', 'r')}<text y="6.5" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="Nunito, sans-serif">×${depth}</text></g>` : ''}
-  </g>`;
 }
 
 // On a map seen straight down the toys are still seen at an angle: lay their disc back to match, a little lower
@@ -169,7 +146,6 @@ const stand = (y, sy) => [y + 18, sy * .74];
 function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   const st = s.stacks[nodeId];
   if (!st || !st.length) return '';
-  if (opts.cards) return flatTokenSVG(s, nodeId, [x, y, sx, sy], opts);
   const top = topOf(s, nodeId);
   if (opts.above) [y, sy] = stand(y, sy);
   const color = ownerOf(top), t = typeOf(top), c = PAINT[color];
@@ -220,8 +196,8 @@ const SHADE = `<radialGradient id="tok-shade">${[[.8, .35], [.85, .33], [.88, .2
 // animate at different moments, so keeping them apart means neither redraws the other.
 export function renderDynamic(s, m, opts = {}) {
   const L = lay(m, !!opts.flip);
-  opts = { ...opts, cards: !!m.cards, above: !!m.flat && !m.cards && !m.tilted };
-  let out = `<svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${m.cards ? `<defs>${FLAT_DEFS}</defs>` : ''}${opts.highlight?.length ? `<defs>${HL_DEFS}</defs>` : ''}`;
+  opts = { ...opts, above: !!m.flat && !m.tilted };
+  let out = `<svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${opts.highlight?.length ? `<defs>${HL_DEFS}</defs>` : ''}`;
   out += '<g class="medals">';
   m.regions.forEach((r, i) => {
     const taken = s.taken[i];
@@ -250,8 +226,7 @@ export function renderDynamic(s, m, opts = {}) {
   if (opts.ghost) {
     let [x, y, sx, sy] = L.nodes[opts.ghost.node]; if (opts.above) [y, sy] = stand(y, sy);
     const t = typeOf(opts.ghost.id), color = ownerOf(opts.ghost.id), c = PAINT[color];
-    if (m.cards) out += `<g class="ghost-token" transform="translate(${x} ${y})" opacity=".85">${flatCardSVG(opts.ghost.id, color === (opts.flip ? 'blue' : 'red'), sx)}</g>`;
-    else out += `<g class="ghost-token" transform="translate(${x} ${y})"><ellipse rx="${56 * sx}" ry="${56 * sy}" fill="${c.main}" stroke="#fff" stroke-width="5"/>
+    out += `<g class="ghost-token" transform="translate(${x} ${y})"><ellipse rx="${56 * sx}" ry="${56 * sy}" fill="${c.main}" stroke="#fff" stroke-width="5"/>
       <g class="bob t${t}"><image href="${src(t, color)}" x="${-110 * sx}" y="${-186 * sx}" width="${220 * sx}" height="${220 * sx}"/></g></g>`;
   }
   // tap targets: base footprint plus the space a standing figure occupies, nearest on top. A tower (foot = how far it

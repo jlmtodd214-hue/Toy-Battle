@@ -22,8 +22,8 @@ def backdrop(p):
     i = i.resize((w, 128), Image.LANCZOS).filter(ImageFilter.GaussianBlur(128 * 22 / 580))
     ImageEnhance.Brightness(i).enhance(.8).save(p[:-5] + '-blur.webp', quality=88, method=6)
 def card(p):
-    # the map selector's picture: the middle square of the board (Holiday Village: without its blurred sides)
-    i = Image.open(p).convert('RGB'); h = i.height; s = round(h * .755) if 'village' in p else h
+    # the map selector's picture: the middle square of the board
+    i = Image.open(p).convert('RGB'); h = i.height; s = h
     x, y = (i.width - s) // 2, (h - s) // 2
     i = i.crop((x, y, x + s, y + s)).resize((680, 680), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1, 60, 2))
     i.save(p[:-7] + '-card.webp', quality=82, method=6)

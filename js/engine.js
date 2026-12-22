@@ -31,7 +31,7 @@ function shuffle(s, arr) {
 export function newGame({ mapId, seed = (Math.random() * 2 ** 31) | 0, first = null }) {
   if (!MAPS[mapId]) throw new Error('Unknown map ' + mapId);
   const s = {
-    v: 1, mapId, rng: seed | 0,
+    v: 1, mapId: MAPS[mapId].id, rng: seed | 0,
     players: {}, stacks: {}, taken: {}, discard: [],
     current: null, turn: 1, phase: 'action',
     queue: { troop: [], base: [] }, pending: null,
