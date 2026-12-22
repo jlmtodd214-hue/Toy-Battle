@@ -398,6 +398,8 @@ M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'winter'))), id: 'w
 // Battlefield's too; its base symbols are part of the picture (painted).
 // room = always in view, so long discard columns stay clear of the outer towers.
 M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'trenches'))), id: 'trenches2d', flat: true, tilted: true, painted: true, room: [100, 1500], hidden: true });
+// Station Metal-X's likewise.
+M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'rocket'))), id: 'rocket2d', flat: true, tilted: true, painted: true, room: [60, 1540], hidden: true });
 
 // A map can give its special bases a themed name (same effect).
 export const specialName = (m, type) => m?.specialNames?.[type] || SPECIALS[type]?.name;
@@ -424,4 +426,4 @@ MAPS.village = MAPS.winter2d;
 // Order shown in the map picker (Skyhoop Stadium first).
 export const MAP_LIST = [MAPS.winter, MAPS.stadium, ...M.filter((m) => m.id !== 'stadium' && m.id !== 'winter' && !m.hidden)];
 // a 2D map always carries its 3D map's (possibly renamed) name
-for (const id of ['fort', 'attic', 'winter', 'trenches']) Object.defineProperty(MAPS[id + '2d'], 'name', { get: () => `${MAPS[id].name} (2D)`, set: () => {} });
+for (const id of ['fort', 'attic', 'winter', 'trenches', 'rocket']) Object.defineProperty(MAPS[id + '2d'], 'name', { get: () => `${MAPS[id].name} (2D)`, set: () => {} });
