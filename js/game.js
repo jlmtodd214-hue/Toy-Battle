@@ -51,6 +51,11 @@ export class GameView {
     this.busy = false;
     this.root.innerHTML = this.shell();
     this.bind();
+    // a picture that failed to arrive (weak signal) is asked for again a few times
+    this.$('.game').addEventListener('error', ({ target: im }) => {
+      const n = +(im.dataset?.tries || 0); if (im.tagName !== 'IMG' || n >= 4) return;
+      im.dataset.tries = n + 1; setTimeout(() => { if (im.isConnected) im.src = im.getAttribute('src'); }, 800 * (n + 1));
+    }, true);
     window.addEventListener('resize', this._resize = () => this.fitBoard());
     this.showRecapFor(this.s, true);
     this.render();
@@ -197,7 +202,7 @@ export class GameView {
     for (const [sel, c] of [['.dcol.mine', me], ['.dcol.theirs', op]]) {
       const ids = showCols ? s.discard.filter((id) => E.ownerOf(id) === c) : [];
       const col = this.$(sel);
-      patch(col, ids.map((id, i) => `<div class="dcard ${c}" style="z-index:${ids.length - i}">${flatCardImg(id)}</div>`).join(''));
+      patch(col, ids.map((id, i) => `<div class="dcard ${c}" data-k="${id}" style="z-index:${ids.length - i}">${flatCardImg(id)}</div>`).join(''));
     }
 
     // rack meter: 8 slots on the front of the chest, 4 on each side of the lock

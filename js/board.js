@@ -109,7 +109,8 @@ const TAB = {
   red: { line: `M${tabX(2)} ${tabY(23)}V${tabY(10)}L${tabX(30)} ${tabY(2)}L${tabX(58)} ${tabY(10)}V${tabY(23)}`,
     fill: `M${tabX(2)} ${tabY(30)}V${tabY(10)}L${tabX(30)} ${tabY(2)}L${tabX(58)} ${tabY(10)}V${tabY(30)}Z` },
 };
-export function flatCardSVG(id, mine, k = 1) {
+// part: 'under' = only what lies behind the picture, 'over' = only what lies in front of it (see flatCardImg)
+export function flatCardSVG(id, mine, k = 1, part = '') {
   const t = +id[1], color = id[0] === 'r' ? 'red' : 'blue', tab = TAB[color], sc = (CARD_W * k) / 90;
   const art = cardArtInfo(t, color);
   const pic = art ? art.src : src(t, color);
@@ -117,25 +118,32 @@ export function flatCardSVG(id, mine, k = 1) {
   const imgAttrs = art?.zoom ? ` transform="translate(45 ${(7 + 0.22 * 92).toFixed(2)}) scale(${art.zoom}) translate(-45 ${-(7 + 0.22 * 92).toFixed(2)})"` : (art?.dx ? ` transform="translate(${(80 * art.dx / 100).toFixed(2)} 0)"` : '');
   const clip = art ? (art.sides ? 'M10.6 -48H133V111H10.6Z' : 'M-43 -48H79.4V111H-43Z') : null;
   const artEl = `<g transform="translate(45 76) scale(1.14) translate(-45 -76)">${clip ? `<clipPath id="fc-art-${art.sides ? 's' : 'n'}"><path d="${clip}"/></clipPath>` : ''}
-      <g ${clip ? `clip-path="url(#fc-art-${art.sides ? 's' : 'n'})"` : ''}><g${imgAttrs}><image href="${pic}" x="5" y="7" width="80" height="92" preserveAspectRatio="xMidYMid meet" filter="url(#fc-ds)"/></g></g></g>`;
+      <g ${clip ? `clip-path="url(#fc-art-${art.sides ? 's' : 'n'})"` : ''}><g${imgAttrs}><image href="${pic}" x="5" y="7" width="80" height="92" preserveAspectRatio="xMidYMid meet"/></g></g></g>`;
   const frame = art ? `<rect x="3" y="3" width="84" height="114" rx="9" fill="url(#fc-body-${color})" clip-path="url(#fc-frame-${art.sides ? 'l' : 'r'})"/>` : '';
   const badge = t === 0 ? `<path d="${DUCK_PATH}" transform="translate(36 -16) scale(.75)" fill="#fff" stroke="#0b1024" stroke-width="1.6" stroke-linejoin="round"/>`
     : `<text x="45" y="-2" text-anchor="middle" font-size="17" fill="#fff" stroke="#0b1024" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`;
   const fx = t === 7 ? '' : `<g filter="url(#fc-ds)"><rect x="63.5" y="72.5" width="19" height="19" rx="5.5" fill="url(#fc-fx)" stroke="#000" stroke-opacity=".47"/><g transform="translate(64 73) scale(${(18 / 24).toFixed(4)})">${effectIconInner(t)}</g></g>`;
-  return `<g transform="rotate(${mine ? 0 : 180}) scale(${sc.toFixed(4)}) translate(-45 -60)">
-    <rect x="0" y="5" width="90" height="120" rx="12" fill="#0b1024"/>
+  const under = `<rect x="0" y="5" width="90" height="120" rx="12" fill="#0b1024"/>
     <rect x="0" y="0" width="90" height="120" rx="12" fill="#0b1024"/>
     <rect x="3" y="3" width="84" height="114" rx="9" fill="url(#fc-body-${color})"/>
     <g clip-path="url(#fc-inner)"><rect x="3" y="3" width="84" height="2" fill="#fff" fill-opacity=".53"/><rect x="3" y="114" width="84" height="3" fill="#000" fill-opacity=".33"/></g>
     <rect x="9" y="9" width="72" height="86" rx="6" fill="url(#fc-panel)"/><rect x="9" y="9" width="72" height="8" rx="6" fill="url(#fc-pin)"/>
-    <path d="${tab.fill}" fill="url(#fc-tab-${color})"/><path d="${tab.line}" fill="none" stroke="#0b1024" stroke-width="3"/>
-    ${artEl}${frame}${badge}
+    <path d="${tab.fill}" fill="url(#fc-tab-${color})"/><path d="${tab.line}" fill="none" stroke="#0b1024" stroke-width="3"/>`;
+  const over = `${frame}${badge}
     <text x="45" y="110" text-anchor="middle" font-size="14" fill="#fff" stroke="#000" stroke-opacity=".55" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round" font-family="'Lilita One', Nunito, sans-serif">${TROOPS[t].name}</text>
-    ${fx}
-  </g>`;
+    ${fx}`;
+  return `<g transform="rotate(${mine ? 0 : 180}) scale(${sc.toFixed(4)}) translate(-45 -60)">${part === 'over' ? '' : under}${part ? '' : artEl}${part === 'under' ? '' : over}</g>`;
 }
-// The same flat card as a standalone picture (used by the discard columns; needs FLAT_DEFS on the page).
-export const flatCardImg = (id) => `<svg viewBox="${-CARD_W / 2} ${-CARD_H / 2} ${CARD_W} ${CARD_H}" aria-hidden="true">${flatCardSVG(id, true)}</svg>`;
+// The same flat card on its own, for the discard columns (needs FLAT_DEFS on the page). Its picture is an ordinary
+// <img> between two drawings: Safari could leave a picture inside a drawing blank when it was added during a game.
+export function flatCardImg(id) {
+  const t = +id[1], color = id[0] === 'r' ? 'red' : 'blue', art = cardArtInfo(t, color), z = art?.zoom || 1, k = 1.14 * z;
+  const svg = (part) => `<svg viewBox="${-CARD_W / 2} ${-CARD_H / 2} ${CARD_W} ${CARD_H}" aria-hidden="true">${flatCardSVG(id, true, 1, part)}</svg>`;
+  // the picture's place in the 90 x 120 card, and the box that trims it on the frame's side (same sums as in flatCardSVG)
+  const x = 45 - 40 * k + (z === 1 ? 1.14 * .8 * (art?.dx || 0) : 0), y = 76 + 1.14 * (27.24 - 20.24 * z - 76), box = art?.sides ? [5.8, -65, 145, 181] : [-55, -65, art ? 139.2 : 200, 181];
+  const pct = (v, of) => `${(100 * v / of).toFixed(2)}%`;
+  return `${svg('under')}<div class="dart" style="left:${pct(box[0], 90)};top:${pct(box[1], 120)};width:${pct(box[2], 90)};height:${pct(box[3], 120)}"><img src="${art ? art.src : src(t, color)}" alt="" style="left:${pct(x - box[0], box[2])};top:${pct(y - box[1], box[3])};width:${pct(80 * k, box[2])};height:${pct(92 * k, box[3])}"></div>${svg('over')}`;
+}
 
 function flatTokenSVG(s, nodeId, [x, y, sx], opts) {
   const st = s.stacks[nodeId], top = topOf(s, nodeId), color = ownerOf(top), t = typeOf(top), depth = st.length;

@@ -593,7 +593,9 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .dcol.theirs .dcard + .dcard { margin-top: var(--dgap, 4px); }
 .dcard { position: relative; flex: 0 0 auto; width: 36px; height: 48px; margin-top: 9px; }
 .dcol.theirs .dcard { margin-top: 0; margin-bottom: 9px; transform: rotate(180deg); }
-.dcard svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.dcard svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.dart { position: absolute; overflow: hidden; }
+.dart img { position: absolute; display: block; max-width: none; object-fit: contain; }
 
 /* ---- toy chest tray ----
    Cards are placed by layoutHand() in game.js, not by scrolling (iOS would not scroll them).
