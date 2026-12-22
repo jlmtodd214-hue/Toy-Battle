@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { MAP_LIST, MAPS } from '../js/maps.js';
 import * as E from '../js/engine.js';
 import { botTurnActions, expertAction } from '../js/bot.js';
+import { toSim, dealer, SKIP } from '../js/bot-sim.js';
+import { search, decide, toAction } from '../js/bot-mind.js';
 
 let passed = 0;
 const test = (name, fn) => {
@@ -243,6 +245,40 @@ test('expert bot plays legal moves to the end of a game', () => {
     while (s.phase !== 'over' && n++ < 400) s = E.apply(s, s.current === 'red' ? expertAction(s, { budgetMs: 20 }) : botAction(s));
     assert.equal(s.phase, 'over', mapId + ' ended');
   }
+});
+
+// everything both players can see or count, in one line
+const facts = (x) => JSON.stringify([x.st.map((l) => { const o = []; for (; l; l = l.u) o.push(l.c); return o; }), x.own0, x.own1, x.rack, x.dis, x.rn0, x.rn1, x.p0, x.p1, x.m0, x.m1, x.jam, x.taken, x.cur, x.win, x.win < 0 ? x.pk : 0]);
+
+test('the bot\'s packed rules agree with the real ones on every map', () => {
+  for (const id in MAPS) for (let g = 0; g < 25; g++) {
+    let s = E.newGame({ mapId: id, seed: g * 31 + 5 }), n = 0;
+    while (!s.winner && n++ < 600) {
+      const x = toSim(s), mv = x.moves(), a = mv[Math.floor(Math.random() * mv.length)], act = toAction(s, a);
+      const next = E.apply(s, act); // throws if the real rules do not allow it
+      const luck = s.pending?.kind === 'steal' || next.log.some((e) => e.kind === 'mystery' && e.turn === s.turn);
+      if (!luck) assert.equal(facts(x.play(a)), facts(toSim(next)), `${id}: ${JSON.stringify(act)}`);
+      s = next;
+    }
+  }
+});
+
+test('the bot never reads hidden Troops', () => {
+  const s = E.newGame({ mapId: 'fort', seed: 4, first: 'red' }), z = JSON.parse(JSON.stringify(s)), p = z.players.blue;
+  const all = [...p.rack, ...p.reserve].sort(); p.rack = all.slice(-4); p.reserve = all.slice(0, -4); // now holds its strongest
+  const sevens = (st) => { const deal = dealer(st, 'red'); let n = 0; for (let i = 0; i < 20000; i++) n += deal().rack[15]; return n / 20000; };
+  assert.ok(Math.abs(sevens(s) - sevens(z)) < .05);
+});
+
+test('the bot uses its abilities unless leaving them is clearly better', () => {
+  assert.equal(decide([{ a: SKIP, n: 90, q: .52 }, { a: 2, n: 80, q: .5 }]), 2);
+  assert.equal(decide([{ a: SKIP, n: 90, q: .8 }, { a: 2, n: 10, q: .5 }]), SKIP);
+  let asked = 0, used = 0;
+  for (const id of ['fort', 'clouds', 'lava', 'attic', 'stadium']) {
+    let s = E.newGame({ mapId: id, seed: 12 });
+    while (!s.winner) { const a = toAction(s, decide(search(s, { budgetMs: 1e9, maxSims: 60 }))); if (s.pending) { asked++; if (!a.skip) used++; } s = E.apply(s, a); }
+  }
+  assert.ok(asked > 20 && used / asked > .9, `${used} of ${asked}`);
 });
 
 console.log(`${passed} tests passed`);
