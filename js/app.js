@@ -1,7 +1,7 @@
 import * as E from './engine.js';
 import { MAP_LIST, MAPS, SPECIALS } from './maps.js';
 import { renderPreview } from './board.js';
-import { TROOPS, cardHTML, troopArt, effectIcon, lookSrc, effectText, badgeHTML } from './troops.js';
+import { TROOPS, cardHTML, cardArtSrc, effectIcon, lookSrc, effectText, badgeHTML } from './troops.js';
 import * as Looks from './looks.js';
 import { GameView } from './game.js';
 import { botAction } from './bot.js';
@@ -9,6 +9,7 @@ import * as Net from './net.js';
 import * as Msg from './msg.js';
 import * as Names from './names.js';
 import * as Abil from './abilities.js';
+import { icon } from './icons.js';
 import { sfx, isMuted, setMuted } from './sfx.js';
 
 const app = document.getElementById('app');
@@ -51,13 +52,29 @@ function toast(msg) {
   setTimeout(() => el.remove(), 3200);
 }
 
+// A question in the game's own look instead of the phone's grey box. Gives back true/false, or the typed text / null.
+function ask({ title, text = '', yes = 'OK', no = 'Cancel', danger = false, input = null }) {
+  return new Promise((done) => {
+    const el = document.createElement('div');
+    el.className = 'modal';
+    el.innerHTML = `<form class="panel" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}
+      ${input ? `<input name="v" autocomplete="off" autocapitalize="characters" maxlength="${input.max}" placeholder="${esc(input.placeholder)}" aria-label="${esc(title)}">` : ''}
+      <div class="row"><button type="button" class="btn ghosty" data-no>${no}</button><button class="btn ${danger ? 'danger' : 'go'}">${yes}</button></div></form>`;
+    const end = (v) => { el.remove(); done(v); };
+    el.addEventListener('click', (ev) => { if (ev.target === el || ev.target.closest('[data-no]')) end(input ? null : false); });
+    el.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); end(input ? el.querySelector('input').value.trim() : true); });
+    document.body.appendChild(el);
+    (el.querySelector('input') || el.querySelector('.btn:last-child')).focus({ preventScroll: true });
+  });
+}
+
 function screen(html, cls = '') {
   cleanup();
   app.innerHTML = `<div class="screen ${cls}">${html}</div>`;
   return app.firstElementChild;
 }
 
-const backBtn = (to = 'home') => `<button class="icon-btn" data-nav="${to}" aria-label="Back">‹</button>`;
+const backBtn = (to = 'home') => `<button class="icon-btn" data-nav="${to}" aria-label="Back">${icon('back')}</button>`;
 
 // --------------------------------------------------------------- home
 let updateReady = false;
@@ -69,19 +86,20 @@ function home() {
   const local = store.get('tt.local');
   const el = screen(`
     <div class="title-art">
-      <div class="title-chars">${[0, 3, 7, 6, 4].map((t, i) => `<div class="tc tc${i}">${troopArt(t, i % 2 ? 'blue' : 'red', 'idle')}</div>`).join('')}</div>
-      <h1 class="logo">Toybox<br><span>Tactics</span></h1>
+      <h1 class="logo">Toybox <span>Tactics</span></h1>
+      <div class="title-chars">${[[1, 'red'], [3, 'blue'], [7, 'red'], [5, 'red'], [4, 'red'], [0, 'blue'], [6, 'red'], [2, 'blue']].map(([t, c], i) => `<img class="tc tc${i}" src="${cardArtSrc(t, c) || lookSrc(Looks.slot(t).look, c)}" alt="">`).join('')}</div>
+      <div class="title-front"></div>
     </div>
     <div class="menu">
-      <button class="btn go big" data-nav="msg">💬 Play by Message</button>
-      ${online ? '<button class="btn big" data-nav="online">⚔️ Play Online</button>' : ''}
-      <button class="btn big" data-nav="bot">🤖 Play vs Bot</button>
-      ${bot && bot.state.phase !== 'over' ? '<button class="btn small" data-nav="bot-resume">Resume bot game</button>' : ''}
-      <button class="btn big" data-nav="local">📱 Pass &amp; Play</button>
-      ${local && local.state.phase !== 'over' ? '<button class="btn small" data-nav="local-resume">Resume pass &amp; play</button>' : ''}
+      <button class="btn go big" data-nav="msg">${icon('chat')}Play by Message</button>
+      ${online ? `<button class="btn big" data-nav="online">${icon('globe')}Play Online</button>` : ''}
+      <div class="pair"><button class="btn big" data-nav="bot">${icon('bot')}Play vs Bot</button>
+        ${bot && bot.state.phase !== 'over' ? `<button class="btn go resume" data-nav="bot-resume">${icon('play')}<span>Resume<i> bot game</i></span></button>` : ''}</div>
+      <div class="pair"><button class="btn big" data-nav="local">${icon('pass')}Pass &amp; Play</button>
+        ${local && local.state.phase !== 'over' ? `<button class="btn go resume" data-nav="local-resume">${icon('play')}<span>Resume<i> pass &amp; play</i></span></button>` : ''}</div>
       <div class="row">
-        <button class="btn ghosty" data-nav="rules">📖 How to play</button>
-        <button class="btn ghosty" data-nav="settings">⚙️ Settings</button>
+        <button class="btn ghosty" data-nav="rules">${icon('book')}How to play</button>
+        <button class="btn ghosty" data-nav="settings">${icon('gear')}Settings</button>
       </div>
     </div>`, 'home');
   void el;
@@ -108,11 +126,11 @@ function keyHTML() {
 // --------------------------------------------------------------- board names (shared for everyone)
 function boardNames(back) {
   const el = screen(`
-    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">‹</button><h2>Board names</h2></header>
+    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${icon('back')}</button><h2>Board names</h2></header>
     <div class="form names-form">
       <p class="note">Rename any board. When you save, the new names show up for everyone who uses the site, usually within a minute. Leave a box empty to go back to the original name.</p>
       ${MAP_LIST.map((m) => `<label>${esc(Names.DEFAULT_NAMES[m.id])}<input name="${m.id}" maxlength="28" value="${m.name === Names.DEFAULT_NAMES[m.id] ? '' : esc(m.name)}" placeholder="${esc(Names.DEFAULT_NAMES[m.id])}"></label>`).join('')}
-      ${keyHTML()}
+      </div><div class="form names-form">${keyHTML()}
       <div class="err"></div>
       <button class="btn go" data-act="save-names">Save for everyone</button>
     </div>`, 'names');
@@ -148,12 +166,12 @@ const botLevel = () => { try { return localStorage.getItem('tt.botlevel') || 'ex
 function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick = false } = {}) {
   const reopen = () => mapPicker(title, onPick, { allowRandom, back, levelPick });
   const el = screen(`
-    <header class="topbar">${backBtn(back)}<h2>${title}</h2><button class="icon-btn gear" data-act="board-names" aria-label="Board names">⚙️</button></header>
+    <header class="topbar">${backBtn(back)}<h2>${title}</h2><button class="icon-btn gear" data-act="board-names" aria-label="Board names">${icon('pencil')}</button></header>
     ${levelPick ? `<div class="level-pick">Bot strength <span class="mode-toggle" data-act="bot-level"><b class="${botLevel() === 'normal' ? 'on' : ''}" data-l="normal">Normal</b><b class="${botLevel() === 'expert' ? 'on' : ''}" data-l="expert">Expert</b></span></div>` : ''}
     <div class="map-grid">
-      ${allowRandom ? `<button class="map-card random" data-map="random"><div class="mp-prev">${MAP_LIST.slice(0, 4).map(renderPreview).join('')}<div class="dice">🎲</div></div><div class="mp-name">Random</div><div class="mp-blurb">Surprise me</div></button>` : ''}
+      ${allowRandom ? `<button class="map-card random" data-map="random"><div class="mp-prev">${MAP_LIST.slice(0, 4).map(renderPreview).join('')}<div class="dice"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="13" fill="#d8232c" stroke="#2a0f02" stroke-width="3"/><rect x="10" y="9" width="44" height="42" rx="10" fill="#f0474d"/><g fill="#fff6e0"><circle cx="20" cy="20" r="5"/><circle cx="44" cy="20" r="5"/><circle cx="32" cy="31" r="5"/><circle cx="20" cy="42" r="5"/><circle cx="44" cy="42" r="5"/></g></svg></div></div><div class="mp-name">Random</div><div class="mp-blurb">Surprise me</div></button>` : ''}
       ${MAP_LIST.map((m) => `<button class="map-card" data-map="${m.id}"><div class="mp-prev">${renderPreview((fortFlat() && MAPS[m.id + '2d']) || m)}</div>
-        <div class="mp-name">${esc(m.name)}</div><div class="mp-blurb">${m.blurb}</div><div class="mp-obj"><span class="medal-ico"></span>${m.objective} to win</div>
+        <div class="mp-name">${esc(m.name)}</div><div class="mp-blurb">${m.blurb}</div><div class="mp-obj"><i class="medal-ico"></i>${m.objective} to win</div>
         ${MAPS[m.id + '2d'] ? `<span class="mode-toggle" role="switch" aria-checked="${fortFlat()}" data-act="flat-mode"><b class="${fortFlat() ? '' : 'on'}">3D</b><b class="${fortFlat() ? 'on' : ''}">2D</b></span>` : ''}</button>`).join('')}
     </div>`, 'maps');
   el.addEventListener('click', (ev) => {
@@ -287,18 +305,21 @@ function playLocal(g, fresh = false) {
 function gameMenu(v, { resign, send = null }) {
   v.sheet(`<h3>Menu</h3>
     <div class="menu">
-      ${send ? '<button class="btn go" data-act="resend">💬 Send move link again</button>' : ''}
-      <button class="btn" data-act="rules-sheet">📖 Quick rules</button>
-      <button class="btn" data-act="toggle-sound">${isMuted() ? '🔇 Sound off' : '🔊 Sound on'}</button>
-      ${v.s.phase !== 'over' ? '<button class="btn danger" data-act="resign">🏳️ Resign</button>' : ''}
-      <button class="btn" data-act="exit">🏠 Leave game</button>
+      ${send ? `<button class="btn go" data-act="resend">${icon('chat')}Send move link again</button>` : ''}
+      <button class="btn" data-act="rules-sheet">${icon('book')}Quick rules</button>
+      <button class="btn" data-act="toggle-sound">${isMuted() ? `${icon('mute')}Sound off` : `${icon('sound')}Sound on`}</button>
+      ${v.s.phase !== 'over' ? `<button class="btn danger" data-act="resign">${icon('flag')}Resign</button>` : ''}
+      <button class="btn" data-act="exit">${icon('home')}Leave game</button>
     </div>`);
   const layer = v.root.querySelector('.sheet-layer');
   layer.onclick = (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
     if (a === 'toggle-sound') { setMuted(!isMuted()); gameMenu(v, { resign, send }); ev.stopPropagation(); }
     if (a === 'resend') { ev.stopPropagation(); send(); }
-    if (a === 'resign' && confirm('Resign this game?')) { layer.innerHTML = ''; resign(); ev.stopPropagation(); }
+    if (a === 'resign') {
+      ev.stopPropagation();
+      ask({ title: 'Resign this game?', text: 'Your opponent wins.', yes: 'Resign', no: 'Keep playing', danger: true }).then((yes) => { if (yes && v === view) { layer.innerHTML = ''; resign(); } });
+    }
     if (a === 'rules-sheet') { v.sheet(rulesHTML(MAPS[v.s.mapId])); ev.stopPropagation(); }
   };
 }
@@ -311,14 +332,14 @@ function msgHome() {
   const el = screen(`
     <header class="topbar">${backBtn('home')}<h2>Play by Message</h2></header>
     <p class="note">Take turns over iMessage, like a message game: play your move, send the link, and your friend taps it to play theirs.</p>
-    <button class="btn go big" data-act="new">💬 New game</button>
+    <button class="btn go big" data-act="new">${icon('chat')}New game</button>
     <h3 class="section">Your message games</h3>
     <div class="game-list">${games.length ? games.map((g) => {
       const me = g.myColor, op = E.other(me), s = g.state, map = MAPS[s.mapId];
-      const status = s.phase === 'over' ? (s.winner === me ? '🏆 You won' : 'You lost')
+      const status = s.phase === 'over' ? (s.winner === me ? '<b>You won!</b>' : 'You lost')
         : s.current === me ? '<b>Your turn!</b>' : `Waiting for ${esc(g.names[op])}`;
       const hot = s.phase !== 'over' && s.current === me;
-      return `<div class="game-item ${hot ? 'hot' : ''}"><div class="gi-map theme-${map.theme}"></div>
+      return `<div class="game-item ${hot ? 'hot' : ''}"><div class="gi-map">${renderPreview(map)}</div>
         <div class="gi-main"><div class="gi-title">vs ${esc(g.names[op])}</div><div class="gi-sub">${esc(map.name)} · ${status}</div></div>
         <div class="gi-btns"><button class="btn small ${hot ? 'go' : ''}" data-act="open" data-id="${g.id}">${hot ? 'Play' : 'View'}</button>
         <button class="btn small ghosty" data-act="del" data-id="${g.id}">Remove</button></div></div>`;
@@ -328,7 +349,7 @@ function msgHome() {
     if (!b) return;
     if (b.dataset.act === 'new') mapPicker('Choose a map', (id) => newMsgGame(id), { back: 'msg' });
     if (b.dataset.act === 'open') playMsg(Msg.get(b.dataset.id));
-    if (b.dataset.act === 'del' && confirm('Remove this game from this phone?')) { Msg.remove(b.dataset.id); msgHome(); }
+    if (b.dataset.act === 'del') ask({ title: 'Remove this game?', text: 'It will be gone from this phone.', yes: 'Remove', danger: true }).then((yes) => { if (yes) { Msg.remove(b.dataset.id); msgHome(); } });
   });
 }
 
@@ -391,9 +412,9 @@ function sendSheet(v, g, invite = false) {
     : over ? 'Let your friend see how it ended.' : `Send it to ${esc(opp)} in Messages. They tap the link to play their turn.`;
   const text = invite ? `${me} challenged you to Toybox Tactics! Tap to play your move:`
     : over ? `Game over in Toybox Tactics! Tap to see the result:` : `${me} played their move in Toybox Tactics. Your turn!`;
-  v.sheet(`<h3>💬 ${title}</h3><p>${desc}</p>
-    <button class="btn go big" data-act="msg-send">Send in Messages</button>
-    <button class="btn" data-act="msg-copy">Copy link</button>`);
+  v.sheet(`<h3>${title}</h3><p>${desc}</p>
+    <button class="btn go big" data-act="msg-send">${icon('chat')}Send in Messages</button>
+    <button class="btn" data-act="msg-copy">${icon('link')}Copy link</button>`);
   const layer = v.root.querySelector('.sheet-layer');
   layer.onclick = async (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
@@ -483,10 +504,10 @@ async function lobby() {
     try { await Net.joinByCode(pendingJoin, profile.name); toast('Joined game!'); } catch (e) { toast(e.message); }
   }
   const el = screen(`
-    <header class="topbar">${backBtn('home')}<h2>Online</h2><button class="chip" data-act="rename">👤 ${esc(profile.name)}</button></header>
+    <header class="topbar">${backBtn('home')}<h2>Online</h2><button class="chip" data-act="rename">${icon('person')}${esc(profile.name)}</button></header>
     <div class="lobby-actions">
-      <button class="btn go big" data-act="quick">⚡ Quick match</button>
-      <div class="row"><button class="btn" data-act="new">✉️ Challenge friend</button><button class="btn" data-act="code">🔑 Join with code</button></div>
+      <button class="btn go big" data-act="quick">${icon('bolt')}Quick match</button>
+      <div class="row"><button class="btn" data-act="new">${icon('mail')}Challenge friend</button><button class="btn" data-act="code">${icon('key')}Join with code</button></div>
     </div>
     <h3 class="section">Your games</h3>
     <div class="game-list"><div class="center"><div class="spinner"></div></div></div>`, 'lobby');
@@ -513,10 +534,10 @@ async function lobby() {
         status = mine ? '<b>Your turn!</b>' : 'Their turn'; cls = mine ? 'hot' : '';
         btns = `<button class="btn small ${mine ? 'go' : ''}" data-act="open" data-id="${g.id}">${mine ? 'Play' : 'View'}</button>`;
       } else {
-        status = g.winnerUid === me ? '🏆 You won' : 'You lost';
+        status = g.winnerUid === me ? '<b>You won!</b>' : 'You lost';
         btns = `<button class="btn small" data-act="open" data-id="${g.id}">View</button><button class="btn small ghosty" data-act="remove" data-id="${g.id}">Hide</button>`;
       }
-      return `<div class="game-item ${cls}"><div class="gi-map theme-${map.theme}"></div><div class="gi-main"><div class="gi-title">vs ${esc(opp)}</div>
+      return `<div class="game-item ${cls}"><div class="gi-map">${renderPreview(map)}</div><div class="gi-main"><div class="gi-title">vs ${esc(opp)}</div>
         <div class="gi-sub">${esc(map.name)} · ${status}</div></div><div class="gi-btns">${btns}</div></div>`;
     }).join('');
   });
@@ -539,7 +560,7 @@ async function lobby() {
         }
         case 'new': return newOnline();
         case 'code': {
-          const code = prompt('Enter the 5-letter game code:');
+          const code = await ask({ title: 'Join with code', text: 'Type the 5-letter game code.', yes: 'Join', input: { max: 5, placeholder: 'ABCDE' } });
           if (code) { const id = await Net.joinByCode(code, profile.name); openOnline(id); }
           return;
         }
@@ -599,8 +620,8 @@ async function openOnline(id) {
     if (err || !g) { toast(err?.message || 'Game not found'); return lobby(); }
     game = g;
     if (g.status === 'waiting') {
-      holder.innerHTML = `<div class="center"><h2>Waiting for opponent…</h2><p>Code: <b class="code">${g.code}</b></p>
-        <button class="btn go" data-act="share">Share invite</button> <button class="btn ghosty" data-nav="online">Back</button></div>`;
+      holder.innerHTML = `<div class="center wait"><div class="spinner"></div><h2>Waiting for opponent…</h2><p>Code: <b class="code">${g.code}</b></p>
+        <button class="btn go" data-act="share">Share invite</button><button class="btn ghosty" data-nav="online">Back</button></div>`;
       holder.querySelector('[data-act="share"]').onclick = () => share(g);
       return;
     }
@@ -632,9 +653,11 @@ function settings(fromOnline = false) {
   const el = screen(`
     <header class="topbar">${backBtn('home')}<h2>Settings</h2></header>
     <div class="form">
-      <button class="btn go" data-act="cast">🧸 Edit characters</button>
-      <button class="btn go" data-act="abilities">✨ Name tower abilities</button>
-      <label class="toggle"><input type="checkbox" name="mute" ${isMuted() ? '' : 'checked'}> Sound effects</label>
+      <button class="btn" data-act="cast">${icon('bear')}Edit characters</button>
+      <button class="btn" data-act="abilities">${icon('spark')}Name tower abilities</button>
+      <label class="toggle">${icon('sound')}<span>Sound effects</span><input type="checkbox" role="switch" name="mute" ${isMuted() ? '' : 'checked'}></label>
+    </div>
+    <div class="form">
       <h3>Online play (Firebase)</h3>
       ${fromOnline ? '<p class="note">Online play needs a free Firebase project. See the README for the 5-minute setup, then paste the web config below.</p>' : ''}
       <p>Status: ${cfg ? `<b>configured</b> (project <code>${esc(cfg.projectId)}</code>)` : '<b>not configured</b>'}</p>
@@ -642,6 +665,8 @@ function settings(fromOnline = false) {
       <div class="err"></div>
       <button class="btn go" data-act="save">Save config</button>
       ${cfg && !localStorage.getItem('tt.firebase') ? '' : cfg ? '<button class="btn ghosty" data-act="clear">Remove saved config</button>' : ''}
+    </div>
+    <div class="form">
       <h3>Credits</h3>
       <p class="note credits">Christmas trees on Winter Wonderland: <a href="https://sketchfab.com/3d-models/christmas-tree-037e1ac7f30543d1b0f2635b1d1e2e1a" target="_blank" rel="noopener">"Christmas Tree"</a> by
         <a href="https://sketchfab.com/whitewashstudio" target="_blank" rel="noopener">Marc Sawyer</a>, licensed
@@ -673,11 +698,11 @@ function settings(fromOnline = false) {
 function abilityEditor(back) {
   const cur = Abil.current();
   const el = screen(`
-    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">‹</button><h2>Tower abilities</h2></header>
+    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${icon('back')}</button><h2>Tower abilities</h2></header>
     <div class="form names-form">
-      <p class="note">On the ${esc(MAP_LIST[0].name)} map, landing on a tower gives you 1 of these 3 abilities at random. Name them however you like. When you save, everyone sees the new names, usually within a minute. Leave a box empty for the original name.</p>
-      ${Abil.KEYS.map((k) => `<label>${esc(Abil.DEFAULTS[k])}<small class="note"> · ${esc(Abil.TEXT[k])}</small><input name="${k}" maxlength="${Abil.MAX}" value="${cur[k] === Abil.DEFAULTS[k] ? '' : esc(cur[k])}" placeholder="${esc(Abil.DEFAULTS[k])}"></label>`).join('')}
-      ${keyHTML()}
+      <p class="note">On the ${esc(MAPS.stadium.name)} map, landing on a tower gives you 1 of these 3 abilities at random. Name them however you like. When you save, everyone sees the new names, usually within a minute. Leave a box empty for the original name.</p>
+      ${Abil.KEYS.map((k) => `<label>${esc(Abil.DEFAULTS[k])}<small class="note">${esc(Abil.TEXT[k])}</small><input name="${k}" maxlength="${Abil.MAX}" value="${cur[k] === Abil.DEFAULTS[k] ? '' : esc(cur[k])}" placeholder="${esc(Abil.DEFAULTS[k])}"></label>`).join('')}
+      </div><div class="form names-form">${keyHTML()}
       <div class="err"></div>
       <button class="btn go" data-act="save-abil">Save for everyone</button>
     </div>`, 'names');
@@ -709,7 +734,7 @@ function castEditor(back, draft = null) {
   const reopen = () => castEditor(back, draft);
   const badge = (t) => badgeHTML(t);
   const el = screen(`
-    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">‹</button><h2>Characters</h2></header>
+    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${icon('back')}</button><h2>Characters</h2></header>
     <div class="form cast-form names-form">
       <p class="note">Pick which toy plays each character and give it a name. Strength and power stay the same. When you save, everyone who plays sees the new characters, usually within a minute.</p>
       ${[0, 1, 2, 3, 4, 5, 6, 7].map((t) => { const sl = Looks.slot(t, draft); return `
@@ -721,7 +746,7 @@ function castEditor(back, draft = null) {
         </div>
       </div>`; }).join('')}
       <button class="btn ghosty" data-act="reset">Reset all to original</button>
-      ${keyHTML()}
+      </div><div class="form names-form">${keyHTML()}
       <div class="err"></div>
       <button class="btn go" data-act="save-cast">Save for everyone</button>
     </div>`, 'cast');
@@ -735,7 +760,7 @@ function castEditor(back, draft = null) {
     const a = ev.target.closest('[data-act]')?.dataset.act;
     if (a === 'back') { sfx('tap'); back(); }
     if (a === 'forget-key') { syncNames(); Names.setKey(''); reopen(); }
-    if (a === 'reset' && confirm('Put every character back to the original toy and name?')) { castEditor(back, {}); }
+    if (a === 'reset') ask({ title: 'Reset all characters?', text: 'Every character goes back to its original toy and name.', yes: 'Reset', danger: true }).then((yes) => { if (yes) castEditor(back, {}); });
     if (a === 'pick') { syncNames(); sfx('tap'); lookPicker(+ev.target.closest('.cast-row').dataset.t, draft, reopen); }
     if (a === 'save-cast') {
       syncNames();
@@ -760,7 +785,7 @@ function castEditor(back, draft = null) {
 function lookPicker(t, draft, back) {
   const cur = Looks.slot(t, draft);
   const el = screen(`
-    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">‹</button><h2>${badgeHTML(t)} · ${esc(cur.name)}</h2></header>
+    <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${icon('back')}</button><h2>${badgeHTML(t)} · ${esc(cur.name)}</h2></header>
     <p class="note pick-note">Choose a toy for this character.</p>
     <div class="look-grid">${Object.entries(Looks.LOOKS).map(([k, l]) => `
       <button class="look ${k === cur.look ? 'on' : ''}" data-look="${k}"><img src="${lookSrc(k, 'red')}" alt="" loading="lazy"><b>${esc(l.name)}</b><small>${esc(l.title)}</small></button>`).join('')}

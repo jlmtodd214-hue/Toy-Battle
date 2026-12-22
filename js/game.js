@@ -374,11 +374,11 @@ export class GameView {
     }
     if (s.phase === 'over' && !this.dismissedOver) {
       const won = this.o.mode === 'local' ? null : s.winner === this.viewer;
-      const reason = { hq: 'H.Q. captured!', medals: 'Medal objective reached!', stuck: 'A player could not draw or place — most medals wins (ties go against the stuck player).', resign: 'Opponent resigned.' }[s.reason] || '';
+      const reason = { hq: 'H.Q. captured!', medals: 'Medal objective reached!', stuck: 'A player could not draw or place — most medals wins (ties go against the stuck player).', resign: won === null ? `${esc(this.o.names[E.other(s.winner)])} resigned.` : won ? 'Your opponent resigned.' : 'You resigned.' }[s.reason] || '';
       layer.innerHTML = `<div class="overlay over"><div class="panel ${s.winner}">
-        <div class="trophy">${troopArt(7, s.winner, 'idle')}</div>
+        <div class="trophy">${cardArtSrc(7, s.winner) ? `<img src="${cardArtSrc(7, s.winner)}" alt="">` : troopArt(7, s.winner)}</div>
         <h2>${won === null ? `${esc(this.o.names[s.winner])} wins!` : won ? 'Victory!' : 'Defeat'}</h2>
-        <p>${reason}</p><p class="score">${esc(this.o.names.red)} ${s.players.red.medals} – ${s.players.blue.medals} ${esc(this.o.names.blue)}</p>
+        <p>${reason}</p><div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${esc(this.o.names[c])}</small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
         <div class="row"><button class="btn ghosty" data-act="see-board">See board</button>
         ${this.o.onRematch ? '<button class="btn go" data-act="rematch">Rematch</button>' : ''}
         <button class="btn" data-act="exit">Home</button></div></div></div>`;
@@ -425,7 +425,7 @@ export class GameView {
     const jam = lines.find((e) => e.kind === 'jam' && e.color === prev.current);
     if (jam && next.phase !== 'over') {
       this.afterJam = finish;
-      this.$('.sheet-layer').innerHTML = `<div class="sheet-bg"></div><div class="sheet"><h3>✨ You got ${esc(abilityName('jam'))}!</h3>
+      this.$('.sheet-layer').innerHTML = `<div class="sheet-bg"></div><div class="sheet"><h3>You got ${esc(abilityName('jam'))}!</h3>
         <p>Your opponent's next character ability won't work.</p><button class="btn go big" data-act="jam-ok">OK</button></div>`;
       return;
     }
