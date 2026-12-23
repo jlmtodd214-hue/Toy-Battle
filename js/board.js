@@ -106,7 +106,8 @@ export function renderGlow(m, flip) {
   const G = GLOW[m.id]?.[flip ? 'b' : 'r']; if (!G) return '';
   const pc = (v) => `${+(v / (W / 100)).toFixed(3)}%`, img = (n) => `assets/boards/${m.id}-${n}.webp`;
   const bulbs = [1, 2].map((k) => `<img class="bulbs b${k}" src="${img(`${flip ? 'b' : 'r'}-lights${k}`)}" alt="">`).join('');
-  const lamps = G.lamps.map(([x, y, w, h, s, candle], i) => { const t = candle ? 6.2 + (i * 1.13) % 2.6 : 3.8 + (i * 1.37) % 1.8, when = `animation-duration:${t.toFixed(2)}s;animation-delay:${(-t * ((i * .618) % 1)).toFixed(2)}s`;
+  const many = G.lamps.filter((l) => l[5]).length; let n = 0; // candles flutter one after another, evenly spread
+  const lamps = G.lamps.map(([x, y, w, h, s, candle], i) => { const t = candle ? 85 : 7 + (i * 1.37) % 3, turn = candle ? ((n++ * 7) % many) / many : (i * .618) % 1, when = `animation-duration:${t.toFixed(2)}s;animation-delay:${(-t * turn).toFixed(2)}s`;
     const at = (k) => `left:${pc(x - w * k / 2)};top:${pc(y - h * k / 2)};width:${pc(w * k)};height:${pc(h * k)}`;
     return (candle ? `<s class="pane p${i % 3}" style="${at(.5)};${when}"></s>` : '') + `<s${candle ? ` class="candle c${i % 3}"` : ''} style="${at(1)};--s:${s};${when}"></s>`; }).join('');
   const N = 9, T = 10.8, puffs = Array.from({ length: N }, (_, i) => `<q style="left:${pc(G.smoke[0] - 65)};top:${pc(G.smoke[1] - 72)};width:${pc(130)};height:${pc(130)};background-image:url(${img('smoke')});background-position:${(i % 3) * 50}% 0;animation-duration:${T}s;animation-delay:${(-T * i / N).toFixed(2)}s"></q>`).join('');
