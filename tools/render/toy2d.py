@@ -11,16 +11,20 @@ TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp',
     'head': [(215, 0), (864, 0), (864, 250), (690, 400), (600, 462), (330, 462), (270, 420), (205, 250)],
     'parts': [  # outline, the point it turns on, degrees, how late, whether it bends along its length,
       # and for jaws how many times it shuts in a loop and how soft its edge is
-      ([(570, -20), (880, -20), (880, 175), (640, 138), (585, 125)], (598, 132), 6, 1.7, 260),
+      ([(570, -60), (1000, -60), (1000, 240), (800, 215), (735, 165), (640, 140), (585, 128)], (598, 132), 14, 1.7, 260),
       ([(-20, 100), (110, 100), (262, 440), (345, 515), (345, 620), (290, 700), (70, 700), (70, 480), (-20, 330)], (350, 540), 3.4, -.6, 0),
-      ([(715, 530), (880, 530), (880, 810), (640, 810), (640, 755), (722, 745)], (630, 760), 9, .6, 330)]},
+      ([(650, 510), (760, 440), (1000, 440), (1000, 920), (780, 850), (640, 815)], (630, 760), 24, .6, 330)],
+    'apart': [
+      ([(560, 118), (598, 134), (650, 142), (700, 150), (746, 190), (748, 262), (600, 300), (560, 200)], (0,), 0, 0),
+      ([(566, 440), (665, 440), (702, 500), (719, 545), (720, 640), (720, 708), (684, 752), (600, 748), (566, 690), (566, 610), (590, 560)], (2,), 0, 0)]},
   'back': {'feet': (480, 968), 'neck': (430, 445), 'hip': 760, 'holes': [],
     'head': [(60, -20), (705, -20), (705, 300), (640, 420), (560, 445), (350, 445), (240, 392), (165, 250), (60, 210)],
     'parts': [
-      ([(60, -20), (335, -20), (368, 90), (358, 185), (290, 165), (60, 210)], (355, 172), -6, 1.7, 290),
+      ([(-110, -60), (335, -60), (368, 90), (358, 185), (290, 165), (190, 176), (60, 270), (-110, 270)], (355, 172), -13, 1.7, 290),
       ([(760, 100), (880, 100), (880, 380), (810, 690), (620, 680), (555, 615), (520, 560), (590, 500), (640, 425), (700, 425)], (540, 540), -3.4, -.6, 0),
-      ([(10, 520), (192, 520), (196, 640), (208, 716), (380, 690), (385, 765), (200, 805), (10, 790)], (400, 720), -9, .6, 400),
-      ([(185, 565), (375, 590), (385, 668), (185, 668)], (400, 540), -5, 2.2, 210)]}},
+      ([(-110, 430), (195, 430), (300, 600), (385, 690), (392, 765), (260, 795), (190, 870), (-110, 900)], (400, 720), -21, .6, 400),
+      ([(185, 565), (375, 590), (385, 668), (185, 668)], (400, 540), -5, 2.2, 210)],
+    'apart': [([(198, 640), (199, 566), (216, 545), (290, 470), (400, 560), (396, 664), (314, 696), (298, 704), (214, 705), (207, 680)], (2,), 1, 0)]}},
  'capn': {'drawn': 'blue', 'art': {'front': 'tools/render/toys2d/capn-front.webp', 'back': 'tools/render/toys2d/capn-back.webp'},
   'front': {'feet': (410, 962), 'neck': (370, 316), 'hip': 640, 'nod': 2.8,
     'holes': [(605, 300, 645, 345)],
@@ -111,10 +115,15 @@ def frames(c, a, T):
         q = cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_BGR2HSV); q = ((q[..., 0] > 82) & (q[..., 0] < 98) & (q[..., 1] > 70) & (q[..., 2] > 190)).astype(np.float32)
         lit = np.maximum(cv2.GaussianBlur(q, (0, 0), 2), cv2.GaussianBlur(q, (0, 0), 16) * .7)[..., None] * T['glow']
     base = c
-    whole, pieces = np.ones((H, W), np.float32), []
+    whole, pieces, seam = np.ones((H, W), np.float32), [], np.zeros((H, W), np.uint8)
+    disc = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
+    def trim(q, near):                                    # drop the slivers a cut leaves beside it
+        b = (q > .3).astype(np.uint8); good = cv2.dilate(cv2.morphologyEx(b, cv2.MORPH_OPEN, disc(13)), disc(7))
+        return np.where((near > 0) & (good == 0), 0, q).astype(np.float32)
     for poly, free, behind, row in T.get('apart', []):
         m = cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(poly, np.int32) + [120, 60]], 1)
-        whole[m > 0] = 0; pa = a * cv2.dilate(m, np.ones((9, 9), np.uint8)); src = None
+        ring = cv2.dilate(m, disc(31)) - cv2.erode(m, disc(31)); seam |= ring
+        whole[m > 0] = 0; pa = trim(a * cv2.dilate(m, np.ones((9, 9), np.uint8)), ring); src = None
         if isinstance(row, list):
             e = cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(row, np.int32) + [120, 60]], 1); e = cv2.GaussianBlur(e.astype(np.float32), (0, 0), 1.2)
             k = cv2.erode(m * (a > .9).astype(np.uint8), np.ones((9, 9), np.uint8)); _, lab = cv2.distanceTransformWithLabels(1 - k, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
@@ -125,6 +134,7 @@ def frames(c, a, T):
             y, x1, x2 = row[0] + 60, row[1] + 120, row[2] + 120; pa[y - 90:y] = pa[y] * np.clip(np.minimum(np.arange(W) - x1, x2 - np.arange(W)) / 6, 0, 1); src = c.copy(); src[y - 90:y] = c[y]
         pieces.append((pa, src, free, behind))
     whole = cv2.erode(whole, np.ones((3, 3))) if pieces else whole
+    body = trim(a * whole, seam) if pieces else a
     bend_by = lambda q, dx, dy: cv2.remap(q, (xx - dx).astype(np.float32), (yy - dy).astype(np.float32), cv2.INTER_LINEAR)
     over = lambda q, p: q + p * (1 - q[..., 3:])
     for i in range(N):
@@ -135,7 +145,7 @@ def frames(c, a, T):
             d = np.hypot(X - p[0], Y - p[1]); s = np.clip(d / bend, 0, 1.3) if bend else 1
             x, y = turn(p, deg * ((.5 - .5 * np.cos(snap * t - late)) ** 1.5 if snap else np.sin(t - late - (1.3 * s if bend else 0)) * (s if bend else 1))); pull.append((w * x, w * y))
         total = lambda free=(): (dx + sum(q[0] for n, q in enumerate(pull) if n not in free), dy + sum(q[1] for n, q in enumerate(pull) if n not in free))
-        p = bend_by(np.dstack([c, np.ones_like(a)]) * (a * whole)[..., None], *total())
+        p = bend_by(np.dstack([c, np.ones_like(a)]) * body[..., None], *total())
         for pa, src, free, behind in pieces:
             q = bend_by(np.dstack([c if src is None else src, np.ones_like(a)]) * pa[..., None], *total(free)); p = over(p, q) if behind else over(q, p)
         k = TALL / 1000; gx, gy = CELL / 2, 218          # where the feet stand in the cell
