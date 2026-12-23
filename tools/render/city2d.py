@@ -110,9 +110,15 @@ def bits():
     for _ in range(12): cx,cy,s=rng.uniform(-.45,.45),rng.uniform(-.3,.3),rng.uniform(.25,.4); m=1-(1-m)*(1-.4*np.exp(-((xx-cx)**2+(yy-cy)**2)/s**2))
     o[:128,256:384,3]=np.clip(m*1.05,0,1)*np.clip((1-np.hypot(xx,yy))/.3,0,1)*235
     webp('bits',np.clip(o,0,255).astype(np.uint8),86)
+def bow():
+    """The rainbow in one team's colours, for a win (js/win.js): 560 above the board to 1680 on it, at half size."""
+    W,H=200,1120; y=(np.arange(H)*2-560-C.Y0)/C.KY; half=np.interp(y,[60,200,380,750,990,1250],[76,122,127,140,142,130])*C.KX/2; x=(np.arange(W)-W/2+.5)[None]; u=x/half[:,None]
+    for v,(deep,mid,pale) in dict(r=((70,45,225),(95,80,255),(205,205,255)),b=((225,90,25),(255,150,60),(255,240,200))).items():
+        band=np.float32([.05,.45,.2,.75,1,.6,.25,.5,.05]); t=np.interp(u,np.linspace(-1,1,9),band)[...,None]; deep,mid,pale=map(np.float32,(deep,mid,pale)); c=np.where(t<.5,deep+(mid-deep)*t*2,mid+(pale-mid)*(t*2-1))
+        a=np.clip((1-np.abs(u))*half[:,None]/11,0,1)*np.clip((1330-y)/90,0,1)[:,None]*.9; webp(f'bow-{v}',np.dstack([c,a*255]).astype(np.uint8),88)
 if __name__=='__main__':
     src=cv2.imread(sys.argv[1]); a=mask(src)
     for v in 'rb':
         g=C.ground(sys.argv[1],v,flags=False)[TOP:TOP+1600]; m=a if v=='r' else a[:,::-1]; m=cv2.warpAffine(m,np.float32([[C.KX,0,0],[0,C.KY,C.Y0]]),(1600,1600),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
         o=np.dstack([g,np.clip(m,0,1)*255]).astype(np.uint8); o[o[...,3]==0]=0; webp(f'{v}-over',o,82)
-    flags(src); puffs(); light(); bits()
+    flags(src); puffs(); light(); bits(); bow()
