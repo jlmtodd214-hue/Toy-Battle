@@ -136,7 +136,28 @@ TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp',
     'cloth': [  # only here does the paint change colour; the blue shine on the metal just pales
       [(375, 300), (545, 240), (590, 258), (650, 340), (650, 440), (590, 505), (585, 595), (650, 618), (540, 720), (430, 750), (270, 640), (365, 580), (362, 540), (400, 505), (430, 440), (440, 340)],
       [(262, 420), (320, 432), (392, 492), (365, 535), (340, 555), (318, 600), (215, 598), (228, 580), (270, 545), (300, 518), (292, 475)],
-      [(648, 385), (690, 318), (745, 345), (768, 420), (740, 474), (680, 482), (632, 452)]]}}}
+      [(648, 385), (690, 318), (745, 345), (768, 420), (740, 474), (680, 482), (632, 452)]]}},
+ 'kwak': {'drawn': 'blue', 'fit': True, 'art': {'front': 'assets/cards/duck-{}.webp', 'back': 'tools/render/toys2d/kwak-back.webp'},
+  'front': {'feet': (455, 985), 'neck': (590, 640), 'hip': 860, 'nod': 2.8, 'pool': 55, 'tall': 174, 'holes': [],
+    'head': [(280, -60), (1060, -60), (1060, 610), (740, 610), (720, 640), (470, 640), (455, 590), (420, 560), (280, 540)],
+    'parts': [  # the wing (only the piece below follows it), the tail, the far wing, the bill, the crown
+      ([(-41, 545), (612, 545), (612, 1024), (-41, 1024)], (481, 763), 6.5, 0, 0),
+      ([(-107, 545), (68, 588), (100, 654), (95, 708), (111, 784), (160, 861), (100, 948), (-107, 1002)], (200, 830), 7, .9, 190),
+      ([(144, 512), (383, 512), (429, 599), (422, 664), (318, 643), (176, 654)], (427, 643), 5, .3, 0),
+      ([(541, 479), (612, 425), (699, 376), (754, 381), (819, 403), (1048, 370), (1048, 632), (667, 566)], (580, 468), -5, .4, 0, 2),
+      ([(318, -65), (797, -65), (797, 234), (612, 209), (492, 229), (383, 300), (318, 261)], (558, 218), 2.6, 1.7, 0)],
+    'still': (0,), 'apart': [([(438, 662), (503, 708), (540, 795), (516, 885), (449, 944), (351, 961), (264, 944), (209, 915), (160, 854), (111, 789), (89, 724), (94, 688), (117, 662), (176, 610), (264, 600), (373, 624)], (1, 2), 2,
+        [(438, 662), (503, 708), (540, 795), (516, 885), (449, 944), (351, 961), (264, 944), (209, 915), (160, 854), (111, 789), (89, 724), (94, 688), (117, 662), (176, 610), (264, 600), (373, 624)])]},
+  'back': {'feet': (520, 950), 'neck': (452, 545), 'hip': 830, 'nod': 2.8, 'pool': 53, 'tall': 174, 'holes': [],
+    'head': [(-109, -65), (784, -65), (784, 479), (588, 534), (338, 534), (-109, 479)],
+    'parts': [
+      ([(218, 523), (871, 523), (871, 959), (218, 959)], (370, 741), -6.5, 0, 0),
+      ([(812, 588), (1013, 566), (1013, 1002), (828, 915), (779, 828), (779, 697)], (708, 795), -7, .9, 190),
+      ([(643, 479), (850, 479), (822, 610), (752, 632), (654, 610)], (610, 545), -5, .3, 0),
+      ([(65, 261), (256, 327), (285, 376), (285, 447), (65, 512)], (289, 381), 8, .4, 0, 2),
+      ([(251, -65), (697, -65), (675, 240), (599, 275), (512, 281), (392, 261), (296, 225)], (457, 256), -2.6, 1.7, 0)],
+    'still': (0,), 'apart': [([(436, 610), (512, 589), (588, 583), (675, 599), (741, 641), (759, 667), (778, 708), (765, 776), (716, 837), (656, 871), (612, 880), (588, 895), (512, 902), (425, 885), (346, 830), (309, 752), (312, 675), (349, 630)], (1, 2), 2,
+        [(436, 610), (512, 589), (588, 583), (675, 599), (741, 641), (759, 667), (778, 708), (765, 776), (716, 837), (656, 871), (612, 880), (588, 895), (512, 902), (425, 885), (346, 830), (309, 752), (312, 675), (349, 630)])]}}}
 
 def clean(i, holes):
     if i.shape[2] == 3:                                   # on white paper: the paper is what is pale and joined to the edge
@@ -183,7 +204,7 @@ def frames(c, a, T):
         q = cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_BGR2HSV); q = ((q[..., 0] > 82) & (q[..., 0] < 98) & (q[..., 1] > 70) & (q[..., 2] > 190)).astype(np.float32)
         lit = np.maximum(cv2.GaussianBlur(q, (0, 0), 2), cv2.GaussianBlur(q, (0, 0), 16) * .7)[..., None] * T['glow']
     base = c
-    whole, pieces, seam = np.ones((H, W), np.float32), [], np.zeros((H, W), np.uint8)
+    under = None; whole, pieces, seam = np.ones((H, W), np.float32), [], np.zeros((H, W), np.uint8)
     disc = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
     def trim(q, near):                                    # drop the slivers a cut leaves beside it
         b = (q > .3).astype(np.uint8); good = cv2.dilate(cv2.morphologyEx(b, cv2.MORPH_OPEN, disc(13)), disc(7))
@@ -195,6 +216,12 @@ def frames(c, a, T):
     for poly, free, behind, row in T.get('apart', []):
         m = cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(poly, np.int32) + [120, 60]], 1)
         m = m * (1 - hair); ring = cv2.dilate(m, disc(31)) - cv2.erode(m, disc(31)); seam |= ring
+        if behind == 2:                                   # a wing over the body, which goes on beneath it (within the last outline) in the colours around it
+            e = cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(row, np.int32) + [120, 60]], 1); whole[(m > 0) & (e == 0)] = 0
+            k = (1 - cv2.dilate(m, disc(13))) * (a > .9).astype(np.uint8); _, lab = cv2.distanceTransformWithLabels(1 - k, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+            ys, xs = np.where(k > 0); at = np.zeros((lab.max() + 1, 2), int); at[lab[ys, xs]] = np.stack([ys, xs], 1); q = at[lab]
+            g = cv2.GaussianBlur(cv2.dilate(m, disc(9)).astype(np.float32), (0, 0), 2)[..., None]; under = c * (1 - g) + cv2.GaussianBlur(c[q[..., 0], q[..., 1]], (0, 0), 4) * g
+            pieces.append((trim(a * cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.2), ring), None, free, 0)); continue
         whole[m > 0] = 0; pa = trim(a * cv2.dilate(m, np.ones((9, 9), np.uint8)) * (1 - hair), ring); src = None
         if isinstance(row, list):
             e = cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(row, np.int32) + [120, 60]], 1); e = cv2.GaussianBlur(e.astype(np.float32), (0, 0), 1.2)
@@ -206,7 +233,7 @@ def frames(c, a, T):
             y, x1, x2 = row[0] + 60, row[1] + 120, row[2] + 120; pa[y - 90:y] = pa[y] * np.clip(np.minimum(np.arange(W) - x1, x2 - np.arange(W)) / 6, 0, 1); src = c.copy(); src[y - 90:y] = c[y]
         pieces.append((pa, src, free, behind))
     whole = cv2.erode(whole, np.ones((3, 3))) if pieces else whole
-    body = trim(a * whole, seam) if pieces else a
+    body = trim(a * whole, seam) if pieces and under is None else a * whole
     bend_by = lambda q, dx, dy: cv2.remap(q, (xx - dx).astype(np.float32), (yy - dy).astype(np.float32), cv2.INTER_LINEAR)
     over = lambda q, p: q + p * (1 - q[..., 3:])
     for i in range(N):
@@ -217,16 +244,16 @@ def frames(c, a, T):
             d = np.hypot(X - p[0], Y - p[1]); s = np.clip(d / bend, 0, 1.3) if bend else 1
             x, y = turn(p, deg * ((.5 - .5 * np.cos(snap * t - late)) ** 1.5 if snap else np.sin(t - late - (1.3 * s if bend else 0)) * (s if bend else 1))); pull.append((w * x, w * y))
         total = lambda free=(): [d + (0 if -1 in free else nod[k]) + sum(q[k] for n, q in enumerate(pull) if n not in free) for k, d in enumerate((dx, dy))]
-        p = bend_by(np.dstack([c, np.ones_like(a)]) * body[..., None], *total())
+        p = bend_by(np.dstack([c if under is None else under, np.ones_like(a)]) * body[..., None], *total(T.get('still', ())))
         for pa, src, free, behind in pieces:
             q = bend_by(np.dstack([c if src is None else src, np.ones_like(a)]) * pa[..., None], *total(free)); p = over(p, q) if behind else over(q, p)
-        k = TALL / 1000; gx, gy = CELL / 2, 218          # where the feet stand in the cell
+        k = T.get('tall', TALL) / 1000; gx, gy = CELL / 2, 218          # where the feet stand in the cell
         toy = cv2.warpAffine(cv2.GaussianBlur(p, (0, 0), 1.6), np.float32([[k, 0, gx - (F[0] + 120) * k], [0, k, gy - (F[1] + 60) * k]]), (CELL, CELL), flags=cv2.INTER_LINEAR)
         # its shadow lies on the ground, away to the left like the others'
         sx, sy = -.17, -.24; fy = F[1] + 60
         M = np.float32([[k * .95, -sx * k, gx - (F[0] + 120) * k * .95 + sx * k * fy], [0, -sy * k, gy - 5 + sy * k * fy]])
         sh = cv2.GaussianBlur(cv2.warpAffine(cv2.GaussianBlur(p[..., 3], (0, 0), 4), M, (CELL, CELL)), (0, 0), 1.3)
-        gyy, gxx = np.mgrid[0:CELL, 0:CELL].astype(np.float32); pool = np.exp(-(((gxx - gx + 4) / 46) ** 2 + ((gyy - gy + 3) / 11) ** 2) ** 1.5)
+        gyy, gxx = np.mgrid[0:CELL, 0:CELL].astype(np.float32); pool = np.exp(-(((gxx - gx + 4) / T.get('pool', 46)) ** 2 + ((gyy - gy + 3) / 11) ** 2) ** 1.5)
         sh = np.maximum(sh * .42 * np.clip(gxx / 22, 0, 1), pool * .4); ta = toy[..., 3]; al = ta + sh * (1 - ta)
         col = (toy[..., :3] + np.array(SHADE, np.float32) * (sh * (1 - ta))[..., None]) / np.maximum(al, 1e-3)[..., None]
         out.append(np.dstack([col, al * 255]).clip(0, 255).astype(np.uint8))

@@ -48,7 +48,7 @@ index 921675f..2f33566 100644
  }
  
 diff --git a/js/looks.js b/js/looks.js
-index 865099f..967fc12 100644
+index 865099f..249a04d 100644
 --- a/js/looks.js
 +++ b/js/looks.js
 @@ -2,26 +2,26 @@
@@ -74,8 +74,9 @@ index 865099f..967fc12 100644
 +  trex2: { file: 'roxy', frames: 32, badges: { front: [-81, -157, 42, -146], back: [-52, -142, 76, -142] }, name: 'Stomper', title: 'Classic Toy T. rex', quote: 'Old school roar!' },
    dino: { file: 'dino', name: 'Trike', title: 'Toy Triceratops', quote: 'Horns first!' },
 -  monkey: { file: 'monkey', name: 'Cap\'n Banana', title: 'Monkey Pirate', quote: 'Arr, hand over the bananas!' },
+-  duck: { file: 'duck', name: 'Mallory', title: 'Toy Mallard', quote: 'Quack attack!' },
 +  monkey: { file: 'hook', frames: 32, badges: { front: [-75, -163, 87, -168], back: [-89, -163, 74, -149] }, name: 'Cap\'n Banana', title: 'Monkey Pirate', quote: 'Arr, hand over the bananas!' },
-   duck: { file: 'duck', name: 'Mallory', title: 'Toy Mallard', quote: 'Quack attack!' },
++  duck: { file: 'kwak', frames: 32, badges: { front: [-47, -139, 67, -148], back: [-60, -139, 38, -135] }, name: 'Mallory', title: 'Toy Mallard', quote: 'Quack attack!' },
    lion: { file: 'lion', name: 'Sunny', title: 'Toy Lion', quote: 'Hear me roar!' },
 -  commando: { file: 'commando', name: 'Scout', title: 'Toy Commando', quote: 'Eyes on the prize!' },
 +  commando: { file: 'capn', frames: 32, badges: { front: [-64, -142, 64, -142], back: [-70, -142, 54, -140] }, name: 'Scout', title: 'Toy Commando', quote: 'Eyes on the prize!' },
