@@ -1,7 +1,7 @@
 // The in-game screen: board, HUD, hand (tap a card, then a base, to deploy), effect prompts.
 import * as E from './engine.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
-import { SPECIAL_ICON, renderStatic, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
+import { SPECIAL_ICON, renderStatic, renderFlow, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
 import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
@@ -150,7 +150,7 @@ export class GameView {
     const highlight = this.highlights();
     const key = m.id + flip;
     if (this.staticKey !== key) {
-      this.$('.bl-static').innerHTML = renderStatic(m, { flip }); this.staticKey = key;
+      this.$('.bl-static').innerHTML = renderStatic(m, { flip }) + renderFlow(m); this.staticKey = key;
       this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}-blur.webp`, document.baseURI).href})`);
     }
     patch(this.$('.bl-dyn'), renderDynamic(s, m, {
@@ -305,6 +305,8 @@ export class GameView {
     if (this.m.flat) y = Math.min(y, -46 - 8 * (w / cw));
     const vb = `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
     holder.querySelectorAll('svg.board').forEach((el) => { if (el.getAttribute('viewBox') !== vb) el.setAttribute('viewBox', vb); });
+    const flow = holder.querySelector('.flow'), k = cw / w;
+    if (flow) flow.style.cssText = `left:${(-x * k).toFixed(1)}px;top:${(-y * k).toFixed(1)}px;width:${(IMG_W * k).toFixed(1)}px;height:${(IMG_H * k).toFixed(1)}px`;
   }
 
   canSelectCards() {

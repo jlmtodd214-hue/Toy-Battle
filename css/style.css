@@ -753,3 +753,13 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
   .turn-sign { font-size: 15px; }
   .game .chest .prompt { bottom: 35px; }
 }
+/* electricity on a 2D board (renderFlow in js/board.js): only opacity and transform move */
+.flow { position: absolute; pointer-events: none; }
+.flow > * { position: absolute; }
+.flow img { inset: 0; width: 100%; height: 100%; opacity: 0; animation: flowGlow 2.8s ease-in-out infinite; }
+.flow u { opacity: 0; background-repeat: no-repeat; animation: flowField 3s ease-in-out infinite; }
+.flow b { height: 2.2%; transform-origin: 0 50%; }
+.flow i { display: block; width: 100%; height: 100%; opacity: 0; background: radial-gradient(closest-side, #fff 0 22%, #c8f3ff 40%, #57c2ff88 65%, #2a8cff00) 0 50% / var(--w) 100% no-repeat; animation: flowRun 2s linear infinite; }
+@keyframes flowGlow { 0%, 100% { opacity: .05; } 50% { opacity: .8; } }
+@keyframes flowField { 0%, 100% { opacity: .1; } 38% { opacity: .9; } 44% { opacity: .5; } 50% { opacity: 1; } }
+@keyframes flowRun { 0% { opacity: 0; transform: none; } 6% { opacity: 1; } 44% { opacity: 1; } 50%, 100% { opacity: 0; transform: translateX(var(--t)); } }

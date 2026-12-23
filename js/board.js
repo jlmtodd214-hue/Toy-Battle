@@ -5,6 +5,7 @@ import { TEAM, TROOPS, troopSpriteSVG, src, DUCK_PATH, cardArtInfo, effectIconIn
 import { topOf, ownerOf, typeOf } from './engine.js';
 import { C, P } from './paint.js';
 import { LAYOUT } from './layout.js';
+import { FLOW } from './flow.js';
 import { FLAT_LAYOUT } from './layout-flat.js';
 
 // Image space of the rendered boards (square; see tools/render).
@@ -83,6 +84,19 @@ export function renderStatic(m, { flip = false } = {}) {
   out += `<g transform="translate(0 ${2 * (H + EXT.bot)}) scale(1 -1)">${bot}</g>${bot}<g transform="translate(0 ${-2 * EXT.top}) scale(1 -1)">${top}</g>${top}`;
   if (!m.painted) for (const id in m.nodes) out += signs(m.nodes[id], L.nodes[id]);
   return out + '</svg>';
+}
+
+// Electricity on a 2D board (js/flow.js): ready-made glows that fade in and out, and sparks sliding along the paths. Only
+// opacity and transform ever change, so nothing is redrawn. fitBoard keeps this layer over the board.
+export function renderFlow(m) {
+  const F = FLOW[m.id]; if (!F) return '';
+  const pc = (v) => `${+(v / (W / 100)).toFixed(3)}%`, img = (n) => `assets/boards/${m.id}-${n}.webp`;
+  const runs = F.runs.map((r, i) => {
+    const [x, y, x2, y2] = i % 2 ? r : [r[2], r[3], r[0], r[1]], len = Math.hypot(x2 - x, y2 - y), spark = Math.min(90, len * .45), time = 1.1 + len / 210;
+    return `<b style="left:${pc(x)};top:${pc(y)};width:${pc(len)};transform:translateY(-50%) rotate(${(Math.atan2(y2 - y, x2 - x) * 180 / Math.PI).toFixed(2)}deg)"><i style="--w:${(spark / len * 100).toFixed(1)}%;--t:${(100 - spark / len * 100).toFixed(1)}%;animation-duration:${time.toFixed(2)}s;animation-delay:${(-time * ((i * .618) % 1)).toFixed(2)}s"></i></b>`;
+  }).join('');
+  const fields = F.fields.map(([x, y], i) => `<u style="left:${pc(x - 130)};top:${pc(y - 130)};width:${pc(260)};height:${pc(260)};background-image:url(${img('fields')});background-position:${i * 100 / (F.fields.length - 1)}% 0;background-size:${F.fields.length * 100}% 100%;animation-delay:${[0, -1.1, -1.9][i % 3]}s"></u>`).join('');
+  return `<div class="flow" aria-hidden="true"><img src="${img('flow')}" alt="">${fields}${runs}</div>`;
 }
 
 // ---- discarded cards: the hand card redrawn in plain SVG (same geometry as the hand card's CSS, laid out in a
