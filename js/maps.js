@@ -9,7 +9,7 @@
 
 export const SPECIALS = {
   retreat: { name: 'Fort Tower', text: 'You may return 1 of your other visible Troops on the Terrain to your rack.' },
-  draw: { name: 'Cupcake Stand', text: 'You may draw 1 Troop from your reserve.' },
+  draw: { name: 'Cloud Temple', text: 'You may draw 1 Troop from your reserve.' },
   push: { name: 'Toy Volcano', text: 'You may push 1 visible enemy Troop adjacent to this base onto a base adjacent to where it stood (placement rules ignored).' },
   revive: { name: 'Jack-o\'-Lantern', text: 'You may return 1 of your Troops from the discard to your rack.' },
   snipe: { name: 'Lookout Post', text: 'Point to 1 Troop on your opponent\'s rack. They cannot place it on their next turn.' },
@@ -60,7 +60,8 @@ M.push({ ...JSON.parse(JSON.stringify(M[0])), id: 'fort2d', flat: true, hidden: 
 // 2. Candy Clouds -------------------------------------------------------------
 M.push({
   id: 'clouds', name: 'Candy Clouds', theme: 'clouds', objective: 8,
-  blurb: 'Cupcake Stands give you an extra draw.',
+  blurb: 'Cloud Temples give you an extra draw.',
+  specialNames: { draw: 'Cloud Temple' },
   nodes: {
     HB: { x: 500, y: 110, hq: 'blue' },
     L0: { x: 110, y: 260 }, L1: { x: 110, y: 530 }, L2: { x: 110, y: 800 }, L3: { x: 110, y: 1070 }, L4: { x: 110, y: 1340 },
@@ -406,6 +407,9 @@ M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'bay'))), id: 'bay2
 M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'hills'))), id: 'hills2d', flat: true, tilted: true, room: [60, 1540], hidden: true });
 // The Quidditch pitch's; its ? signs are part of the picture.
 M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'stadium'))), id: 'stadium2d', art: 2, flat: true, tilted: true, painted: true, hidden: true });
+
+// The City of Clouds'; toys stand at the temples' doors.
+M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'clouds'))), id: 'clouds2d', flat: true, tilted: true, hidden: true });
 
 // A map can give its special bases a themed name (same effect).
 export const specialName = (m, type) => m?.specialNames?.[type] || SPECIALS[type]?.name;

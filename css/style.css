@@ -369,7 +369,7 @@ img.troop-art { width: 100%; height: 100%; object-fit: contain; display: block; 
    ===================================================================== */
 .game { background: #141a2e; }
 .game[data-theme="fort"] { background: #3d7426; }
-.game[data-theme="clouds"] { background: #e7c3e6; }
+.game[data-theme="clouds"] { background: #a9b9f2; }
 .game[data-theme="lava"] { background: #2a1c16; }
 .game[data-theme="attic"] { background: #33221a; }
 .game[data-theme="bay"] { background: #d9e1e8; }

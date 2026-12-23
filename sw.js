@@ -1,6 +1,6 @@
 // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
 // phones then fetch the new files in the background and switch over (see the end of js/app.js).
-const VERSION = 'tt-v272';
+const VERSION = 'tt-v273';
 const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',

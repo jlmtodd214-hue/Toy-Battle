@@ -268,7 +268,7 @@ test('the bot\'s packed rules agree with the real ones on every map', () => {
 });
 
 test('games begun on a 3D board carry on on its 2D one', () => {
-  for (const id of ['fort', 'attic', 'winter', 'trenches', 'rocket', 'bay', 'hills', 'stadium']) {
+  for (const id of ['fort', 'attic', 'winter', 'trenches', 'rocket', 'bay', 'hills', 'stadium', 'clouds']) {
     assert.equal(MAPS[id].id, id + '2d'); assert.ok(MAP_LIST.includes(MAPS[id]));
     let s = E.newGame({ mapId: id, seed: 8 }), n = 0; s.mapId = id; // as saved before the change
     while (s.phase !== 'over' && n++ < 400) s = E.apply(s, botAction(s));

@@ -810,7 +810,7 @@ function rulesHTML(map = null) {
     <h3>Special bases</h3>
     <p class="note">You may only interact with visible (top) Troops. If a special base would put you over 8 Troops on your rack, you can't apply it.</p>
     <ul>${Object.values(SPECIALS).map((sp) => `<li><b>${sp.name}:</b> ${sp.text}</li>`).join('')}
-    <li><b>Pantry Burrow</b> (${esc(MAPS.hills.name)}): works like a Cupcake Stand.</li>
+    <li><b>Pantry Burrow</b> (${esc(MAPS.hills.name)}): works like a Cloud Temple.</li>
     <li><b>Viewing Tower</b> (${esc(MAPS.stadium.name)}): works like a Lookout Post.</li>
     <li><b>Bathtub Bay:</b> no special bases, but Blue has two H.Q. and Red has one. Capturing any enemy H.Q. wins.</li></ul>
   </div>`;
