@@ -49,7 +49,7 @@ index 56ff876..3dbb8f5 100644
        const show = playWin(this, () => this.endSound(true));
        await Promise.race([show.done, tapped]); show.end();
 diff --git a/js/win.js b/js/win.js
-index 9978024..5262da4 100644
+index 9978024..1143e0a 100644
 --- a/js/win.js
 +++ b/js/win.js
 @@ -4,12 +4,18 @@ import { lay, templeBeam } from './board.js';
@@ -92,25 +92,25 @@ index 9978024..5262da4 100644
 +
  const SHOWS = {
 +  // Castle Field: a dragon in the winner's colour rises from their castle, breathes fire over the other one, and as the
-+  // smoke clears the winner's banners unroll there. It circles once and leaves. Written for a winner at the near end.
++  // smoke clears the winner's banners unroll there. One steady flight, on over the castle and away. Written for a winner at the near end.
 +  fort2d(c) {
 +    const { view, color, air, put, run, burst } = c, END = 5100, up = (color === 'blue') === (view.viewer === 'blue'), v = color[0];
-+    const P = (x, y) => (up ? [x, y] : [W - x, 1510 - y]), DW = 760, DH = DW * 1024 / 1536, FIRE = 1600, BANNER = 2650;
-+    const path = flight([[0, 800, 1400, .3], [450, 780, 1190, .6], [1000, 690, 850, .92], [1450, 780, 620, 1], [1750, 800, 560, 1], [2500, 800, 505, 1], [2800, 850, 420, 1], [3150, 1040, 350, 1.02], [3480, 1200, 520, 1.04], [3820, 1040, 740, 1.05], [4160, 740, 700, 1.06], [4450, 560, 470, 1.08], [4750, 400, 130, 1.12], [5100, 230, -380, 1.18]], END);
-+    for (const p of path) if (p.t > FIRE - 100 && p.t < FIRE + 1050) p.r += 13 * Math.sin((p.t - FIRE + 100) / 1150 * 2 * Math.PI); // its head sweeps while it breathes
++    const P = (x, y) => (up ? [x, y] : [W - x, 1510 - y]), DW = 760, DH = DW * 1024 / 1536, FIRE = 1450, BANNER = 3250, AWAY = 4500;
++    const path = flight([[0, 800, 1400, .32], [700, 742, 1150, .7], [1400, 712, 868, .94], [2100, 742, 578, 1], [2700, 812, 325, 1.02], [3300, 915, 70, 1.05], [3900, 1045, -190, 1.08], [4500, 1190, -455, 1.12]], AWAY);
++    for (const p of path) if (p.t > FIRE - 100 && p.t < FIRE + 1050) p.r += 9 * Math.sin((p.t - FIRE + 100) / 1150 * 2 * Math.PI); // its head sweeps while it breathes
 +    const ground = document.createElement('div'); ground.className = 'flow winshow stays'; view.$('.bl-static').append(ground); view.fitBoard();
 +    // the flier and its shadow share the path; the shadow lies lower and further off the higher it flies
-+    const fly = (host, cls, w, h, dx, dy, fade) => { const el = put(host, cls, 800, 755, w, h); run(el, path.map((p) => { const [x, y] = P(p.x, p.y); return { transform: `translate(${((x + dx * p.k - 800) / w * 100).toFixed(2)}%, ${((y + dy * p.k - 755) / h * 100).toFixed(2)}%) rotate(${(p.r + (up ? 0 : 180)).toFixed(1)}deg) scale(${p.k.toFixed(3)})`, opacity: Math.min(1, p.t / 200) * fade }; }), 0, END, 'linear'); return el; };
++    const fly = (host, cls, w, h, dx, dy, fade) => { const el = put(host, cls, 800, 755, w, h); run(el, path.map((p) => { const [x, y] = P(p.x, p.y); return { transform: `translate(${((x + dx * p.k - 800) / w * 100).toFixed(2)}%, ${((y + dy * p.k - 755) / h * 100).toFixed(2)}%) rotate(${(p.r + (up ? 0 : 180)).toFixed(1)}deg) scale(${p.k.toFixed(3)})`, opacity: Math.min(1, p.t / 200) * fade }; }), 0, AWAY, 'linear'); return el; };
 +    fly(ground, 'drake-shade', DW * 432 / 384, DH * 288 / 256, 60, 105, .42);
 +    const flame = (cell, x, y, x2, y2, s1, s2, at, ms, peak, r) => { const el = put(air, 'puff', x, y, s2, s2), t = (q) => `translate(${((x2 - x) * q / s2 * 100).toFixed(0)}%, ${((y2 - y) * q / s2 * 100).toFixed(0)}%) rotate(${(r * q).toFixed(0)}deg)`; el.style.backgroundPosition = `${cell * 100 / 3}% 0`; run(el, [{ transform: `${t(0)} scale(${(s1 / s2).toFixed(2)})`, opacity: 0 }, { transform: `${t(cell < 2 ? .13 : .25)} scale(${(s1 / s2 * .75 + .25).toFixed(2)})`, opacity: peak, offset: cell < 2 ? .1 : .2 }, { transform: `${t(.8)} scale(.92)`, opacity: peak * .9, offset: .65 }, { transform: `${t(1)} scale(1)`, opacity: 0 }], at, ms, 'linear'); };
 +    const [cx, cy] = P(800, 121);
 +    run(put(air, 'glowfire', cx, cy + 10, 760, 620), [{ opacity: 0, transform: 'scale(.5)' }, { opacity: .95, transform: 'scale(1)', offset: .3 }, { opacity: .85, transform: 'scale(.94)', offset: .7 }, { opacity: 0, transform: 'scale(1.05)' }], FIRE + 200, 1350, 'linear');
 +    for (let i = 0; i < 27; i++) {
-+      const at = FIRE + i * 36, p = path[Math.round(at / 50)], a = p.r * Math.PI / 180, spread = (Math.random() - .5) * .2, go = 330 + Math.random() * 110;
++      const at = FIRE + i * 36, p = path[Math.round(at / 50)], a = p.r * Math.PI / 180, spread = (Math.random() - .5) * .2, go = Math.max(330, Math.min(500, p.y - 121 - 150)) + Math.random() * 90;
 +      const [x, y] = P(p.x + Math.sin(a) * 188, p.y - Math.cos(a) * 188), [x2, y2] = P(p.x + Math.sin(a + spread) * (215 + go), p.y - Math.cos(a + spread) * (215 + go));
 +      flame(i % 2, x, y, x2, y2, 60, 230 + Math.random() * 90, at, 560, .95, Math.random() * 120 - 60);
 +    }
-+    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28, x = cx + Math.cos(a) * 130, y = cy + 20 + Math.sin(a) * 90; flame(2 + i % 2, x, y, x + Math.cos(a) * 130, y - 90 + Math.sin(a) * 50, 120, 270 + Math.random() * 70, BANNER - 420 + i * 45, 1500, .85, 50 - Math.random() * 100); }
++    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28, x = cx + Math.cos(a) * 130, y = cy + 20 + Math.sin(a) * 90; flame(2 + i % 2, x, y, x + Math.cos(a) * 130, y - 90 + Math.sin(a) * 50, 120, 270 + Math.random() * 70, BANNER - 850 + i * 60, 1700, .85, 50 - Math.random() * 100); }
 +    for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28, r = 150 + Math.random() * 230, s = 16 + Math.random() * 16; run(put(air, 'spark ember', cx, cy, s, s), [{ transform: 'translate(0, 0)', opacity: 0 }, { opacity: 1, offset: .12 }, { transform: `translate(${(Math.cos(a) * r / s * 100).toFixed(0)}%, ${((Math.sin(a) * r * .7 - 110) / s * 100).toFixed(0)}%) scale(.4)`, opacity: 0 }], FIRE + 300 + i * 70, 1100 + Math.random() * 500); }
 +    // the banners stay for a look at the board afterwards. Each is uncovered from the top while its picture stands still.
 +    const far = up, row = color === 'red' ? 0 : 1, hang = (cell, x, y, top, bottom, w, at, ms) => {
@@ -124,7 +124,7 @@ index 9978024..5262da4 100644
 +    for (const x of [711, 881]) hang(6, x, y0 + 42, -96, 92, 56, BANNER + 160, 800);
 +    hang(k + 1, 322, s, -50, 55, 84, BANNER + 380, 550); hang(k + 2, 1277, s, -50, 55, 84, BANNER + 380, 550);
 +    const drake = fly(air, 'drake', DW, DH, 0, 0, 1);
-+    for (const cls of ['wing', 'wing r', 'trunk']) { const u = document.createElement('u'); u.className = cls; u.style.backgroundImage = `url(${url(`fort2d-dragon-${v}`)})`; drake.append(u); if (cls === 'trunk') continue; const m = cls === 'wing' ? '' : 'scaleX(-1) '; u.animate([{ transform: `${m}rotate(4deg) scaleX(1)` }, { transform: `${m}rotate(-9deg) scaleX(.6)` }], { duration: 270, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }); }
++    for (const cls of ['wing', 'wing r', 'trunk']) { const u = document.createElement('u'); u.className = cls; u.style.backgroundImage = `url(${url(`fort2d-dragon-${v}`)})`; drake.append(u); if (cls === 'trunk') continue; const m = cls === 'wing' ? '' : 'scaleX(-1) '; u.animate([{ transform: `${m}rotate(4deg) scaleX(1)` }, { transform: `${m}rotate(-9deg) scaleX(.6)` }], { duration: 330, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }); }
 +    burst(BANNER + 100);
 +    return END;
 +  },
