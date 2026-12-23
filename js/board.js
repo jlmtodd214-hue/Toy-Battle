@@ -150,9 +150,10 @@ const YARD = {
 export function renderYard(m, flip) {
   if (m.id !== 'attic2d') return '';
   const v = flip ? 'b' : 'r', Y = YARD[v], url = (n) => `background-image:url(assets/boards/attic2d-${n}.webp)`, box = (x, y, w, h) => `left:${pc100(x)};top:${pc100(y)};width:${pc100(w)};height:${pc100(h)}`;
-  const bit = (x, y, w, h) => `${url(`${v}-lit`)};background-position:${x / (1000 - w) * 100}% ${y / (500 - h) * 100}%;background-size:${1e5 / w}% ${5e4 / h}%`;
-  const pumpkins = Y.pumpkins.map(([x, y], i) => { const at = box(x - 105, y - 105, 210, 210), t = 7.4 + i * .9; // a slow swell, and the same rare flutter as the lamps
-    return `<u class="lit" style="${at};${bit(i * 210, 0, 210, 210)};animation-duration:${t}s;animation-delay:${(-t * i * .31).toFixed(2)}s"></u><u class="low p${i % 3}" style="${at};${bit(i * 210, 210, 210, 210)};animation-delay:${-[4, 27, 15, 38][i]}s"></u>`; }).join('');
+  const bit = (x, y, w, h) => `${url(`${v}-glow`)};background-position:${x / (1000 - w) * 100}% ${y / (500 - h) * 100}%;background-size:${1e5 / w}% ${5e4 / h}%`;
+  // like a candle behind glass: the light never quite rests, and the flame wanders a little inside the opening
+  const pumpkins = Y.pumpkins.map(([x, y], i) => { const at = box(x - 105, y - 105, 210, 210), t = [12.6, 14.1, 13.3, 14.9][i], when = `animation-duration:${t}s;animation-delay:${(-t * i * .31).toFixed(2)}s`, near = i > 1;
+    return `<u class="lit" style="${at};${bit(i * 210, 0, 210, 210)};${when}"></u><u class="low" style="${at};${bit(i * 210, 210, 210, 210)};${when}"></u><s class="wick" style="${box(x - 33, y - (near ? 60 : 48), 66, 48)};${when}"></s>`; }).join('');
   const fires = Y.fires.map(([x, y], i) => `<s style="${box(x - 80, y - 78, 160, 145)};--s:.38;animation-duration:${4.6 + i * .7}s;animation-delay:${-i * 1.9}s"></s><div class="fire" style="${box(x - 32, y - 54, 64, 67)}"><u style="${url('flame')};animation-delay:${(-i * .73).toFixed(2)}s"></u></div>${[0, 1].map((k) => `<i style="${box(x - 5 + k * 9, y - 46, 5, 5)};animation-delay:${-(i * 3.7 + k * 6.1).toFixed(1)}s"></i>`).join('')}`).join('');
   const lit = Y.lit ? `<u class="window" style="${box(...Y.lit, 66, 46)};${bit(840, 0, 66, 46)}"></u>` : '';
   return `<div class="flow cosy yard" aria-hidden="true">${lit}${lampLight(Y.homes)}${pumpkins}${fires}</div>`;

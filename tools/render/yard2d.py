@@ -1,5 +1,5 @@
 """Firelight on the 2D Cemetery (renderYard in js/board.js): python3 tools/render/yard2d.py [preview dir]
-attic2d-{r,b}-lit.webp: a 1000 x 500 sheet. Four pumpkins, 210 x 210 each: top row the glowing face and mouth brighter, bottom row
+attic2d-{r,b}-glow.webp: a 1000 x 500 sheet. Four pumpkins, 210 x 210 each: top row the glowing face and mouth brighter, bottom row
 the same darker (each fades in and out over the board); at x 840 the near blue crypt's window, lit (view b, where it is painted dark).
 attic2d-flame.webp: a looping flame, 24 frames side by side, 80 x 84 each."""
 import sys, cv2, numpy as np
@@ -16,14 +16,14 @@ for v in 'rb':
         body = np.clip((1 - np.hypot(xx / 92, yy / 80)) * 4, 0, 1); body[np.hypot(xx - SIGN[0], yy - SIGN[1]) < SIGN[2]] = 0; body = blur(body.astype(np.float32), 3)
         spill = np.clip(blur(g, 9) * 1.1, 0, 1) * body * .55  # the skin round the openings catches the light
         o = g[..., None]; al = np.maximum(np.clip(g * 1.3, 0, 1), spill) * 255
-        bright = 255 - (255 - c) * (np.float32([.72, .5, .6]) * o + np.float32([.94, .72, .5]) * (1 - o)); dark = c * (np.float32([.2, .64, .95]) * o + np.float32([.75, .8, .88]) * (1 - o))
+        bright = 255 - (255 - c) * (np.float32([.72, .5, .6]) * o + np.float32([.94, .72, .5]) * (1 - o)); dark = c * (np.float32([.12, .57, 1]) * o + np.float32([.75, .8, .88]) * (1 - o))
         sheet[0:210, k * 210:k * 210 + 210] = np.dstack([bright, al]); sheet[210:420, k * 210:k * 210 + 210] = np.dstack([dark, al])
     if v == 'b':
         w = i[1504:1550, 239:305].astype(np.float32); wh = cv2.cvtColor(w.astype(np.uint8), cv2.COLOR_BGR2HSV); wy, wx = np.mgrid[0:46, 0:66].astype(np.float32)
         wood = ((wh[..., 0] < 22) & (wh[..., 1] > 95)).astype(np.float32); hole = wood * (w[..., 2] < 118) * (wx > 11) * (wx < 54) * (wy > 6) * (wy < 32); hole = cv2.morphologyEx(hole, cv2.MORPH_CLOSE, np.ones((5, 5))); hole = blur(hole, .8)[..., None]; wood = blur(wood, .8)
         k = np.clip(1.1 - np.hypot((wx - 33) / 24, (wy - 27) / 21), 0, 1)[..., None]; fire = np.float32([14, 128, 250]) * (1 - k) + np.float32([110, 236, 255]) * k
         sheet[0:46, 840:906] = np.dstack([np.minimum(w * (1.15, 1.45, 1.6), 255) * (1 - hole) + fire * hole, np.maximum(wood, hole[..., 0]) * 255])
-    cv2.imwrite(f'assets/boards/attic2d-{v}-lit.webp', sheet.clip(0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 86])
+    cv2.imwrite(f'assets/boards/attic2d-{v}-glow.webp', sheet.clip(0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 86])
 # the flame: a drop of heat whose edge is eaten by noise that rises and repeats exactly once a round
 rng = np.random.default_rng(11); N, FW, FH, Z = 24, 80, 84, 2; w, h = FW * Z, FH * Z
 def noise(gx, gy): g = rng.random((gy, gx), dtype=np.float32); t = np.tile(g, (3, 3)); t = cv2.resize(t, (w * 3, h * 3), interpolation=cv2.INTER_CUBIC); return t[h:2 * h, w:2 * w]
@@ -42,7 +42,7 @@ if len(sys.argv) > 1:
     on = lambda s, bg: (bg * (1 - s[..., 3:] / 255.) + s[..., :3] * (s[..., 3:] / 255.)).astype(np.uint8)
     o = []
     for v in 'rb':
-        i = cv2.imread(f'assets/boards/attic2d-{v}2.webp'); s = cv2.imread(f'assets/boards/attic2d-{v}-lit.webp', -1); c = [i[y - R:y + R, x - R:x + R] for x, y in P[v]]
+        i = cv2.imread(f'assets/boards/attic2d-{v}2.webp'); s = cv2.imread(f'assets/boards/attic2d-{v}-glow.webp', -1); c = [i[y - R:y + R, x - R:x + R] for x, y in P[v]]
         o.append(np.hstack([on(s[0:210, k * 210:k * 210 + 210], c[k]) for k in (0, 2)] + [c[0], c[2]] + [on(s[210:420, k * 210:k * 210 + 210], c[k]) for k in (0, 2)]))
     st = on(np.hstack([F[:, k * 160:k * 160 + 80] for k in range(12)]), np.full((84, 960, 3), (90, 110, 110), np.uint8)); st = cv2.resize(st, (1260, 110))
     cv2.imwrite(sys.argv[1] + '/z.png', np.vstack(o + [st]))
