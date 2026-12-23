@@ -21,7 +21,11 @@ HEDGE = [(-30,1072),(40,1058),(80,1062),(100,1090),(110,1112),(155,1122),(167,11
 SHRUB = [(1096,1130),(1118,1102),(1150,1100),(1172,1125),(1184,1150),(1172,1187),(1130,1197),(1096,1177)]
 FENCE = [(84,1226),(120,1224),(166,1196),(200,1192),(290,1214),(300,1226),(360,1222),(440,1232),(484,1246),(480,1262),(452,1290),(360,1290),(290,1282),(200,1284),(110,1272),(84,1262)]
 CROWN = [(1086,440),(1093,415),(1110,402),(1130,393),(1150,394),(1167,399),(1184,412),(1197,427),(1205,446),(1200,460),(1184,468),(1168,464),(1150,470),(1130,464),(1112,468),(1096,458)]
-DOORS = dict(HR=(609,1165,39,36,'r'), HB=(609,143,27,25,'b'), away=(136,273,27,26,'b'), d=(317,365,24,22,'r'), i=(944,614,27,25,'y'))
+BURROW = [(898,548),(880,536),(869,555),(868,572),(864,586),(866,598),(870,608),(872,622),(877,634),(886,647),(898,657),(914,654),(923,651),(925,660),(920,668),(923,677),(929,680),(927,688),(938,692),(962,692),(973,685),(975,664),(984,662),(1004,667),(1042,664),(1068,652),(1080,630),(1077,605),(1057,588),(1037,563),(1010,548),(985,533),(966,528),(935,531),(921,534),(913,543)]
+OLD = [(894,540),(878,532),(860,550),(846,580),(850,606),(862,624),(880,640),(888,655),(892,680),(902,697),(960,700),(990,695),(1000,676),(1050,672),(1082,655),(1090,625),(1085,595),(1050,560),(1010,540),(985,526),(962,536)]
+MOVE = (-21, 34)  # brings the right-hand burrow forward, onto the spot where its three paths meet
+TAIL = [(862,664),(884,652),(908,690),(956,690),(962,722),(888,722),(880,704),(860,690)]  # path ends no longer wanted
+DOORS = dict(HR=(609,1165,39,36,'r'), HB=(609,143,27,25,'b'), away=(136,273,27,26,'b'), d=(317,365,24,22,'r'), i=(923,648,27,25,'y'))
 def soft(shape, poly, s=2.):
     m = np.zeros(shape, np.uint8); cv2.fillPoly(m, [np.array(poly, np.int32)], 255, cv2.LINE_AA); return cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), s)
 def lay(o, i, a, M):
@@ -108,8 +112,16 @@ def crowns(o, i, up):
             y = n * step; r = half * np.sqrt(max(.06, 1 - (y / (top + step)) ** 2)); m = max(1, int(np.ceil(2 * r / (w * k * .52))))
             for q in rng.permutation(m):
                 x = c - r + (q + .5) * 2 * r / m + rng.uniform(-5, 5); g = k * rng.uniform(.8, 1.45); put(o, i, CROWN, x, up - y - 77 * g + 7 + rng.uniform(-4, 4), g, rng.random() < .5, 1.1, rng.uniform(.62, .98) + .14 * (y / max(top, 1)), green)
+def line_up(i):
+    """Move the right-hand burrow over its paths, and end each path at it."""
+    f = i.astype(np.float32); h, w = i.shape[:2]; hs = cv2.cvtColor(i, cv2.COLOR_BGR2HSV); old = np.maximum(soft((h, w), OLD, 2), soft((h, w), TAIL, 1.5))
+    ok = ((hs[..., 0] > 36) & (hs[..., 0] < 54) & (hs[..., 1] > 170) & (hs[..., 2] > 112) & (old < .01)).astype(np.float32); B = lambda x: cv2.GaussianBlur(x, (0, 0), 22)
+    g = meadow(i, 760, 3); g = np.concatenate([g, np.repeat(g[-1:], h - 760, 0)]); low = B(f * ok[..., None]) / (B(ok)[..., None] + 1e-4); o = f * (1 - old[..., None]) + np.clip(g * low / B(g), 0, 255) * old[..., None]
+    for poly, dx, dy in (([(884,488),(948,488),(952,531),(890,531)], 8, 46), ([(904,699),(918,698),(958,694),(962,716),(894,716),(897,705)], 2, 22)):  # the path from behind goes on, the one in front starts later: a whole number of its stones
+        lay(o, i, soft((h, w), poly, 1.5), [[1, 0, dx], [0, 1, dy]])
+    lay(o, i, soft((h, w), BURROW, 1.6), [[1, 0, MOVE[0]], [0, 1, MOVE[1]]]); return np.clip(o, 0, 255).astype(np.uint8)
 def ground(p, v):
-    i = paint(cv2.imread(p), v); h, W = i.shape[:2]; P = int(np.ceil((TOP + Y0) / K)) + 4; more = int(np.ceil((1600 + BOT - Y0) / K)) - h + 2; src = i.copy(); f = i.astype(np.float32)
+    i = paint(line_up(cv2.imread(p)), v); h, W = i.shape[:2]; P = int(np.ceil((TOP + Y0) / K)) + 4; more = int(np.ceil((1600 + BOT - Y0) / K)) - h + 2; src = i.copy(); f = i.astype(np.float32)
     g = meadow(src, more + 60, 5); t = np.zeros((h, W), np.float32); t[-14:] = np.linspace(0, 1, 14)[:, None]
     low = np.concatenate([f[:-60], f[-60:] * (1 - t[-60:, :, None]) + g[:60] * t[-60:, :, None], g[60:]]); o = np.concatenate([sky(src, P), low]).astype(np.float32); crowns(o, src, P)
     for x, y, poly, k, fl in ((330, 1246, LILAC2, .9, 0), (505, 1250, LILAC, .95, 1), (735, 1256, LILAC2, .95, 1), (940, 1262, LILAC, .9, 0), (56, 1216, HEDGE, 1.05, 0), (1148, 1212, HEDGE, 1.15, 1), (165, 1262, SHRUB, 1.05, 0), (1042, 1270, SHRUB, 1., 1),
@@ -128,9 +140,9 @@ def view(v):
 with Pool(2) as pool: pool.map(view, 'rb')
 shrink.card('assets/boards/hills2d-r.webp')
 # places measured on the picture, named for the red view (the blue view is the same picture turned round)
-at = dict(HB=(609,140), a=(366,208), b=(849,208), c=(607,282), d=(317,376), e=(906,404), f=(499,541), g=(717,541), h=(278,695), i=(944,626), j=(607,861), k=(289,982), l=(928,982), HR=(609,1130))
+at = dict(HB=(609,140), a=(366,208), b=(849,208), c=(607,282), d=(317,376), e=(906,404), f=(499,541), g=(717,541), h=(278,695), i=(923,660), j=(607,861), k=(289,982), l=(928,982), HR=(609,1130))
 twin = dict(HB='HR', a='l', b='k', c='j', d='i', e='h', f='g'); twin.update({b: a for a, b in twin.items()})
-coins = [[(515,207),(700,207)], [(425,345),(462,345)], [(752,350),(789,350)], [(607,455)], [(368,540)], [(836,538)], [(607,650)], [(395,775),(437,775)], [(790,775),(832,775)], [(566,985),(650,985)]]
+coins = [[(515,207),(700,207)], [(425,345),(462,345)], [(752,350),(789,350)], [(607,455)], [(368,540)], [(812,532)], [(607,650)], [(395,775),(437,775)], [(790,775),(832,775)], [(566,985),(650,985)]]
 read = lambda f: (lambda t: (t[:t.index('{')], json.loads(t[t.index('{'):t.rindex('}') + 1]), t[t.rindex('}') + 1:]))(open(f).read())
 base = read('js/layout.js')[1]['hills']; pre, flat, post = read('js/layout-flat.js'); X, Y = lambda x: round(x * K + X0, 1), lambda y: round(y * K + Y0, 1)
 flat['hills2d'] = {v: {'nodes': {n: [X(at[n if v == 'r' else twin[n]][0]), Y(at[n if v == 'r' else twin[n]][1]), *q[2:4]] for n, q in base[v]['nodes'].items()},
