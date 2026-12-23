@@ -141,6 +141,23 @@ export function renderShire(m, flip) {
   return `<div class="flow cosy shire" aria-hidden="true">${falls}${flags}${lampLight(LAMPS)}<div class="haze">${chimney(753, 14, .55, 6)}${chimney(752, 1309, .85, 8)}</div>${flies}</div>`;
 }
 
+// Firelight on the 2D Cemetery (tools/render/yard2d.py): candles in the jack-o'-lanterns, a small flame and a rare ember in
+// each fire pit, and warm light in the crypts' doorways and windows. pumpkins and fires: their middles; homes: as lamps above.
+const YARD = {
+  r: { pumpkins: [[265, 359], [1350, 361], [268, 1238], [1359, 1238]], fires: [[801, 201], [299, 997], [771, 1376]], homes: [[262, 1508, 170, 130, .95, 1], [1275, 148, 95, 80, .55, 1]] },
+  b: { pumpkins: [[274, 386], [1326, 389], [271, 1264], [1333, 1268]], fires: [[795, 219], [299, 1030], [758, 1394]], homes: [[1271, 170, 125, 95, .95, 1], [272, 1527, 120, 95, .5, 1]], lit: [239, 1504] },
+};
+export function renderYard(m, flip) {
+  if (m.id !== 'attic2d') return '';
+  const v = flip ? 'b' : 'r', Y = YARD[v], url = (n) => `background-image:url(assets/boards/attic2d-${n}.webp)`, box = (x, y, w, h) => `left:${pc100(x)};top:${pc100(y)};width:${pc100(w)};height:${pc100(h)}`;
+  const bit = (x, y, w, h) => `${url(`${v}-lit`)};background-position:${x / (1000 - w) * 100}% ${y / (500 - h) * 100}%;background-size:${1e5 / w}% ${5e4 / h}%`;
+  const pumpkins = Y.pumpkins.map(([x, y], i) => { const at = box(x - 105, y - 105, 210, 210), t = 7.4 + i * .9; // a slow swell, and the same rare flutter as the lamps
+    return `<u class="lit" style="${at};${bit(i * 210, 0, 210, 210)};animation-duration:${t}s;animation-delay:${(-t * i * .31).toFixed(2)}s"></u><u class="low p${i % 3}" style="${at};${bit(i * 210, 210, 210, 210)};animation-delay:${-[4, 27, 15, 38][i]}s"></u>`; }).join('');
+  const fires = Y.fires.map(([x, y], i) => `<s style="${box(x - 80, y - 78, 160, 145)};--s:.38;animation-duration:${4.6 + i * .7}s;animation-delay:${-i * 1.9}s"></s><div class="fire" style="${box(x - 32, y - 54, 64, 67)}"><u style="${url('flame')};animation-delay:${(-i * .73).toFixed(2)}s"></u></div>${[0, 1].map((k) => `<i style="${box(x - 5 + k * 9, y - 46, 5, 5)};animation-delay:${-(i * 3.7 + k * 6.1).toFixed(1)}s"></i>`).join('')}`).join('');
+  const lit = Y.lit ? `<u class="window" style="${box(...Y.lit, 66, 46)};${bit(840, 0, 66, 46)}"></u>` : '';
+  return `<div class="flow cosy yard" aria-hidden="true">${lit}${lampLight(Y.homes)}${pumpkins}${fires}</div>`;
+}
+
 // A river that flows on a 2D board: two strips of water (tools/render/river2d.py) slide along beneath a cut-out of the
 // painted banks, rocks and bridges. y, height: the strip on the board; each picture of water repeats every `tile` units.
 // Moving water stays hidden until the picture that goes over it is ready; until then the painted board shows.
