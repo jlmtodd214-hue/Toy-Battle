@@ -93,7 +93,7 @@ if __name__ == '__main__':
     # places measured on the picture, by how it shows them; the middle line is at 618
     at = dict(HB=(618,163), S1=(618,317), S2=(618,490), S3=(619,683), S4=(619,893), HR=(618,1180), L0=(277,190), L1=(246,349), L2=(220,530), L3=(194,722), L4=(155,947), R0=(966,190), R1=(990,349), R2=(1014,530), R3=(1039,722), R4=(1080,947))
     twin = {'HB': 'HR', 'HR': 'HB', **{f'S{k}': f'S{5 - k}' for k in range(1, 5)}, **{f'{s}{k}': f'{s}{4 - k}' for s in 'LR' for k in range(5)}}
-    coins = [[(527,212)], [(385,282)], [(851,282)], [(530,375),(706,375)], [(365,455)], [(871,455)], [(525,560),(712,560)], [(350,648)], [(886,648)], [(525,752),(712,752)], [(335,852)], [(901,852)], [(618,965)]]
+    coins = [[(618,186)], [(385,282)], [(851,282)], [(530,375),(706,375)], [(365,455)], [(871,455)], [(525,560),(712,560)], [(350,648)], [(886,648)], [(525,752),(712,752)], [(335,852)], [(901,852)], [(618,965)]]
     back = [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]        # the region that lies there for Blue
     read = lambda f: (lambda t: (t[:t.index('{')], json.loads(t[t.index('{'):t.rindex('}') + 1]), t[t.rindex('}') + 1:]))(open(f).read())
     base = read('js/layout.js')[1]['clouds']; pre, flat, post = read('js/layout-flat.js'); Y = lambda y: round(y * KY + Y0, 1); X = lambda x, v: round((x if v == 'r' else 1229 - x) * KX, 1)
