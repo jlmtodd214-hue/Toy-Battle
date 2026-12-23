@@ -241,7 +241,7 @@ function runBot(v, g) {
     v.setState(next);
     g.state = next; store.set('tt.bot', g);
     if (next.phase === 'over' || next.current === g.human) {
-      if (next.phase === 'over') sfx(next.winner === g.human ? 'win' : 'lose');
+      if (next.phase === 'over') v.endSound();
       v.showRecapFor(next); v.render();
       return;
     }
@@ -362,11 +362,11 @@ function createMsgGame(mapId, name) {
   playMsg(g, { invite: g.state.current !== myColor });
 }
 
-function playMsg(g, { invite = false, send = invite } = {}) {
+function playMsg(g, { invite = false, send = invite, celebrate = false } = {}) {
   cleanup();
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, mode: 'msg', myColor: g.myColor,
+    state: g.state, names: g.names, mode: 'msg', myColor: g.myColor, celebrate,
     onCommit: (s, v) => {
       // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
       const before = [...g.state.players[g.myColor].rack];
@@ -377,7 +377,8 @@ function playMsg(g, { invite = false, send = invite } = {}) {
         v.toast(`You drew: ${drawn.map((id) => TROOPS[E.typeOf(id)].name).join(', ')}`);
         clearTimeout(v.sendTimer);
         v.sendTimer = setTimeout(() => { if (v === view) sendSheet(v, g); }, 2000);
-      } else sendSheet(v, g);
+      } else if (s.phase === 'over') v.afterResult(() => { if (v === view) sendSheet(v, g); });
+      else sendSheet(v, g);
     },
     onExit: () => msgHome(),
     onMenu: (v) => gameMenu(v, {
@@ -423,10 +424,11 @@ async function openFromLink(code) {
   const s = env.s, local = Msg.get(env.id);
   if (local) {
     if (Msg.progress(s) < Msg.progress(local.state)) { toast("That's an older move. Opening the latest one."); return playMsg(local); }
+    const celebrate = s.phase === 'over' && local.state.phase !== 'over'; // only the first time it is opened
     local.state = s;
     local.names = { ...env.n, [local.myColor]: local.names[local.myColor] };
     Msg.save(local);
-    return playMsg(local);
+    return playMsg(local, { celebrate });
   }
   // First time this phone sees the game: ask who is playing here.
   const mover = s.phase === 'over' ? E.other(env.f) : s.current;
@@ -451,7 +453,7 @@ async function openFromLink(code) {
     }
     const g = { id: env.id, myColor, names, state: s };
     Msg.save(g);
-    playMsg(g);
+    playMsg(g, { celebrate: s.phase === 'over' && !watch });
   });
 }
 

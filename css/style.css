@@ -967,3 +967,18 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 @keyframes cityBeam { 0% { transform: scale(.5, 0); opacity: 0; } 18% { transform: scale(1, 1); opacity: .95; } 55% { transform: none; opacity: .8; } 100% { transform: scaleX(.35); opacity: 0; } }
 @keyframes cityFlare { 0% { transform: scale(.3); opacity: 0; } 14% { transform: scale(1.15); opacity: 1; } 55% { transform: none; opacity: .85; } 100% { transform: scale(.8); opacity: 0; } }
 @keyframes cityMote { 0% { transform: translateY(60%) scale(.3); opacity: 0; } 30% { transform: translateY(-20%) scale(1); opacity: 1; } 100% { transform: translateY(-260%) scale(.4); opacity: 0; } }
+/* a win (js/win.js): everything here moves by script, so it plays once and leaves */
+.win-skip { position: absolute; inset: 0; }
+.flow.winshow { overflow: visible; }
+.winshow > *, .city .winveil { position: absolute; opacity: 0; will-change: transform, opacity; }
+.city .winveil { inset: -40% -60%; background: #0b1040; }
+.flow.city .sky .bow { opacity: 0; background-size: 100% 100%; background-repeat: no-repeat; animation: none; }
+.flow.city .beam.win b { inset: 0 20% 3%; animation: cityBeam 2.9s cubic-bezier(.2,.7,.3,1) var(--at) both; background: linear-gradient(90deg, rgb(var(--c), 0) 0, rgb(var(--c), .55) 20%, #fffd 42%, #fff 50%, #fffd 58%, rgb(var(--c), .55) 80%, rgb(var(--c), 0) 100%); }
+.flow.city .beam.win i { background: radial-gradient(closest-side, #fff 0, #fffc 28%, rgb(var(--c), .6) 58%, rgb(var(--c), 0)); animation-delay: var(--at); animation-fill-mode: both; }
+.winshow .bolt { background: radial-gradient(50% 12% at 50% 12%, #fff 0 45%, #fff0), radial-gradient(50% 14% at 50% 13%, rgb(var(--c), .95), rgb(var(--c), 0)), linear-gradient(rgb(var(--c), 0) 6%, #ffffffd0 14%, rgb(var(--c), .7) 34%, rgb(var(--c), 0)) 50% 0 / 34% 100% no-repeat; }
+.winshow .flash { border-radius: 50%; background: radial-gradient(closest-side, #fff 0 18%, #fffe 30%, rgb(var(--c), .75) 52%, rgb(var(--c), 0)); }
+.winshow .ring { border-radius: 50%; background: radial-gradient(closest-side, #fff0 76%, rgb(var(--c), .8) 87%, #fff 93%, rgb(var(--c), .6) 96%, rgb(var(--c), 0)); }
+.winshow .rays { border-radius: 50%; background: repeating-conic-gradient(rgb(var(--c), 0) 0 9deg, #ffffffb0 15deg, rgb(var(--c), .65) 18deg, rgb(var(--c), 0) 27deg 30deg); -webkit-mask-image: radial-gradient(closest-side, #000 12%, #0000); mask-image: radial-gradient(closest-side, #000 12%, #0000); }
+.winshow .spark { border-radius: 50%; background: radial-gradient(closest-side, #fff 0 34%, rgb(var(--c)) 58%, rgb(var(--c), 0)); }
+.winshow .spark.star { border-radius: 0; background: var(--bits) 57.1429% 0 / 400% 266.667% no-repeat; }
+.calm .flow .star, .calm .flow .mist, .calm .flow .cloud, .calm .flow .fall u { animation-play-state: paused !important; }

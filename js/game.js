@@ -1,5 +1,6 @@
 // The in-game screen: board, HUD, hand (tap a card, then a base, to deploy), effect prompts.
 import * as E from './engine.js';
+import { hasWin, playWin } from './win.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
 import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
 import { playShow } from './show.js';
@@ -57,6 +58,7 @@ export class GameView {
       const n = +(im.dataset?.tries || 0); if (im.tagName !== 'IMG' || n >= 4) return;
       im.dataset.tries = n + 1; setTimeout(() => { if (im.isConnected) im.src = im.getAttribute('src'); }, 800 * (n + 1));
     }, true);
+    if (opts.celebrate) this.celebrate(900); // a friend's winning move, opened from its link
     window.addEventListener('resize', this._resize = () => this.fitBoard());
     window.addEventListener('pointerdown', this._stir = () => this.stir(), true);
     this.showRecapFor(this.s, true);
@@ -117,7 +119,30 @@ export class GameView {
     this.fresh = animate ? this.diffNodes(prev, s) : new Set();
     this.s = s;
     if (s.current !== prev.current || s.phase === 'over') { this.sel = null; this.ghost = null; this.pushFrom = null; }
+    if (animate && s.phase === 'over' && prev.phase !== 'over') this.celebrate();
     this.render();
+  }
+
+  // The board celebrates a win (js/win.js) before the result shows; a tap skips it. Boards without one go straight on.
+  celebrate(wait = 500) {
+    if (this.s.phase !== 'over' || this.s.reason === 'resign' || !hasWin(this.m)) return;
+    let skip; const tapped = new Promise((r) => { skip = r; });
+    this.winning = { skip, from: performance.now() };
+    this.winDone = (async () => {
+      await Promise.race([new Promise((r) => { this.winTimer = setTimeout(r, wait); }), tapped]);
+      if (!this.root.isConnected) return;
+      const show = playWin(this, () => this.endSound(true));
+      await Promise.race([show.done, tapped]); show.end();
+      this.winning = null; if (this.root.isConnected) this.render();
+    })();
+  }
+
+  endSound(now = false) { if (now || !this.winning) sfx(this.o.mode === 'local' || this.s.winner === this.viewer ? 'win' : 'lose'); }
+
+  // After the result has been on its own for a second (first the celebration, if there is one).
+  async afterResult(fn) {
+    await this.winDone; await new Promise((r) => setTimeout(r, 1000));
+    if (this.root.isConnected) fn();
   }
 
   // When a new remote state arrives (online) — show what the opponent did.
@@ -392,6 +417,7 @@ export class GameView {
         <button class="btn go big" data-act="ready">I'm ${esc(this.o.names[s.current])}</button></div></div>`;
       return;
     }
+    if (this.winning) { if (!layer.querySelector('.win-skip')) layer.innerHTML = '<div class="win-skip" data-act="win-skip"></div>'; return; }
     if (s.phase === 'over' && !this.dismissedOver) {
       const won = this.o.mode === 'local' ? null : s.winner === this.viewer;
       const reason = { hq: 'H.Q. captured!', medals: 'Medal objective reached!', stuck: 'A player could not draw or place — most medals wins (ties go against the stuck player).', resign: won === null ? `${esc(this.o.names[E.other(s.winner)])} resigned.` : won ? 'Your opponent resigned.' : 'You resigned.' }[s.reason] || '';
@@ -443,7 +469,7 @@ export class GameView {
     if (prev.pending?.src === 'draw' && !action.skip) this.beam(prev.pending.node);
     const turnOver = next.phase === 'over' || next.current !== prev.current;
     const finish = () => {
-      if (next.phase === 'over') sfx(next.winner === this.viewer ? 'win' : 'lose');
+      if (next.phase === 'over') this.endSound();
       if (this.o.mode === 'local' && next.phase !== 'over') { this.passScreen = true; this.render(); }
       this.o.onCommit?.(next, this);
     };
@@ -625,6 +651,7 @@ export class GameView {
       case 'close-sheet': this.$('.sheet-layer').innerHTML = ''; return this.renderOverlay();
       case 'jam-ok': { this.$('.sheet-layer').innerHTML = ''; const f = this.afterJam; this.afterJam = null; return f?.(); }
       case 'ready': this.passScreen = false; this.showRecapFor(this.s); return this.render();
+      case 'win-skip': if (this.winning && performance.now() - this.winning.from > 900) this.winning.skip(); return;
       case 'see-board': this.dismissedOver = true; return this.render();
       case 'exit': return this.o.onExit?.();
       case 'rematch': return this.o.onRematch?.();

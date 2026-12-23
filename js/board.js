@@ -71,7 +71,7 @@ const BOARD_DEFS = `
 
 // ------------------------------------------------------------------ rendering
 // Node positions on the angled renders: [x, y, scaleX, scaleY] in the 1000 x 1600 image space.
-const lay = (m, flip) => (FLAT_LAYOUT[m.id] || LAYOUT[m.id])[flip ? 'b' : 'r'];
+export const lay = (m, flip) => (FLAT_LAYOUT[m.id] || LAYOUT[m.id])[flip ? 'b' : 'r'];
 
 // Terrain is a pre-rendered 3D image (tools/render); effect badges are drawn on top.
 export function renderStatic(m, { flip = false } = {}) {
