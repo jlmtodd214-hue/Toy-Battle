@@ -100,12 +100,12 @@ export function renderFlow(m) {
   return `<div class="flow" aria-hidden="true" style="--sheet:url(${new URL(img('lights'), document.baseURI).href})"><img src="${img('flow')}" alt="">${lights}${runs}</div>`;
 }
 
-// Cosy light on a 2D board (js/glow.js): every lamp breathes at its own slow pace, the Christmas bulbs twinkle in two
-// halves, and smoke drifts from the player's own chimney. It lies under the toys; again only opacity and transform move.
+// Cosy light on a 2D board (js/glow.js): every lamp breathes at its own slow pace, the Christmas bulbs twinkle in three
+// groups, and smoke drifts from the player's own chimney. It lies under the toys; again only opacity and transform move.
 export function renderGlow(m, flip) {
   const G = GLOW[m.id]?.[flip ? 'b' : 'r']; if (!G) return '';
   const pc = (v) => `${+(v / (W / 100)).toFixed(3)}%`, img = (n) => `assets/boards/${m.id}-${n}.webp`;
-  const bulbs = [1, 2].map((k) => `<img class="bulbs b${k}" src="${img(`${flip ? 'b' : 'r'}-lights${k}`)}" alt="">`).join('');
+  const bulbs = [1, 2, 3].map((k) => `<img class="bulbs b${k}" src="${img(`${flip ? 'b' : 'r'}-twinkle${k}`)}" alt="">`).join('');
   const many = G.lamps.filter((l) => l[5]).length; let n = 0; // candles flutter one after another, evenly spread
   const lamps = G.lamps.map(([x, y, w, h, s, candle], i) => { const t = candle ? 45 : 7 + (i * 1.37) % 3, turn = candle ? ((n++ * 7) % many) / many : (i * .618) % 1, when = `animation-duration:${t.toFixed(2)}s;animation-delay:${(-t * turn).toFixed(2)}s`;
     const at = (k) => `left:${pc(x - w * k / 2)};top:${pc(y - h * k / 2)};width:${pc(w * k)};height:${pc(h * k)}`;

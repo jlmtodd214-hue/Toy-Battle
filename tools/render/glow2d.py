@@ -1,6 +1,6 @@
 """The cosy lights on the 2D Winter Wonderland: python3 tools/render/glow2d.py [preview dir]
-From the finished boards it makes winter2d-{r,b}-lights{1,2}.webp (the glow of the Christmas bulbs, in two halves that
-twinkle in turn; board area x 0..1600, y -200..1800) and winter2d-smoke.webp (three puffs of chimney smoke).
+From the finished boards it makes winter2d-{r,b}-twinkle{1,2,3}.webp (the glow of the Christmas bulbs, in three groups with
+their own rhythm; board area x 0..1600, y -200..1800) and winter2d-smoke.webp (three puffs of chimney smoke).
 Window and lantern glows are drawn by the browser: js/glow.js."""
 import json, re, sys, cv2, numpy as np
 t = open('js/layout-flat.js').read(); L = json.loads(t[t.index('{'):t.rindex('}') + 1])['winter2d']
@@ -16,21 +16,21 @@ for v in 'rb':
     for p, q in edges: cv2.line(no, (int(at[p][0]), int(at[p][1]) + 200), (int(at[q][0]), int(at[q][1]) + 200), 1, 96)
     for x, y, w, h in TREES: cv2.ellipse(no, (x, y + 200), (w, h), 0, 0, 360, 0, -1)
     for x, y, x2, y2 in NOT[v]: no[y + 200:y2 + 200, x:x2] = 1
-    n, lab, st, mid = cv2.connectedComponentsWithStats((spot & (no == 0)).astype(np.uint8)); out = [np.zeros((*V.shape, 4), np.float32) for _ in 'ab']; k = 0
-    dots = [np.zeros((*V.shape, 4), np.float32) for _ in 'ab']
+    n, lab, st, mid = cv2.connectedComponentsWithStats((spot & (no == 0)).astype(np.uint8)); k = 0
+    dots = [np.zeros((*V.shape, 4), np.float32) for _ in 'abc']
     for j in range(1, n):
         x, y, w, h, area = st[j]
         if not 6 <= area <= 420 or max(w, h) > 30: continue
-        c = i[lab == j].mean(0); c = c / c.max() * 255; r = 3 + np.sqrt(area) * .45; o = dots[rng.integers(2)]; k += 1
+        c = i[lab == j].mean(0); c = c / c.max() * 255; tree = any(((mid[j][0] - x) / w) ** 2 + ((mid[j][1] - 200 - y) / h) ** 2 < 1 for x, y, w, h in TREES); r = (3 + np.sqrt(area) * .45) * (1.1 if tree else .85); o = dots[rng.integers(3)]; k += 1
         cv2.circle(o, (int(mid[j][0]), int(mid[j][1])), int(r), (*map(float, c), 1.), -1, cv2.LINE_AA)
     for h, o in enumerate(dots):
-        al = o[..., 3]; halo = blur(al, 9) * 2.3 + blur(al, 4) * .9; col = blur(o[..., :3], 9) / np.maximum(blur(al, 9), 1e-3)[..., None]; core = np.clip(blur(al, 1.6), 0, 1)[..., None] * .75
+        al = o[..., 3]; halo = blur(al, 7) * 1.0 + blur(al, 3) * .75; col = blur(o[..., :3], 9) / np.maximum(blur(al, 9), 1e-3)[..., None]; core = np.clip(blur(al, 1.4) * 1.1, 0, 1)[..., None] * .9
         col = col * (1 - core) + np.float32([225, 250, 255]) * core
-        cv2.imwrite(f'assets/boards/winter2d-{v}-lights{h + 1}.webp', cv2.resize(np.dstack([col, np.clip(halo + core[..., 0], 0, 1) * 255]).clip(0, 255).astype(np.uint8), (800, 1000), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 70])
+        cv2.imwrite(f'assets/boards/winter2d-{v}-twinkle{h + 1}.webp', cv2.resize(np.dstack([col, np.clip(halo + core[..., 0], 0, 1) * 255]).clip(0, 255).astype(np.uint8), (800, 1000), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 70])
     print(v, k, 'bulbs')
     if len(sys.argv) > 1:
         z = i.copy()
-        for h in '12': g = cv2.resize(cv2.imread(f'assets/boards/winter2d-{v}-lights{h}.webp', -1), (1600, 2000)).astype(np.float32); z = z * (1 - g[..., 3:] / 255) + g[..., :3] * g[..., 3:] / 255
+        for h in '123': g = cv2.resize(cv2.imread(f'assets/boards/winter2d-{v}-twinkle{h}.webp', -1), (1600, 2000)).astype(np.float32); z = z * (1 - g[..., 3:] / 255) + g[..., :3] * g[..., 3:] / 255
         cv2.imwrite(f'{sys.argv[1]}/glow-{v}.png', cv2.resize(z, None, fx=.6, fy=.6, interpolation=cv2.INTER_AREA).astype(np.uint8))
 N = 128; yy, xx = np.mgrid[-1:1:N * 1j, -1:1:N * 1j].astype(np.float32); puffs = []
 for k in range(3):  # a few soft balls, lit from above, with torn edges
