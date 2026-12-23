@@ -3,6 +3,7 @@ A toy is two drawings, front and back ('art': where they are; {} is the colour, 
 a drawing scaled to 1000 high), into a loop of N frames with a cast shadow, laid side by side like the rendered toys:
 assets/troops/<toy>-{red,blue}{,-back}-anim.webp and the still <toy>-{red,blue}.webp."""
 import sys, cv2, numpy as np
+from PIL import Image
 N, CELL, TALL = 32, 256, 196  # frames, cell and the toy's height in it
 SHADE = (50, 1, 11)           # as the rendered toys' shadows
 TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp', 'back': 'tools/render/toys2d/hook-back.webp'},
@@ -280,5 +281,5 @@ if __name__ == '__main__':
                     q = cv2.cvtColor(was.astype(np.uint8), cv2.COLOR_BGR2HSV).astype(np.float32); m = (q[..., 0] > 88) & (q[..., 0] < 150); q[..., 1] = np.where(m, np.minimum(q[..., 1] * .5, 70), q[..., 1])
                     c = c * k + cv2.cvtColor(q.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32) * (1 - k)
                 f = frames(c, a, dict(T[side], hair=color if T.get('swap') else None)); b = '-back' if side == 'back' else ''
-                cv2.imwrite(f'assets/troops/{name}-{color}{b}-anim.webp', np.hstack(f), [cv2.IMWRITE_WEBP_QUALITY, 84])
+                Image.fromarray(cv2.cvtColor(np.hstack(f), cv2.COLOR_BGRA2RGBA)).save(f'assets/troops/{name}-{color}{b}-anim.webp', quality=74, alpha_quality=75, method=6)
                 if side == 'front': cv2.imwrite(f'assets/troops/{name}-{color}.webp', f[0], [cv2.IMWRITE_WEBP_QUALITY, 88])

@@ -81,7 +81,7 @@ export function cardArtImg(type, color = 'red') {
 }
 
 export function troopArt(type, color, cls = '') {
-  if (cls.includes('idle')) {
+  if (cls.includes('idle') && !LOOKS[slot(type).look].frames) { // the loops drawn in 2D have another length (they only play on the board)
     const delay = phase(type);
     return `<span class="troop-art sprite t${type}"><i style="background-image:url(${sheetSrc(type, color)});animation-delay:${delay}s"></i></span>`;
   }
@@ -91,14 +91,15 @@ export function troopArt(type, color, cls = '') {
 // Animated toy for the board SVG: a one-frame window sliding over the sprite sheet. Every toy turns its page on
 // the same beat (playSprites), so the board is redrawn 12 times a second however many toys stand on it.
 const BEAT = LOOP_S * 1000 / FRAMES;
-const frameX = (offset) => -FRAME_PX * ((Math.floor(performance.now() / BEAT) + offset) % FRAMES);
+const frameX = (offset, n = FRAMES) => -FRAME_PX * ((Math.floor(performance.now() / BEAT) + offset) % n);
 export function troopSpriteSVG(type, color, x, y, size, seed = 0, back = false) {
+  const n = LOOKS[slot(type).look].frames || FRAMES; // toys drawn in 2D (tools/render/toy2d.py) have a longer loop
   return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 ${FRAME_PX} ${FRAME_PX}" overflow="hidden">
-    <image class="flip" data-o="${Math.round(seed * 0.37 / LOOP_S * FRAMES) % FRAMES}" href="${back ? backSheetSrc(type, color) : sheetSrc(type, color)}" width="${FRAME_PX * FRAMES}" height="${FRAME_PX}"/></svg>`;
+    <image class="flip" data-o="${Math.round(seed * 0.37 / LOOP_S * FRAMES) % n}" data-n="${n}" href="${back ? backSheetSrc(type, color) : sheetSrc(type, color)}" width="${FRAME_PX * n}" height="${FRAME_PX}"/></svg>`;
 }
 export function drawSprites(root) {
   for (const im of root.getElementsByClassName('flip')) {
-    const x = String(frameX(+im.dataset.o));
+    const x = String(frameX(+im.dataset.o, +im.dataset.n));
     if (im.getAttribute('x') !== x) im.setAttribute('x', x);
   }
 }

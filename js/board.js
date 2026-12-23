@@ -1,6 +1,7 @@
 // SVG board renderer. Two layers:
 //  - static: terrain art (textures, paths, bases, H.Q.) — rendered once per map/orientation
 //  - dynamic: medals, troops, highlights and tap targets — re-rendered every update
+import { LOOKS, slot } from './looks.js';
 import { TEAM, TROOPS, troopSpriteSVG, src, DUCK_PATH, cardArtInfo, effectIconInner } from './troops.js';
 import { topOf, ownerOf, typeOf } from './engine.js';
 import { C, P } from './paint.js';
@@ -293,6 +294,7 @@ export function flatCardImg(id) {
 const stand = (y, sy) => [y + 18, sy * .74];
 
 // A troop stands on its base as a 3D figure, in a ring of its team's colour; covered troops show as disc edges below it.
+const EDGE = 8; // how near a badge may come to the board's side
 function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   const st = s.stacks[nodeId];
   if (!st || !st.length) return '';
@@ -311,16 +313,21 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   }
   discs += `<ellipse rx="${rx}" ry="${ry}" fill="none" stroke="${c.main}" stroke-width="8"/>`;
   const fresh = opts.fresh?.has(nodeId) ? ' fresh' : '';
-  return `<g class="stack" data-node="${nodeId}" transform="translate(${x} ${y})">
-    <path d="${oval(6 * sx, sh, X, Y)}${oval(0, 0, rx, ry)}" fill-rule="evenodd" fill="url(#tok-shade)"/>
-    ${discs}
-    <g class="token${fresh}">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0), color === (opts.flip ? 'blue' : 'red'))}</g>
-    <g transform="translate(${-66 * k} ${-140 * k}) scale(${k})">
+  // The badges stand further out round a drawn toy, just clear of it (looks.js), but never past the board's edge.
+  const mine = color === (opts.flip ? 'blue' : 'red'), drawn = LOOKS[slot(t).look].frames;
+  const [ox, by, px, cy] = drawn ? LOOKS[slot(t).look].badges[mine ? 'back' : 'front'] : [-66, -140, 64, -134];
+  const bx = drawn ? Math.max(ox, (EDGE - x) / k + 23) : ox, cx = drawn ? Math.min(px, (W - EDGE - x) / k - 17) : px;
+  const toy = `<g class="token${fresh}">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0), mine)}</g>`;
+  const badge = `<g transform="translate(${bx * k} ${by * k}) scale(${k})">
       ${C(0, 0, 21, c.main)}<circle r="21" fill="none" stroke="#fff" stroke-width="3.5"/>
       ${t === 0 ? `<path d="${DUCK_PATH}" transform="translate(-12 -14) scale(1)" fill="#fff" stroke="${c.dark}" stroke-width="1.6" stroke-linejoin="round"/>`
         : `<text y="9" text-anchor="middle" font-size="26" font-weight="900" fill="#fff" stroke="${c.dark}" stroke-width="1.5" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`}
-    </g>
-    ${depth > 1 ? `<g transform="translate(${64 * k} ${-134 * k}) scale(${k})">${C(0, 0, 16, '#222', 'r')}<text y="6.5" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="Nunito, sans-serif">×${depth}</text></g>` : ''}
+    </g>`;
+  const count = depth > 1 ? `<g transform="translate(${cx * k} ${cy * k}) scale(${k})">${C(0, 0, 16, '#222', 'r')}<text y="6.5" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="Nunito, sans-serif">×${depth}</text></g>` : '';
+  return `<g class="stack" data-node="${nodeId}" transform="translate(${x} ${y})">
+    <path d="${oval(6 * sx, sh, X, Y)}${oval(0, 0, rx, ry)}" fill-rule="evenodd" fill="url(#tok-shade)"/>
+    ${discs}
+    ${!drawn ? toy + badge + count : mine ? count + toy + badge : badge + toy + count}
   </g>`;
 }
 
