@@ -1,0 +1,36 @@
+diff --git a/js/looks.js b/js/looks.js
+index 865099f..d0c63ba 100644
+--- a/js/looks.js
++++ b/js/looks.js
+@@ -16,7 +16,7 @@ export const LOOKS = {
+   trex: { file: 'trex', name: 'Chomper', title: 'Toy T. rex', quote: 'Tiny arms, big roar!' },
+   trex2: { file: 'trex2', name: 'Stomper', title: 'Classic Toy T. rex', quote: 'Old school roar!' },
+   dino: { file: 'dino', name: 'Trike', title: 'Toy Triceratops', quote: 'Horns first!' },
+-  monkey: { file: 'monkey', name: 'Cap\'n Banana', title: 'Monkey Pirate', quote: 'Arr, hand over the bananas!' },
++  monkey: { file: 'hook', frames: 32, name: 'Cap\'n Banana', title: 'Monkey Pirate', quote: 'Arr, hand over the bananas!' },
+   duck: { file: 'duck', name: 'Mallory', title: 'Toy Mallard', quote: 'Quack attack!' },
+   lion: { file: 'lion', name: 'Sunny', title: 'Toy Lion', quote: 'Hear me roar!' },
+   commando: { file: 'commando', name: 'Scout', title: 'Toy Commando', quote: 'Eyes on the prize!' },
+diff --git a/js/troops.js b/js/troops.js
+index 4586261..7c76ca0 100644
+--- a/js/troops.js
++++ b/js/troops.js
+@@ -91,14 +91,15 @@ export function troopArt(type, color, cls = '') {
+ // Animated toy for the board SVG: a one-frame window sliding over the sprite sheet. Every toy turns its page on
+ // the same beat (playSprites), so the board is redrawn 12 times a second however many toys stand on it.
+ const BEAT = LOOP_S * 1000 / FRAMES;
+-const frameX = (offset) => -FRAME_PX * ((Math.floor(performance.now() / BEAT) + offset) % FRAMES);
++const frameX = (offset, n = FRAMES) => -FRAME_PX * ((Math.floor(performance.now() / BEAT) + offset) % n);
+ export function troopSpriteSVG(type, color, x, y, size, seed = 0, back = false) {
++  const n = LOOKS[slot(type).look].frames || FRAMES; // toys drawn in 2D (tools/render/toy2d.py) have a longer loop
+   return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 ${FRAME_PX} ${FRAME_PX}" overflow="hidden">
+-    <image class="flip" data-o="${Math.round(seed * 0.37 / LOOP_S * FRAMES) % FRAMES}" href="${back ? backSheetSrc(type, color) : sheetSrc(type, color)}" width="${FRAME_PX * FRAMES}" height="${FRAME_PX}"/></svg>`;
++    <image class="flip" data-o="${Math.round(seed * 0.37 / LOOP_S * FRAMES) % n}" data-n="${n}" href="${back ? backSheetSrc(type, color) : sheetSrc(type, color)}" width="${FRAME_PX * n}" height="${FRAME_PX}"/></svg>`;
+ }
+ export function drawSprites(root) {
+   for (const im of root.getElementsByClassName('flip')) {
+-    const x = String(frameX(+im.dataset.o));
++    const x = String(frameX(+im.dataset.o, +im.dataset.n));
+     if (im.getAttribute('x') !== x) im.setAttribute('x', x);
+   }
+ }
