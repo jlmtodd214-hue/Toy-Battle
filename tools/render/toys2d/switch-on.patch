@@ -48,7 +48,7 @@ index 921675f..2f33566 100644
  }
  
 diff --git a/js/looks.js b/js/looks.js
-index 865099f..1472390 100644
+index 865099f..8b571f8 100644
 --- a/js/looks.js
 +++ b/js/looks.js
 @@ -6,7 +6,7 @@ export const LOOKS = {
@@ -60,9 +60,12 @@ index 865099f..1472390 100644
    cuddles: { file: 6, name: 'Cuddles', title: 'Teddy Medic', quote: 'Group hug!' },
    treads: { file: 7, name: 'Treads', title: 'Wind-up Tank', quote: 'Rolling out!' },
    pegasus: { file: 'pegasus', name: 'Skydancer', title: 'Toy Pegasus', quote: 'Up, up and away!' },
-@@ -16,10 +16,10 @@ export const LOOKS = {
+@@ -14,12 +14,12 @@ export const LOOKS = {
+   unicorn2: { file: 'unicorn2', name: 'Twinkle', title: 'Classic Toy Unicorn', quote: 'Sparkles never go out of style!' },
+   dragon: { file: 'dragon', name: 'Ember', title: 'Toy Dragon', quote: 'Feeling fired up!' },
    trex: { file: 'trex', name: 'Chomper', title: 'Toy T. rex', quote: 'Tiny arms, big roar!' },
-   trex2: { file: 'trex2', name: 'Stomper', title: 'Classic Toy T. rex', quote: 'Old school roar!' },
+-  trex2: { file: 'trex2', name: 'Stomper', title: 'Classic Toy T. rex', quote: 'Old school roar!' },
++  trex2: { file: 'roxy', frames: 32, badges: { front: [-81, -157, 42, -146], back: [-52, -142, 76, -142] }, name: 'Stomper', title: 'Classic Toy T. rex', quote: 'Old school roar!' },
    dino: { file: 'dino', name: 'Trike', title: 'Toy Triceratops', quote: 'Horns first!' },
 -  monkey: { file: 'monkey', name: 'Cap\'n Banana', title: 'Monkey Pirate', quote: 'Arr, hand over the bananas!' },
 +  monkey: { file: 'hook', frames: 32, badges: { front: [-72, -162, 88, -172], back: [-88, -163, 74, -148] }, name: 'Cap\'n Banana', title: 'Monkey Pirate', quote: 'Arr, hand over the bananas!' },
