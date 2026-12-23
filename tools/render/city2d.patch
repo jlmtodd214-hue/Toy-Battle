@@ -1,0 +1,145 @@
+diff --git a/css/style.css b/css/style.css
+index df475a2..7299e60 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -937,3 +937,33 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .flow.pitch .red.two u { background-position: 66.667% 0; }
+ .flow.pitch .blue.two u { background-position: 100% 0; }
+ @keyframes riderBob { 0%, 100% { transform: translateY(-2.5%) rotate(-1.5deg); } 50% { transform: translateY(2.5%) rotate(1.5deg); } }
++/* the City of Clouds (renderCity): light on the rainbow and drifting clouds beneath the city, waterfalls, flags, and a beam from a temple */
++.city { overflow: visible; }
++.flow.city .sky { left: 0; width: 100%; overflow: hidden; }
++.city .sky > *, .city .fall u, .city .cloth u { position: absolute; }
++.flow.city img, .flow.city svg { inset: auto; opacity: 1; animation: none; }
++.flow.city .ray, .flow.city .star, .flow.city .cloud { visibility: hidden; }
++.flow.city .on .ray, .flow.city .on .star, .flow.city .on .cloud { visibility: visible; }
++.flow.city .ray { background: var(--light) 0 0 / 100% 100% no-repeat; transform-origin: 50% 0; animation: cityRay 15s linear infinite; }
++.flow.city .star { background: var(--bits) 57.1429% 0 / 400% 266.667% no-repeat; animation: cityStar 5s ease-in-out infinite; }
++.flow.city .cloud { opacity: .94; background-image: var(--puffs); background-size: 200% 200%; animation: cityDrift 80s linear infinite; }
++.flow.city.back .cloud { animation-direction: reverse; }
++.city .fall { overflow: hidden; }
++.flow.city .fall u { left: 0; top: 0; width: 100%; height: 78%; background: var(--bits) 0 0 / 600% 100% no-repeat; animation: cityFall 2.4s linear infinite; }
++.flow.city .mist { background: var(--bits) 100% 0 / 300% 200% no-repeat; animation: cityMist 6.4s ease-in-out infinite; }
++.city .cloth { overflow: hidden; }
++.flow.city .cloth u { left: 0; width: 2400%; height: 200%; opacity: 1; background: var(--flags) 0 0 / 100% 100% no-repeat; animation: windFlag 1.8s steps(24) infinite; }
++@keyframes cityRay { 0% { transform: translateY(0) scaleX(.62); opacity: 0; } 14% { opacity: .68; } 84% { opacity: .68; } 100% { transform: translateY(258%) scaleX(1.08); opacity: 0; } }
++@keyframes cityStar { 0%, 30%, 100% { transform: scale(.2) rotate(0); opacity: 0; } 58% { transform: scale(1.1) rotate(20deg); opacity: 1; } 84% { transform: scale(.3) rotate(38deg) translateY(30%); opacity: 0; } }
++@keyframes cityDrift { from { transform: translateX(-100%); } to { transform: translateX(var(--x)); } }
++@keyframes cityFall { 0% { transform: translateY(-75%); opacity: 0; } 24% { opacity: 1; } 66% { opacity: .9; } 100% { transform: translateY(72%); opacity: 0; } }
++@keyframes cityMist { 0%, 100% { transform: translateY(8%) scale(.75); opacity: 0; } 50% { transform: translateY(0) scale(1.05); opacity: .8; } }
++.flow.city .beams { inset: 0; }
++.city .beam { position: absolute; }
++.city .beam > * { position: absolute; }
++.flow.city .beam b { inset: 0 27% 3%; height: auto; transform-origin: 50% 100%; background: linear-gradient(90deg, #fff0 0, #ffe9a855 22%, #fffbe6d9 44%, #fff 50%, #fffbe6d9 56%, #ffe9a855 78%, #fff0 100%); -webkit-mask-image: linear-gradient(#0000, #000 55%); mask-image: linear-gradient(#0000, #000 55%); opacity: 0; animation: cityBeam 2.8s cubic-bezier(.2,.7,.3,1) forwards; }
++.flow.city .beam i { left: 0; width: 100%; top: 80%; height: 26%; background: radial-gradient(closest-side, #fff 0, #fff3bfe0 30%, #ffd86a80 60%, #ffc94a00); opacity: 0; animation: cityFlare 2.8s ease-out forwards; }
++.flow.city .beam u { width: 22%; aspect-ratio: 1; background: var(--bits) 57.1429% 0 / 400% 266.667% no-repeat; opacity: 0; animation: cityMote 1.5s ease-out both; }
++@keyframes cityBeam { 0% { transform: scale(.5, 0); opacity: 0; } 18% { transform: scale(1, 1); opacity: .95; } 55% { transform: none; opacity: .8; } 100% { transform: scaleX(.35); opacity: 0; } }
++@keyframes cityFlare { 0% { transform: scale(.3); opacity: 0; } 14% { transform: scale(1.15); opacity: 1; } 55% { transform: none; opacity: .85; } 100% { transform: scale(.8); opacity: 0; } }
++@keyframes cityMote { 0% { transform: translateY(60%) scale(.3); opacity: 0; } 30% { transform: translateY(-20%) scale(1); opacity: 1; } 100% { transform: translateY(-260%) scale(.4); opacity: 0; } }
+diff --git a/js/board.js b/js/board.js
+index 2f33566..e13efa6 100644
+--- a/js/board.js
++++ b/js/board.js
+@@ -191,6 +191,37 @@ export function renderPitch(m, flip) {
+ // The riders fly over the toys, in a layer of their own (js/show.js moves them, the snitch and the shadows).
+ export const renderRiders = (m) => m.id !== 'stadium2d' ? '' : `<div class="flow pitch air" aria-hidden="true">${['red', 'blue'].map((c) => `<div class="rider ${c}" style="width:${300 / W * 100}%;height:${300 / H * 100}%"><u></u></div>`).join('')}</div>`;
+ 
++// The City of Clouds in 2D (tools/render/city2d.py): light runs down the rainbow and clouds drift by, both beneath a cut-out
++// of the city and its islands; water falls from the islands and the near castle's flags wave. Places measured on the
++// supplied picture (x, y), as in tools/render/clouds2d.py. From Blue's end the wind comes from the other side.
++const CITY = {
++  clouds: [[0, -200, 1, 86, .3], [1, 30, .8, 72, .62], [2, 385, .8, 80, .12], [3, 700, .85, 68, .86], [1, 980, .85, 84, .44], [0, 1240, .95, 76, .02], [2, 1490, 1.05, 90, .7]], // picture, y on the board, size, seconds, how far along
++  falls: [[106, 99, 25, 150], [65, 308, 29, 140], [45, 708, 25, 105], [1113, 116, 27, 125], [1223, 262, 28, 135], [1181, 551, 30, 112], [1171, 1184, 46, 105], [161, 1404, 27, 100, 1]], // middle, lip, width, height; 1: below the picture, the same from both ends
++  stars: [[560, 214], [668, 226], [574, 372], [672, 384], [545, 566], [690, 560], [560, 758], [684, 750], [540, 968], [702, 962], [586, 8], [650, -30]],
++  poles: [[503, 994], [738, 994]],
++};
++export function renderCity(m, flip) {
++  if (m.id !== 'clouds2d') return '';
++  const X = (x) => (flip ? 1229 - x : x) * W / 1230, Y = (y) => y * 1.26 - 42, T = -560, H = 2280, url = (n) => `url(${new URL(`assets/boards/clouds2d-${n}.webp`, document.baseURI).href})`, p = (a, b) => `${+(a / b * 100).toFixed(3)}%`;
++  const box = (x, y, w, h) => `left:${p(x, W)};top:${p(y - T, H)};width:${p(w, W)};height:${p(h, H)}`, when = (sec, at) => `animation-duration:${sec}s;animation-delay:${(-sec * at).toFixed(2)}s`;
++  const light = [0, 1, 2, 3, 4, 5].map((i) => `<u class="ray" style="${box(X(617.5) - 185, -560, 370, 640)};${when(15, i / 6)}"></u>`).join('');
++  const stars = CITY.stars.map(([x, y], i) => `<u class="star" style="${box(X(x) - 32, Y(y) - 32, 64, 64)};${when(5.2 + i % 5 * .9, (i * .618) % 1)}"></u>`).join('');
++  const clouds = CITY.clouds.map(([n, y, k, sec, at]) => `<u class="cloud" style="${box(0, y - 120 * k, 500 * k, 240 * k)};background-position:${n % 2 * 100}% ${(n >> 1) * 100}%;--x:${p(W, 500 * k)};${when(sec, at)}"></u>`).join('');
++  const falls = CITY.falls.map(([x, y, w, h, own], i) => { const bw = w * 1.3, bh = h * 1.26, cx = own ? x * W / 1230 : X(x), t = (1.5 + h / 130).toFixed(2);
++    return `<div class="fall" style="${box(cx - bw / 2, Y(y), bw, bh * 1.12)}">${[0, 1, 2].map((k) => `<u style="background-position:${(i + k) % 2 * 20}% 0;${when(t, k / 3)}"></u>`).join('')}</div>${[0, 1].map((k) => `<u class="mist" style="${box(cx - bw * 1.1 + (k - .5) * bw * .7, Y(y) + bh * .84, bw * 2.2, bw * 1.7)};${when(6.4, k / 2 + i * .23)}"></u>`).join('')}`; }).join('');
++  const flags = CITY.poles.map(([x, y], i) => `<div class="cloth" style="${box(X(x) - (flip ? 70.2 : 0), Y(y) - 29, 70.2, 58)}"><u style="top:${flip ? -100 : 0}%;animation-delay:${-i * .62}s"></u></div>`).join('');
++  const badges = `<svg viewBox="0 0 ${W} ${W}" style="${box(0, 0, W, W)}">${Object.keys(m.nodes).map((id) => signs(m.nodes[id], lay(m, flip).nodes[id])).join('')}</svg>`;
++  return `<div class="flow city${flip ? ' back' : ''}" aria-hidden="true"><div class="sky" style="top:${p(T, W)};height:${p(H, W)};--light:${url('light')};--bits:${url('bits')};--puffs:${url('puffs')};--flags:${url('flags')}">${light}${stars}${clouds}<img ${SHOWN} src="assets/boards/clouds2d-${flip ? 'b' : 'r'}-over.webp" alt="" style="${box(0, 0, W, W)}">${falls}${flags}${badges}</div><div class="beams"></div></div>`;
++}
++// A temple that gives its extra Troop: the doorway flares and a beam of light rises from it, behind the toy.
++export function templeBeam(m, flip, node) {
++  const q = m.id === 'clouds2d' && m.nodes[node]?.special && lay(m, flip).nodes[node]; if (!q) return null;
++  const el = document.createElement('div'), [x, y, k] = q, w = 250 * k, h = 540 * k, p = (a) => `${+(a / W * 100).toFixed(3)}%`;
++  el.className = 'beam'; el.style.cssText = `left:${p(x - w / 2)};top:${p(y - h + 8 * k)};width:${p(w)};height:${p(h)}`;
++  el.innerHTML = `<b></b><i></i>${[[24, 74, 0], [68, 82, .18], [38, 60, .42], [78, 58, .6], [52, 70, .85], [18, 52, 1.05], [62, 44, 1.2]].map(([a, b, t]) => `<u style="left:${a}%;top:${b}%;animation-delay:${.3 + t}s"></u>`).join('')}`;
++  return el;
++}
++
+ // A river that flows on a 2D board: two strips of water (tools/render/river2d.py) slide along beneath a cut-out of the
+ // painted banks, rocks and bridges. y, height: the strip on the board; each picture of water repeats every `tile` units.
+ // Moving water stays hidden until the picture that goes over it is ready; until then the painted board shows.
+diff --git a/js/game.js b/js/game.js
+index f21f852..c386c7a 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -1,7 +1,7 @@
+ // The in-game screen: board, HUD, hand (tap a card, then a base, to deploy), effect prompts.
+ import * as E from './engine.js';
+ import { MAPS, SPECIALS, specialName } from './maps.js';
+-import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderWind, renderShire, renderYard, renderPitch, renderRiders, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
++import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
+ import { playShow } from './show.js';
+ import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
+ import { patch } from './morph.js';
+@@ -143,6 +143,8 @@ export class GameView {
+     if (!last || last.color === viewer) return;
+     const evs = s.log.filter((e) => e.turn === last.turn && e.color === last.color && !['end', 'skip', 'start'].includes(e.kind));
+     if (!evs.length) return;
++    let at = null, n = 0; // the temples the opponent used, one after another
++    for (const e of evs) { if (e.kind === 'place') at = e.node; else if (e.kind === 'draw' && e.src === 'draw' && at) this.beam(at, (initial ? 1400 : 700) + 900 * n++); }
+     this.recent = new Set(evs.flatMap((e) => [e.node, e.dest].filter(Boolean)));
+     const name = esc(this.o.names[last.color]) + ' ';
+     const lines = evs.map((e) => describeEvent(e, viewer, this.o.names)).filter(Boolean)
+@@ -159,7 +161,7 @@ export class GameView {
+     const highlight = this.highlights();
+     const key = m.id + flip;
+     if (this.staticKey !== key) {
+-      this.$('.bl-static').innerHTML = renderStatic(m, { flip }) + renderFlow(m) + renderGlow(m, flip) + renderRiver(m, flip) + renderSea(m, flip) + renderWind(m, flip) + renderShire(m, flip) + renderYard(m, flip) + renderPitch(m, flip); this.staticKey = key;
++      this.$('.bl-static').innerHTML = renderStatic(m, { flip }) + renderFlow(m) + renderGlow(m, flip) + renderRiver(m, flip) + renderSea(m, flip) + renderWind(m, flip) + renderShire(m, flip) + renderYard(m, flip) + renderPitch(m, flip) + renderCity(m, flip); this.staticKey = key;
+       this.$('.bl-air').innerHTML = renderRiders(m);
+       this.stopShow?.(); this.stopShow = m.id === 'stadium2d' ? playShow(this.root) : null;
+       this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}-blur.webp`, document.baseURI).href})`);
+@@ -420,6 +422,12 @@ export class GameView {
+       ${st.length ? `<h4>Stack (top first)</h4><div class="stack-list">${[...st].reverse().map((id) => cardHTML(id)).join('')}</div>` : ''}`);
+   }
+ 
++  // A temple of the City of Clouds lights up when it gives its extra Troop.
++  beam(node, wait = 0) {
++    const el = templeBeam(this.m, this.viewer === 'blue', node); if (!el) return;
++    setTimeout(() => { const over = this.$('.city .beams'); if (!over) return; over.append(el); setTimeout(() => el.remove(), 3200); }, wait);
++  }
++
+   // ------------------------------------------------------------ actions
+   act(action) {
+     let next;
+@@ -432,6 +440,7 @@ export class GameView {
+     const lines = next.log.slice(prev.log.length).filter((e) => ['smash', 'steal', 'push', 'revive', 'retreat', 'mystery', 'pick', 'jam', 'jammed'].includes(e.kind));
+     for (const e of lines) this.toast(describeEvent(e, this.viewer, this.o.names));
+     this.setState(next);
++    if (prev.pending?.src === 'draw' && !action.skip) this.beam(prev.pending.node);
+     const turnOver = next.phase === 'over' || next.current !== prev.current;
+     const finish = () => {
+       if (next.phase === 'over') sfx(next.winner === this.viewer ? 'win' : 'lose');
+diff --git a/js/maps.js b/js/maps.js
+index 2addfb1..dd633ce 100644
+--- a/js/maps.js
++++ b/js/maps.js
+@@ -409,7 +409,7 @@ M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'hills'))), id: 'hi
+ M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'stadium'))), id: 'stadium2d', art: 2, flat: true, tilted: true, painted: true, hidden: true });
+ 
+ // The City of Clouds'; toys stand at the temples' doors.
+-M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'clouds'))), id: 'clouds2d', art: 2, flat: true, tilted: true, hidden: true });
++M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'clouds'))), id: 'clouds2d', art: 3, flat: true, tilted: true, hidden: true });
+ 
+ // A map can give its special bases a themed name (same effect).
+ export const specialName = (m, type) => m?.specialNames?.[type] || SPECIALS[type]?.name;
