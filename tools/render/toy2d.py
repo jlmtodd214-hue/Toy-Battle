@@ -20,7 +20,6 @@ LIFT = [(0, 0), (.36, 0), (.39, -.2), (.45, 1.1), (.48, 1), (.6, 1), (.625, 1.55
 PUSH = [(0, 0), (.6, 0), (.622, 1), (.66, .8), (.74, 0), (1, 0)]
 WHIP = [(0, 0), (.05, .12), (.12, -.15), (.2, .15), (.31, -.15), (.4, .1), (.46, -.25), (.55, 0), (.6, 0), (.63, 1), (.67, -.8), (.71, .55), (.75, -.35), (.8, .18), (.86, 0), (1, 0)]
 LOAD = [(0, 0), (.44, 0), (.59, 1), (.605, 1), (.65, -.6), (.75, -.5), (.95, 0), (1, 0)]    # the light in the blaster
-HEART = [(0, 0), (.36, 0), (.39, .9), (.42, .3), (.45, 1), (.52, .35), (.59, .6), (.64, 0), (1, 0)]
 EYES = [(0, 'open'), (.14, 'shut'), (.16, 'open'), (.38, 'shut'), (.4, 'narrow'), (.61, 'shut'), (.65, 'wide'), (.72, 'shut'), (.74, 'happy'), (.93, 'shut'), (.95, 'open')]
 def told(keys, u):
     u %= 1; k = next(k for k in range(1, len(keys)) if keys[k][0] >= u); (a, x), (b, y) = keys[k - 1], keys[k]; q = (u - a) / (b - a)
@@ -102,7 +101,7 @@ TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp',
     'still': (2,), 'apart': [([(182, 278), (225, 290), (252, 318), (265, 360), (263, 405), (246, 442), (205, 447), (190, 452), (185, 472), (152, 512), (178, 560), (214, 598), (206, 655), (188, 690), (165, 726), (60, 726), (-14, 640), (-14, 480), (60, 455), (100, 395), (86, 340), (125, 288)], (), 0, 0)],
     'visor': [(352, 143), (395, 146), (505, 190), (516, 205), (512, 258), (470, 247), (400, 226), (338, 218), (335, 190)],
     'eyes': [((408, 186), 34, 10, 14), ((502, 219), 11, 11, 20)],
-    'wire': [(416, 452), (480, 405), (545, 385), (560, 450), (640, 500), (790, 485)], 'disc': 40, 'lens': ((795, 485), (36, 52)),
+    'lens': ((795, 485), (36, 52)),
     'blasts': ((800, 485), (.93, -.36), (690, 400))},
   'back': {'feet': (390, 960), 'neck': (425, 305), 'hip': 640, 'nod': 1, 'n': 56, 'breaths': 2, 'sway': .45, 'holes': [], 'lean': (32, 20),
     'head': [(270, -60), (680, -60), (680, 120), (580, 230), (525, 288), (470, 302), (375, 302), (300, 285), (270, 230)],
@@ -115,7 +114,6 @@ TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp',
       ([(270, 160), (375, 160), (375, 290), (270, 290)], (26, 3), SCAN, 14),
       ([(-100, 180), (175, 180), (175, 560), (-100, 560)], (32, 4), PUSH, 14)],
     'still': (2,), 'apart': [([(495, 296), (525, 318), (545, 360), (549, 415), (572, 416), (600, 455), (612, 480), (600, 510), (576, 530), (572, 580), (588, 618), (640, 658), (704, 642), (750, 560), (750, 480), (690, 425), (652, 400), (658, 330), (622, 272), (560, 264), (508, 280)], (), 1, 0)],
-    'wire': [(459, 432), (380, 385), (290, 365), (235, 440), (150, 410), (40, 395)], 'disc': 32,
     'blasts': ((34, 395), (-.95, -.3), (110, 330))}},
  'roxy': {'art': {'front': 'assets/cards/trex.webp', 'back': 'tools/render/toys2d/roxy-back.webp'},  # the same for both sides
   'front': {'feet': (475, 950), 'neck': (430, 410), 'hip': 760, 'nod': 2, 'holes': [],
@@ -283,7 +281,7 @@ def fire(col, al, m, end, aim, v, team):                  # the flash at the bar
         lay(glow(px, py, 21) * .55 * q, (90, 190, 255)); lay(np.clip(1.5 - d / (9 + 9 * np.abs(np.cos(w * 3 + .5)) ** 3), 0, 1) * q, (150, 235, 255)); lay(glow(px, py, 7) * q, (255, 255, 255))
     return pre / np.maximum(al, 1e-3)[..., None], al
 
-def alight(c, T, u):                                      # what shines on the toy itself: the eyes, the sweep over the visor, the light in its chest and on its way to the blaster
+def alight(c, T, u):                                      # what shines on the toy itself: the eyes, the sweep over the visor, the light in the blaster
     H, W = c.shape[:2]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); x -= 120; y -= 60; hue = HUE[T['team']]; pale = hue * .35 + 166
     spot = lambda p, rx, ry: np.exp(-((x - p[0]) / rx) ** 2 - ((y - p[1]) / ry) ** 2)
     def lay(c, w, q): w = np.clip(w, 0, 1)[..., None]; return c * (1 - w) + np.float32(q) * w
@@ -299,12 +297,6 @@ def alight(c, T, u):                                      # what shines on the t
             cv2.fillPoly(m, [np.array([e(-w, -hi - cut * .6), e(w, -hi + cut * .6), e(w, lo), e(-w, lo)], np.int32)], 255, cv2.LINE_AA, 3)
         m = cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
         c = lay(c, cv2.GaussianBlur(m, (0, 0), 9) * .75 * glass, (225, 185, 40)); c = lay(c, cv2.GaussianBlur(m, (0, 0), 1.2) * glass, (255, 250, 150))
-    k = told(HEART, u); p = T['wire'][0]; d = T['disc']; r = np.hypot(x - p[0], y - p[1])
-    c = lay(c, np.clip((d + 3 - r) / 5, 0, 1) * .95 * k, hue * .75 + 60); c = lay(c, spot(p, d * .62, d * .62) * k, (255, 255, 255)); c = lay(c, spot(p, d * 1.6, d * 1.6) * .3 * k, hue)
-    q = (u - .43) / .13
-    if 0 < q < 1:                                         # on its way
-        way = np.float32(T['wire']); g = np.r_[0, np.cumsum(np.hypot(*np.diff(way, axis=0).T))]
-        for n in range(5): z = max(0, q - .06 * n) * g[-1]; c = lay(c, spot((np.interp(z, g, way[:, 0]), np.interp(z, g, way[:, 1])), 38 - 4 * n, 38 - 4 * n) * (.85 - .15 * n) * min(1, (1 - q) * 5, q * 8), pale if n == 0 else hue)
     if 'lens' in T:
         p, (rx, ry) = T['lens']; k = told(LOAD, u); r = np.hypot((x - p[0]) / rx, (y - p[1]) / ry); on = np.clip((1.12 - r) * 7, 0, 1)
         c = lay(c, on * max(0, -k), (70, 60, 40)); c = lay(c, on * max(0, k) * .9, pale); c = lay(c, np.clip(1.2 - r * 1.3, 0, 1) * max(0, k), (255, 255, 255))
@@ -384,7 +376,7 @@ def frames(c, a, T):
     bend_by = lambda q, dx, dy: cv2.remap(q, (xx - dx).astype(np.float32), (yy - dy).astype(np.float32), cv2.INTER_LINEAR)
     over = lambda q, p: q + p * (1 - q[..., 3:])
     for i in range(T.get('n', N)):
-        u = i / T.get('n', N); t = 2 * np.pi * u * T.get('breaths', 1); c = base + (np.array([255, 250, 190], np.float32) - base) * lit * (.5 + .5 * np.sin(t - 1)); c = alight(c, T, u) if 'wire' in T else c; up = np.clip((F[1] - Y) / F[1], 0, 1)
+        u = i / T.get('n', N); t = 2 * np.pi * u * T.get('breaths', 1); c = base + (np.array([255, 250, 190], np.float32) - base) * lit * (.5 + .5 * np.sin(t - 1)); c = alight(c, T, u) if 'blasts' in T else c; up = np.clip((F[1] - Y) / F[1], 0, 1)
         rise = np.clip((T['hip'] - Y) / 300, 0, 1); dx = 9 * T.get('sway', 1) * np.sin(t) * up ** 1.4; dy = -11 * T.get('sway', 1) * np.sin(t - .3) * rise
         if 'lean' in T: k = told(RECOIL, u); dx = dx + T['lean'][0] * k * up ** 1.2; dy = dy + T['lean'][1] * k * rise
         for w, (sx, sy), keys in slides: k = told(keys, u); dx = dx + w * sx * k; dy = dy + w * sy * k
