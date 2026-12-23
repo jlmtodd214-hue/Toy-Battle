@@ -258,7 +258,9 @@ test('the bot\'s packed rules agree with the real ones on every map', () => {
     while (!s.winner && n++ < 600) {
       const x = toSim(s), mv = x.moves(), a = mv[Math.floor(Math.random() * mv.length)], act = toAction(s, a);
       const next = E.apply(s, act); // throws if the real rules do not allow it
-      const luck = s.pending?.kind === 'steal' || next.log.some((e) => e.kind === 'mystery' && e.turn === s.turn);
+      // which hidden card a watchtower pins is luck too: with an empty reserve it can decide whether that side is stuck
+      const pinned = s.pending?.kind === 'snipe' && !s.players[s.current === 'red' ? 'blue' : 'red'].reserve.length;
+      const luck = pinned || s.pending?.kind === 'steal' || next.log.some((e) => e.kind === 'mystery' && e.turn === s.turn);
       if (!luck) assert.equal(facts(x.play(a)), facts(toSim(next)), `${id}: ${JSON.stringify(act)}`);
       s = next;
     }
