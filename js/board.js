@@ -6,6 +6,7 @@ import { topOf, ownerOf, typeOf } from './engine.js';
 import { C, P } from './paint.js';
 import { LAYOUT } from './layout.js';
 import { FLOW } from './flow.js';
+import { GLOW } from './glow.js';
 import { FLAT_LAYOUT } from './layout-flat.js';
 
 // Image space of the rendered boards (square; see tools/render).
@@ -97,6 +98,17 @@ export function renderFlow(m) {
   }).join('');
   const [sw, sh] = F.sheet, lights = F.lights.map(([x, y, w, h, u, v, kind, sec, delay]) => `<u class="${kind}" style="left:${pc(x)};top:${pc(y)};width:${pc(w)};height:${pc(h)};background-position:${(u / (sw - w) * 100).toFixed(3)}% ${(v / (sh - h) * 100).toFixed(3)}%;background-size:${(sw / w * 100).toFixed(2)}% ${(sh / h * 100).toFixed(2)}%;animation-duration:${sec}s;animation-delay:${(-sec * 2 + delay).toFixed(2)}s"></u>`).join('');
   return `<div class="flow" aria-hidden="true" style="--sheet:url(${new URL(img('lights'), document.baseURI).href})"><img src="${img('flow')}" alt="">${lights}${runs}</div>`;
+}
+
+// Cosy light on a 2D board (js/glow.js): every lamp breathes at its own slow pace, the Christmas bulbs twinkle in two
+// halves, and smoke drifts from the player's own chimney. It lies under the toys; again only opacity and transform move.
+export function renderGlow(m, flip) {
+  const G = GLOW[m.id]?.[flip ? 'b' : 'r']; if (!G) return '';
+  const pc = (v) => `${+(v / (W / 100)).toFixed(3)}%`, img = (n) => `assets/boards/${m.id}-${n}.webp`;
+  const bulbs = [1, 2].map((k) => `<img class="bulbs b${k}" src="${img(`${flip ? 'b' : 'r'}-lights${k}`)}" alt="">`).join('');
+  const lamps = G.lamps.map(([x, y, w, h, s], i) => { const t = 4.6 + (i * 1.37) % 2.8; return `<s style="left:${pc(x - w / 2)};top:${pc(y - h / 2)};width:${pc(w)};height:${pc(h)};--s:${s};animation-duration:${t.toFixed(2)}s;animation-delay:${(-t * ((i * .618) % 1)).toFixed(2)}s"></s>`; }).join('');
+  const N = 9, T = 10.8, puffs = Array.from({ length: N }, (_, i) => `<q style="left:${pc(G.smoke[0] - 65)};top:${pc(G.smoke[1] - 72)};width:${pc(130)};height:${pc(130)};background-image:url(${img('smoke')});background-position:${(i % 3) * 50}% 0;animation-duration:${T}s;animation-delay:${(-T * i / N).toFixed(2)}s"></q>`).join('');
+  return `<div class="flow cosy" aria-hidden="true">${bulbs}${lamps}${puffs}</div>`;
 }
 
 // ---- discarded cards: the hand card redrawn in plain SVG (same geometry as the hand card's CSS, laid out in a
