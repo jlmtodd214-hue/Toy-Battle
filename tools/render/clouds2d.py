@@ -2,11 +2,12 @@
   python3 tools/render/clouds2d.py <picture> [folder for previews]
 The map is the same from both ends, so Blue's view is the picture turned round: mirrored, with the two teams' colours and
 the temples' colours changing places. Sky goes on above; below the city the rainbow sinks into more clouds."""
-import sys, json, cv2, numpy as np
+import os, sys, json, cv2, numpy as np
 from multiprocessing import Pool
 sys.path.insert(0, 'tools/render')
 import shrink
 from hills2d import soft, lay, TOP, BOT, LAP
+ART = '2'  # which drawing of the board: phones keep the pictures, so a new drawing gets a new name
 KX, KY, Y0 = 1600 / 1230, 1.26, -42.0  # picture pixel -> board
 # what is painted in a colour that changes in Blue's view: outline, the colour there, the colour it gets
 BLUE, RED = [
@@ -45,8 +46,17 @@ def puff(o, i, b, x, y, k, flip, dim=1.):
     x0, y0, x1, y1 = b; p = i[y0:y1, x0:x1].astype(np.float32); h, w = p.shape[:2]; q = cv2.cvtColor(p / 255, cv2.COLOR_BGR2HSV); yy, xx = np.mgrid[-1:1:h*1j, -1:1:w*1j].astype(np.float32)
     a = np.clip((.5 - q[..., 1]) / .22, 0, 1) * np.clip((1 - np.hypot(np.abs(xx) ** 1.3, np.abs(yy) ** 1.3)) / np.where(yy > 0, .8, .45), 0, 1); a = cv2.GaussianBlur(a, (0, 0), 1.2)
     lay(o, np.clip(p * dim, 0, 255), a, [[-k if flip else k, 0, x + (k if flip else -k) * w / 2], [0, k, y - k * h / 2]])
+def one_flag(i):
+    """The picture's left tower flies a flag on both sides of its pole: paint sky over the left one."""
+    o = i.copy(); f = i.astype(np.float32); up, down = (cv2.GaussianBlur(f[a:b, 455:495].mean(0, keepdims=True), (0, 0), 1)[0] for a, b in ((978, 981), (1000, 1003)))
+    for y in range(980, 1001):
+        t = (y - 979) / 22; row = up * (1 - t) + down * t
+        for x in range(474, 499):
+            if x < 495 or y > 984: o[y, x] = row[min(x, 494) - 455]
+    a = np.zeros(i.shape[:2], np.float32); a[981:1000, 475:495] = 1; a[985:1000, 495:499] = 1; m = cv2.GaussianBlur(a, (0, 0), .7) * (a + (np.arange(i.shape[1]) < 495) > 0); m = np.maximum(m, a)[..., None]
+    return (i * (1 - m) + o * m).astype(np.uint8)
 def ground(p, v):
-    i = cv2.imread(p); i = i if v == 'r' else swap(i)[:, ::-1].copy(); h, W = i.shape[:2]; f = i.astype(np.float32); rng = np.random.default_rng(11); lib = i if v == 'r' else i[:, ::-1]
+    i = one_flag(cv2.imread(p)); i = i if v == 'r' else swap(i)[:, ::-1].copy(); h, W = i.shape[:2]; f = i.astype(np.float32); rng = np.random.default_rng(11); lib = i if v == 'r' else i[:, ::-1]
     P = int(np.ceil((TOP + Y0) / KY)) + 4; more = int(np.ceil((1600 + BOT - Y0) / KY)) - h + 4
     # above: the sky and the rainbow go on
     row = cv2.GaussianBlur(f[:6].mean(0, keepdims=True), (0, 0), 3)[0]; sky = np.float32([246, 158, 104]); t = np.linspace(1, 0, P)[:, None, None]; x = np.arange(W, dtype=np.float32); mid = 618 if v == 'r' else W - 1 - 618
@@ -72,14 +82,14 @@ def ground(p, v):
     return np.clip(o * 1.4 - cv2.GaussianBlur(o, (0, 0), 1.3) * .4, 0, 255).astype(np.uint8)
 def save(n, i): cv2.imwrite(f'assets/boards/clouds2d-{n}.webp', i, [cv2.IMWRITE_WEBP_QUALITY, 84])
 def view(v):
-    g = ground(sys.argv[1], v); save(v, g[TOP:TOP + 1600])
+    g = ground(sys.argv[1], v); save(v + ART, g[TOP:TOP + 1600])
     a = np.clip(np.arange(BOT + LAP) / LAP, 0, 1)[:, None] * np.ones((1, 1600)) * 255; save(v + '-bot', np.dstack([g[TOP + 1600 - LAP:], a]).astype(np.uint8))
     a = np.clip(np.arange(TOP + LAP)[::-1] / LAP, 0, 1)[:, None] * np.ones((1, 1600)) * 255; save(v + '-top', np.dstack([g[:TOP + LAP], a]).astype(np.uint8))
-    shrink.backdrop(f'assets/boards/clouds2d-{v}.webp')
+    shrink.backdrop(f'assets/boards/clouds2d-{v}{ART}.webp'); os.replace(f'assets/boards/clouds2d-{v}{ART}-blur.webp', f'assets/boards/clouds2d-{v}-blur.webp')
     if len(sys.argv) > 2: cv2.imwrite(sys.argv[2] + f'/clouds-{v}.png', cv2.resize(g, None, fx=.55, fy=.55, interpolation=cv2.INTER_AREA))
 if __name__ == '__main__':
     with Pool(2) as pool: pool.map(view, 'rb')
-    shrink.card('assets/boards/clouds2d-r.webp')
+    shrink.card(f'assets/boards/clouds2d-r{ART}.webp'); os.replace('assets/boards/clouds2d--card.webp', f'assets/boards/clouds2d-card{ART}.webp')
     # places measured on the picture, by how it shows them; the middle line is at 618
     at = dict(HB=(618,163), S1=(618,317), S2=(618,490), S3=(619,683), S4=(619,893), HR=(618,1180), L0=(277,190), L1=(246,349), L2=(220,530), L3=(194,722), L4=(155,947), R0=(966,190), R1=(990,349), R2=(1014,530), R3=(1039,722), R4=(1080,947))
     twin = {'HB': 'HR', 'HR': 'HB', **{f'S{k}': f'S{5 - k}' for k in range(1, 5)}, **{f'{s}{k}': f'{s}{4 - k}' for s in 'LR' for k in range(5)}}

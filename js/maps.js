@@ -409,7 +409,7 @@ M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'hills'))), id: 'hi
 M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'stadium'))), id: 'stadium2d', art: 2, flat: true, tilted: true, painted: true, hidden: true });
 
 // The City of Clouds'; toys stand at the temples' doors.
-M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'clouds'))), id: 'clouds2d', flat: true, tilted: true, hidden: true });
+M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'clouds'))), id: 'clouds2d', art: 2, flat: true, tilted: true, hidden: true });
 
 // A map can give its special bases a themed name (same effect).
 export const specialName = (m, type) => m?.specialNames?.[type] || SPECIALS[type]?.name;
