@@ -128,13 +128,20 @@ export function renderRiver(m, flip) {
 
 // Open sea on a 2D board: two nets of sunlight (tools/render/sea2d.py) drift across each other over the plain water, and
 // little waves run out from the shores, all beneath a cut-out of the islands, bridges and boats.
-const SEA = { bay2d: { y: -480, h: 2440, tile: 800, r: '#039ee2,#04a0e3,#0fbcf0,#12c0f2,#12bff2,#10bbf0,#0eb9f0', b: '#039ee3,#04a0e3,#11bff2,#14c2f2,#17c4f3,#0fbbf0,#0eb9ef' } };
+const SEA = { bay2d: { y: -480, h: 2440, tile: 800, r: '#039ee2,#04a0e3,#0fbcf0,#12c0f2,#12bff2,#10bbf0,#0eb9f0', b: '#039ee3,#04a0e3,#11bff2,#14c2f2,#17c4f3,#0fbbf0,#0eb9ef',
+  // the sheet's size; each boat and buoy: over the land?, a boat?, x, y, width, height, place on the sheet, waterline %
+  rAfloat: { sheet: [760, 725], at: [[1,1,732,1105,379,420,0,0,99],[0,1,1017,1,275,302,383,0,95],[0,1,299,1,258,301,0,424,95],[0,0,285,1395,103,143,262,424,95],[0,0,1417,228,98,138,369,424,95],[0,0,406,1706,56,101,471,424,96],[0,0,1370,544,46,82,531,424,95],[0,0,966,-153,46,81,581,424,95]] },
+  bAfloat: { sheet: [760, 716], at: [[1,1,1218,1087,379,420,0,0,99],[1,1,8,1088,355,387,383,0,99],[0,1,645,-32,268,292,0,424,97],[0,0,1417,228,98,138,272,424,95],[0,0,406,1706,56,101,374,424,96],[0,0,1344,562,46,93,434,424,84],[0,0,966,-153,46,81,484,424,95]] } } };
 export function renderSea(m, flip) {
   const Q = SEA[m.id]; if (!Q) return '';
   const v = flip ? 'b' : 'r', img = (n) => `assets/boards/${m.id}-${n}.webp`, w = W + Q.tile, h = Q.h + Q.tile, by = (a, b) => `${+(a / b * 100).toFixed(4)}%`;
   const net = (k) => `<em class="net${k}" style="width:${by(w, W)};height:${by(h, Q.h)};--x:${by(-Q.tile, w)};--y:${by(-Q.tile, h)};background-image:url(${img('web')});background-size:${by(Q.tile, w)} ${by(Q.tile, h)}"></em>`;
-  const pic = (n, c = '') => `<img class="${c}" ${n === 'over' ? SHOWN : ''} src="${img(`${v}-${n}`)}" alt="">`;
-  return `<div class="flow" aria-hidden="true"><div class="river sea" style="left:0;top:${by(Q.y, W)};width:100%;height:${by(Q.h, W)};background:linear-gradient(${Q[v]})">${net(1)}${net(2)}${pic('lap1', 'lap')}${pic('lap2', 'lap l2')}${pic('over')}</div></div>`;
+  const pic = (n, c = '') => `<img class="${c}" src="${img(`${v}-${n}`)}" alt="">`;
+  // boats and buoys bob on their own, cut from one sheet; those with foam or a bridge in front of them lie beneath the land
+  const { sheet: [sw, sh], at } = Q[`${v}Afloat`], sprite = `${img(`${v}-afloat`)}`;
+  const bob = (top) => at.map(([over, boat, x, y, bw, bh, sx, sy, foot], i) => over !== top ? '' : `<u class="${boat ? 'boat' : 'buoy'}" style="left:${by(x, W)};top:${by(y - Q.y, Q.h)};width:${by(bw, W)};height:${by(bh, Q.h)};background:url(${sprite}) ${by(sx, sw - bw)} ${by(sy, sh - bh)} / ${by(sw, bw)} ${by(sh, bh)};transform-origin:50% ${foot - (boat ? 12 : 6)}%;animation-duration:${(boat ? 7 : 4.6) + i * .37}s;animation-delay:${-i * 1.9}s"></u>`).join('');
+  const ready = `onload="const s=new Image;s.src='${sprite}';Promise.all([this.decode().catch(()=>{}),s.decode()]).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
+  return `<div class="flow" aria-hidden="true"><div class="river sea" style="left:0;top:${by(Q.y, W)};width:100%;height:${by(Q.h, W)};background:linear-gradient(${Q[v]})">${net(1)}${net(2)}${pic('lap1', 'lap')}${pic('lap2', 'lap l2')}${bob(0)}<img ${ready} src="${img(`${v}-land`)}" alt="">${bob(1)}</div></div>`;
 }
 
 // ---- discarded cards: the hand card redrawn in plain SVG (same geometry as the hand card's CSS, laid out in a
