@@ -129,7 +129,7 @@ function boardNames(back) {
     <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${icon('back')}</button><h2>Board names</h2></header>
     <div class="form names-form">
       <p class="note">Rename any board. When you save, the new names show up for everyone who uses the site, usually within a minute. Leave a box empty to go back to the original name.</p>
-      ${MAP_LIST.map((m) => `<label>${esc(Names.DEFAULT_NAMES[m.id])}<input name="${m.id}" maxlength="28" value="${m.name === Names.DEFAULT_NAMES[m.id] ? '' : esc(m.name)}" placeholder="${esc(Names.DEFAULT_NAMES[m.id])}"></label>`).join('')}
+      ${MAP_LIST.map((m) => `<label>${esc(Names.DEFAULT_NAMES[m.key])}<input name="${m.key}" maxlength="28" value="${m.name === Names.DEFAULT_NAMES[m.key] ? '' : esc(m.name)}" placeholder="${esc(Names.DEFAULT_NAMES[m.key])}"></label>`).join('')}
       </div><div class="form names-form">${keyHTML()}
       <div class="err"></div>
       <button class="btn go" data-act="save-names">Save for everyone</button>
@@ -142,7 +142,7 @@ function boardNames(back) {
       const btn = ev.target.closest('button'), err = el.querySelector('.err');
       const keyIn = el.querySelector('[name=key]');
       if (keyIn) { if (!keyIn.value.trim()) { err.textContent = 'Paste your GitHub access key first.'; return; } Names.setKey(keyIn.value); }
-      const names = Object.fromEntries(MAP_LIST.map((m) => [m.id, el.querySelector(`[name="${m.id}"]`).value]));
+      const names = Object.fromEntries(MAP_LIST.map((m) => [m.key, el.querySelector(`[name="${m.key}"]`).value]));
       btn.disabled = true; btn.textContent = 'Saving…'; err.textContent = '';
       try {
         await Names.publishNames(names);
@@ -157,10 +157,6 @@ function boardNames(back) {
 }
 
 // --------------------------------------------------------------- map picker
-// Maps with a flat, top-down 2D version (id + '2d') are played on it unless 3D was chosen; the toys are the same.
-const isFlat = (id) => { try { return localStorage.getItem(`tt.${id}2d`) !== '0'; } catch { return true; } };
-const shown = (m) => (isFlat(m.id) && MAPS[m.id + '2d']) || m; // the version of a map that will be played
-
 // Bot strength, remembered on this device: 'expert' (default) or 'normal'.
 const botLevel = () => { try { return localStorage.getItem('tt.botlevel') || 'expert'; } catch { return 'expert'; } };
 
@@ -170,29 +166,18 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
     <header class="topbar">${backBtn(back)}<h2>${title}</h2><button class="icon-btn gear" data-act="board-names" aria-label="Board names">${icon('pencil')}</button></header>
     ${levelPick ? `<div class="level-pick">Bot strength <span class="mode-toggle" data-act="bot-level"><b class="${botLevel() === 'normal' ? 'on' : ''}" data-l="normal">Normal</b><b class="${botLevel() === 'expert' ? 'on' : ''}" data-l="expert">Expert</b></span></div>` : ''}
     <div class="map-grid">
-      ${allowRandom ? `<button class="map-card random" data-map="random"><div class="mp-prev">${MAP_LIST.slice(0, 4).map((m) => renderPreview(shown(m))).join('')}<div class="dice"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="13" fill="#d8232c" stroke="#2a0f02" stroke-width="3"/><rect x="10" y="9" width="44" height="42" rx="10" fill="#f0474d"/><g fill="#fff6e0"><circle cx="20" cy="20" r="5"/><circle cx="44" cy="20" r="5"/><circle cx="32" cy="31" r="5"/><circle cx="20" cy="42" r="5"/><circle cx="44" cy="42" r="5"/></g></svg></div></div><div class="mp-name">Random</div><div class="mp-blurb">Surprise me</div></button>` : ''}
-      ${MAP_LIST.map((m) => `<button class="map-card" data-map="${m.id}"><div class="mp-prev">${renderPreview(shown(m))}</div>
-        <div class="mp-name">${esc(m.name)}</div><div class="mp-blurb">${m.blurb}</div><div class="mp-obj"><i class="medal-ico"></i>${m.objective} to win</div>
-        ${MAPS[m.id + '2d'] ? `<span class="mode-toggle" role="switch" aria-checked="${isFlat(m.id)}" data-act="flat-mode"><b class="${isFlat(m.id) ? 'on' : ''}">2D</b><b class="${isFlat(m.id) ? '' : 'on'}">3D</b></span>` : ''}</button>`).join('')}
+      ${allowRandom ? `<button class="map-card random" data-map="random"><div class="mp-prev">${MAP_LIST.slice(0, 4).map((m) => renderPreview(m)).join('')}<div class="dice"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="13" fill="#d8232c" stroke="#2a0f02" stroke-width="3"/><rect x="10" y="9" width="44" height="42" rx="10" fill="#f0474d"/><g fill="#fff6e0"><circle cx="20" cy="20" r="5"/><circle cx="44" cy="20" r="5"/><circle cx="32" cy="31" r="5"/><circle cx="20" cy="42" r="5"/><circle cx="44" cy="42" r="5"/></g></svg></div></div><div class="mp-name">Random</div><div class="mp-blurb">Surprise me</div></button>` : ''}
+      ${MAP_LIST.map((m) => `<button class="map-card" data-map="${m.id}"><div class="mp-prev">${renderPreview(m)}</div>
+        <div class="mp-name">${esc(m.name)}</div><div class="mp-blurb">${m.blurb}</div><div class="mp-obj"><i class="medal-ico"></i>${m.objective} to win</div></button>`).join('')}
     </div>`, 'maps');
   el.addEventListener('click', (ev) => {
     if (ev.target.closest('[data-act=board-names]')) { sfx('tap'); boardNames(reopen); return; }
     const lv = ev.target.closest('[data-act=bot-level] b');
     if (lv) { try { localStorage.setItem('tt.botlevel', lv.dataset.l); } catch { /* storage unavailable */ } lv.parentElement.querySelectorAll('b').forEach((b) => { b.className = b === lv ? 'on' : ''; }); sfx('tap'); return; }
-    const tg = ev.target.closest('[data-act=flat-mode]');
-    if (tg) {
-      // 3D / 2D switch on a map's card (remembered on this device)
-      const card = tg.closest('.map-card'), id = card.dataset.map, on = !isFlat(id); try { localStorage.setItem(`tt.${id}2d`, on ? '1' : '0'); } catch { /* storage unavailable */ }
-      tg.setAttribute('aria-checked', on); tg.children[0].className = on ? 'on' : ''; tg.children[1].className = on ? '' : 'on';
-      card.querySelector('.mp-prev').innerHTML = renderPreview(shown(MAPS[id]));
-      const mix = el.querySelector(`.random img[src*="/${id}"]`); if (mix) mix.outerHTML = renderPreview(shown(MAPS[id]));
-      sfx('tap'); return;
-    }
     const b = ev.target.closest('[data-map]');
     if (!b) return;
     let id = b.dataset.map;
     if (id === 'random') id = MAP_LIST[Math.floor(Math.random() * MAP_LIST.length)].id;
-    id = shown(MAPS[id]).id;
     sfx('tap');
     onPick(id);
   });

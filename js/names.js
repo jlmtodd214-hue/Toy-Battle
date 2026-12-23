@@ -9,13 +9,13 @@ const FILE = 'assets/names.json';
 const KEY = 'tt.ghkey';
 const MAX = 28;
 
-export const DEFAULT_NAMES = Object.fromEntries(MAP_LIST.map((m) => [m.id, m.name]));
+export const DEFAULT_NAMES = Object.fromEntries(MAP_LIST.map((m) => [m.key, m.name]));
 
 const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, MAX) : '');
 
 // Apply { mapId: name } on top of the built-in names (blank or missing = built-in name).
 export function applyNames(names = {}) {
-  for (const m of MAP_LIST) m.name = clean(names[m.id]) || DEFAULT_NAMES[m.id];
+  for (const m of MAP_LIST) m.name = clean(names[m.key]) || DEFAULT_NAMES[m.key];
 }
 
 // Load the shared names published with the site.
@@ -55,7 +55,7 @@ export async function publishFile(file, data, message) {
 // Save { mapId: name } for everyone by committing assets/names.json to the repo.
 export async function publishNames(names) {
   const out = {};
-  for (const m of MAP_LIST) { const v = clean(names[m.id]); if (v && v !== DEFAULT_NAMES[m.id]) out[m.id] = v; }
+  for (const m of MAP_LIST) { const v = clean(names[m.key]); if (v && v !== DEFAULT_NAMES[m.key]) out[m.key] = v; }
   await publishFile(FILE, out, 'Rename boards');
   applyNames(out);
 }

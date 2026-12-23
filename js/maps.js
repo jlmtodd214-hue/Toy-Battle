@@ -427,10 +427,11 @@ for (const m of M) {
 }
 
 export const MAPS = Object.fromEntries(M.map((m) => [m.id, m]));
+// Boards drawn in 2D have replaced their 3D ones. Bases, paths and rules are the same, so a game begun on the 3D board
+// (saved, in a link or online) carries on here on the 2D one. key = the name's place in assets/names.json.
+for (const m of M) { m.key = m.id.replace(/2d$/, ''); if (m.key !== m.id) MAPS[m.key] = m; }
 // A map that is no longer in the game had these same bases, paths and rules: games begun on it carry on here.
 MAPS.village = MAPS.winter2d;
 // Order shown in the map picker: these first, then the rest as listed above.
 const FIRST = ['winter', 'stadium', 'fort', 'clouds', 'rocket'];
-export const MAP_LIST = [...FIRST.map((id) => MAPS[id]), ...M.filter((m) => !FIRST.includes(m.id) && !m.hidden)];
-// a 2D map always carries its 3D map's (possibly renamed) name
-for (const id of ['fort', 'attic', 'winter', 'trenches', 'rocket', 'bay', 'hills', 'stadium']) Object.defineProperty(MAPS[id + '2d'], 'name', { get: () => `${MAPS[id].name} (2D)`, set: () => {} });
+export const MAP_LIST = [...FIRST.map((id) => MAPS[id]), ...M.filter((m) => !FIRST.includes(m.id) && !m.hidden).map((m) => MAPS[m.id])];

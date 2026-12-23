@@ -125,7 +125,6 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .random .mp-prev img { min-width: 0; min-height: 0; }
 .random .dice { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(#0007, #0000 60%); }
 .dice svg { width: 40%; transform: rotate(-9deg); filter: drop-shadow(0 6px 8px #000c); }
-.map-card .mode-toggle { align-self: flex-start; margin-top: 9px; }
 .mp-name { font-family: 'Lilita One'; font-size: 18px; line-height: 1.15; color: #ffd66b; text-shadow: 0 1.5px 0 #0008; }
 .mp-blurb { font-size: 12.5px; font-weight: 600; color: #f0dcbc; line-height: 1.3; margin-top: 3px; }
 .mp-obj { font-size: 13.5px; font-weight: 800; margin-top: auto; padding-top: 7px; display: flex; align-items: center; gap: 6px; }

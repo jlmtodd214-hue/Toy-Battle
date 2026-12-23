@@ -264,6 +264,16 @@ test('the bot\'s packed rules agree with the real ones on every map', () => {
   }
 });
 
+test('games begun on a 3D board carry on on its 2D one', () => {
+  for (const id of ['fort', 'attic', 'winter', 'trenches', 'rocket', 'bay', 'hills', 'stadium']) {
+    assert.equal(MAPS[id].id, id + '2d'); assert.ok(MAP_LIST.includes(MAPS[id]));
+    let s = E.newGame({ mapId: id, seed: 8 }), n = 0; s.mapId = id; // as saved before the change
+    while (s.phase !== 'over' && n++ < 400) s = E.apply(s, botAction(s));
+    assert.equal(s.phase, 'over'); assert.equal(E.mapOf(s).flat, true);
+  }
+  assert.equal(new Set(MAP_LIST).size, 11);
+});
+
 test('the bot never reads hidden Troops', () => {
   const s = E.newGame({ mapId: 'fort', seed: 4, first: 'red' }), z = JSON.parse(JSON.stringify(s)), p = z.players.blue;
   const all = [...p.rack, ...p.reserve].sort(); p.rack = all.slice(-4); p.reserve = all.slice(0, -4); // now holds its strongest
