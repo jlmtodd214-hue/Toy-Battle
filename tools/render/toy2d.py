@@ -14,6 +14,14 @@ AIM = [(0, 0), (.46, 0), (.51, -.35), (.58, 1), (.6, 1), (.625, 1.5), (.69, .85)
 KICK = [(0, 0), (.1, .25), (.31, -.25), (.5, -.3), (.59, -.2), (.64, 1), (.72, -.3), (.8, .15), (.88, 0), (1, 0)]
 RECOIL = [(0, 0), (.5, 0), (.55, -.35), (.6, -.1), (.63, 1), (.7, -.25), (.77, .12), (.84, 0), (1, 0)]
 BOUNCE = [(0, 0), (.6, 0), (.625, -.6), (.665, 1), (.715, -.55), (.765, .35), (.815, -.15), (.86, 0), (1, 0)]
+# XB-42 looks about in clicks, takes aim, gathers light and fires
+SCAN = [(0, 0), (.03, 0), (.05, -.5), (.09, -.5), (.11, -1), (.18, -1), (.2, -.33), (.23, -.33), (.25, .33), (.28, .33), (.3, 1), (.37, 1), (.4, .25), (.62, .25), (.7, 0), (1, 0)]
+LIFT = [(0, 0), (.36, 0), (.39, -.2), (.45, 1.1), (.48, 1), (.6, 1), (.625, 1.55), (.68, .85), (.72, 1), (.82, 1), (.88, 0), (.91, -.12), (.95, 0), (1, 0)]
+PUSH = [(0, 0), (.6, 0), (.622, 1), (.66, .8), (.74, 0), (1, 0)]
+WHIP = [(0, 0), (.05, .12), (.12, -.15), (.2, .15), (.31, -.15), (.4, .1), (.46, -.25), (.55, 0), (.6, 0), (.63, 1), (.67, -.8), (.71, .55), (.75, -.35), (.8, .18), (.86, 0), (1, 0)]
+LOAD = [(0, 0), (.44, 0), (.59, 1), (.605, 1), (.65, -.6), (.75, -.5), (.95, 0), (1, 0)]    # the light in the blaster
+HEART = [(0, 0), (.36, 0), (.39, .9), (.42, .3), (.45, 1), (.52, .35), (.59, .6), (.64, 0), (1, 0)]
+EYES = [(0, 'open'), (.14, 'shut'), (.16, 'open'), (.38, 'shut'), (.4, 'narrow'), (.61, 'shut'), (.65, 'wide'), (.72, 'shut'), (.74, 'happy'), (.93, 'shut'), (.95, 'open')]
 def told(keys, u):
     u %= 1; k = next(k for k in range(1, len(keys)) if keys[k][0] >= u); (a, x), (b, y) = keys[k - 1], keys[k]; q = (u - a) / (b - a)
     return x + (y - x) * q * q * (3 - 2 * q)
@@ -80,6 +88,35 @@ TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp',
       ([(470, -25), (590, -25), (590, 60), (520, 140), (476, 132)], (492, 125), -7, 1.7, 130),
       ([(0, 310), (190, 325), (215, 288), (340, 293), (352, 430), (300, 450), (240, 510), (150, 515), (0, 430)], (290, 360), -3.4, -.6, 0),
       ([(510, 270), (650, 275), (755, 450), (755, 650), (580, 660), (580, 500), (600, 440), (550, 412)], (570, 330), -3, .7, 0)]}},
+ 'robot2': {'drawn': 'blue', 'paint': (.88, .98), 'art': {'front': 'assets/cards/robot-{}.webp', 'back': 'tools/render/toys2d/robot-back.webp'},  # looks about, charges and fires
+  'front': {'feet': (365, 984), 'neck': (370, 322), 'hip': 700, 'nod': 1, 'n': 56, 'breaths': 2, 'sway': .45, 'holes': [], 'lean': (-32, 20),
+    'head': [(110, -60), (565, -60), (565, 260), (505, 332), (420, 325), (310, 310), (250, 285), (190, 250), (110, 150)],
+    'parts': [
+      ([(50, -60), (360, -60), (330, 70), (290, 128), (250, 128), (50, 100)], (275, 125), -17, WHIP, 130),
+      ([(480, 310), (610, 290), (640, 200), (960, 200), (960, 640), (560, 620), (530, 500), (495, 440)], (540, 385), -15, LIFT, 0),
+      ([(320, 240), (320, 540), (280, 790), (-110, 790), (-110, 240)], (180, 360), 11, KICK, 0),
+      ([(110, -60), (565, -60), (565, 260), (505, 332), (420, 325), (310, 310), (250, 285), (190, 250), (110, 150)], (385, 330), 4, SCAN, 0)],
+    'slides': [
+      ([(325, 135), (400, 130), (535, 190), (535, 275), (470, 262), (325, 225)], (28, 4), SCAN, 14),
+      ([(615, 200), (960, 200), (960, 640), (615, 640)], (-34, 2), PUSH, 14)],
+    'still': (2,), 'apart': [([(182, 278), (225, 290), (252, 318), (265, 360), (263, 405), (246, 442), (205, 447), (190, 452), (185, 472), (152, 512), (178, 560), (214, 598), (206, 655), (188, 690), (165, 726), (60, 726), (-14, 640), (-14, 480), (60, 455), (100, 395), (86, 340), (125, 288)], (), 0, 0)],
+    'visor': [(352, 143), (395, 146), (505, 190), (516, 205), (512, 258), (470, 247), (400, 226), (338, 218), (335, 190)],
+    'eyes': [((408, 186), 34, 10, 14), ((502, 219), 11, 11, 20)],
+    'wire': [(416, 452), (480, 405), (545, 385), (560, 450), (640, 500), (790, 485)], 'disc': 40, 'lens': ((795, 485), (36, 52)),
+    'blasts': ((800, 485), (.93, -.36), (690, 400))},
+  'back': {'feet': (390, 960), 'neck': (425, 305), 'hip': 640, 'nod': 1, 'n': 56, 'breaths': 2, 'sway': .45, 'holes': [], 'lean': (32, 20),
+    'head': [(270, -60), (680, -60), (680, 120), (580, 230), (525, 288), (470, 302), (375, 302), (300, 285), (270, 230)],
+    'parts': [
+      ([(420, -60), (760, -60), (760, 95), (530, 128), (476, 122)], (492, 125), 17, WHIP, 130),
+      ([(-100, 180), (170, 200), (215, 288), (340, 293), (352, 430), (300, 450), (240, 520), (150, 560), (-100, 560)], (280, 365), 13, LIFT, 0),
+      ([(440, 230), (820, 230), (820, 730), (500, 730), (440, 540)], (570, 340), -11, KICK, 0),
+      ([(270, -60), (680, -60), (680, 120), (580, 230), (525, 288), (470, 302), (375, 302), (300, 285), (270, 230)], (420, 310), 5, SCAN, 0)],
+    'slides': [
+      ([(270, 160), (375, 160), (375, 290), (270, 290)], (26, 3), SCAN, 14),
+      ([(-100, 180), (175, 180), (175, 560), (-100, 560)], (32, 4), PUSH, 14)],
+    'still': (2,), 'apart': [([(495, 296), (525, 318), (545, 360), (549, 415), (572, 416), (600, 455), (612, 480), (600, 510), (576, 530), (572, 580), (588, 618), (640, 658), (704, 642), (750, 560), (750, 480), (690, 425), (652, 400), (658, 330), (622, 272), (560, 264), (508, 280)], (), 1, 0)],
+    'wire': [(459, 432), (380, 385), (290, 365), (235, 440), (150, 410), (40, 395)], 'disc': 32,
+    'blasts': ((34, 395), (-.95, -.3), (110, 330))}},
  'roxy': {'art': {'front': 'assets/cards/trex.webp', 'back': 'tools/render/toys2d/roxy-back.webp'},  # the same for both sides
   'front': {'feet': (475, 950), 'neck': (430, 410), 'hip': 760, 'nod': 2, 'holes': [],
     'apart': [  # pieces drawn on their own: outline, the parts (by number, -1 the head) that don't pull them, whether they lie behind, a row (and its two ends) to continue upwards
@@ -246,6 +283,58 @@ def fire(col, al, m, end, aim, v, team):                  # the flash at the bar
         lay(glow(px, py, 21) * .55 * q, (90, 190, 255)); lay(np.clip(1.5 - d / (9 + 9 * np.abs(np.cos(w * 3 + .5)) ** 3), 0, 1) * q, (150, 235, 255)); lay(glow(px, py, 7) * q, (255, 255, 255))
     return pre / np.maximum(al, 1e-3)[..., None], al
 
+def alight(c, T, u):                                      # what shines on the toy itself: the eyes, the sweep over the visor, the light in its chest and on its way to the blaster
+    H, W = c.shape[:2]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); x -= 120; y -= 60; hue = HUE[T['team']]; pale = hue * .35 + 166
+    spot = lambda p, rx, ry: np.exp(-((x - p[0]) / rx) ** 2 - ((y - p[1]) / ry) ** 2)
+    def lay(c, w, q): w = np.clip(w, 0, 1)[..., None]; return c * (1 - w) + np.float32(q) * w
+    if 'visor' in T:
+        glass = cv2.GaussianBlur(cv2.fillPoly(np.zeros((H, W), np.float32), [np.array(T['visor'], np.int32) + [120, 60]], 1), (0, 0), 2)
+        if .02 < u < .4: c = lay(c, glass * np.exp(-((x - 425 - 95 * told(SCAN, u - .015)) / 20) ** 2) * .55, (235, 215, 90))
+        how = [k for q, k in EYES if q <= u][-1]; m = np.zeros((H * 2, W * 2), np.uint8)
+        for n, ((ex, ey), w, h, tilt) in enumerate(T['eyes']):
+            q = np.radians(tilt); e = lambda px, py: [int(round(2 * (ex + 120 + px * np.cos(q) - py * np.sin(q)) * 8)), int(round(2 * (ey + 60 + px * np.sin(q) + py * np.cos(q)) * 8))]
+            if how == 'happy':
+                v = np.linspace(-1, 1, 15); cv2.polylines(m, [np.array([e(w * .8 * k, 13 * k * k - 9) for k in v], np.int32)], False, 255, 17, cv2.LINE_AA, 3); continue
+            lo, hi = {'open': (h, h), 'shut': (2, 2), 'narrow': (h * 1.05, h * .3), 'wide': (h * 1.45, h * 1.45)}[how]; cut = (h * 1.1 if how == 'narrow' else 0) * (1 if n == 0 else -1)
+            cv2.fillPoly(m, [np.array([e(-w, -hi - cut * .6), e(w, -hi + cut * .6), e(w, lo), e(-w, lo)], np.int32)], 255, cv2.LINE_AA, 3)
+        m = cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+        c = lay(c, cv2.GaussianBlur(m, (0, 0), 9) * .75 * glass, (225, 185, 40)); c = lay(c, cv2.GaussianBlur(m, (0, 0), 1.2) * glass, (255, 250, 150))
+    k = told(HEART, u); p = T['wire'][0]; d = T['disc']; r = np.hypot(x - p[0], y - p[1])
+    c = lay(c, np.clip((d + 3 - r) / 5, 0, 1) * .95 * k, hue * .75 + 60); c = lay(c, spot(p, d * .62, d * .62) * k, (255, 255, 255)); c = lay(c, spot(p, d * 1.6, d * 1.6) * .3 * k, hue)
+    q = (u - .43) / .13
+    if 0 < q < 1:                                         # on its way
+        way = np.float32(T['wire']); g = np.r_[0, np.cumsum(np.hypot(*np.diff(way, axis=0).T))]
+        for n in range(5): z = max(0, q - .06 * n) * g[-1]; c = lay(c, spot((np.interp(z, g, way[:, 0]), np.interp(z, g, way[:, 1])), 38 - 4 * n, 38 - 4 * n) * (.85 - .15 * n) * min(1, (1 - q) * 5, q * 8), pale if n == 0 else hue)
+    if 'lens' in T:
+        p, (rx, ry) = T['lens']; k = told(LOAD, u); r = np.hypot((x - p[0]) / rx, (y - p[1]) / ry); on = np.clip((1.12 - r) * 7, 0, 1)
+        c = lay(c, on * max(0, -k), (70, 60, 40)); c = lay(c, on * max(0, k) * .9, pale); c = lay(c, np.clip(1.2 - r * 1.3, 0, 1) * max(0, k), (255, 255, 255))
+    return c
+
+def blast(col, al, m, aim, vent, u, team):                # light drawn into the barrel m, the flash and the short bolt along 'aim', the steam from 'vent'
+    y, x = np.mgrid[0:CELL, 0:CELL].astype(np.float32); hue = HUE[team]; pale = hue * .35 + 166; pre = col * al[..., None]
+    edge = np.clip(np.minimum(np.minimum(x, CELL - 1 - x), y) / 9, 0, 1); ax, ay = np.float32(aim) / np.hypot(*aim)
+    def lay(w, c):
+        nonlocal pre, al
+        w = np.clip(w * edge, 0, 1); pre = pre * (1 - w[..., None]) + np.float32(c) * w[..., None]; al = al + w * (1 - al)
+    glow = lambda px, py, r: np.exp(-((x - px) ** 2 + (y - py) ** 2) / (r * r))
+    k = max(0, told(LOAD, u)); v = u - FIRE
+    if k > 0 and v < 0:
+        beat = 1 + .1 * np.sin(u * 400); lay(glow(*m, (5 + 13 * k) * beat) * .7 * k, hue); lay(glow(*m, (2 + 5 * k) * beat) * k, (255, 255, 255))
+        for n in range(9):                                # sparks
+            q = (u * 13 + n * .381) % 1; w = np.arctan2(ay, ax) + (n * 2.4 % 3.6 - 1.8); d = 27 * (1 - q) ** 1.3 + 2
+            for z in range(4): lay(glow(m[0] + np.cos(w) * (d + z * 1.1), m[1] + np.sin(w) * (d + z * 1.1), 2.3 - .35 * z) * min(1, q * 4) * min(1, k * 3) * (1 - .25 * z), pale if z == 0 else hue)
+    if 0 <= v < .1:                                       # bolt
+        at = 6 + 430 * v; px, py = m[0] + ax * at, m[1] + ay * at; g = (x - px) * ax + (y - py) * ay; h = -(x - px) * ay + (y - py) * ax; d = np.hypot(np.maximum(np.abs(g) - 7, 0), h); fade = min(1, (.1 - v) / .045)
+        lay(np.exp(-(d / 7.5) ** 2) * .85 * fade, hue); lay(np.exp(-(d / 3.4) ** 2) * fade, (255, 255, 255))
+        tail = np.clip(1 - np.abs(g + 12) / 14, 0, 1) * np.exp(-(h / 3) ** 2); lay(tail * .5 * fade, hue)
+    if 0 <= v < .055:                                     # flash and its ring
+        q = 1 - v / .055; d = np.hypot(x - m[0], y - m[1]); lay(glow(*m, 20) * .7 * q, hue); lay(glow(*m, 9) * q, (255, 255, 255)); lay(np.exp(-((d - 8 - 330 * v) / 2.2) ** 2) * .7 * q, pale)
+    for n in range(6):                                    # steam
+        q = (v - .045 - .02 * n) / .22
+        if 0 < q < 1: px = vent[0] + (n % 3 - 1) * 4 * (1 + q) + 3 * np.sin(4 * q + n); lay(glow(px, vent[1] - 24 * q ** .8, 3.5 + 6 * q) * .62 * min(1, q * 6) * (1 - q), (240, 238, 236))
+    return pre / np.maximum(al, 1e-3)[..., None], al
+
+HUE = {'red': np.float32((60, 60, 255)), 'blue': np.float32((255, 150, 30))}
 def frames(c, a, T):
     H, W = a.shape; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); X, Y = xx - 120, yy - 60; F = T['feet']; out = []
     field = lambda poly, s: cv2.GaussianBlur(cv2.fillPoly(np.zeros((H, W), np.float32), [np.array(poly, np.int32) + [120, 60]], 1), (0, 0), s)
@@ -258,6 +347,9 @@ def frames(c, a, T):
     if T.get('glow'):                                     # its lamps swell and fade
         q = cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_BGR2HSV); q = ((q[..., 0] > 82) & (q[..., 0] < 98) & (q[..., 1] > 70) & (q[..., 2] > 190)).astype(np.float32)
         lit = np.maximum(cv2.GaussianBlur(q, (0, 0), 2), cv2.GaussianBlur(q, (0, 0), 16) * .7)[..., None] * T['glow']
+    if 'visor' in T:                                      # the painted eyes make room for the ones that blink
+        q = cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_BGR2HSV); g = cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(T['visor'], np.int32) + [120, 60]], 1)
+        g = cv2.dilate(((q[..., 2] > 72) & (g > 0)).astype(np.uint8), np.ones((9, 9))) * cv2.erode(g, np.ones((5, 5))); c = cv2.inpaint(c.astype(np.uint8), g, 9, cv2.INPAINT_TELEA).astype(np.float32)
     base = c
     under = None; whole, pieces, seam = np.ones((H, W), np.float32), [], np.zeros((H, W), np.uint8)
     disc = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
@@ -292,7 +384,7 @@ def frames(c, a, T):
     bend_by = lambda q, dx, dy: cv2.remap(q, (xx - dx).astype(np.float32), (yy - dy).astype(np.float32), cv2.INTER_LINEAR)
     over = lambda q, p: q + p * (1 - q[..., 3:])
     for i in range(T.get('n', N)):
-        u = i / T.get('n', N); t = 2 * np.pi * u * T.get('breaths', 1); c = base + (np.array([255, 250, 190], np.float32) - base) * lit * (.5 + .5 * np.sin(t - 1)); up = np.clip((F[1] - Y) / F[1], 0, 1)
+        u = i / T.get('n', N); t = 2 * np.pi * u * T.get('breaths', 1); c = base + (np.array([255, 250, 190], np.float32) - base) * lit * (.5 + .5 * np.sin(t - 1)); c = alight(c, T, u) if 'wire' in T else c; up = np.clip((F[1] - Y) / F[1], 0, 1)
         rise = np.clip((T['hip'] - Y) / 300, 0, 1); dx = 9 * T.get('sway', 1) * np.sin(t) * up ** 1.4; dy = -11 * T.get('sway', 1) * np.sin(t - .3) * rise
         if 'lean' in T: k = told(RECOIL, u); dx = dx + T['lean'][0] * k * up ** 1.2; dy = dy + T['lean'][1] * k * rise
         for w, (sx, sy), keys in slides: k = told(keys, u); dx = dx + w * sx * k; dy = dy + w * sy * k
@@ -316,6 +408,9 @@ def frames(c, a, T):
         if 'fires' in T and not NOFX:
             (mx, my), end, aim = T['fires']; q = total(pieces[0][2]); mx, my = mx + q[0][my + 60, mx + 120], my + q[1][my + 60, mx + 120]
             col, al = fire(col, al, (gx + (mx - F[0]) * k, gy + (my - F[1]) * k), end, aim, u - FIRE, T['team'])
+        if 'blasts' in T and not NOFX:
+            m, aim, vent = T['blasts']; q = total(); on = lambda p: [g + (p[n] + q[n][p[1] + 60, p[0] + 120] - F[n]) * k for n, g in enumerate((gx, gy))]
+            col, al = blast(col, al, on(m), aim, on(vent), u, T['team'])
         out.append(np.dstack([col, al * 255]).clip(0, 255).astype(np.uint8))
     return out
 
@@ -323,7 +418,7 @@ if __name__ == '__main__':
     for name in [q for q in sys.argv[1:] if q[0] != '-'] or TOYS:
         T = TOYS[name]
         for color in [q for q in ('red', 'blue') if f'--{q}' in sys.argv] or ('red', 'blue'):
-            for side in ('front', 'back'):
+            for side in [q for q in ('front', 'back') if f'--{q}' in sys.argv] or ('front', 'back'):
                 art = T['art'][side]; i = cv2.imread(art.format(color).replace('unicorn-red', 'unicorn'), -1)
                 if T.get('swap') and side == 'front' and color == 'blue':  # laid exactly over the red one, which the outlines were drawn on
                     j = cv2.imread(art.format('red').replace('unicorn-red', 'unicorn'), -1); box = lambda q: cv2.boundingRect((q[..., 3] > 128).astype(np.uint8))
