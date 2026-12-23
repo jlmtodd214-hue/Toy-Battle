@@ -1,11 +1,22 @@
 """Board toys animated from drawings: python3 tools/render/toy2d.py [toy ...]
 A toy is two drawings, front and back ('art': where they are; {} is the colour, else one is drawn in 'drawn' and recoloured). Each is bent a little, part by part (points below are in
-a drawing scaled to 1000 high), into a loop of N frames with a cast shadow, laid side by side like the rendered toys:
+a drawing scaled to 1000 high), into a loop of N frames with a cast shadow, laid side by side like the rendered toys ('n' frames where a toy has its own story):
 assets/troops/<toy>-{red,blue}{,-back}-anim.webp and the still <toy>-{red,blue}.webp."""
 import sys, cv2, numpy as np
 from PIL import Image
+NOFX = '--plain' in sys.argv                              # without flash and smoke, to find where the badges may stand
 N, CELL, TALL = 32, 256, 196  # frames, cell and the toy's height in it
 SHADE = (50, 1, 11)           # as the rendered toys' shadows
+# Moves told as a story over the loop (moment, how far), eased from one to the next: Cap'n looks left and right, aims and fires at FIRE
+FIRE = .6
+LOOK = [(0, 0), (.09, -1), (.2, -1), (.31, 1), (.43, 1), (.5, 0), (1, 0)]
+AIM = [(0, 0), (.46, 0), (.51, -.35), (.58, 1), (.6, 1), (.625, 1.5), (.69, .85), (.74, .95), (.86, 0), (.9, -.12), (.95, 0), (1, 0)]
+KICK = [(0, 0), (.1, .25), (.31, -.25), (.5, -.3), (.59, -.2), (.64, 1), (.72, -.3), (.8, .15), (.88, 0), (1, 0)]
+RECOIL = [(0, 0), (.5, 0), (.55, -.35), (.6, -.1), (.63, 1), (.7, -.25), (.77, .12), (.84, 0), (1, 0)]
+BOUNCE = [(0, 0), (.6, 0), (.625, -.6), (.665, 1), (.715, -.55), (.765, .35), (.815, -.15), (.86, 0), (1, 0)]
+def told(keys, u):
+    u %= 1; k = next(k for k in range(1, len(keys)) if keys[k][0] >= u); (a, x), (b, y) = keys[k - 1], keys[k]; q = (u - a) / (b - a)
+    return x + (y - x) * q * q * (3 - 2 * q)
 TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp', 'back': 'tools/render/toys2d/hook-back.webp'},
   'front': {'feet': (420, 978), 'neck': (400, 460), 'hip': 760,
     'holes': [(550, 545, 615, 665)],
@@ -26,18 +37,36 @@ TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp',
       ([(-110, 430), (195, 430), (300, 600), (385, 690), (392, 765), (260, 795), (190, 870), (-110, 900)], (400, 720), -21, .6, 400),
       ([(185, 565), (375, 590), (385, 668), (185, 668)], (400, 540), -5, 2.2, 210)],
     'apart': [([(198, 640), (199, 566), (216, 545), (290, 470), (400, 560), (396, 664), (314, 696), (298, 704), (214, 705), (207, 680)], (2,), 1, 0)]}},
- 'capn': {'drawn': 'blue', 'art': {'front': 'tools/render/toys2d/capn-front.webp', 'back': 'tools/render/toys2d/capn-back.webp'},
-  'front': {'feet': (410, 962), 'neck': (370, 316), 'hip': 640, 'nod': 2.8,
-    'holes': [(605, 300, 645, 345)],
-    'head': [(160, -20), (525, -20), (525, 215), (472, 290), (412, 314), (322, 314), (240, 272), (160, 262)],
+ 'capn2': {'drawn': 'blue', 'art': {'front': 'tools/render/toys2d/capn-front.webp', 'back': 'tools/render/toys2d/capn-back.webp'},  # looks about, then fires a flare
+  'front': {'feet': (410, 962), 'neck': (370, 316), 'hip': 640, 'nod': 1.6, 'n': 56, 'breaths': 2, 'sway': .5,
+    'holes': [(605, 300, 645, 345)], 'lean': (-34, 24),
+    'head': [(160, -60), (535, -60), (535, 215), (472, 290), (412, 314), (322, 314), (240, 272), (150, 262)],
     'parts': [
-      ([(545, 160), (710, 160), (710, 540), (560, 545), (490, 480), (450, 330), (545, 335)], (480, 355), 4, -.6, 0),
-      ([(270, 325), (262, 400), (238, 470), (215, 600), (190, 660), (50, 660), (50, 520), (140, 440), (185, 350)], (250, 365), 3.6, .7, 0)]},
-  'back': {'feet': (385, 958), 'neck': (400, 303), 'hip': 640, 'nod': 2.8, 'holes': [],
-    'head': [(240, -20), (585, -20), (585, 275), (500, 292), (445, 302), (340, 302), (272, 280), (240, 190)],
+      ([(440, 60), (800, 60), (800, 600), (540, 600), (420, 470), (420, 300)], (470, 345), -17, AIM, 0),
+      ([(320, 290), (320, 530), (230, 570), (200, 720), (-60, 720), (-60, 420), (100, 290)], (250, 365), 13, KICK, 0),
+      ([(150, -60), (535, -60), (535, 215), (472, 290), (412, 314), (322, 314), (240, 272), (150, 262)], (370, 330), 6, LOOK, 0)],
+    'slides': [
+      ([(262, 170), (330, 150), (440, 135), (455, 200), (430, 285), (330, 290), (265, 240)], (27, 4), LOOK, 16),
+      ([(150, -60), (535, -60), (535, 170), (470, 150), (380, 150), (240, 200), (240, 262), (150, 262)], (0, -11), BOUNCE, 9),
+      ([(250, 420), (450, 370), (492, 540), (275, 590)], (0, 9), BOUNCE, 12)],
+    'still': (0, 1), 'apart': [([(436, 312), (500, 300), (546, 345), (548, 262), (590, 160), (700, 160), (700, 330), (680, 480), (625, 538), (550, 534), (498, 492), (498, 445), (458, 380), (430, 335)], (), 2,
+      [(436, 312), (530, 305), (548, 560), (498, 492), (498, 445), (436, 385), (428, 335)]),
+      ([(283, 332), (270, 370), (262, 405), (246, 415), (252, 470), (252, 503), (236, 516), (202, 576), (196, 605), (182, 648), (55, 648), (55, 540), (72, 495), (145, 440), (185, 355), (240, 326)], (), 1, [(240, 345), (320, 345), (310, 520), (245, 503)])],
+    'fires': ((650, 190), (212, 20), (.45, -.89))},
+  'back': {'feet': (385, 958), 'neck': (400, 303), 'hip': 640, 'nod': 1.6, 'n': 56, 'breaths': 2, 'sway': .5, 'holes': [], 'lean': (34, 24),
+    'head': [(230, -60), (600, -60), (585, 275), (500, 292), (445, 302), (340, 302), (272, 280), (230, 190)],
     'parts': [
-      ([(55, 195), (205, 195), (215, 330), (330, 325), (352, 400), (335, 520), (270, 548), (150, 500), (95, 460), (55, 300)], (320, 360), -4, -.6, 0),
-      ([(560, 345), (640, 420), (690, 540), (690, 645), (565, 645), (556, 480)], (568, 370), -3.6, .7, 0)]}},
+      ([(-40, 60), (300, 60), (385, 320), (385, 600), (200, 600), (-40, 560)], (335, 385), 17, AIM, 0),
+      ([(470, 290), (680, 290), (820, 450), (820, 720), (530, 720), (470, 530)], (568, 370), -13, KICK, 0),
+      ([(230, -60), (600, -60), (585, 275), (500, 292), (445, 302), (340, 302), (272, 280), (230, 190)], (400, 320), 7, LOOK, 0)],
+    'slides': [
+      ([(255, -60), (560, -60), (560, 215), (440, 180), (290, 110), (255, 100)], (24, 3), LOOK, 16),
+      ([(230, -60), (600, -60), (600, 290), (500, 275), (380, 235), (270, 195), (230, 190)], (0, -11), BOUNCE, 9),
+      ([(368, 340), (570, 345), (570, 560), (545, 585), (335, 580)], (3, 14), BOUNCE, 10)],
+    'still': (0, 1), 'apart': [([(60, 195), (180, 195), (206, 325), (238, 362), (288, 338), (322, 330), (366, 366), (352, 478), (300, 505), (292, 532), (245, 545), (150, 505), (100, 445), (75, 340)], (), 2,
+      [(296, 336), (322, 330), (366, 366), (352, 478), (300, 505), (292, 532)]),
+      ([(545, 342), (605, 395), (645, 460), (674, 525), (682, 575), (666, 612), (622, 634), (580, 624), (564, 585), (555, 512), (557, 400), (541, 366)], (), 1, [(480, 365), (560, 368), (580, 420), (576, 510), (490, 500)])],
+    'fires': ((112, 228), (66, 20), (-.45, -.89))}},
  'robot': {'drawn': 'blue', 'paint': (.88, .98), 'art': {'front': 'assets/cards/robot-{}.webp', 'back': 'tools/render/toys2d/robot-back.webp'},
   'front': {'feet': (365, 984), 'neck': (370, 322), 'hip': 700, 'nod': 2.2, 'holes': [], 'glow': .5,
     'head': [(190, -20), (565, -20), (565, 260), (505, 332), (420, 325), (310, 310), (250, 285), (190, 250)],
@@ -195,11 +224,36 @@ def red(c, paint=(.98, 1.06)):
     n = q.copy(); n[..., 0] = 0; n[..., 1] = np.clip(s * paint[0], 0, 255); n[..., 2] = np.clip(v * paint[1], 0, 255)
     return c * (1 - w) + cv2.cvtColor(n.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32) * w
 
+def fire(col, al, m, end, aim, v, team):                  # the flash at the barrel m, the flare that flies up to 'end' and burns there, the smoke; v: time since the shot
+    if v < 0: return col, al
+    y, x = np.mgrid[0:CELL, 0:CELL].astype(np.float32); hue = np.float32((70, 60, 255) if team == 'red' else (255, 140, 40)); pre = col * al[..., None]
+    edge = np.clip(np.minimum(np.minimum(x, CELL - 1 - x), y) / 10, 0, 1)
+    def lay(w, c):
+        nonlocal pre, al
+        w = np.clip(w * edge, 0, 1); pre = pre * (1 - w[..., None]) + np.float32(c) * w[..., None]; al = al + w * (1 - al)
+    glow = lambda px, py, r: np.exp(-((x - px) ** 2 + (y - py) ** 2) / (r * r))
+    for n in range(4):                                    # smoke
+        q = (v - .012 * n) / .3
+        if 0 < q < 1: lay(glow(m[0] + aim[0] * (6 + 22 * q + 5 * n) + 3 * np.sin(5 * q + n * 2), m[1] + aim[1] * (6 + 26 * q + 5 * n), 4 + 9 * q) * .42 * (1 - q) ** 1.3, (225, 222, 220))
+    q = v / .24
+    if q < 1:                                             # flare and its trail
+        at = lambda q: (lambda e: (m[0] + (end[0] - m[0]) * e, m[1] + (end[1] - m[1]) * e + 7 * max(0, q - .4)))(1 - (1 - min(1, q * 2.2)) ** 2.4)
+        fade = min(1, (1 - q) * 3); beat = 1 + .16 * np.sin(v * 190)
+        for n in range(1, 6): px, py = at(max(0, q - .035 * n)); lay(glow(px, py, 4.6 - .5 * n) * .5 * fade * (1 - n / 7), hue)
+        px, py = at(q); lay(glow(px, py, 12 * beat) * .6 * fade, hue); lay(glow(px, py, 6 * beat) * fade, hue * .5 + 127); lay(np.clip(glow(px, py, 4) * 1.7, 0, 1) * fade, (255, 255, 255))
+    if v < .045:                                          # flash
+        q = 1 - v / .045; px, py = m[0] + aim[0] * 5, m[1] + aim[1] * 5; w = np.arctan2(y - py, x - px); d = np.hypot(x - px, y - py)
+        lay(glow(px, py, 21) * .55 * q, (90, 190, 255)); lay(np.clip(1.5 - d / (9 + 9 * np.abs(np.cos(w * 3 + .5)) ** 3), 0, 1) * q, (150, 235, 255)); lay(glow(px, py, 7) * q, (255, 255, 255))
+    return pre / np.maximum(al, 1e-3)[..., None], al
+
 def frames(c, a, T):
     H, W = a.shape; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); X, Y = xx - 120, yy - 60; F = T['feet']; out = []
     field = lambda poly, s: cv2.GaussianBlur(cv2.fillPoly(np.zeros((H, W), np.float32), [np.array(poly, np.int32) + [120, 60]], 1), (0, 0), s)
     head = field(T['head'], 16); parts = [(field(p, r[5] if len(r) > 5 else 11), *r[:4], r[4] if len(r) > 4 else 0) for p, *r in T['parts']]
+    slides = [(field(p, soft), by, keys) for p, by, keys, soft in T.get('slides', [])]
     turn = lambda p, deg: (-(Y - p[1]) * np.radians(deg), (X - p[0]) * np.radians(deg))
+    def swing(p, deg):                                    # a true turn, for the bigger moves
+        k, q = np.cos(np.radians(deg)), np.sin(np.radians(deg)); x, y = X - p[0], Y - p[1]; return x - (k * x + q * y), y - (k * y - q * x)
     lit = np.zeros((H, W, 1), np.float32)
     if T.get('glow'):                                     # its lamps swell and fade
         q = cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_BGR2HSV); q = ((q[..., 0] > 82) & (q[..., 0] < 98) & (q[..., 1] > 70) & (q[..., 2] > 190)).astype(np.float32)
@@ -237,13 +291,15 @@ def frames(c, a, T):
     body = trim(a * whole, seam) if pieces and under is None else a * whole
     bend_by = lambda q, dx, dy: cv2.remap(q, (xx - dx).astype(np.float32), (yy - dy).astype(np.float32), cv2.INTER_LINEAR)
     over = lambda q, p: q + p * (1 - q[..., 3:])
-    for i in range(N):
-        t = 2 * np.pi * i / N; c = base + (np.array([255, 250, 190], np.float32) - base) * lit * (.5 + .5 * np.sin(t - 1)); up = np.clip((F[1] - Y) / F[1], 0, 1)
-        dx = 9 * np.sin(t) * up ** 1.4; dy = -11 * np.sin(t - .3) * np.clip((T['hip'] - Y) / 300, 0, 1)
+    for i in range(T.get('n', N)):
+        u = i / T.get('n', N); t = 2 * np.pi * u * T.get('breaths', 1); c = base + (np.array([255, 250, 190], np.float32) - base) * lit * (.5 + .5 * np.sin(t - 1)); up = np.clip((F[1] - Y) / F[1], 0, 1)
+        rise = np.clip((T['hip'] - Y) / 300, 0, 1); dx = 9 * T.get('sway', 1) * np.sin(t) * up ** 1.4; dy = -11 * T.get('sway', 1) * np.sin(t - .3) * rise
+        if 'lean' in T: k = told(RECOIL, u); dx = dx + T['lean'][0] * k * up ** 1.2; dy = dy + T['lean'][1] * k * rise
+        for w, (sx, sy), keys in slides: k = told(keys, u); dx = dx + w * sx * k; dy = dy + w * sy * k
         x, y = turn(T['neck'], T.get('nod', 1.9) * np.sin(t - .8)); nod = (head * x, head * y); pull = []
         for w, p, deg, late, bend, snap in parts:
             d = np.hypot(X - p[0], Y - p[1]); s = np.clip(d / bend, 0, 1.3) if bend else 1
-            x, y = turn(p, deg * ((.5 - .5 * np.cos(snap * t - late)) ** 1.5 if snap else np.sin(t - late - (1.3 * s if bend else 0)) * (s if bend else 1))); pull.append((w * x, w * y))
+            x, y = swing(p, deg * told(late, u)) if isinstance(late, list) else turn(p, deg * ((.5 - .5 * np.cos(snap * t - late)) ** 1.5 if snap else np.sin(t - late - (1.3 * s if bend else 0)) * (s if bend else 1))); pull.append((w * x, w * y))
         total = lambda free=(): [d + (0 if -1 in free else nod[k]) + sum(q[k] for n, q in enumerate(pull) if n not in free) for k, d in enumerate((dx, dy))]
         p = bend_by(np.dstack([c if under is None else under, np.ones_like(a)]) * body[..., None], *total(T.get('still', ())))
         for pa, src, free, behind in pieces:
@@ -257,13 +313,16 @@ def frames(c, a, T):
         gyy, gxx = np.mgrid[0:CELL, 0:CELL].astype(np.float32); pool = np.exp(-(((gxx - gx + 4) / T.get('pool', 46)) ** 2 + ((gyy - gy + 3) / 11) ** 2) ** 1.5)
         sh = np.maximum(sh * .42 * np.clip(gxx / 22, 0, 1), pool * .4); ta = toy[..., 3]; al = ta + sh * (1 - ta)
         col = (toy[..., :3] + np.array(SHADE, np.float32) * (sh * (1 - ta))[..., None]) / np.maximum(al, 1e-3)[..., None]
+        if 'fires' in T and not NOFX:
+            (mx, my), end, aim = T['fires']; q = total(pieces[0][2]); mx, my = mx + q[0][my + 60, mx + 120], my + q[1][my + 60, mx + 120]
+            col, al = fire(col, al, (gx + (mx - F[0]) * k, gy + (my - F[1]) * k), end, aim, u - FIRE, T['team'])
         out.append(np.dstack([col, al * 255]).clip(0, 255).astype(np.uint8))
     return out
 
 if __name__ == '__main__':
-    for name in sys.argv[1:] or TOYS:
+    for name in [q for q in sys.argv[1:] if q[0] != '-'] or TOYS:
         T = TOYS[name]
-        for color in ('red', 'blue'):
+        for color in [q for q in ('red', 'blue') if f'--{q}' in sys.argv] or ('red', 'blue'):
             for side in ('front', 'back'):
                 art = T['art'][side]; i = cv2.imread(art.format(color).replace('unicorn-red', 'unicorn'), -1)
                 if T.get('swap') and side == 'front' and color == 'blue':  # laid exactly over the red one, which the outlines were drawn on
@@ -280,6 +339,6 @@ if __name__ == '__main__':
                     k = np.zeros(a.shape, np.float32); [cv2.fillPoly(k, [np.array(q, np.int32) + [120, 60]], 1) for q in T[side]['cloth']]; k = cv2.GaussianBlur(k, (0, 0), 1.5)[..., None]
                     q = cv2.cvtColor(was.astype(np.uint8), cv2.COLOR_BGR2HSV).astype(np.float32); m = (q[..., 0] > 88) & (q[..., 0] < 150); q[..., 1] = np.where(m, np.minimum(q[..., 1] * .5, 70), q[..., 1])
                     c = c * k + cv2.cvtColor(q.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32) * (1 - k)
-                f = frames(c, a, dict(T[side], hair=color if T.get('swap') else None)); b = '-back' if side == 'back' else ''
+                f = frames(c, a, dict(T[side], hair=color if T.get('swap') else None, team=color)); b = '-back' if side == 'back' else ''
                 Image.fromarray(cv2.cvtColor(np.hstack(f), cv2.COLOR_BGRA2RGBA)).save(f'assets/troops/{name}-{color}{b}-anim.webp', quality=74, alpha_quality=75, method=6)
                 if side == 'front': cv2.imwrite(f'assets/troops/{name}-{color}.webp', f[0], [cv2.IMWRITE_WEBP_QUALITY, 88])
