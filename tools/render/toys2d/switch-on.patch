@@ -48,10 +48,15 @@ index 921675f..2f33566 100644
  }
  
 diff --git a/js/looks.js b/js/looks.js
-index 865099f..5873548 100644
+index 865099f..6e5b118 100644
 --- a/js/looks.js
 +++ b/js/looks.js
-@@ -6,7 +6,7 @@ export const LOOKS = {
+@@ -2,11 +2,11 @@
+ // but players can swap which toy plays it and rename it. Saved per device.
+ export const LOOKS = {
+   bop: { file: 0, name: 'Bop', title: 'Jack-in-the-Box', quote: 'Surprise!' },
+-  rattles: { file: 1, name: 'Rattles', title: 'Skeleton Warrior', quote: 'I have a bone to pick!' },
++  rattles: { file: 'skully', frames: 32, badges: { front: [-93, -166, 68, -146], back: [-70, -157, 78, -150] }, name: 'Rattles', title: 'Skeleton Warrior', quote: 'I have a bone to pick!' },
    rumble: { file: 2, name: 'Rumble', title: 'Tin Drummer', quote: 'Fall in, troops!' },
    cosmo: { file: 3, name: 'Cosmo', title: 'Toy Astronaut', quote: 'One small step for toys!' },
    dusty: { file: 4, name: 'Dusty', title: 'Toy Cowboy', quote: 'Yee-haw, over the fence!' },

@@ -52,7 +52,7 @@ TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp',
       ([(510, 270), (650, 275), (755, 450), (755, 650), (580, 660), (580, 500), (600, 440), (550, 412)], (570, 330), -3, .7, 0)]}},
  'roxy': {'art': {'front': 'assets/cards/trex.webp', 'back': 'tools/render/toys2d/roxy-back.webp'},  # the same for both sides
   'front': {'feet': (475, 950), 'neck': (430, 410), 'hip': 760, 'nod': 2, 'holes': [],
-    'apart': [  # pieces drawn on their own: outline, the parts (by number) that don't pull them, whether they lie behind, a row (and its two ends) to continue upwards
+    'apart': [  # pieces drawn on their own: outline, the parts (by number, -1 the head) that don't pull them, whether they lie behind, a row (and its two ends) to continue upwards
       # or the outline of what goes on unseen behind the next piece
       ([(70, 485), (150, 480), (215, 488), (262, 455), (275, 610), (130, 650), (70, 610)], (0,), 0, 0),
       ([(620, 520), (690, 540), (709, 600), (712, 690), (750, 722), (805, 795), (870, 830), (870, 1000), (570, 1000), (560, 800), (600, 640)], (1,), 0, 0),
@@ -72,7 +72,23 @@ TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp',
       ([(615, 225), (715, 245), (800, 262), (800, 400), (645, 395)], (650, 225), -20, 0, 0, 2, 15),
       ([(-110, 300), (180, 320), (290, 470), (390, 505), (440, 540), (478, 690), (478, 770), (330, 800), (150, 800), (100, 900), (-110, 900)], (470, 650), -19, .6, 430),
       ([(690, 440), (740, 400), (830, 420), (865, 500), (845, 580), (690, 580)], (660, 480), -5, -.6, 0),
-      ([(315, 300), (440, 300), (412, 380), (372, 455), (335, 500), (315, 420)], (380, 465), 4, 2.4, 0)]}}}
+      ([(315, 300), (440, 300), (412, 380), (372, 455), (335, 500), (315, 420)], (380, 465), 4, 2.4, 0)]}},
+ 'skully': {'drawn': 'red', 'art': {'front': 'assets/cards/skull-{}.webp', 'back': 'tools/render/toys2d/skully-back.webp'},
+  'front': {'feet': (495, 980), 'neck': (490, 392), 'hip': 700, 'nod': 2.8, 'holes': [(560, 430, 640, 620)],
+    'head': [(230, -60), (1000, -60), (1000, 320), (700, 320), (640, 305), (582, 392), (440, 402), (300, 370), (230, 270)],
+    'parts': [
+      ([(628, 40), (1000, 40), (1000, 340), (700, 330), (622, 215)], (628, 165), 17, 1.7, 170),
+      ([(-110, 40), (110, 40), (200, 350), (280, 385), (345, 385), (412, 380), (418, 450), (385, 560), (300, 730), (140, 730), (-110, 560)], (392, 420), 6.5, -.6, 0),
+      ([(592, 380), (640, 330), (740, 318), (1000, 318), (1000, 800), (660, 800), (592, 620)], (610, 380), 4.5, .9, 0),
+      ([(425, 366), (470, 350), (545, 338), (592, 320), (592, 396), (440, 402)], (590, 330), 9, 0, 0, 4, 6)],
+    'apart': [([(586, 540), (592, 440), (640, 368), (720, 330), (800, 330), (930, 440), (930, 620), (860, 770), (740, 770), (640, 700)], (-1, 0), 0, 0)]},
+  'back': {'feet': (470, 950), 'neck': (435, 330), 'hip': 700, 'nod': 2.8, 'holes': [],
+    'head': [(-110, -60), (640, -60), (640, 230), (560, 315), (500, 345), (440, 330), (400, 290), (320, 250), (290, 290), (-110, 290)],
+    'parts': [
+      ([(322, 60), (300, 40), (-110, 40), (-110, 340), (250, 330), (326, 210)], (335, 152), -17, 1.7, 170),
+      ([(500, 340), (560, 335), (640, 380), (680, 40), (1000, 40), (1000, 420), (800, 670), (640, 645), (560, 550), (552, 480), (500, 420)], (530, 385), -6.5, -.6, 0),
+      ([(-110, 270), (290, 285), (370, 310), (382, 370), (322, 430), (318, 640), (200, 690), (-110, 690)], (350, 350), -4.5, .9, 0)],
+    'apart': [([(80, 460), (110, 340), (160, 290), (240, 282), (300, 330), (330, 312), (375, 330), (375, 370), (318, 430), (318, 560), (270, 670), (150, 670)], (-1, 0), 0, 0)]}}}
 
 def clean(i, holes):
     if i.shape[2] == 3:                                   # on white paper: the paper is what is pale and joined to the edge
@@ -140,11 +156,11 @@ def frames(c, a, T):
     for i in range(N):
         t = 2 * np.pi * i / N; c = base + (np.array([255, 250, 190], np.float32) - base) * lit * (.5 + .5 * np.sin(t - 1)); up = np.clip((F[1] - Y) / F[1], 0, 1)
         dx = 9 * np.sin(t) * up ** 1.4; dy = -11 * np.sin(t - .3) * np.clip((T['hip'] - Y) / 300, 0, 1)
-        x, y = turn(T['neck'], T.get('nod', 1.9) * np.sin(t - .8)); dx = dx + head * x; dy = dy + head * y; pull = []
+        x, y = turn(T['neck'], T.get('nod', 1.9) * np.sin(t - .8)); nod = (head * x, head * y); pull = []
         for w, p, deg, late, bend, snap in parts:
             d = np.hypot(X - p[0], Y - p[1]); s = np.clip(d / bend, 0, 1.3) if bend else 1
             x, y = turn(p, deg * ((.5 - .5 * np.cos(snap * t - late)) ** 1.5 if snap else np.sin(t - late - (1.3 * s if bend else 0)) * (s if bend else 1))); pull.append((w * x, w * y))
-        total = lambda free=(): (dx + sum(q[0] for n, q in enumerate(pull) if n not in free), dy + sum(q[1] for n, q in enumerate(pull) if n not in free))
+        total = lambda free=(): [d + (0 if -1 in free else nod[k]) + sum(q[k] for n, q in enumerate(pull) if n not in free) for k, d in enumerate((dx, dy))]
         p = bend_by(np.dstack([c, np.ones_like(a)]) * body[..., None], *total())
         for pa, src, free, behind in pieces:
             q = bend_by(np.dstack([c if src is None else src, np.ones_like(a)]) * pa[..., None], *total(free)); p = over(p, q) if behind else over(q, p)
