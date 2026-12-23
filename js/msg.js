@@ -38,10 +38,11 @@ function slim(state) {
 
 // Links end with ".<length>z" so they always finish on a letter: Messages tends to leave a
 // trailing "-" or "_" out of the tappable link, which would cut off the game data.
-export async function linkFor(game, fromColor) {
+// `page` picks what the link shows in Messages: '' = your move, 'challenge.html', 'result.html' (see tools/pages.py).
+export async function linkFor(game, fromColor, page = '') {
   const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: slim(game.state) };
   const data = await encode(env);
-  return `${location.origin}${location.pathname}#g=${data}.${data.length.toString(36)}z`;
+  return `${new URL(`./${page}`, location.href.split(/[?#]/)[0])}#g=${data}.${data.length.toString(36)}z`;
 }
 
 export function readHash() {

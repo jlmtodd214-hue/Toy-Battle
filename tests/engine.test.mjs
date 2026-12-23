@@ -1,6 +1,7 @@
 // Run with: node tests/engine.test.mjs
 import { botAction } from '../js/bot.js';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { MAP_LIST, MAPS } from '../js/maps.js';
 import * as E from '../js/engine.js';
 import { botTurnActions, expertAction } from '../js/bot.js';
@@ -279,6 +280,11 @@ test('the bot uses its abilities unless leaving them is clearly better', () => {
     while (!s.winner) { const a = toAction(s, decide(search(s, { budgetMs: 1e9, maxSims: 60 }))); if (s.pending) { asked++; if (!a.skip) used++; } s = E.apply(s, a); }
   }
   assert.ok(asked > 20 && used / asked > .9, `${used} of ${asked}`);
+});
+
+test('link pages match index.html apart from their preview', () => {
+  const strip = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').split('\n').filter((l) => !/og:(title|description|image)"|name="description"/.test(l)).join('\n');
+  for (const f of ['challenge.html', 'result.html']) assert.equal(strip(f), strip('index.html'), `${f}: run python3 tools/pages.py`);
 });
 
 console.log(`${passed} tests passed`);

@@ -1,4 +1,4 @@
-// The picture shown with a shared link (assets/og-chest.jpg, 1200 x 630), taken from the app's own home screen.
+// The picture shown with a shared link (assets/og-chest.jpg for a move, og-challenge.jpg, og-result.jpg; 1200 x 630), taken from the app's own home screen.
 //   python3 -m http.server 8765 &   then   node tools/render/og.cjs
 const { chromium } = require('playwright');
 (async () => {
@@ -20,6 +20,9 @@ const { chromium } = require('playwright');
     card.querySelector('.c').append(chest); document.body.append(card);
   });
   await p.waitForTimeout(800);
-  await p.screenshot({ path: 'assets/og-chest.jpg', type: 'jpeg', quality: 88, clip: { x: 0, y: 0, width: 400, height: 210 } });
+  for (const [name, label, face, edge] of [['chest', 'Your move!', '#62d066, #28a043', '#14672a'], ['challenge', 'New challenge!', '#f0605a, #c4282c', '#7c1216'], ['result', 'Game over!', '#5b9cf5, #2563c9', '#143a7c']]) {
+    await p.evaluate(([label, face, edge]) => { const m = document.querySelector('#og .m'); m.textContent = label; if (label.length > 11) { m.style.fontSize = '15.5px'; m.style.padding = '8px 11px 9px'; } m.style.background = `linear-gradient(${face})`; m.style.boxShadow = `inset 0 1px 0 #fff7, 0 2.5px 0 ${edge}, 0 5px 9px #0007`; }, [label, face, edge]);
+    await p.screenshot({ path: `assets/og-${name}.jpg`, type: 'jpeg', quality: 88, clip: { x: 0, y: 0, width: 400, height: 210 } });
+  }
   await b.close();
 })();

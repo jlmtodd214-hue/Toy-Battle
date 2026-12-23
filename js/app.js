@@ -421,8 +421,8 @@ function sendSheet(v, g, invite = false) {
     const a = ev.target.closest('[data-act]')?.dataset.act;
     if (a !== 'msg-send' && a !== 'msg-copy') return;
     ev.stopPropagation();
-    const url = await Msg.linkFor(g, g.myColor);
-    // Only the link: Messages turns any words sent with it into a second bubble, and its preview says "Your move!".
+    const url = await Msg.linkFor(g, g.myColor, over ? 'result.html' : opp === 'Friend' ? 'challenge.html' : ''); // (still 'Friend' = they have not answered yet)
+    // Only the link: Messages turns any words sent with it into a second bubble, and its preview says what it is.
     if (a === 'msg-send' && navigator.share) {
       try { await navigator.share({ url }); layer.innerHTML = ''; v.renderOverlay(); } catch { /* cancelled */ }
       return;
@@ -432,7 +432,7 @@ function sendSheet(v, g, invite = false) {
 }
 
 async function openFromLink(code) {
-  history.replaceState(null, '', location.pathname + location.search);
+  history.replaceState(null, '', './' + location.search);
   let env;
   try { env = await Msg.decodeLink(code); } catch { toast('That game link is damaged or incomplete.'); return home(); }
   const s = env.s, local = Msg.get(env.id);
