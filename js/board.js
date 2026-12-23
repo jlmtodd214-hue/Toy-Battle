@@ -92,12 +92,12 @@ export function renderStatic(m, { flip = false } = {}) {
 // Electricity on a 2D board (js/flow.js): ready-made glows that fade in and out, and sparks sliding along the paths. Only
 // opacity and transform ever change, so nothing is redrawn. fitBoard keeps this layer over the board.
 // On the Death Star a few lamps at the edges swell slowly, each with a halo (x, y of its picture in FLOW, halo's size,
-// colour, seconds), and a little smoke curls out from beneath both rockets (x, y of the nozzle, size).
+// colour, seconds), and a little smoke curls out from beneath both rockets (x, y of the nozzle, size, puffs).
 const SWELL = [[121, 1090, 120, 250, '255,70,90', 5.6], [1288, 726, 120, 200, '70,190,255', 6.4], [97, 433, 170, 110, '255,170,70', 5.2], [1274, 235, 120, 210, '70,190,255', 7.2],
   [1099, 1434, 130, 160, '255,70,90', 6], [70, 986, 150, 110, '255,170,70', 6.8], [309, 78, 140, 150, '255,70,90', 7.6]];
-const PADS = [[254, 1440, 1], [1211, 193, .62]];
-const launchSmoke = () => PADS.map(([x, y, k], j) => `<div class="launch" style="animation-delay:${-j * 5}s">${Array.from({ length: 10 }, (_, i) => {
-  const w = 150 * k, T = 7.5; return `<q class="${i % 2 ? 'r' : 'l'}" style="left:${pc100(x - w / 2)};top:${pc100(y - w / 2)};width:${pc100(w)};height:${pc100(w)};background-image:url(assets/boards/winter2d-smoke.webp);background-position:${(i % 3) * 50}% 0;--d:${70 + (i * 37) % 50}%;--u:${-6 - (i * 23) % 26}%;animation-duration:${T}s;animation-delay:${(-T * i / 10 - j * 2).toFixed(2)}s"></q>`; }).join('')}</div>`).join('');
+const PADS = [[254, 1440, 1, 6], [1211, 193, .62, 4]];
+const launchSmoke = () => PADS.map(([x, y, k, N], j) => `<div class="launch" style="animation-delay:${-j * 5}s">${Array.from({ length: N }, (_, i) => {
+  const w = 150 * k, T = 7.5; return `<q class="${i % 2 ? 'r' : 'l'}" style="left:${pc100(x - w / 2)};top:${pc100(y - w / 2)};width:${pc100(w)};height:${pc100(w)};background-image:url(assets/boards/winter2d-smoke.webp);background-position:${(i % 3) * 50}% 0;--d:${70 + (i * 37) % 50}%;--u:${-6 - (i * 23) % 26}%;animation-duration:${T}s;animation-delay:${(-T * i / N - j * 2).toFixed(2)}s"></q>`; }).join('')}</div>`).join('');
 export function renderFlow(m) {
   const F = FLOW[m.id]; if (!F) return '';
   const pc = (v) => `${+(v / (W / 100)).toFixed(3)}%`, img = (n) => `assets/boards/${m.id}-${n}.webp`;
