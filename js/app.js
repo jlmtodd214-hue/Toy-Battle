@@ -406,13 +406,11 @@ function playMsg(g, { invite = false } = {}) {
 }
 
 function sendSheet(v, g, invite = false) {
-  const me = g.names[g.myColor], opp = g.names[E.other(g.myColor)], s = g.state;
+  const opp = g.names[E.other(g.myColor)], s = g.state;
   const over = s.phase === 'over';
   const title = invite ? `Send the invite` : over ? 'Send the result' : 'Send your move';
   const desc = invite ? `${esc(opp === 'Friend' ? 'Your friend' : opp)} goes first. Send them the game in Messages.`
     : over ? 'Let your friend see how it ended.' : `Send it to ${esc(opp)} in Messages. They tap the link to play their turn.`;
-  const text = invite ? `${me} challenged you to Toybox Tactics! Tap to play your move:`
-    : over ? `Game over in Toybox Tactics! Tap to see the result:` : `${me} played their move in Toybox Tactics. Your turn!`;
   v.sheet(`<h3>${title}</h3><p>${desc}</p>
     <button class="btn go big" data-act="msg-send">${icon('chat')}Send in Messages</button>
     <button class="btn" data-act="msg-copy">${icon('link')}Copy link</button>`);
@@ -422,11 +420,12 @@ function sendSheet(v, g, invite = false) {
     if (a !== 'msg-send' && a !== 'msg-copy') return;
     ev.stopPropagation();
     const url = await Msg.linkFor(g, g.myColor);
+    // Only the link: Messages turns any words sent with it into a second bubble, and its preview says "Your move!".
     if (a === 'msg-send' && navigator.share) {
-      try { await navigator.share({ title: 'Toybox Tactics', text, url }); layer.innerHTML = ''; v.renderOverlay(); } catch { /* cancelled */ }
+      try { await navigator.share({ url }); layer.innerHTML = ''; v.renderOverlay(); } catch { /* cancelled */ }
       return;
     }
-    try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Link copied. Paste it into Messages.'); } catch { prompt('Copy this link and send it:', url); }
+    try { await navigator.clipboard.writeText(url); toast('Link copied. Paste it into Messages.'); } catch { prompt('Copy this link and send it:', url); }
   };
 }
 
