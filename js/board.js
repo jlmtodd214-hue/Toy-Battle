@@ -7,6 +7,7 @@ import { C, P } from './paint.js';
 import { LAYOUT } from './layout.js';
 import { FLOW } from './flow.js';
 import { GLOW } from './glow.js';
+import { PITCH } from './pitch.js';
 import { PLANTS } from './wind.js';
 import { FLAT_LAYOUT } from './layout-flat.js';
 
@@ -157,6 +158,23 @@ export function renderYard(m, flip) {
   const fires = Y.fires.map(([x, y], i) => `<s style="${box(x - 80, y - 78, 160, 145)};--s:.38;animation-duration:${4.6 + i * .7}s;animation-delay:${-i * 1.9}s"></s><div class="fire" style="${box(x - 32, y - 54, 64, 67)}"><u style="${url('flame')};animation-delay:${(-i * .73).toFixed(2)}s"></u></div>${[0, 1].map((k) => `<i style="${box(x - 5 + k * 9, y - 46, 5, 5)};animation-delay:${-(i * 3.7 + k * 6.1).toFixed(1)}s"></i>`).join('')}`).join('');
   const lit = Y.lit ? `<u class="window" style="${box(...Y.lit, 66, 46)};${bit(840, 0, 66, 46)}"></u>` : '';
   return `<div class="flow cosy yard" aria-hidden="true">${lit}${lampLight(Y.homes)}${pumpkins}${fires}</div>`;
+}
+
+// Match day on the 2D Quidditch pitch (tools/render/pitch2d.py, js/pitch.js): rippling flags, fans who hop in small groups
+// and now and then send a wave round the stands, statues that flutter, a shine on the hoops and a snitch that darts by.
+export function renderPitch(m, flip) {
+  if (m.id !== 'stadium2d') return '';
+  const v = flip ? 'b' : 'r', p = (a, b) => `${+(a / b * 100).toFixed(3)}%`, box = (x, y, w, h) => `left:${p(x, W)};top:${p(y, W)};width:${p(w, W)};height:${p(h, W)}`;
+  const bit = (name, [SW, SH], x, y, w, h) => `background-image:url(assets/boards/stadium2d-${name}.webp);background-position:${p(x, SW - w)} ${p(y, SH - h)};background-size:${p(SW, w)} ${p(SH, h)}`, BITS = [600, 200];
+  const F = PITCH.flags, C = PITCH.crowd;
+  const flags = F.at.map(([x, y, w, h, u, t, hang], i) => `<div class="cloth" style="${box(x, y, w, h)}"><u class="${hang ? 'hang' : ''}" style="${bit(`${v}-flags`, F.sheet, u, t, w * 16, h)};animation-delay:${-(i * .37).toFixed(2)}s"></u></div>`).join('');
+  // the wave starts on the left and goes round; nearer fans hop higher
+  const crowd = C.at.map((chunk, i) => { const [x, y, w, h] = chunk[0], cx = x + w / 2, cy = y + h / 2, turn = (Math.atan2(cy - 800, cx - 800) / Math.PI + 1) / 2, k = cy > 900 ? 1 : cy > 400 ? .8 : .55;
+    return `<div class="fans" style="animation-delay:${(turn * 5 - 46).toFixed(2)}s;--h:${(-4.4 * k / 16).toFixed(3)}%">${chunk.map(([x, y, w, h, u, t], j) => `<u style="${box(x, y, w, h)};${bit(`${v}-crowd`, C.sheet, u, t, w, h)};--h:${(-3.4 * k / h * 100).toFixed(1)}%;animation-delay:${-((i * 5.3 + j * 8.7) % 17).toFixed(2)}s"></u>`).join('')}</div>`; }).join('');
+  const wings = PITCH.wings.map(([x, y, w, h, u, ox, oy], i) => `<u style="${box(x, y, w, h)};${bit('bits', BITS, u, 0, w, h)}"></u><u class="wing" style="${box(x, y, w, h)};${bit('bits', BITS, u, 100, w, h)};transform-origin:${ox}% ${oy}%;--a:${i % 2 ? 1 : -1};animation-delay:${i > 1 ? -9 : 0}s"></u>`).join('');
+  const hoops = PITCH.hoops.map(([x, y, w, h], i) => `<div class="hoop" style="${box(x - w / 2 / .82, y - h / 2 / .82, w / .82, h / .82)}"><u style="${bit('bits', BITS, 450, 100, 100, 100)};animation-delay:${(i * 1.5 + (i > 2 ? 9 : 2)).toFixed(1)}s"></u></div>`).join('');
+  const snitch = `<div class="snitch" style="${box(-130, 0, 112, 80)}"><s></s><div class="buzz">${['l', 'r'].map((c) => `<u class="${c}" style="${bit('bits', BITS, 300, 100, 53, 80)}"></u>`).join('')}<u class="ball" style="${bit('bits', BITS, 400, 0, 44, 44)}"></u></div></div>`;
+  return `<div class="flow pitch" aria-hidden="true">${crowd}${flags}${wings}${hoops}${snitch}</div>`;
 }
 
 // A river that flows on a 2D board: two strips of water (tools/render/river2d.py) slide along beneath a cut-out of the
