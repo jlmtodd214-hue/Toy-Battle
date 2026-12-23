@@ -791,3 +791,9 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 @keyframes cosyTwinkle { 0%, 100% { opacity: 0; } 50% { opacity: .78; } }
 @keyframes cosyLamp { 0%, 100% { opacity: calc(var(--s) * .08); } 45% { opacity: var(--s); } 56% { opacity: calc(var(--s) * .86); } 66% { opacity: calc(var(--s) * .96); } }
 @keyframes cosySmoke { 0% { opacity: 0; transform: translate(0, 14%) scale(.24); } 6% { opacity: 1; transform: translate(3%, 0) scale(.36); } 28% { opacity: .9; transform: translate(20%, -52%) scale(.55) rotate(10deg); } 60% { opacity: .55; transform: translate(56%, -122%) scale(.88) rotate(22deg); } 100% { opacity: 0; transform: translate(112%, -205%) scale(1.25) rotate(36deg); } }
+/* a river that flows (renderRiver): only transform moves; seen from the other side it runs the other way */
+.flow .river { overflow: hidden; }
+.river em { position: absolute; left: 0; top: 0; height: 100%; background-repeat: repeat-x; animation: riverRun 20s linear infinite; }
+.river.back em { animation-direction: reverse; }
+.flow .river img { position: absolute; opacity: 1; animation: none; }
+@keyframes riverRun { from { transform: translateX(var(--by)); } to { transform: none; } }

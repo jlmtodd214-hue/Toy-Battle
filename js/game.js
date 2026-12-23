@@ -1,7 +1,7 @@
 // The in-game screen: board, HUD, hand (tap a card, then a base, to deploy), effect prompts.
 import * as E from './engine.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
-import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
+import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
 import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
@@ -150,7 +150,7 @@ export class GameView {
     const highlight = this.highlights();
     const key = m.id + flip;
     if (this.staticKey !== key) {
-      this.$('.bl-static').innerHTML = renderStatic(m, { flip }) + renderFlow(m) + renderGlow(m, flip); this.staticKey = key;
+      this.$('.bl-static').innerHTML = renderStatic(m, { flip }) + renderFlow(m) + renderGlow(m, flip) + renderRiver(m, flip); this.staticKey = key;
       this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}-blur.webp`, document.baseURI).href})`);
     }
     patch(this.$('.bl-dyn'), renderDynamic(s, m, {

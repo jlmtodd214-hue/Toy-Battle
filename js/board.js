@@ -111,6 +111,16 @@ export function renderGlow(m, flip) {
   return `<div class="flow cosy" aria-hidden="true">${bulbs}${lamps}${puffs}</div>`;
 }
 
+// A river that flows on a 2D board: two strips of water (tools/render/river2d.py) slide along beneath a cut-out of the
+// painted banks, rocks and bridges. y, height: the strip on the board; each picture of water repeats every `tile` units.
+const RIVER = { fort2d: { y: 680, h: 170, tile: 800 } };
+export function renderRiver(m, flip) {
+  const R = RIVER[m.id]; if (!R) return '';
+  const img = (n) => `assets/boards/${m.id}-${n}.webp`, pc = (v) => `${v / W * 100}%`;
+  const water = (n, sec) => `<em style="width:${100 + R.tile / W * 100}%;--by:${-R.tile / (W + R.tile) * 100}%;background-image:url(${img(n)});background-size:${R.tile / (W + R.tile) * 100}% 100%;animation-duration:${sec}s"></em>`;
+  return `<div class="flow" aria-hidden="true"><div class="river${flip ? ' back' : ''}" style="left:0;top:${pc(R.y)};width:100%;height:${pc(R.h)}">${water('water', 20)}${water('ripples', 12)}<img src="${img(`${flip ? 'b' : 'r'}-shore`)}" alt=""></div></div>`;
+}
+
 // ---- discarded cards: the hand card redrawn in plain SVG (same geometry as the hand card's CSS, laid out in a
 // 90 x 120 box). Plain SVG draws identically in every browser.
 const CARD_W = 112, CARD_H = 149;
