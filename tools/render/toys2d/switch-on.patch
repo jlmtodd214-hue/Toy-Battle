@@ -1,5 +1,5 @@
 diff --git a/js/board.js b/js/board.js
-index 921675f..d31d4db 100644
+index 921675f..2f33566 100644
 --- a/js/board.js
 +++ b/js/board.js
 @@ -1,6 +1,7 @@
@@ -27,9 +27,9 @@ index 921675f..d31d4db 100644
 -    ${discs}
 -    <g class="token${fresh}">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0), color === (opts.flip ? 'blue' : 'red'))}</g>
 -    <g transform="translate(${-66 * k} ${-140 * k}) scale(${k})">
-+  // The badges stand further out round a drawn toy, clear of its feather and sword, but never past the board's edge.
++  // The badges stand further out round a drawn toy, just clear of it (looks.js), but never past the board's edge.
 +  const mine = color === (opts.flip ? 'blue' : 'red'), drawn = LOOKS[slot(t).look].frames;
-+  const [ox, by, px, cy] = !drawn ? [-66, -140, 64, -134] : mine ? [-88, -163, 74, -148] : [-72, -162, 88, -172];
++  const [ox, by, px, cy] = drawn ? LOOKS[slot(t).look].badges[mine ? 'back' : 'front'] : [-66, -140, 64, -134];
 +  const bx = drawn ? Math.max(ox, (EDGE - x) / k + 23) : ox, cx = drawn ? Math.min(px, (W - EDGE - x) / k - 17) : px;
 +  const toy = `<g class="token${fresh}">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0), mine)}</g>`;
 +  const badge = `<g transform="translate(${bx * k} ${by * k}) scale(${k})">
@@ -48,18 +48,22 @@ index 921675f..d31d4db 100644
  }
  
 diff --git a/js/looks.js b/js/looks.js
-index 865099f..d0c63ba 100644
+index 865099f..cfb22ea 100644
 --- a/js/looks.js
 +++ b/js/looks.js
-@@ -16,7 +16,7 @@ export const LOOKS = {
+@@ -16,10 +16,10 @@ export const LOOKS = {
    trex: { file: 'trex', name: 'Chomper', title: 'Toy T. rex', quote: 'Tiny arms, big roar!' },
    trex2: { file: 'trex2', name: 'Stomper', title: 'Classic Toy T. rex', quote: 'Old school roar!' },
    dino: { file: 'dino', name: 'Trike', title: 'Toy Triceratops', quote: 'Horns first!' },
 -  monkey: { file: 'monkey', name: 'Cap\'n Banana', title: 'Monkey Pirate', quote: 'Arr, hand over the bananas!' },
-+  monkey: { file: 'hook', frames: 32, name: 'Cap\'n Banana', title: 'Monkey Pirate', quote: 'Arr, hand over the bananas!' },
++  monkey: { file: 'hook', frames: 32, badges: { front: [-72, -162, 88, -172], back: [-88, -163, 74, -148] }, name: 'Cap\'n Banana', title: 'Monkey Pirate', quote: 'Arr, hand over the bananas!' },
    duck: { file: 'duck', name: 'Mallory', title: 'Toy Mallard', quote: 'Quack attack!' },
    lion: { file: 'lion', name: 'Sunny', title: 'Toy Lion', quote: 'Hear me roar!' },
-   commando: { file: 'commando', name: 'Scout', title: 'Toy Commando', quote: 'Eyes on the prize!' },
+-  commando: { file: 'commando', name: 'Scout', title: 'Toy Commando', quote: 'Eyes on the prize!' },
++  commando: { file: 'capn', frames: 32, badges: { front: [-64, -142, 64, -142], back: [-70, -142, 54, -140] }, name: 'Scout', title: 'Toy Commando', quote: 'Eyes on the prize!' },
+   guard: { file: 'guard', name: 'Sarge', title: 'Toy Guard', quote: 'Left, right, left!' },
+   knight: { file: 'knight', name: 'Sir Clank', title: 'Toy Knight', quote: 'For the toybox!' },
+   ninja: { file: 'ninja', name: 'Shade', title: 'Toy Ninja', quote: 'You never saw me.' },
 diff --git a/js/troops.js b/js/troops.js
 index 4586261..7c76ca0 100644
 --- a/js/troops.js

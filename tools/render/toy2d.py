@@ -1,11 +1,11 @@
 """Board toys animated from drawings: python3 tools/render/toy2d.py [toy ...]
-A toy is two drawings, its card (front) and toys2d/<toy>-back.webp. Each is bent a little, part by part (points below are in
+A toy is two drawings, front and back ('art': where they are; {} is the colour, else one is drawn in 'drawn' and recoloured). Each is bent a little, part by part (points below are in
 a drawing scaled to 1000 high), into a loop of N frames with a cast shadow, laid side by side like the rendered toys:
 assets/troops/<toy>-{red,blue}{,-back}-anim.webp and the still <toy>-{red,blue}.webp."""
 import sys, cv2, numpy as np
 N, CELL, TALL = 32, 256, 196  # frames, cell and the toy's height in it
 SHADE = (50, 1, 11)           # as the rendered toys' shadows
-TOYS = {'hook': {'card': 'monkey',
+TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp', 'back': 'tools/render/toys2d/hook-back.webp'},
   'front': {'feet': (420, 978), 'neck': (400, 460), 'hip': 760,
     'holes': [(550, 545, 615, 665)],
     'head': [(215, 0), (864, 0), (864, 250), (690, 400), (600, 462), (330, 462), (270, 420), (205, 250)],
@@ -19,9 +19,26 @@ TOYS = {'hook': {'card': 'monkey',
       ([(60, -20), (335, -20), (368, 90), (358, 185), (290, 165), (60, 210)], (355, 172), -6, 1.7, 290),
       ([(760, 100), (880, 100), (880, 380), (810, 690), (620, 680), (555, 615), (520, 560), (590, 500), (640, 425), (700, 425)], (540, 540), -3.4, -.6, 0),
       ([(10, 520), (192, 520), (196, 640), (208, 716), (380, 690), (385, 765), (200, 805), (10, 790)], (400, 720), -9, .6, 400),
-      ([(185, 565), (375, 590), (385, 668), (185, 668)], (400, 540), -5, 2.2, 210)]}}}
+      ([(185, 565), (375, 590), (385, 668), (185, 668)], (400, 540), -5, 2.2, 210)]}},
+ 'capn': {'drawn': 'blue', 'art': {'front': 'tools/render/toys2d/capn-front.webp', 'back': 'tools/render/toys2d/capn-back.webp'},
+  'front': {'feet': (410, 962), 'neck': (370, 316), 'hip': 640, 'nod': 2.8,
+    'holes': [(605, 300, 645, 345)],
+    'head': [(160, -20), (525, -20), (525, 215), (472, 290), (412, 314), (322, 314), (240, 272), (160, 262)],
+    'parts': [
+      ([(545, 160), (710, 160), (710, 540), (560, 545), (490, 480), (450, 330), (545, 335)], (480, 355), 4, -.6, 0),
+      ([(270, 325), (262, 400), (238, 470), (215, 600), (190, 660), (50, 660), (50, 520), (140, 440), (185, 350)], (250, 365), 3.6, .7, 0)]},
+  'back': {'feet': (385, 958), 'neck': (400, 303), 'hip': 640, 'nod': 2.8, 'holes': [],
+    'head': [(240, -20), (585, -20), (585, 275), (500, 292), (445, 302), (340, 302), (272, 280), (240, 190)],
+    'parts': [
+      ([(55, 195), (205, 195), (215, 330), (330, 325), (352, 400), (335, 520), (270, 548), (150, 500), (95, 460), (55, 300)], (320, 360), -4, -.6, 0),
+      ([(560, 345), (640, 420), (690, 540), (690, 645), (565, 645), (556, 480)], (568, 370), -3.6, .7, 0)]}}}
 
 def clean(i, holes):
+    if i.shape[2] == 3:                                   # on white paper: the paper is what is pale and joined to the edge
+        w = (i.min(2) > 228).astype(np.uint8); n, l = cv2.connectedComponents(w, connectivity=4); f = 1000 / i.shape[0]
+        out = np.isin(l, np.unique(np.r_[l[0], l[-1], l[:, 0], l[:, -1]])) & (w > 0)
+        for x, y, x2, y2 in holes: b = np.s_[int(y / f):int(y2 / f), int(x / f):int(x2 / f)]; out[b] |= w[b] > 0
+        i = np.dstack([i, np.where(out, 0, 255).astype(np.uint8)]); holes = []
     i = cv2.copyMakeBorder(cv2.resize(i, (round(i.shape[1] * 1000 / i.shape[0]), 1000), interpolation=cv2.INTER_AREA if i.shape[0] > 1000 else cv2.INTER_CUBIC), 60, 60, 120, 120, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0))
     a = i[..., 3].copy()
     for x, y, x2, y2 in holes: b = np.zeros(a.shape, bool); b[y + 60:y2 + 60, x + 120:x2 + 120] = True; a[cv2.dilate((b & (i[..., :3].max(2) < 34)).astype(np.uint8), np.ones((3, 3))) > 0] = 0
@@ -38,6 +55,15 @@ def blue(c):
     n = q.copy(); n[..., 0] = 108; n[..., 1] = np.clip(s * 1.02, 0, 255); n[..., 2] = np.clip(v * 1.02, 0, 255)
     return c * (1 - w) + cv2.cvtColor(n.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32) * w
 
+def red(c):
+    q = cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_BGR2HSV).astype(np.float32); h, s, v = q[..., 0], q[..., 1], q[..., 2]
+    w = np.clip((s - 110) / 50, 0, 1) * np.clip((h - 98) / 5, 0, 1) * np.clip((124 - h) / 5, 0, 1)
+    near = cv2.GaussianBlur(cv2.dilate((w > .5).astype(np.float32), np.ones((9, 9))), (0, 0), 2)  # the paint's own pale shine and rim
+    w = np.maximum(w, near * np.clip((s - 14) / 14, 0, 1) * np.clip((h - 88) / 6, 0, 1) * np.clip((150 - h) / 10, 0, 1))
+    w = cv2.GaussianBlur(w.astype(np.float32), (0, 0), 1)[..., None]
+    n = q.copy(); n[..., 0] = 0; n[..., 1] = np.clip(s * .98, 0, 255); n[..., 2] = np.clip(v * 1.06, 0, 255)
+    return c * (1 - w) + cv2.cvtColor(n.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32) * w
+
 def frames(c, a, T):
     H, W = a.shape; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); X, Y = xx - 120, yy - 60; F = T['feet']; out = []
     field = lambda poly, s: cv2.GaussianBlur(cv2.fillPoly(np.zeros((H, W), np.float32), [np.array(poly, np.int32) + [120, 60]], 1), (0, 0), s)
@@ -46,7 +72,7 @@ def frames(c, a, T):
     for i in range(N):
         t = 2 * np.pi * i / N; up = np.clip((F[1] - Y) / F[1], 0, 1)
         dx = 9 * np.sin(t) * up ** 1.4; dy = -11 * np.sin(t - .3) * np.clip((T['hip'] - Y) / 300, 0, 1)
-        x, y = turn(T['neck'], 1.9 * np.sin(t - .8)); dx = dx + head * x; dy = dy + head * y
+        x, y = turn(T['neck'], T.get('nod', 1.9) * np.sin(t - .8)); dx = dx + head * x; dy = dy + head * y
         for w, p, deg, late, bend in parts:
             d = np.hypot(X - p[0], Y - p[1]); s = np.clip(d / bend, 0, 1.3) if bend else 1
             x, y = turn(p, deg * (np.sin(t - late - (1.3 * s if bend else 0)) * (s if bend else 1))); dx = dx + w * x; dy = dy + w * y
@@ -69,9 +95,10 @@ if __name__ == '__main__':
         T = TOYS[name]
         for color in ('red', 'blue'):
             for side in ('front', 'back'):
-                i = cv2.imread(f"assets/cards/{T['card']}-{color}.webp" if side == 'front' else f'tools/render/toys2d/{name}-back.webp', -1)
-                if side == 'front' and color == 'blue': i = cv2.resize(i, (cv2.imread(f"assets/cards/{T['card']}-red.webp", -1).shape[1] * i.shape[0] // 420, i.shape[0]))
-                c, a = clean(i, T[side]['holes']); c = blue(c) if side == 'back' and color == 'blue' else c
+                art = T['art'][side]; i = cv2.imread(art.format(color), -1)
+                if '{}' in art and color == 'blue': i = cv2.resize(i, (cv2.imread(art.format('red'), -1).shape[1] * i.shape[0] // 420, i.shape[0]))
+                c, a = clean(i, T[side]['holes'])
+                if '{}' not in art and color != T['drawn']: c = (blue if color == 'blue' else red)(c)
                 f = frames(c, a, T[side]); b = '-back' if side == 'back' else ''
                 cv2.imwrite(f'assets/troops/{name}-{color}{b}-anim.webp', np.hstack(f), [cv2.IMWRITE_WEBP_QUALITY, 84])
                 if side == 'front': cv2.imwrite(f'assets/troops/{name}-{color}.webp', f[0], [cv2.IMWRITE_WEBP_QUALITY, 88])
