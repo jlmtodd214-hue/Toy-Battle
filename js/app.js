@@ -216,7 +216,7 @@ function playBot(g) {
     onCommit: (s, v) => { g.state = s; store.set('tt.bot', g); runBot(v, g); },
     onExit: () => home(),
     onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, g.human); store.set('tt.bot', g); v.setState(g.state); } }),
-    onRematch: () => startBot(g.state.mapId, g.level),
+    onRematch: () => mapPicker('Rematch: choose a map', (id) => startBot(id, botLevel()), { levelPick: true }),
   });
   runBot(view, g);
 }
@@ -297,7 +297,7 @@ function playLocal(g, fresh = false) {
     onCommit: (s) => { g.state = s; store.set('tt.local', g); },
     onExit: () => home(),
     onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, v.s.current); store.set('tt.local', g); v.setState(g.state); } }),
-    onRematch: () => { const n = { state: E.newGame({ mapId: g.state.mapId }), names: g.names }; store.set('tt.local', n); playLocal(n, true); },
+    onRematch: () => mapPicker('Rematch: choose a map', (id) => { const n = { state: E.newGame({ mapId: id }), names: g.names }; store.set('tt.local', n); playLocal(n, true); }),
   });
   if (g.state.phase !== 'over') { view.passScreen = true; view.render(); }
   void fresh;
@@ -399,7 +399,7 @@ function playMsg(g, { invite = false, send = invite } = {}) {
       resign: () => { g.state = forfeit(v.s, g.myColor); Msg.save(g); v.setState(g.state); sendSheet(v, g); },
       send: g.state.current !== g.myColor || g.state.phase === 'over' ? () => sendSheet(v, g) : null,
     }),
-    onRematch: () => createMsgGame(g.state.mapId, g.names[g.myColor]),
+    onRematch: () => mapPicker('Rematch: choose a map', (id) => createMsgGame(id, g.names[g.myColor]), { back: 'msg' }),
   });
   if (send) sendSheet(view, g, invite);
   else if (g.state.phase !== 'over' && g.state.current !== g.myColor) toast(`Waiting for ${g.names[E.other(g.myColor)]} to send their move back.`);
