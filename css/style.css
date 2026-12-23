@@ -982,3 +982,15 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .winshow .spark { border-radius: 50%; background: radial-gradient(closest-side, #fff 0 34%, rgb(var(--c)) 58%, rgb(var(--c), 0)); }
 .winshow .spark.star { border-radius: 0; background: var(--bits) 57.1429% 0 / 400% 266.667% no-repeat; }
 .calm .flow .star, .calm .flow .mist, .calm .flow .cloud, .calm .flow .fall u { animation-play-state: paused !important; }
+.flow.winshow u { opacity: 1; animation: none; }
+.winshow .drake-shade { background: url(../assets/boards/fort2d-dragon-shade.webp) 0 0 / 100% 100% no-repeat; }
+.winshow .drake, .winshow .drake-shade { transform-origin: 50% 42%; }
+.winshow .drake u { position: absolute; top: 0; left: 0; width: 50%; height: 100%; background-size: 200% 100%; background-position: 100% 0; transform-origin: 91% 34%; will-change: transform; }
+.winshow .drake .r { left: 9%; }
+.winshow .drake .trunk { left: 25%; background-position: 0 0; }
+.winshow .puff { background: url(../assets/boards/fort2d-fire.webp) 0 0 / 400% 100% no-repeat; }
+.winshow .glowfire { background: radial-gradient(closest-side, #fff3b0e8 0, #ffb52ec0 34%, #ff6a1470 64%, #ff3c0000); }
+.winshow .spark.ember { --c: 255, 138, 24; }
+.winshow .banner { overflow: hidden; opacity: 1; }
+.winshow .banner u { inset: 0; position: absolute; background: url(../assets/boards/fort2d-banners.webp) 0 0 / 700% 200% no-repeat; }
+.winshow .rod { border-radius: 99px; background: linear-gradient(#ffe48a, #f2ae2c 45%, #a8650f); box-shadow: 0 2px 3px #0006; }

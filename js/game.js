@@ -1,6 +1,6 @@
 // The in-game screen: board, HUD, hand (tap a card, then a base, to deploy), effect prompts.
 import * as E from './engine.js';
-import { hasWin, playWin } from './win.js';
+import { hasWin, playWin, winReady } from './win.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
 import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
 import { playShow } from './show.js';
@@ -72,6 +72,7 @@ export class GameView {
 
   // Quietly fetch the toys that may still come, so a freshly placed one shows up at once.
   async warm() {
+    if (hasWin(this.m)) winReady(this.m);
     const me = this.viewer;
     for (const t of [0, 1, 2, 3, 4, 5, 6, 7]) for (const url of [backSheetSrc(t, me), sheetSrc(t, E.other(me))]) {
       if (!this.root.isConnected || !this.$('.bl-dyn')) return;
@@ -129,7 +130,8 @@ export class GameView {
     let skip; const tapped = new Promise((r) => { skip = r; });
     this.winning = { skip, from: performance.now() };
     this.winDone = (async () => {
-      await Promise.race([new Promise((r) => { this.winTimer = setTimeout(r, wait); }), tapped]);
+      const pics = winReady(this.m); await Promise.race([new Promise((r) => { this.winTimer = setTimeout(r, wait); }), tapped]);
+      await Promise.race([pics, tapped, new Promise((r) => setTimeout(r, 2500))]);
       if (!this.root.isConnected) return;
       const show = playWin(this, () => this.endSound(true));
       await Promise.race([show.done, tapped]); show.end();
