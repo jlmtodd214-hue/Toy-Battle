@@ -103,16 +103,42 @@ export function renderFlow(m) {
 
 // Cosy light on a 2D board (js/glow.js): every lamp breathes at its own slow pace, the Christmas bulbs twinkle in three
 // groups, and smoke drifts from the player's own chimney. It lies under the toys; again only opacity and transform move.
+const pc100 = (v) => `${+(v / (W / 100)).toFixed(3)}%`;
 export function renderGlow(m, flip) {
   const G = GLOW[m.id]?.[flip ? 'b' : 'r']; if (!G) return '';
-  const pc = (v) => `${+(v / (W / 100)).toFixed(3)}%`, img = (n) => `assets/boards/${m.id}-${n}.webp`;
+  const img = (n) => `assets/boards/${m.id}-${n}.webp`;
   const bulbs = [1, 2, 3].map((k) => `<img class="bulbs b${k}" src="${img(`${flip ? 'b' : 'r'}-twinkle${k}`)}" alt="">`).join('');
-  const many = G.lamps.filter((l) => l[5]).length; let n = 0; // candles flutter one after another, evenly spread
-  const lamps = G.lamps.map(([x, y, w, h, s, candle], i) => { const t = candle ? 45 : 7 + (i * 1.37) % 3, turn = candle ? ((n++ * 7) % many) / many : (i * .618) % 1, when = `animation-duration:${t.toFixed(2)}s;animation-delay:${(-t * turn).toFixed(2)}s`;
+  return `<div class="flow cosy" aria-hidden="true">${bulbs}${lampLight(G.lamps)}${chimney(...G.smoke)}</div>`;
+}
+function lampLight(list) {
+  const pc = pc100, many = list.filter((l) => l[5]).length; let n = 0; // candles flutter one after another, evenly spread
+  return list.map(([x, y, w, h, s, candle], i) => { const t = candle ? 45 : 7 + (i * 1.37) % 3, turn = candle ? ((n++ * 7) % many) / many : (i * .618) % 1, when = `animation-duration:${t.toFixed(2)}s;animation-delay:${(-t * turn).toFixed(2)}s`;
     const at = (k) => `left:${pc(x - w * k / 2)};top:${pc(y - h * k / 2)};width:${pc(w * k)};height:${pc(h * k)}`;
     return (candle ? `<s class="pane p${i % 3}" style="${at(.5)};${when}"></s>` : '') + `<s${candle ? ` class="candle c${i % 3}"` : ''} style="${at(1)};--s:${s};${when}"></s>`; }).join('');
-  const N = 9, T = 10.8, puffs = Array.from({ length: N }, (_, i) => `<q style="left:${pc(G.smoke[0] - 65)};top:${pc(G.smoke[1] - 72)};width:${pc(130)};height:${pc(130)};background-image:url(${img('smoke')});background-position:${(i % 3) * 50}% 0;animation-duration:${T}s;animation-delay:${(-T * i / N).toFixed(2)}s"></q>`).join('');
-  return `<div class="flow cosy" aria-hidden="true">${bulbs}${lamps}${puffs}</div>`;
+}
+// smoke from a chimney's mouth at x, y: N puffs one after another, k times the size
+function chimney(x, y, k = 1, N = 9) {
+  const pc = pc100, T = 10.8;
+  return Array.from({ length: N }, (_, i) => `<q style="left:${pc(x - 65 * k)};top:${pc(y - 72 * k)};width:${pc(130 * k)};height:${pc(130 * k)};background-image:url(assets/boards/winter2d-smoke.webp);background-position:${(i % 3) * 50}% 0;animation-duration:${T}s;animation-delay:${(-T * i / N).toFixed(2)}s"></q>`).join('');
+}
+
+// The Shire in 2D (tools/render/shire2d.py): a waterfall and its wheel, smoking chimneys, lamplight, the two painted flags
+// in a breeze and three butterflies going from flower to flower. Places in board units.
+const LAMPS = [[704, 1483, 150, 160, .9, 1], [914, 1483, 150, 160, .9, 1], [733, 126, 110, 120, .8, 1], [878, 126, 110, 120, .8, 1], [343, 464, 110, 120, .8, 1], [470, 462, 110, 120, .8, 1], [1147, 790, 115, 125, .8, 1], [1288, 787, 115, 125, .8, 1], [101, 301, 115, 125, .8, 1], [259, 299, 115, 125, .8, 1]];
+const FLIGHT = [[555, 822, 41], [1016, 306, 37], [957, 1014, 34]]; // where each butterfly starts, seconds for its round
+export function renderShire(m, flip) {
+  if (m.id !== 'hills2d') return '';
+  const img = (n) => `url(assets/boards/hills2d-${n}.webp)`, p = (a, b) => `${+(a / b * 100).toFixed(3)}%`, box = (x, y, w, h, X = 0, Y = 0, PW = W, PH = PW) => `left:${p(x - X, PW)};top:${p(y - Y, PH)};width:${p(w, PW)};height:${p(h, PH)}`;
+  const bit = (x, y, w, h) => `background:${img('bits')} ${p(x, 440 - w)} ${p(y, 160 - h)} / ${p(440, w)} ${p(160, h)}`; // a piece of the sheet
+  const inF = (x, y, w, h) => box(x, y, w, h, 60, 0, 250, 205);
+  const falls = `<div class="falls" style="${box(60, 0, 250, 205)}"><div style="${inF(108, 10, 84, 132)}"><em style="height:${p(400, 132)};background-image:${img('fall')};background-size:100% 50%"></em><em class="fast" style="height:${p(480, 132)};background-image:${img('glint')};background-size:100% 50%"></em></div>
+    <div style="${inF(84, 144, 192, 54)}"><em class="pool" style="width:${p(520, 192)};background-image:${img('ripple')};background-size:50% 100%"></em></div><img ${SHOWN} src="assets/boards/hills2d-falls.webp" alt="">
+    <s style="${inF(98, 124, 52, 34)}"></s><s style="${inF(132, 128, 56, 36)};animation-delay:-1.1s"></s><s style="${inF(158, 122, 46, 32)};animation-delay:-2s"></s>
+    <div class="slant" style="${inF(208.5, 54, 100, 100)}"><u class="wheel" style="${bit(0, 0, 100, 100)}"></u></div><u style="${inF(200, 15, 110, 145)};${bit(104, 0, 110, 145)}"></u></div>`;
+  const flag = (x, y, far) => `<div class="banner" style="${box(x - 3, y - 23, 66, 50)}"><u style="top:${!!far !== !!flip ? -100 : 0}%;background-image:${img('flags')}"></u></div>`;
+  const flags = `<u style="${box(890, 1296, 80, 56)};${bit(218, 0, 80, 56)}"></u><u style="${box(840, -36, 80, 60)};${bit(302, 0, 80, 60)}"></u>${flag(902, 1323, 0)}${flag(850, -7, 1)}`;
+  const flies = FLIGHT.map(([x, y, sec], i) => `<div class="fly f${i}" style="${box(x - 22, y - 22, 44, 44)};animation-duration:${sec}s;animation-delay:${-i * 9}s">${['', 'l'].map((c) => `<u class="${c}" style="${bit(218 + 30 * i, 64, 26, 44)}"></u>`).join('')}</div>`).join('');
+  return `<div class="flow cosy shire" aria-hidden="true">${falls}${flags}${lampLight(LAMPS)}<div class="haze">${chimney(753, 14, .55, 6)}${chimney(752, 1309, .85, 8)}</div>${flies}</div>`;
 }
 
 // A river that flows on a 2D board: two strips of water (tools/render/river2d.py) slide along beneath a cut-out of the
