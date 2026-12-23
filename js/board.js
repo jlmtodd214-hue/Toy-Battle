@@ -106,7 +106,7 @@ export function renderGlow(m, flip) {
   const G = GLOW[m.id]?.[flip ? 'b' : 'r']; if (!G) return '';
   const pc = (v) => `${+(v / (W / 100)).toFixed(3)}%`, img = (n) => `assets/boards/${m.id}-${n}.webp`;
   const bulbs = [1, 2].map((k) => `<img class="bulbs b${k}" src="${img(`${flip ? 'b' : 'r'}-lights${k}`)}" alt="">`).join('');
-  const lamps = G.lamps.map(([x, y, w, h, s], i) => { const t = 3.8 + (i * 1.37) % 1.8; return `<s style="left:${pc(x - w / 2)};top:${pc(y - h / 2)};width:${pc(w)};height:${pc(h)};--s:${s};animation-duration:${t.toFixed(2)}s;animation-delay:${(-t * ((i * .618) % 1)).toFixed(2)}s"></s>`; }).join('');
+  const lamps = G.lamps.map(([x, y, w, h, s, every], i) => { const t = every || 3.8 + (i * 1.37) % 1.8, when = `animation-duration:${t.toFixed(2)}s;animation-delay:${(-t * ((i * .618) % 1)).toFixed(2)}s`; return `${every ? `<s class="dip" style="left:${pc(x - 42)};top:${pc(y - 55)};width:${pc(84)};height:${pc(110)};${when}"></s>` : ''}<s${every ? ' class="faulty"' : ''} style="left:${pc(x - w / 2)};top:${pc(y - h / 2)};width:${pc(w)};height:${pc(h)};--s:${s};${when}"></s>`; }).join('');
   const N = 9, T = 10.8, puffs = Array.from({ length: N }, (_, i) => `<q style="left:${pc(G.smoke[0] - 65)};top:${pc(G.smoke[1] - 72)};width:${pc(130)};height:${pc(130)};background-image:url(${img('smoke')});background-position:${(i % 3) * 50}% 0;animation-duration:${T}s;animation-delay:${(-T * i / N).toFixed(2)}s"></q>`).join('');
   return `<div class="flow cosy" aria-hidden="true">${bulbs}${lamps}${puffs}</div>`;
 }

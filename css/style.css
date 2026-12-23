@@ -785,6 +785,11 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .flow .bulbs.b2 { animation-delay: -1.8s; }
 .flow s { opacity: calc(var(--s) * .4); background: radial-gradient(closest-side, #fff0b088 0, #ffd880a0 24%, #ffb24a98 46%, #ff9a3c50 72%, #ff963c00); animation: cosyLamp 5s ease-in-out infinite; }
 .flow q { opacity: 0; quotes: none; background-size: 300% 100%; animation: cosySmoke 10.8s linear infinite; }
+/* lanterns with an old wick: steady, then a quick flutter (the glow drops while the glass darkens) */
+.flow .faulty { animation-name: cosyFaulty; animation-timing-function: linear; }
+.flow .dip { opacity: 0; background: radial-gradient(closest-side, #4a2408cc 0 45%, #4a240800); animation-name: cosyDip; animation-timing-function: linear; }
+@keyframes cosyFaulty { 0% { opacity: .55; } 12% { opacity: .95; } 25% { opacity: .5; } 38% { opacity: .95; } 52% { opacity: .55; } 66%, 70% { opacity: .95; } 70.7% { opacity: .1; } 71.6% { opacity: .8; } 72.4% { opacity: .2; } 73.6%, 76% { opacity: 1; } 76.8% { opacity: .15; } 78.4% { opacity: .9; } 88% { opacity: .85; } 100% { opacity: .55; } }
+@keyframes cosyDip { 0%, 70% { opacity: 0; } 70.7% { opacity: .75; } 71.6% { opacity: .1; } 72.4% { opacity: .6; } 73.6%, 76% { opacity: 0; } 76.8% { opacity: .7; } 78.4%, 100% { opacity: 0; } }
 @keyframes cosyTwinkle { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 @keyframes cosyLamp { 0%, 100% { opacity: calc(var(--s) * .08); } 45% { opacity: var(--s); } 56% { opacity: calc(var(--s) * .86); } 66% { opacity: calc(var(--s) * .96); } }
 @keyframes cosySmoke { 0% { opacity: 0; transform: translate(0, 14%) scale(.24); } 6% { opacity: 1; transform: translate(3%, 0) scale(.36); } 28% { opacity: .9; transform: translate(20%, -52%) scale(.55) rotate(10deg); } 60% { opacity: .55; transform: translate(56%, -122%) scale(.88) rotate(22deg); } 100% { opacity: 0; transform: translate(112%, -205%) scale(1.25) rotate(36deg); } }
