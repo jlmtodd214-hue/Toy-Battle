@@ -2,7 +2,7 @@
 The two views are one drawing in two colours, so their difference finds the flags. Makes, for each view,
 stadium2d-{r,b}-flags.webp (every flag rippling, 16 frames side by side, over the ground it hides) and -crowd.webp (the people
 in the stands, in small groups that can hop); stadium2d-bits.webp (the statues' wings and what lies behind them, the snitch,
-the shine for the hoops) and js/pitch.js (where it all goes, in board units)."""
+the shine for the hoops), stadium2d-riders.webp (from riders/: red flies right, blue left) and js/pitch.js (where it all goes, in board units)."""
 import json, sys, cv2, numpy as np
 O=500
 def whole(v):  # the board with the strips above and below it; y starts at -500
@@ -112,7 +112,10 @@ if __name__=='__main__':
     D['hoops']=[]
     D['hoops']=[[722,1328,63,53],[805,1280,65,54],[888,1328,63,53],[736,8,54,50],[802,-14,52,48],[867,9,54,50]]  # the middle of each ring's gold: x, y, width, height
     yy,xx=np.mgrid[-50:50,-50:50].astype(np.float32); rr=np.hypot(xx,yy); th=np.arctan2(yy,xx); arc=np.exp(-(rr-41)**2/(2*4.4**2))*1.35*(np.exp(-(th/.42)**2)+.6*np.exp(-((th+.95)/.24)**2)); bits[100:200,450:550]=np.dstack([np.full((100,100),228),np.full((100,100),252),np.full((100,100),255),arc.clip(0,1)*255])
-    write('bits',bits,88); print(D['hoops'],len(ps),len(flat),D['wings'])
+    rd=np.zeros((240,480,4),np.uint8)
+    for k,n in enumerate(('red','blue')):
+        q=cv2.imread(f'tools/render/riders/{n}.webp',-1).astype(np.float32); f=236/max(q.shape[:2]); a=q[...,3:]/255; q=np.dstack([q[...,:3]*a,a]); q=cv2.resize(q,None,fx=f,fy=f,interpolation=cv2.INTER_AREA); a=q[...,3:]; c=np.clip(q[...,:3]/np.maximum(a,1e-3),0,255); c=255*(c/255)**.78; h,w=c.shape[:2]; x,y=k*240+(240-w)//2,(240-h)//2; rd[y:y+h,x:x+w]=np.dstack([c,a*255])
+    write('riders',rd,86); write('bits',bits,88); print(D['hoops'],len(ps),len(flat),D['wings'])
     open('js/pitch.js','w').write('// Made by tools/render/pitch2d.py: the 2D Quidditch pitch\'s flags, crowd, statue wings and hoops, in board units.\nexport const PITCH = '+json.dumps(D,default=int,separators=(',',':'))+';\n')
     if len(sys.argv)>1:
         o=[]
