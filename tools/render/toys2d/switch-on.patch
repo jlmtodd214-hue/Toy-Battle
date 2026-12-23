@@ -48,10 +48,10 @@ index 921675f..2f33566 100644
  }
  
 diff --git a/js/looks.js b/js/looks.js
-index 865099f..6e5b118 100644
+index 865099f..8a89acd 100644
 --- a/js/looks.js
 +++ b/js/looks.js
-@@ -2,11 +2,11 @@
+@@ -2,24 +2,24 @@
  // but players can swap which toy plays it and rename it. Saved per device.
  export const LOOKS = {
    bop: { file: 0, name: 'Bop', title: 'Jack-in-the-Box', quote: 'Surprise!' },
@@ -65,8 +65,9 @@ index 865099f..6e5b118 100644
    cuddles: { file: 6, name: 'Cuddles', title: 'Teddy Medic', quote: 'Group hug!' },
    treads: { file: 7, name: 'Treads', title: 'Wind-up Tank', quote: 'Rolling out!' },
    pegasus: { file: 'pegasus', name: 'Skydancer', title: 'Toy Pegasus', quote: 'Up, up and away!' },
-@@ -14,12 +14,12 @@ export const LOOKS = {
-   unicorn2: { file: 'unicorn2', name: 'Twinkle', title: 'Classic Toy Unicorn', quote: 'Sparkles never go out of style!' },
+   unicorn: { file: 'unicorn', name: 'Sparkle', title: 'Toy Unicorn', quote: 'Magic on the move!' },
+-  unicorn2: { file: 'unicorn2', name: 'Twinkle', title: 'Classic Toy Unicorn', quote: 'Sparkles never go out of style!' },
++  unicorn2: { file: 'star', frames: 32, badges: { front: [-84, -157, 40, -149], back: [-42, -155, 57, -154] }, name: 'Twinkle', title: 'Classic Toy Unicorn', quote: 'Sparkles never go out of style!' },
    dragon: { file: 'dragon', name: 'Ember', title: 'Toy Dragon', quote: 'Feeling fired up!' },
    trex: { file: 'trex', name: 'Chomper', title: 'Toy T. rex', quote: 'Tiny arms, big roar!' },
 -  trex2: { file: 'trex2', name: 'Stomper', title: 'Classic Toy T. rex', quote: 'Old school roar!' },

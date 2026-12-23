@@ -88,7 +88,33 @@ TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp',
       ([(322, 60), (300, 40), (-110, 40), (-110, 340), (250, 330), (326, 210)], (335, 152), -17, 1.7, 170),
       ([(500, 340), (560, 335), (640, 380), (680, 40), (1000, 40), (1000, 420), (800, 670), (640, 645), (560, 550), (552, 480), (500, 420)], (530, 385), -6.5, -.6, 0),
       ([(-110, 270), (290, 285), (370, 310), (382, 370), (322, 430), (318, 640), (200, 690), (-110, 690)], (350, 350), -4.5, .9, 0)],
-    'apart': [([(80, 460), (110, 340), (160, 290), (240, 282), (300, 330), (330, 312), (375, 330), (375, 370), (318, 430), (318, 560), (270, 670), (150, 670)], (-1, 0), 0, 0)]}}}
+    'apart': [([(80, 460), (110, 340), (160, 290), (240, 282), (300, 330), (330, 312), (375, 330), (375, 370), (318, 430), (318, 560), (270, 670), (150, 670)], (-1, 0), 0, 0)]}},
+ 'star': {'drawn': 'red', 'swap': True, 'art': {'front': 'assets/cards/unicorn-{}.webp', 'back': 'tools/render/toys2d/star-back.webp'},  # blue: red and blue change places
+  'front': {'feet': (560, 965), 'neck': (510, 470), 'hip': 760, 'nod': 2.2, 'holes': [],
+    'head': [(200, -60), (760, -60), (760, 440), (590, 440), (560, 450), (400, 440), (240, 440), (200, 300)],
+    'parts': [
+      ([(700, 500), (1050, 500), (1050, 1060), (660, 1060), (660, 800), (712, 660)], (715, 615), 17, .6, 280),
+      ([(590, 100), (740, 100), (740, 240), (600, 240)], (590, 190), 13, .8, 100),
+      ([(585, 262), (750, 262), (750, 366), (600, 366)], (580, 300), 13, 1.4, 110),
+      ([(590, 372), (750, 372), (750, 452), (600, 452)], (585, 400), 13, 2, 110),
+      ([(600, 458), (740, 458), (735, 500), (665, 540), (610, 546)], (595, 490), 13, 2.6, 100),
+      ([(90, 480), (290, 490), (350, 530), (355, 600), (300, 650), (290, 760), (90, 760)], (345, 575), 7, 0, 0),
+      ([(235, 610), (390, 575), (470, 600), (470, 680), (432, 700), (425, 770), (405, 845), (235, 845)], (470, 640), -6, .3, 0)],
+    'apart': [([(560, 640), (620, 575), (690, 590), (712, 614), (737, 650), (740, 740), (727, 770), (734, 800), (744, 870), (757, 915), (757, 1000), (600, 1000), (560, 800)], (0,), 0, 0),
+      ([(110, 490), (290, 505), (350, 540), (355, 600), (330, 632), (296, 680), (281, 705), (262, 745), (110, 745)], (6,), 0, 0),
+      ([(333, 636), (400, 570), (470, 590), (520, 650), (470, 690), (432, 700), (425, 770), (408, 838), (250, 838), (256, 760), (286, 702)], (5,), 0, 0)]},
+  'back': {'feet': (430, 925), 'neck': (474, 450), 'hip': 740, 'nod': 2.2, 'holes': [],
+    'head': [(180, -60), (700, -60), (700, 400), (510, 400), (420, 420), (180, 420)],
+    'parts': [
+      ([(-110, 520), (290, 555), (350, 595), (362, 650), (345, 690), (322, 715), (345, 800), (364, 870), (366, 1060), (-110, 1060)], (345, 650), -17, .6, 290),
+      ([(180, 125), (318, 125), (318, 262), (180, 262)], (325, 215), -12, .8, 100),
+      ([(190, 266), (330, 266), (330, 380), (190, 380)], (335, 330), -12, 1.4, 100),
+      ([(190, 388), (330, 388), (330, 476), (190, 476)], (335, 440), -12, 2, 100),
+      ([(200, 476), (390, 484), (390, 542), (250, 542)], (390, 500), -9, 2.6, 130),
+      ([(560, 460), (760, 460), (760, 660), (650, 645), (610, 555), (565, 520)], (565, 540), -7, 0, 0),
+      ([(550, 530), (610, 540), (680, 640), (700, 760), (560, 760), (560, 690), (530, 640)], (530, 600), 6, .3, 0)],
+    'apart': [([(374, 728), (347, 790), (338, 800), (338, 866), (302, 866), (296, 800), (287, 750), (290, 712), (330, 722)], (0,), 1, [(372, 730), (338, 800), (339, 860), (268, 860), (264, 800), (262, 720), (310, 690)]),
+      ([(357, 750), (354, 800), (372, 850), (388, 890), (384, 960), (530, 960), (530, 880), (505, 850), (480, 780), (505, 740), (440, 690), (380, 700)], (0,), 0, 0)]}}}
 
 def clean(i, holes):
     if i.shape[2] == 3:                                   # on white paper: the paper is what is pale and joined to the edge
@@ -105,11 +131,15 @@ def clean(i, holes):
     c = i[k[..., 0], k[..., 1], :3]                       # the edge takes the colour just inside it: no specks, no halo
     return c.astype(np.float32), cv2.GaussianBlur(cv2.erode(m, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), 1.2)
 
-def blue(c):
+def blue(c, rim=False):
     q = cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_BGR2HSV).astype(np.float32); h, s, v = q[..., 0], q[..., 1], q[..., 2]
     red = np.where(h > 90, 180 - h, h); w = np.clip((6.5 - red) / 2.5, 0, 1) * np.clip((s - 70) / 60, 0, 1) * ((h < 8) | (h > 160)) * np.clip((s - 150) / 30 + (h > 90), 0, 1)
+    if rim: w = np.maximum(w, np.clip((s - 85) / 40, 0, 1) * ((h > 136) | (h < 9)))  # its pink edges too
     w = cv2.GaussianBlur(w.astype(np.float32), (0, 0), 1)[..., None]
     n = q.copy(); n[..., 0] = 108; n[..., 1] = np.clip(s * 1.02, 0, 255); n[..., 2] = np.clip(v * 1.02, 0, 255)
+    if rim:                                               # and its shine and shade, which in red are mostly in the colour
+        g = np.clip((cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_BGR2GRAY).astype(np.float32) - 48) / 85, 0, 1)
+        n[..., 0] = 111 - 7 * g; n[..., 1] = 250 - 70 * g ** 2; n[..., 2] = np.clip(255 * (.58 + .46 * g), 0, 255)
     return c * (1 - w) + cv2.cvtColor(n.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32) * w
 
 def red(c, paint=(.98, 1.06)):
@@ -136,10 +166,14 @@ def frames(c, a, T):
     def trim(q, near):                                    # drop the slivers a cut leaves beside it
         b = (q > .3).astype(np.uint8); good = cv2.dilate(cv2.morphologyEx(b, cv2.MORPH_OPEN, disc(13)), disc(7))
         return np.where((near > 0) & (good == 0), 0, q).astype(np.float32)
+    hair = np.zeros((H, W), np.uint8)                     # what has the tail's colour never belongs to a piece beside it
+    if T.get('hair'):
+        q = cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_BGR2HSV); h = q[..., 0]; h = (h < 10) | (h > 150) if T['hair'] == 'red' else (h > 95) & (h < 128)
+        hair = cv2.dilate((h & (q[..., 1] > 120) & (q[..., 2] > (60 if T['hair'] == 'red' else 135))).astype(np.uint8), np.ones((3, 3), np.uint8))
     for poly, free, behind, row in T.get('apart', []):
         m = cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(poly, np.int32) + [120, 60]], 1)
-        ring = cv2.dilate(m, disc(31)) - cv2.erode(m, disc(31)); seam |= ring
-        whole[m > 0] = 0; pa = trim(a * cv2.dilate(m, np.ones((9, 9), np.uint8)), ring); src = None
+        m = m * (1 - hair); ring = cv2.dilate(m, disc(31)) - cv2.erode(m, disc(31)); seam |= ring
+        whole[m > 0] = 0; pa = trim(a * cv2.dilate(m, np.ones((9, 9), np.uint8)) * (1 - hair), ring); src = None
         if isinstance(row, list):
             e = cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(row, np.int32) + [120, 60]], 1); e = cv2.GaussianBlur(e.astype(np.float32), (0, 0), 1.2)
             k = cv2.erode(m * (a > .9).astype(np.uint8), np.ones((9, 9), np.uint8)); _, lab = cv2.distanceTransformWithLabels(1 - k, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
@@ -181,10 +215,13 @@ if __name__ == '__main__':
         T = TOYS[name]
         for color in ('red', 'blue'):
             for side in ('front', 'back'):
-                art = T['art'][side]; i = cv2.imread(art.format(color), -1)
-                if '{}' in art and color == 'blue': i = cv2.resize(i, (cv2.imread(art.format('red'), -1).shape[1] * i.shape[0] // 420, i.shape[0]))
+                art = T['art'][side]; i = cv2.imread(art.format(color).replace('unicorn-red', 'unicorn'), -1)
+                if T.get('swap') and side == 'front' and color == 'blue':  # laid exactly over the red one, which the outlines were drawn on
+                    j = cv2.imread(art.format('red').replace('unicorn-red', 'unicorn'), -1); box = lambda q: cv2.boundingRect((q[..., 3] > 128).astype(np.uint8))
+                    x, y, w, h = box(j); u, v, g, k = box(i); i = cv2.warpAffine(i, np.float32([[w / g, 0, x - u * w / g], [0, h / k, y - v * h / k]]), (j.shape[1], j.shape[0]))
+                elif '{}' in art and color == 'blue': i = cv2.resize(i, (cv2.imread(art.format('red'), -1).shape[1] * i.shape[0] // 420, i.shape[0]))
                 c, a = clean(i, T[side]['holes'])
-                if '{}' not in art and color != T.get('drawn', color): c = blue(c) if color == 'blue' else red(c, *([T['paint']] if 'paint' in T else []))
-                f = frames(c, a, T[side]); b = '-back' if side == 'back' else ''
+                if '{}' not in art and color != T.get('drawn', color): c = blue(c, T.get('swap')) + (red(c) - c if T.get('swap') else 0) if color == 'blue' else red(c, *([T['paint']] if 'paint' in T else []))
+                f = frames(c, a, dict(T[side], hair=color if T.get('swap') else None)); b = '-back' if side == 'back' else ''
                 cv2.imwrite(f'assets/troops/{name}-{color}{b}-anim.webp', np.hstack(f), [cv2.IMWRITE_WEBP_QUALITY, 84])
                 if side == 'front': cv2.imwrite(f'assets/troops/{name}-{color}.webp', f[0], [cv2.IMWRITE_WEBP_QUALITY, 88])
