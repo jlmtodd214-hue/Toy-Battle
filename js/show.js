@@ -22,12 +22,16 @@ export function makeRound(rnd = Math.random, last = '') {
   do {
     acts = shuffle(['red', 'blue', 'both', 'chase', 'snitch'], rnd); ways = shuffle(Object.keys(PATHS), rnd);
   } while (acts[0] === last.split(' ')[0] || ways[0] === last.split(' ')[1] || acts[0] === 'snitch' || ways[0] === 'far');
+  // each side has two riders, who take turns, so a round shows all four
+  const first = +last.split(' ')[2], turn = { red: first === 1 ? 0 : first === 0 ? 1 : +(rnd() < .5), blue: +(rnd() < .5) }, side = acts[0] === 'blue' ? 'blue' : 'red';
+  if (side === 'blue') [turn.red, turn.blue] = [turn.blue, turn.red];
+  const rider = (c) => { turn[c] = 1 - turn[c]; return 1 - turn[c]; };
   let w = 0; const way = () => ways[w++ % ways.length];
   return acts.map((kind) => {
     if (kind === 'snitch') return { kind, spots: shuffle(SPOTS, rnd).slice(0, 2), from: rnd() < .5 ? 0 : 1 };
-    if (kind === 'both') return { kind, red: way(), blue: way() };
+    if (kind === 'both') return { kind, red: way(), blue: way(), riders: { red: rider('red'), blue: rider('blue') } };
     const who = kind === 'chase' ? (rnd() < .5 ? 'red' : 'blue') : kind;
-    return { kind, who, [who]: way() };
+    return { kind, who, [who]: way(), riders: { [who]: rider(who) } };
   });
 }
 
@@ -79,6 +83,7 @@ export function playShow(root, { rnd = Math.random } = {}) {
     return f.secs + wait;
   };
   const act = (a) => {
+    for (const c in a.riders) $(`.rider.${c}`)?.classList.toggle('two', a.riders[c] === 1);
     const X = sides();
     if (a.kind === 'both') { const w = .3 + rnd() * .9; return Math.max(ride('red', flight(a.red, X, false, rnd)), ride('blue', flight(a.blue, X, true, rnd), w)); }
     if (a.kind === 'snitch') {
@@ -101,14 +106,14 @@ export function playShow(root, { rnd = Math.random } = {}) {
     if (!queue.length) {
       let last = ''; try { last = localStorage.getItem('tt.show') || ''; } catch {}
       queue = makeRound(rnd, last); const a = queue[0]; rounds++;
-      if (rounds === 1) try { localStorage.setItem('tt.show', `${a.kind} ${a.red || a.blue || ''}`); } catch {}
+      if (rounds === 1) try { localStorage.setItem('tt.show', `${a.kind} ${a.red || a.blue} ${a.riders.red ?? a.riders.blue}`); } catch {}
     }
     later(next, act(queue.shift()) + (rounds === 1 ? 2.6 + rnd() * 1.2 : 7 + rnd() * 6));
   };
   // coming back to the game, from a message say, starts another show
   const back = () => { if (document.hidden) { live.forEach((a) => a.cancel()); clearTimeout(timer); } else { queue = []; rounds = 0; later(next, .8); } };
   document.addEventListener('visibilitychange', back);
-  const im = new Image(); im.src = 'assets/boards/stadium2d-riders.webp'; // seen whole from the first moment
+  const im = new Image(); im.src = 'assets/boards/stadium2d-riders4.webp'; // seen whole from the first moment
   im.decode().catch(() => {}).then(() => { if (!over && !document.hidden) later(next, .8); });
   return () => { over = true; clearTimeout(timer); live.forEach((a) => a.cancel()); document.removeEventListener('visibilitychange', back); };
 }

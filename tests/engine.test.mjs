@@ -300,10 +300,10 @@ test('link pages match index.html apart from their preview', () => {
 
 test('every Quidditch show has both riders and the snitch, and opens differently from the last', () => {
   for (let i = 0, last = ''; i < 300; i++) {
-    const r = makeRound(Math.random, last), a = r[0], first = `${a.kind} ${a.red || a.blue}`;
+    const r = makeRound(Math.random, last), a = r[0], first = `${a.kind} ${a.red || a.blue} ${a.riders.red ?? a.riders.blue}`;
     assert.ok(r.some((x) => x.red) && r.some((x) => x.blue) && r.some((x) => x.spots));
     assert.ok(!last || (first.split(' ')[0] !== last.split(' ')[0] && first.split(' ')[1] !== last.split(' ')[1]), `${last} / ${first}`);
-    last = first;
+    last = first; for (const c of ['red', 'blue']) assert.equal(new Set(r.filter((x) => x[c]).map((x) => x.riders[c])).size, 2, `both ${c} riders`);
   }
   for (const way of Object.keys(PATHS)) for (const left of [false, true]) {
     const f = flight(way, [-130, 1730], left), xs = f.at.map((p) => p.x);

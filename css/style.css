@@ -921,6 +921,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 @keyframes snitchWingL { from { transform: scaleX(-1) rotate(-4deg); } to { transform: scaleX(-1) rotate(58deg); } }
 .bl-air { pointer-events: none; }
 .flow.pitch .shade { opacity: .3; background: radial-gradient(closest-side, #123c08, #123c0800); animation: none; }
-.flow.pitch .rider u { inset: 0; background: url(../assets/boards/stadium2d-riders.webp) 0 0 / 200% 100%; animation: riderBob 1.9s ease-in-out infinite; }
-.flow.pitch .blue u { background-position: 100% 0; }
+.flow.pitch .rider u { inset: 0; background: url(../assets/boards/stadium2d-riders4.webp) 0 0 / 400% 100%; animation: riderBob 1.9s ease-in-out infinite; }
+.flow.pitch .blue u { background-position: 33.333% 0; }
+.flow.pitch .red.two u { background-position: 66.667% 0; }
+.flow.pitch .blue.two u { background-position: 100% 0; }
 @keyframes riderBob { 0%, 100% { transform: translateY(-2.5%) rotate(-1.5deg); } 50% { transform: translateY(2.5%) rotate(1.5deg); } }
