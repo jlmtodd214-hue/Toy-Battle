@@ -167,7 +167,7 @@ export function renderPitch(m, flip) {
   const v = flip ? 'b' : 'r', p = (a, b) => `${+(a / (b || 1) * 100).toFixed(3)}%`, box = (x, y, w, h) => `left:${p(x, W)};top:${p(y, W)};width:${p(w, W)};height:${p(h, W)}`;
   const bit = (name, [SW, SH], x, y, w, h) => `background-image:url(assets/boards/stadium2d-${name}.webp);background-position:${p(x, SW - w)} ${p(y, SH - h)};background-size:${p(SW, w)} ${p(SH, h)}`, BITS = [600, 200];
   const F = PITCH.flags, C = PITCH.crowd;
-  const flags = F.at.map(([x, y, w, h, u, t, hang], i) => `<div class="cloth" style="${box(x, y, w, h)}"><u class="${hang ? 'hang' : ''}" style="${bit(`${v}-flags`, F.sheet, u, t, w * 16, h)};animation-delay:${-(i * .37).toFixed(2)}s"></u></div>`).join('');
+  const flags = F.at.map(([x, y, w, h, u, t, hang], i) => `<div class="cloth" style="${box(x, y, w, h)}"><u class="${hang ? 'hang' : ''}" style="${bit(`${v}-flags2`, F.sheet, u, t, w * 16, h)};animation-delay:${-(i * .37).toFixed(2)}s"></u></div>`).join('');
   const wave = 2 + Math.random() * 18, shine = Math.random() * 12; // at another moment each time the board opens
   // the wave starts on the left and goes round; nearer fans hop higher
   const crowd = C.at.map((chunk, i) => { const [x, y, w, h] = chunk[0], cx = x + w / 2, cy = y + h / 2, turn = (Math.atan2(cy - 800, cx - 800) / Math.PI + 1) / 2, k = cy > 900 ? 1 : cy > 400 ? .8 : .55;

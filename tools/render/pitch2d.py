@@ -1,22 +1,22 @@
 """Match day on the 2D Quidditch pitch (renderPitch in js/board.js): python3 tools/render/pitch2d.py [preview dir]
 The two views are one drawing in two colours, so their difference finds the flags. Makes, for each view,
-stadium2d-{r,b}-flags.webp (every flag rippling, 16 frames side by side, over the ground it hides) and -crowd.webp (the people
+stadium2d-{r,b}-flags2.webp (every flag rippling, 16 frames side by side, over the ground it hides) and -crowd.webp (the people
 in the stands, in small groups that can hop); stadium2d-bits.webp (the statues' wings and what lies behind them, the snitch,
 the shine for the hoops), stadium2d-riders4.webp (from riders/: red flies right, blue left, two of each) and js/pitch.js (where it all goes, in board units)."""
 import json, sys, cv2, numpy as np
 O=500
-def whole(v):  # the board with the strips above and below it; y starts at -500
-    t,a,b=[cv2.imread(f'assets/boards/stadium2d-{v}{x}.webp') for x in ('-top','','-bot')]
+def whole(v,art):  # the board with the strips above and below it; y starts at -500
+    t,a,b=[cv2.imread(f'assets/boards/stadium2d-{v}{x}.webp') for x in ('-top',art,'-bot')]
     o=np.vstack([cv2.resize(t,(1600,540),interpolation=cv2.INTER_CUBIC)[:500],a,cv2.resize(b,(1600,1040),interpolation=cv2.INTER_CUBIC)[40:]]);return o
-im={v:whole(v) for v in 'rb'}
+im={v:whole(v,'2') for v in 'rb'}; first={v:whole(v,'') for v in 'rb'}  # the board as flag2d.py leaves it, and as first drawn (for the crowd and the bits)
 K=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(n,n))
 # x,y,w,h,hinge (l r t), polygon
-FL=[(553,-36,50,38,'l'),(1030,-36,50,38,'l'),(1279,26,62,60,'l'),(1494,122,84,52,'l'),(149,126,50,48,'l'),(48,626,62,64,'l'),
+FL=[(553,-36,50,38,'l'),(1030,-36,50,38,'l'),(1279,26,62,60,'l'),(1494,122,84,52,'l'),(146,122,84,52,'l'),(48,626,62,64,'l'),
  (64,1084,62,110,'l'),(150,1256,64,88,'l'),(290,1412,86,98,'l'),(1496,1084,46,92,'r'),(1400,1258,58,88,'r'),(1290,1412,66,100,'r'),
  (386,58,46,70,'t'),(377,156,42,80,'t'),(559,56,46,80,'t'),(1010,56,42,80,'t'),(1200,154,40,86,'t')]
 d=np.abs(im['r'].astype(int)-im['b']).max(2)
 P=lambda *a:np.array(a,np.int32)
-BY_HAND={(149,126):[(151,127),(175,135),(197,144),(185,154),(193,172),(172,161),(151,163)],(48,626):[(51,628),(74,641),(106,657),(98,667),(104,681),(66,674)]}
+BY_HAND={(48,626):[(51,628),(74,641),(106,657),(98,667),(104,681),(66,674)]}
 def flag(f):
     x,y,w,h,hinge=f
     if (x,y) in BY_HAND: m=np.zeros((h,w),np.uint8);cv2.fillPoly(m,[P(*BY_HAND[x,y])-[x,y]],1);return m
@@ -32,7 +32,7 @@ ST=[P((52,985),(58,1060),(78,1130),(112,1200),(130,1240),(160,1300),(195,1355),(
     P((455,78),(530,52),(556,48),(556,92),(500,112),(440,142),(400,172),(376,190),(372,228),(330,262),(262,262),(300,215),(372,158),(384,132),(434,128)),P((605,45),(700,38),(700,82),(608,92)),
     P((1145,78),(1070,52),(1054,48),(1054,92),(1100,112),(1160,142),(1200,152),(1240,170),(1242,215),(1290,262),(1355,262),(1310,215),(1240,150),(1190,115)),P((1005,45),(905,38),(905,82),(1005,92))]
 def crowd(v,flags):
-    i=im[v];h=cv2.cvtColor(i,cv2.COLOR_BGR2HSV);H,Sa,V=[h[...,k].astype(int) for k in range(3)]
+    i=first[v];h=cv2.cvtColor(i,cv2.COLOR_BGR2HSV);H,Sa,V=[h[...,k].astype(int) for k in range(3)]
     p=((Sa<95)&(V>120))|(((H>28)&(H<172))&(V>85)&(Sa>40)&~((H>28)&(H<85)&(Sa>90)))|(((H<5)|(H>172))&(Sa>120)&(V>130))
     st=np.zeros(p.shape,np.uint8)
     for q in ST: cv2.fillPoly(st,[q+[0,O]],1)
@@ -83,7 +83,7 @@ if __name__=='__main__':
     for v in 'rb':
         R=[ripple(v,f,m) for f,m in zip(FL,ms)]; at,H=shelves([(a.shape[1],a.shape[0]) for _,a in R],1800); sh=np.zeros((H,1800,4),np.uint8)
         for k,(b,a) in enumerate(R): x,y=at[k];sh[y:y+a.shape[0],x:x+a.shape[1]]=a
-        write(f'{v}-flags',sh,70); D['flags']={'sheet':[1800,H],'at':[[*map(int,b),*at[k],int(FL[k][4]=='t')] for k,(b,_) in enumerate(R)]}
+        write(f'{v}-flags2',sh,70); D['flags']={'sheet':[1800,H],'at':[[*map(int,b),*at[k],int(FL[k][4]=='t')] for k,(b,_) in enumerate(R)]}
     ps,l=crowd('r',list(zip(FL,ms))); G=crowd_groups(ps); flat=[g for c in G for g in c]; bx=[(min(p[0] for p in g)-3,min(p[1] for p in g)-3,max(p[2] for p in g)+3,max(p[3] for p in g)+3) for g in flat]
     at,H=shelves([(b[2]-b[0],b[3]-b[1]) for b in bx],1000)
     for v in 'rb':
@@ -91,7 +91,7 @@ if __name__=='__main__':
         for k,(g,b) in enumerate(zip(flat,bx)):
             m=np.zeros((b[3]-b[1],b[2]-b[0]),np.uint8)
             for p in g: m|=cv2.dilate((l[b[1]:b[3],b[0]:b[2]]==p[5]).astype(np.uint8),K(3))
-            x,y=at[k]; sh[y:y+m.shape[0],x:x+m.shape[1]]=np.dstack([im[v][b[1]:b[3],b[0]:b[2]],blur(m.astype(np.float32),.6)*255])
+            x,y=at[k]; sh[y:y+m.shape[0],x:x+m.shape[1]]=np.dstack([first[v][b[1]:b[3],b[0]:b[2]],blur(m.astype(np.float32),.6)*255])
         write(f'{v}-crowd',sh,80)
     k=0;C=[]
     for c in G:
@@ -102,7 +102,7 @@ if __name__=='__main__':
     # the statues: each wing, the point it turns on, and the ground behind it
     W=[([(27,1273),(21,1290),(23,1305),(29,1318),(39,1329),(48,1334),(55,1327),(59,1320),(53,1305),(45,1292),(35,1279)],(55,1328)),([(80,1331),(90,1323),(119,1319),(113,1331),(106,1339),(95,1342),(82,1341)],(82,1335)),
        ([(1483,1301),(1500,1303),(1521,1312),(1519,1321),(1500,1322),(1491,1315)],(1520,1316)),([(1581,1244),(1586,1260),(1583,1278),(1579,1292),(1569,1305),(1556,1312),(1545,1302),(1547,1289),(1557,1276),(1571,1260)],(1551,1306))]
-    bits=np.zeros((200,600,4),np.uint8); D['wings']=[]; i=im['r']; hs=cv2.cvtColor(i,cv2.COLOR_BGR2HSV); wing=[]
+    bits=np.zeros((200,600,4),np.uint8); D['wings']=[]; i=first['r']; hs=cv2.cvtColor(i,cv2.COLOR_BGR2HSV); wing=[]
     for k,(poly,(px,py)) in enumerate(W):
         q=P(*poly);x,y=q.min(0)-6;w,h=q.max(0)+6-(x,y); m=np.zeros((h,w),np.uint8);cv2.fillPoly(m,[q-[x,y]],1);m=cv2.dilate(m,K(3)); c=i[y+O:y+O+h,x:x+w];s=hs[y+O:y+O+h,x:x+w]; m&=(((s[...,0]<30)|((s[...,1]<85)&(s[...,2]>150)))&(s[...,2]>(150 if k==2 else 95))).astype(np.uint8); m=cv2.morphologyEx(cv2.morphologyEx(m,cv2.MORPH_CLOSE,K(5)),cv2.MORPH_OPEN,K(3))
         big=cv2.dilate(m,K(9)); g=cv2.inpaint(c,big,5,cv2.INPAINT_TELEA); a=blur(m.astype(np.float32),.7)*255; u=k*100
@@ -121,7 +121,7 @@ if __name__=='__main__':
         o=[]
         for v in 'rb':
             for fr in (0,5,10):
-                sh=cv2.imread(f'assets/boards/stadium2d-{v}-flags.webp',-1);o0=im[v].astype(np.float32).copy()
+                sh=cv2.imread(f'assets/boards/stadium2d-{v}-flags2.webp',-1);o0=im[v].astype(np.float32).copy()
                 for x,y,w,h,u,t,_ in D['flags']['at']: a=sh[t:t+h,u+fr*w:u+fr*w+w].astype(np.float32);q=o0[y+O:y+O+h,x:x+w];q[:]=q*(1-a[...,3:]/255)+a[...,:3]*a[...,3:]/255
                 o.append(np.vstack([cv2.resize(o0[O-50:O+280,340:640],(500,550)),cv2.resize(o0[O+1050:O+1530,40:400],(500,667))]))
         cv2.imwrite(sys.argv[1]+'/z.png',np.vstack([np.hstack(o[:3]+o[3:4]),cv2.resize(np.dstack([(bits[...,:3]*(bits[...,3:]/255.)+90*(1-bits[...,3:]/255.))]),(2000,667))]))
