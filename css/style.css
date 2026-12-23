@@ -827,3 +827,29 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .flow .sea .buoy { animation-name: seaBuoy; }
 @keyframes seaBoat { 0% { transform: translateY(0.00%) rotate(-1.16deg); } 6.25% { transform: translateY(0.57%) rotate(-0.84deg); } 12.5% { transform: translateY(1.06%) rotate(-0.40deg); } 18.75% { transform: translateY(1.39%) rotate(0.10deg); } 25% { transform: translateY(1.50%) rotate(0.59deg); } 31.25% { transform: translateY(1.39%) rotate(0.99deg); } 37.5% { transform: translateY(1.06%) rotate(1.24deg); } 43.75% { transform: translateY(0.57%) rotate(1.30deg); } 50% { transform: translateY(0.00%) rotate(1.16deg); } 56.25% { transform: translateY(-0.57%) rotate(0.84deg); } 62.5% { transform: translateY(-1.06%) rotate(0.40deg); } 68.75% { transform: translateY(-1.39%) rotate(-0.10deg); } 75% { transform: translateY(-1.50%) rotate(-0.59deg); } 81.25% { transform: translateY(-1.39%) rotate(-0.99deg); } 87.5% { transform: translateY(-1.06%) rotate(-1.24deg); } 93.75% { transform: translateY(-0.57%) rotate(-1.30deg); } 100% { transform: translateY(-0.00%) rotate(-1.16deg); } }
 @keyframes seaBuoy { 0% { transform: translateY(0.00%) rotate(-4.01deg); } 6.25% { transform: translateY(1.34%) rotate(-2.92deg); } 12.5% { transform: translateY(2.47%) rotate(-1.39deg); } 18.75% { transform: translateY(3.23%) rotate(0.35deg); } 25% { transform: translateY(3.50%) rotate(2.04deg); } 31.25% { transform: translateY(3.23%) rotate(3.42deg); } 37.5% { transform: translateY(2.47%) rotate(4.28deg); } 43.75% { transform: translateY(1.34%) rotate(4.49deg); } 50% { transform: translateY(0.00%) rotate(4.01deg); } 56.25% { transform: translateY(-1.34%) rotate(2.92deg); } 62.5% { transform: translateY(-2.47%) rotate(1.39deg); } 68.75% { transform: translateY(-3.23%) rotate(-0.35deg); } 75% { transform: translateY(-3.50%) rotate(-2.04deg); } 81.25% { transform: translateY(-3.23%) rotate(-3.42deg); } 87.5% { transform: translateY(-2.47%) rotate(-4.28deg); } 93.75% { transform: translateY(-1.34%) rotate(-4.49deg); } 100% { transform: translateY(-0.00%) rotate(-4.01deg); } }
+/* wind (renderWind): veils of sand, leaning plants, pennants (24 frames in a strip) and a rare tumbleweed */
+.wind { overflow: hidden; }
+.wind u, .wind b, .wind div, .wind img { position: absolute; }
+.flow .wind u { opacity: 1; background-size: 100% 100%; animation: none; }
+.flow .wind img { inset: auto; left: 0; opacity: 1; animation: none; }
+.wind .gust { inset: 0; }
+.wind.back .gust, .wind.back .pennant { transform: scaleX(-1); }
+.wind.back .pennant { transform-origin: 10% 50%; }
+.flow .wind .veil { opacity: 0; animation: windVeil 34s linear infinite; }
+.flow .wind .plant { transform-origin: 50% 88%; animation: windLean 5.6s ease-in-out infinite; }
+.flow .wind.back .plant { animation-name: windLeanBack; }
+.pennant { overflow: hidden; }
+.flow .wind .pennant u { left: 0; width: 2400%; height: 200%; animation: windFlag 1.5s steps(24) infinite; }
+.wind .weed { transform: translateX(-300%); animation: windRoll 52s linear 6s infinite; }
+.flow .weed b { inset: 0; width: 100%; height: 100%; animation: windHop 52s linear 6s infinite; }
+.flow .wind .weed b u { inset: 0; animation: windSpin 52s linear 6s infinite; }
+.flow .wind .puff { left: -150%; top: 52%; width: 230%; height: 78%; opacity: .75; }
+@keyframes windVeil { 0% { transform: translateX(-100%); opacity: 0; } 9% { opacity: .9; } 36% { opacity: .9; } 46%, 100% { transform: translateX(165%); opacity: 0; } }
+@keyframes windLean { 0% { transform: skewX(-1.5deg) rotate(-.6deg); } 28% { transform: skewX(6deg) rotate(2.4deg); } 46% { transform: skewX(3deg) rotate(1deg); } 64% { transform: skewX(7deg) rotate(2.8deg); } 100% { transform: skewX(-1.5deg) rotate(-.6deg); } }
+@keyframes windLeanBack { 0% { transform: skewX(1.5deg) rotate(.6deg); } 28% { transform: skewX(-6deg) rotate(-2.4deg); } 46% { transform: skewX(-3deg) rotate(-1deg); } 64% { transform: skewX(-7deg) rotate(-2.8deg); } 100% { transform: skewX(1.5deg) rotate(.6deg); } }
+@keyframes windFlag { to { transform: translateX(-100%); } }
+@keyframes windRoll { 0% { transform: translateX(-300%); } 17.31%, 100% { transform: translateX(2000%); } }
+@keyframes windSpin { 17.31%, 100% { transform: rotate(2640deg); } }
+@keyframes windHop { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 1.20% { transform: translateY(-30%); animation-timing-function: cubic-bezier(.6,0,.8,.4); } 2.40% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 3.41% { transform: translateY(-20%); animation-timing-function: cubic-bezier(.6,0,.8,.4); } 4.42% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 5.87% { transform: translateY(-44%); animation-timing-function: cubic-bezier(.6,0,.8,.4); } 7.31% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 8.37% { transform: translateY(-24%); animation-timing-function: cubic-bezier(.6,0,.8,.4); } 9.42% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 10.77% { transform: translateY(-38%); animation-timing-function: cubic-bezier(.6,0,.8,.4); } 12.12% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 13.27% { transform: translateY(-26%); animation-timing-function: cubic-bezier(.6,0,.8,.4); } 14.42% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 15.87% { transform: translateY(-34%); animation-timing-function: cubic-bezier(.6,0,.8,.4); } 17.31% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 100% { transform: translateY(0); } }
+/* nobody has touched the board for a while (stir in js/game.js) */
+.resting .flow * { animation-play-state: paused !important; }

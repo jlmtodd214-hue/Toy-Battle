@@ -7,6 +7,7 @@ import { C, P } from './paint.js';
 import { LAYOUT } from './layout.js';
 import { FLOW } from './flow.js';
 import { GLOW } from './glow.js';
+import { PLANTS } from './wind.js';
 import { FLAT_LAYOUT } from './layout-flat.js';
 
 // Image space of the rendered boards (square; see tools/render).
@@ -142,6 +143,21 @@ export function renderSea(m, flip) {
   const bob = (top) => at.map(([over, boat, x, y, bw, bh, sx, sy, foot], i) => over !== top ? '' : `<u class="${boat ? 'boat' : 'buoy'}" style="left:${by(x, W)};top:${by(y - Q.y, Q.h)};width:${by(bw, W)};height:${by(bh, Q.h)};background:url(${sprite}) ${by(sx, sw - bw)} ${by(sy, sh - bh)} / ${by(sw, bw)} ${by(sh, bh)};transform-origin:50% ${foot - (boat ? 12 : 6)}%;animation-duration:${(boat ? 7 : 4.6) + i * .37}s;animation-delay:${-i * 1.9}s"></u>`).join('');
   const ready = `onload="const s=new Image;s.src='${sprite}';Promise.all([this.decode().catch(()=>{}),s.decode()]).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
   return `<div class="flow" aria-hidden="true"><div class="river sea" style="left:0;top:${by(Q.y, W)};width:100%;height:${by(Q.h, W)};background:linear-gradient(${Q[v]})">${net(1)}${net(2)}${pic('lap1', 'lap')}${pic('lap2', 'lap l2')}${bob(0)}<img ${ready} src="${img(`${v}-land`)}" alt="">${bob(1)}</div></div>`;
+}
+
+// Wind over a 2D board (tools/render/wind2d.py): now and then a veil of sand blows past behind the towers, the plants lean,
+// pennants ripple on the castles and a tumbleweed rolls by. From Blue's end the wind comes from the other side.
+const VEILS = [[1, -70, 1, 31, 4], [2, 250, .9, 37, 21], [1, 560, 1.1, 34, 13], [2, 930, 1.15, 29, 25], [1, 1270, 1.2, 41, 33]]; // picture, y, size, seconds, head start
+const FLAGS = { trenches2d: [[675, 1249, 1, 0], [926, 1248, 1, 0], [709, -3, .74, 1], [889, -3, .74, 1]] }; // the foot of the pole (behind the roof), size, the far castle?
+export function renderWind(m, flip) {
+  const tips = FLAGS[m.id]; if (!tips) return '';
+  const T = -240, H = 2000, img = (n) => `assets/boards/${m.id}-${n}.webp`, pc = (a, b) => `${+(a / b * 100).toFixed(3)}%`, box = (x, y, w, h) => `left:${pc(x, W)};top:${pc(y - T, H)};width:${pc(w, W)};height:${pc(h, H)}`;
+  const [sw, sh] = PLANTS.sheet, cut = (x, y, w, h, X, Y) => `${box(x, y, w, h)};background:url(${img('plants')}) ${pc(X, sw - w)} ${pc(Y, sh - h)} / ${pc(sw, w)} ${pc(sh, h)}`;
+  const veils = VEILS.map(([n, y, k, sec, at]) => `<u class="veil" style="${box(0, y, 1000 * k, 300 * k)};background-image:url(${img(`dust${n}`)});animation-duration:${sec}s;animation-delay:${-at}s"></u>`).join('');
+  const plants = PLANTS.at.map(([x, y, w, h, X, Y]) => `<u class="bare" style="${cut(x, y, w, h, X, Y)}"></u>`).join('') + PLANTS.at.map(([x, y, w, h, , , X, Y], i) => `<u class="plant" style="${cut(x, y, w, h, X, Y)};animation-duration:${5.2 + i % 4 * .7}s;animation-delay:${-i * 1.7}s"></u>`).join('');
+  const flags = tips.map(([x, y, k, far], i) => `<div class="pennant" style="${box(x - 11 * k, y - 94 * k, 110 * k, 100 * k)}"><u style="top:${!!far !== !!flip ? -100 : 0}%;background-image:url(${img('flags')});animation-delay:${-i * .41}s"></u></div>`).join('');
+  const weed = `<div class="weed" style="${box(0, 700, 92, 92)}"><u class="puff" style="background-image:url(${img('puff')})"></u><b><u style="background-image:url(${img('weed')})"></u></b></div>`;
+  return `<div class="flow" aria-hidden="true"><div class="wind${flip ? ' back' : ''}" style="left:0;top:${pc(T, W)};width:100%;height:${pc(H, W)}">${plants}<div class="gust">${veils}</div>${flags}<img src="${img(`${flip ? 'b' : 'r'}-over`)}" alt="" style="top:${pc(-40 - T, H)};height:${pc(1640, H)}"><div class="gust">${weed}</div></div></div>`;
 }
 
 // ---- discarded cards: the hand card redrawn in plain SVG (same geometry as the hand card's CSS, laid out in a
