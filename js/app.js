@@ -377,7 +377,7 @@ function createMsgGame(mapId, name) {
   playMsg(g, { invite: g.state.current !== myColor });
 }
 
-function playMsg(g, { invite = false } = {}) {
+function playMsg(g, { invite = false, send = invite } = {}) {
   cleanup();
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
@@ -401,11 +401,13 @@ function playMsg(g, { invite = false } = {}) {
     }),
     onRematch: () => createMsgGame(g.state.mapId, g.names[g.myColor]),
   });
-  if (invite) sendSheet(view, g, true);
+  if (send) sendSheet(view, g, invite);
   else if (g.state.phase !== 'over' && g.state.current !== g.myColor) toast(`Waiting for ${g.names[E.other(g.myColor)]} to send their move back.`);
 }
 
 function sendSheet(v, g, invite = false) {
+  // A new version has arrived: switch to it now (the move is saved) and come straight back here to send.
+  if (updateReady) { sessionStorage.setItem('tt.resend', JSON.stringify({ id: g.id, invite })); return location.reload(); }
   const opp = g.names[E.other(g.myColor)], s = g.state;
   const over = s.phase === 'over';
   const title = invite ? `Send the invite` : over ? 'Send the result' : 'Send your move';
@@ -855,7 +857,11 @@ app.addEventListener('click', (ev) => {
 await Promise.race([Promise.all([Names.loadNames(), Looks.loadCast(), Abil.loadAbilities()]), new Promise((r) => setTimeout(r, 2500))]);
 const params = new URLSearchParams(location.search);
 window.addEventListener('hashchange', () => { const c = Msg.readHash(); if (c) openFromLink(c); });
-if (Msg.readHash()) {
+const resend = JSON.parse(sessionStorage.getItem('tt.resend') || 'null'), resendGame = resend && Msg.get(resend.id);
+sessionStorage.removeItem('tt.resend');
+if (resendGame) {
+  playMsg(resendGame, { invite: resend.invite, send: true });
+} else if (Msg.readHash()) {
   openFromLink(Msg.readHash());
 } else if (params.get('join')) {
   sessionStorage.setItem('tt.join', params.get('join'));
