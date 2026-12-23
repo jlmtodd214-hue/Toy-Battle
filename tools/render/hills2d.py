@@ -25,7 +25,10 @@ BURROW = [(898,548),(880,536),(869,555),(868,572),(864,586),(866,598),(870,608),
 OLD = [(894,540),(878,532),(860,550),(846,580),(850,606),(862,624),(880,640),(888,655),(892,680),(902,697),(960,700),(990,695),(1000,676),(1050,672),(1082,655),(1090,625),(1085,595),(1050,560),(1010,540),(985,526),(962,536)]
 MOVE = (-21, 34)  # brings the right-hand burrow forward, onto the spot where its three paths meet
 TAIL = [(862,664),(884,652),(908,690),(956,690),(962,722),(888,722),(880,704),(860,690)]  # path ends no longer wanted
-DOORS = dict(HR=(609,1165,39,36,'r'), HB=(609,143,27,25,'b'), away=(136,273,27,26,'b'), d=(317,365,24,22,'r'), i=(923,648,27,25,'y'))
+BURROW2 = [(296,282),(306,276),(319,283),(322,291),(345,291),(362,301),(380,316),(392,334),(402,338),(418,342),(427,352),(426,362),(435,370),(434,383),(420,396),(395,403),(370,408),(349,402),(342,400),(344,407),(340,412),(341,418),(334,423),(311,423),(304,418),(301,411),(295,407),(297,402),(290,404),(275,408),(245,403),(228,394),(213,384),(214,366),(226,356),(227,345),(240,338),(250,322),(262,305),(276,297),(280,289)]
+OLD2 = [(286,272),(306,268),(318,274),(321,292),(344,297),(368,303),(384,310),(400,328),(424,334),(436,350),(446,372),(442,392),(410,408),(372,416),(350,420),(290,420),(270,416),(236,410),(208,396),(202,372),(216,346),(236,326),(256,300),(272,288)]
+MOVE2 = (-10, 34)  # and the left-hand one as far
+DOORS = dict(HR=(609,1165,39,36,'r'), HB=(609,143,27,25,'b'), away=(136,273,27,26,'b'), d=(307,399,24,22,'r'), i=(923,648,27,25,'y'))
 def soft(shape, poly, s=2.):
     m = np.zeros(shape, np.uint8); cv2.fillPoly(m, [np.array(poly, np.int32)], 255, cv2.LINE_AA); return cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), s)
 def lay(o, i, a, M):
@@ -85,10 +88,10 @@ def paint(i, v):
         for (x0, y0, x1, y1), a, c in (((683, 1031, 730, 1061), 'r', 'b'), ((645, 23, 692, 55), 'b', 'r')):
             e = np.zeros(H.shape, bool); e[y0:y1, x0:x1] = True; p = pal[c]; recolour(o, e & is_[a], p[len(p) // 3:])
     return o
-def sky(i, P):
+def sky(i, P, hills=True):
     """P rows above the picture: the last blue hills, a bright sky with clouds, and the crowns of the trees it cuts off."""
     rng = np.random.default_rng(6); f = i.astype(np.float32); W = f.shape[1]; y = np.arange(P, dtype=np.float32)[::-1] + 1; X = np.arange(W, dtype=np.float32)  # y = rows above the picture
-    t = np.clip(y / 330, 0, 1)[:, None]; o = (np.float32([250, 232, 200]) * (1 - t) + np.float32([238, 172, 92]) * t)[:, None].repeat(W, 1)
+    t = np.clip(y / 330, 0, 1)[:, None]; o = ((np.float32([250, 232, 200]) if hills else np.median(f[:4, 640:].reshape(-1, 3)[f[:4, 640:].reshape(-1, 3)[:, 0] > 190], 0)) * (1 - t) + np.float32([238, 172, 92]) * t)[:, None].repeat(W, 1)
     def cloudy(sy, sx):
         n = np.zeros((P, W), np.float32)
         for k in range(5): n += cv2.resize(rng.random((max(3, int(P / sy * 2 ** k) + 2), max(3, int(W / sx * 2 ** k) + 2))).astype(np.float32), (W, P), interpolation=cv2.INTER_CUBIC) / 1.9 ** k
@@ -100,9 +103,12 @@ def sky(i, P):
         a *= np.clip((y - cy + hh * .25) / (hh * .3), 0, 1)[:, None]; a = cv2.GaussianBlur(a, (0, 0), 3.2); lit = np.clip((y[:, None] - cy) / (hh * 1.5), 0, 1)[..., None]
         o = o * (1 - a[..., None] * .92) + (np.float32([240, 214, 190]) * (1 - lit) + np.float32([255, 253, 250]) * lit) * a[..., None] * .92
     tex = cloudy(26, 60)
-    for base, amp, ph, far, near in ((58, 20, .6, (226, 188, 150), (222, 190, 158)), (34, 15, 2.4, (206, 164, 118), (196, 168, 124)), (15, 9, 4.4, (188, 158, 98), (176, 160, 108))):
+    for base, amp, ph, far, near in ((58, 20, .6, (226, 188, 150), (222, 190, 158)), (34, 15, 2.4, (206, 164, 118), (196, 168, 124)), (15, 9, 4.4, (188, 158, 98), (176, 160, 108))) if hills else ():
         top = base + amp * (np.sin(X / 97 + ph) * .55 + np.sin(X / 41 + ph * 3) * .3 + np.sin(X / 19 + ph * 5) * .15); a = np.clip(top[None] - y[:, None] + .5, 0, 1)[..., None]; u = np.clip((top[None] - y[:, None]) / 40, 0, 1)[..., None]
         o = o * (1 - a) + (np.float32(far) * (1 - u) + np.float32(near) * u) * (.93 + .14 * tex[..., None]) * a
+    if not hills:  # only the sky itself goes on, not what stands before it
+        q = cv2.GaussianBlur(f[:3], (9, 1), 0).mean(0); ok = cv2.erode(((q[:, 0] > 200) & (q[:, 0] - q[:, 2] > -5) & (q[:, 1] < q[:, 0] + 3)).astype(np.uint8), np.ones((9, 9))).ravel() > 0; q = np.stack([np.interp(X, X[ok], q[ok, c]) for c in range(3)], 1); a = lambda n: cv2.GaussianBlur(q[None], (0, 0), n, borderType=cv2.BORDER_REPLICATE)
+        g = lambda n: (lambda u: u * u * (3 - 2 * u))(np.clip(1 - y / n, 0, 1)[:, None, None]); o = o * (1 - g(75)) + a(45) * g(75); return o * (1 - g(16)) + a(5) * g(16)
     mir = f[1:P+1][::-1] if P < len(f) else f[:P]; g = np.clip(1 - y / 22, 0, 1)[:, None, None]; g = g * g * (3 - 2 * g); return o * (1 - g) + mir * g
 def crowns(o, i, up):
     rng = np.random.default_rng(12); w = 1205 - 1086; h = cv2.cvtColor(i, cv2.COLOR_BGR2HSV); green = cv2.GaussianBlur(cv2.erode(((h[..., 0] > 24) & (h[..., 0] < 80) & (h[..., 1] > 95)).astype(np.float32), np.ones((2, 2))), (0, 0), .7)
@@ -113,13 +119,14 @@ def crowns(o, i, up):
             for q in rng.permutation(m):
                 x = c - r + (q + .5) * 2 * r / m + rng.uniform(-5, 5); g = k * rng.uniform(.8, 1.45); put(o, i, CROWN, x, up - y - 77 * g + 7 + rng.uniform(-4, 4), g, rng.random() < .5, 1.1, rng.uniform(.62, .98) + .14 * (y / max(top, 1)), green)
 def line_up(i):
-    """Move the right-hand burrow over its paths, and end each path at it."""
-    f = i.astype(np.float32); h, w = i.shape[:2]; hs = cv2.cvtColor(i, cv2.COLOR_BGR2HSV); old = np.maximum(soft((h, w), OLD, 2), soft((h, w), TAIL, 1.5))
+    """Move the two burrows over their paths, and end each path at them."""
+    f = i.astype(np.float32); h, w = i.shape[:2]; hs = cv2.cvtColor(i, cv2.COLOR_BGR2HSV); old = np.maximum(soft((h, w), OLD, 2), soft((h, w), TAIL, 1.5)); old = np.maximum(old, soft((h, w), OLD2, 2))
     ok = ((hs[..., 0] > 36) & (hs[..., 0] < 54) & (hs[..., 1] > 170) & (hs[..., 2] > 112) & (old < .01)).astype(np.float32); B = lambda x: cv2.GaussianBlur(x, (0, 0), 22)
     g = meadow(i, 760, 3); g = np.concatenate([g, np.repeat(g[-1:], h - 760, 0)]); low = B(f * ok[..., None]) / (B(ok)[..., None] + 1e-4); o = f * (1 - old[..., None]) + np.clip(g * low / B(g), 0, 255) * old[..., None]
-    for poly, dx, dy in (([(884,488),(948,488),(952,531),(890,531)], 8, 46), ([(904,699),(918,698),(958,694),(962,716),(894,716),(897,705)], 2, 22)):  # the path from behind goes on, the one in front starts later: a whole number of its stones
+    for poly, dx, dy in (([(884,488),(948,488),(952,531),(890,531)], 8, 46), ([(904,699),(918,698),(958,694),(962,716),(894,716),(897,705)], 2, 22), ([(327,252),(382,252),(374,298),(318,298)], -11, 38)):  # the path from behind goes on, the one in front starts later: a whole number of its stones
         lay(o, i, soft((h, w), poly, 1.5), [[1, 0, dx], [0, 1, dy]])
-    lay(o, i, soft((h, w), BURROW, 1.6), [[1, 0, MOVE[0]], [0, 1, MOVE[1]]]); return np.clip(o, 0, 255).astype(np.uint8)
+    for b, (x, y) in ((BURROW, MOVE), (BURROW2, MOVE2)): lay(o, i, soft((h, w), b, 1.6), [[1, 0, x], [0, 1, y]])
+    return np.clip(o, 0, 255).astype(np.uint8)
 def ground(p, v):
     i = paint(line_up(cv2.imread(p)), v); h, W = i.shape[:2]; P = int(np.ceil((TOP + Y0) / K)) + 4; more = int(np.ceil((1600 + BOT - Y0) / K)) - h + 2; src = i.copy(); f = i.astype(np.float32)
     g = meadow(src, more + 60, 5); t = np.zeros((h, W), np.float32); t[-14:] = np.linspace(0, 1, 14)[:, None]
@@ -137,15 +144,16 @@ def view(v):
     a = np.clip(np.arange(TOP + LAP)[::-1] / LAP, 0, 1)[:, None] * np.ones((1, 1600)) * 255; save(v + '-top', np.dstack([g[:TOP + LAP], a]).astype(np.uint8))
     shrink.backdrop(f'assets/boards/hills2d-{v}.webp')
     if len(sys.argv) > 2: cv2.imwrite(sys.argv[2] + f'/hills-{v}.png', cv2.resize(g, None, fx=.6, fy=.6, interpolation=cv2.INTER_AREA))
-with Pool(2) as pool: pool.map(view, 'rb')
-shrink.card('assets/boards/hills2d-r.webp')
-# places measured on the picture, named for the red view (the blue view is the same picture turned round)
-at = dict(HB=(609,140), a=(366,208), b=(849,208), c=(607,282), d=(317,376), e=(906,404), f=(499,541), g=(717,541), h=(278,695), i=(923,660), j=(607,861), k=(289,982), l=(928,982), HR=(609,1130))
-twin = dict(HB='HR', a='l', b='k', c='j', d='i', e='h', f='g'); twin.update({b: a for a, b in twin.items()})
-coins = [[(515,207),(700,207)], [(425,345),(462,345)], [(752,350),(789,350)], [(607,455)], [(368,540)], [(812,532)], [(607,650)], [(395,775),(437,775)], [(790,775),(832,775)], [(566,985),(650,985)]]
-read = lambda f: (lambda t: (t[:t.index('{')], json.loads(t[t.index('{'):t.rindex('}') + 1]), t[t.rindex('}') + 1:]))(open(f).read())
-base = read('js/layout.js')[1]['hills']; pre, flat, post = read('js/layout-flat.js'); X, Y = lambda x: round(x * K + X0, 1), lambda y: round(y * K + Y0, 1)
-flat['hills2d'] = {v: {'nodes': {n: [X(at[n if v == 'r' else twin[n]][0]), Y(at[n if v == 'r' else twin[n]][1]), *q[2:4]] for n, q in base[v]['nodes'].items()},
-    'medals': [[[X(x), Y(y), q[0][2]] for x, y in c] for c, q in zip(coins if v == 'r' else [coins[k] for k in (9, 8, 7, 6, 5, 4, 3, 2, 1, 0)], base[v]['medals'])]} for v in 'rb'}
-open('js/layout-flat.js', 'w').write(pre + json.dumps(flat) + post)
-for v in 'rb': print(v, 'furthest from the 3D map:', max((round(np.hypot(p[0] - base[v]['nodes'][n][0], p[1] - base[v]['nodes'][n][1])), n) for n, p in flat['hills2d'][v]['nodes'].items()))
+if __name__ == '__main__':
+    with Pool(2) as pool: pool.map(view, 'rb')
+    shrink.card('assets/boards/hills2d-r.webp')
+    # places measured on the picture, named for the red view (the blue view is the same picture turned round)
+    at = dict(HB=(609,140), a=(366,208), b=(849,208), c=(607,282), d=(307,410), e=(906,404), f=(499,541), g=(717,541), h=(278,695), i=(923,660), j=(607,861), k=(289,982), l=(928,982), HR=(609,1130))
+    twin = dict(HB='HR', a='l', b='k', c='j', d='i', e='h', f='g'); twin.update({b: a for a, b in twin.items()})
+    coins = [[(515,207),(700,207)], [(425,345),(462,345)], [(752,350),(789,350)], [(607,455)], [(368,540)], [(812,532)], [(607,650)], [(395,775),(437,775)], [(790,775),(832,775)], [(566,985),(650,985)]]
+    read = lambda f: (lambda t: (t[:t.index('{')], json.loads(t[t.index('{'):t.rindex('}') + 1]), t[t.rindex('}') + 1:]))(open(f).read())
+    base = read('js/layout.js')[1]['hills']; pre, flat, post = read('js/layout-flat.js'); X, Y = lambda x: round(x * K + X0, 1), lambda y: round(y * K + Y0, 1)
+    flat['hills2d'] = {v: {'nodes': {n: [X(at[n if v == 'r' else twin[n]][0]), Y(at[n if v == 'r' else twin[n]][1]), *q[2:4]] for n, q in base[v]['nodes'].items()},
+        'medals': [[[X(x), Y(y), q[0][2]] for x, y in c] for c, q in zip(coins if v == 'r' else [coins[k] for k in (9, 8, 7, 6, 5, 4, 3, 2, 1, 0)], base[v]['medals'])]} for v in 'rb'}
+    open('js/layout-flat.js', 'w').write(pre + json.dumps(flat) + post)
+    for v in 'rb': print(v, 'furthest from the 3D map:', max((round(np.hypot(p[0] - base[v]['nodes'][n][0], p[1] - base[v]['nodes'][n][1])), n) for n, p in flat['hills2d'][v]['nodes'].items()))

@@ -196,7 +196,7 @@ export class GameView {
       </div>`);
 
     // discarded troops shown face-up and faded beside the board: yours bottom-left, theirs top-right
-    const showCols = m.id !== 'stadium';
+    const showCols = !m.id.startsWith('stadium');
     for (const [sel, c] of [['.dcol.mine', me], ['.dcol.theirs', op]]) {
       const ids = showCols ? s.discard.filter((id) => E.ownerOf(id) === c) : [];
       const col = this.$(sel);
