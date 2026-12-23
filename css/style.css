@@ -781,10 +781,10 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 @keyframes flowFlame { 0%, 100% { opacity: .12; transform: scale(.97); } 30% { opacity: .3; transform: scale(1.02); } 50% { opacity: .2; transform: none; } 75% { opacity: .36; transform: scale(1.04); } }
 @keyframes flowRun { 0% { opacity: 0; transform: none; } 6% { opacity: 1; } 44% { opacity: 1; } 50%, 100% { opacity: 0; transform: translateX(var(--t)); } }
 /* cosy light on a 2D board (renderGlow) */
-.flow .bulbs { inset: auto; left: 0; top: -12.5%; width: 100%; height: 125%; opacity: .25; animation: cosyTwinkle 5s ease-in-out infinite; }
-.flow .bulbs.b2 { animation-duration: 6.4s; animation-delay: -3.1s; }
-.flow s { opacity: calc(var(--s) * .4); background: radial-gradient(closest-side, #fff3b8d0 0, #ffd27ab0 26%, #ffb14a66 52%, #ff9a3c22 78%, #ff963c00); animation: cosyLamp 5s ease-in-out infinite; }
+.flow .bulbs { inset: auto; left: 0; top: -12.5%; width: 100%; height: 125%; opacity: .25; animation: cosyTwinkle 3.6s ease-in-out infinite; }
+.flow .bulbs.b2 { animation-delay: -1.8s; }
+.flow s { opacity: calc(var(--s) * .4); background: radial-gradient(closest-side, #fff0b088 0, #ffd880a0 24%, #ffb24a98 46%, #ff9a3c50 72%, #ff963c00); animation: cosyLamp 5s ease-in-out infinite; }
 .flow q { opacity: 0; quotes: none; background-size: 300% 100%; animation: cosySmoke 10.8s linear infinite; }
-@keyframes cosyTwinkle { 0%, 100% { opacity: .1; } 50% { opacity: .6; } }
-@keyframes cosyLamp { 0%, 100% { opacity: calc(var(--s) * .25); } 42% { opacity: calc(var(--s) * .62); } 58% { opacity: calc(var(--s) * .55); } 74% { opacity: calc(var(--s) * .7); } }
-@keyframes cosySmoke { 0% { opacity: 0; transform: translate(2%, 14%) scale(.24); } 6% { opacity: .9; transform: translate(14%, 4%) scale(.32); } 28% { opacity: .75; transform: translate(66%, -24%) scale(.55) rotate(10deg); } 60% { opacity: .42; transform: translate(124%, -72%) scale(.88) rotate(22deg); } 100% { opacity: 0; transform: translate(186%, -140%) scale(1.25) rotate(36deg); } }
+@keyframes cosyTwinkle { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes cosyLamp { 0%, 100% { opacity: calc(var(--s) * .08); } 45% { opacity: var(--s); } 56% { opacity: calc(var(--s) * .86); } 66% { opacity: calc(var(--s) * .96); } }
+@keyframes cosySmoke { 0% { opacity: 0; transform: translate(0, 14%) scale(.24); } 6% { opacity: 1; transform: translate(3%, 0) scale(.36); } 28% { opacity: .9; transform: translate(20%, -52%) scale(.55) rotate(10deg); } 60% { opacity: .55; transform: translate(56%, -122%) scale(.88) rotate(22deg); } 100% { opacity: 0; transform: translate(112%, -205%) scale(1.25) rotate(36deg); } }
