@@ -116,12 +116,25 @@ export function renderGlow(m, flip) {
 
 // A river that flows on a 2D board: two strips of water (tools/render/river2d.py) slide along beneath a cut-out of the
 // painted banks, rocks and bridges. y, height: the strip on the board; each picture of water repeats every `tile` units.
+// Moving water stays hidden until the picture that goes over it is ready; until then the painted board shows.
+const SHOWN = `onload="this.decode().catch(() => {}).then(() => this.parentNode.classList.add('on'))"`;
 const RIVER = { fort2d: { y: 680, h: 170, tile: 800 } };
 export function renderRiver(m, flip) {
   const R = RIVER[m.id]; if (!R) return '';
   const img = (n) => `assets/boards/${m.id}-${n}.webp`, pc = (v) => `${v / W * 100}%`;
   const water = (n, sec) => `<em style="width:${100 + R.tile / W * 100}%;--by:${-R.tile / (W + R.tile) * 100}%;background-image:url(${img(n)});background-size:${R.tile / (W + R.tile) * 100}% 100%;animation-duration:${sec}s"></em>`;
-  return `<div class="flow" aria-hidden="true"><div class="river${flip ? ' back' : ''}" style="left:0;top:${pc(R.y)};width:100%;height:${pc(R.h)}">${water('water', 20)}${water('ripples', 12)}<img src="${img(`${flip ? 'b' : 'r'}-shore`)}" alt=""></div></div>`;
+  return `<div class="flow" aria-hidden="true"><div class="river${flip ? ' back' : ''}" style="left:0;top:${pc(R.y)};width:100%;height:${pc(R.h)}">${water('water', 20)}${water('ripples', 12)}<img ${SHOWN} src="${img(`${flip ? 'b' : 'r'}-shore`)}" alt=""></div></div>`;
+}
+
+// Open sea on a 2D board: two nets of sunlight (tools/render/sea2d.py) drift across each other over the plain water, and
+// little waves run out from the shores, all beneath a cut-out of the islands, bridges and boats.
+const SEA = { bay2d: { y: -480, h: 2440, tile: 800, r: '#039ee2,#04a0e3,#0fbcf0,#12c0f2,#12bff2,#10bbf0,#0eb9f0', b: '#039ee3,#04a0e3,#11bff2,#14c2f2,#17c4f3,#0fbbf0,#0eb9ef' } };
+export function renderSea(m, flip) {
+  const Q = SEA[m.id]; if (!Q) return '';
+  const v = flip ? 'b' : 'r', img = (n) => `assets/boards/${m.id}-${n}.webp`, w = W + Q.tile, h = Q.h + Q.tile, by = (a, b) => `${+(a / b * 100).toFixed(4)}%`;
+  const net = (k) => `<em class="net${k}" style="width:${by(w, W)};height:${by(h, Q.h)};--x:${by(-Q.tile, w)};--y:${by(-Q.tile, h)};background-image:url(${img('web')});background-size:${by(Q.tile, w)} ${by(Q.tile, h)}"></em>`;
+  const pic = (n, c = '') => `<img class="${c}" ${n === 'over' ? SHOWN : ''} src="${img(`${v}-${n}`)}" alt="">`;
+  return `<div class="flow" aria-hidden="true"><div class="river sea" style="left:0;top:${by(Q.y, W)};width:100%;height:${by(Q.h, W)};background:linear-gradient(${Q[v]})">${net(1)}${net(2)}${pic('lap1', 'lap')}${pic('lap2', 'lap l2')}${pic('over')}</div></div>`;
 }
 
 // ---- discarded cards: the hand card redrawn in plain SVG (same geometry as the hand card's CSS, laid out in a

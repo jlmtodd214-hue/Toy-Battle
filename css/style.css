@@ -806,8 +806,19 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 @keyframes cosyLamp { 0%, 100% { opacity: calc(var(--s) * .08); } 45% { opacity: var(--s); } 56% { opacity: calc(var(--s) * .86); } 66% { opacity: calc(var(--s) * .96); } }
 @keyframes cosySmoke { 0% { opacity: 0; transform: translate(0, 14%) scale(.24); } 6% { opacity: 1; transform: translate(3%, 0) scale(.36); } 28% { opacity: .9; transform: translate(20%, -52%) scale(.55) rotate(10deg); } 60% { opacity: .55; transform: translate(56%, -122%) scale(.88) rotate(22deg); } 100% { opacity: 0; transform: translate(112%, -205%) scale(1.25) rotate(36deg); } }
 /* a river that flows (renderRiver): only transform moves; seen from the other side it runs the other way */
-.flow .river { overflow: hidden; }
+.flow .river { overflow: hidden; opacity: 0; transition: opacity .5s; }
+.flow .river.on { opacity: 1; }
 .river em { position: absolute; left: 0; top: 0; height: 100%; background-repeat: repeat-x; animation: riverRun 20s linear infinite; }
 .river.back em { animation-direction: reverse; }
 .flow .river img { position: absolute; opacity: 1; animation: none; }
 @keyframes riverRun { from { transform: translateX(var(--by)); } to { transform: none; } }
+/* open sea (renderSea): the two nets of light cross and shimmer, and small waves lap outward */
+.sea em { background-repeat: repeat; }
+.sea .net1 { opacity: .85; animation: seaDrift 64s linear infinite, seaShine 7s ease-in-out infinite; }
+.sea .net2 { opacity: .5; animation: seaCross 50s linear infinite, seaShine 7s ease-in-out -3.5s infinite; }
+.flow .sea .lap { opacity: 0; animation: seaLap 5s ease-in-out infinite; }
+.flow .sea .l2 { animation-delay: -3.7s; }
+@keyframes seaDrift { from { transform: translate(var(--x), var(--y)); } to { transform: none; } }
+@keyframes seaCross { from { transform: translate(0, var(--y)); } to { transform: translate(var(--x), var(--y)); } }
+@keyframes seaShine { 0%, 100% { opacity: .9; } 50% { opacity: .4; } }
+@keyframes seaLap { 0%, 100% { opacity: 0; } 32% { opacity: .85; } 70% { opacity: 0; } }
