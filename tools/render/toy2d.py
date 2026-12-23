@@ -9,7 +9,8 @@ TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp',
   'front': {'feet': (420, 978), 'neck': (400, 460), 'hip': 760,
     'holes': [(550, 545, 615, 665)],
     'head': [(215, 0), (864, 0), (864, 250), (690, 400), (600, 462), (330, 462), (270, 420), (205, 250)],
-    'parts': [  # outline, the point it turns on, degrees, how late, and whether it bends along its length
+    'parts': [  # outline, the point it turns on, degrees, how late, whether it bends along its length,
+      # and for jaws how many times it shuts in a loop and how soft its edge is
       ([(570, -20), (880, -20), (880, 175), (640, 138), (585, 125)], (598, 132), 6, 1.7, 260),
       ([(-20, 100), (110, 100), (262, 440), (345, 515), (345, 620), (290, 700), (70, 700), (70, 480), (-20, 330)], (350, 540), 3.4, -.6, 0),
       ([(715, 530), (880, 530), (880, 810), (640, 810), (640, 755), (722, 745)], (630, 760), 9, .6, 330)]},
@@ -47,17 +48,25 @@ TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp',
       ([(510, 270), (650, 275), (755, 450), (755, 650), (580, 660), (580, 500), (600, 440), (550, 412)], (570, 330), -3, .7, 0)]}},
  'roxy': {'art': {'front': 'assets/cards/trex.webp', 'back': 'tools/render/toys2d/roxy-back.webp'},  # the same for both sides
   'front': {'feet': (475, 950), 'neck': (430, 410), 'hip': 760, 'nod': 2, 'holes': [],
+    'apart': [  # pieces drawn on their own: outline, the parts (by number) that don't pull them, whether they lie behind, a row (and its two ends) to continue upwards
+      # or the outline of what goes on unseen behind the next piece
+      ([(70, 485), (150, 480), (215, 488), (262, 455), (275, 610), (130, 650), (70, 610)], (0,), 0, 0),
+      ([(620, 520), (690, 540), (709, 600), (712, 690), (750, 722), (805, 795), (870, 830), (870, 1000), (570, 1000), (560, 800), (600, 640)], (1,), 0, 0),
+      ([(256, 446), (300, 430), (345, 396), (385, 352), (420, 330), (440, 400), (430, 530), (264, 530)], (0,), 1, [(258, 460), (246, 385), (330, 320), (425, 300), (436, 400), (420, 470)])],
     'head': [(30, 30), (340, 10), (480, 60), (530, 240), (530, 350), (440, 400), (330, 445), (140, 465), (30, 330)],
     'parts': [
-      ([(130, 325), (205, 300), (215, 385), (330, 290), (420, 260), (400, 330), (300, 435), (200, 465), (130, 445)], (400, 215), 2.6, 1.4, 0),
-      ([(715, 480), (800, 520), (800, 415), (925, 415), (925, 660), (718, 725)], (690, 610), 9, .6, 230),
+      ([(120, 335), (205, 330), (300, 285), (420, 250), (415, 330), (310, 440), (200, 480), (110, 460)], (405, 215), 19, 0, 0, 2, 17),
+      ([(712, 470), (790, 330), (1020, 280), (1020, 780), (850, 790), (718, 735)], (690, 610), 19, .6, 230),
       ([(380, 475), (520, 450), (565, 520), (520, 605), (440, 645), (380, 605)], (510, 440), 5, -.6, 0),
       ([(80, 490), (262, 465), (275, 605), (130, 645), (80, 605)], (265, 520), 5, 2.4, 0)]},
   'back': {'feet': (485, 945), 'neck': (560, 400), 'hip': 760, 'nod': 2, 'holes': [],
+    'apart': [
+      ([(588, 420), (588, 325), (627, 325), (640, 364), (654, 381), (690, 425), (712, 402), (790, 400), (870, 450), (870, 590), (640, 590), (590, 480)], (0,), 0, 0),
+      ([(130, 800), (203, 780), (250, 793), (300, 798), (345, 796), (365, 830), (365, 930), (130, 930)], (1,), 1, (803, 222, 326))],
     'head': [(420, -20), (700, -20), (820, 70), (820, 385), (645, 385), (590, 360), (420, 360), (380, 160)],
     'parts': [
-      ([(615, 215), (712, 215), (735, 280), (780, 275), (780, 390), (645, 385)], (670, 215), -2.6, 1.4, 0),
-      ([(10, 470), (130, 470), (200, 540), (285, 480), (390, 505), (440, 540), (478, 690), (478, 770), (330, 805), (200, 790), (10, 690)], (470, 650), -9, .6, 430),
+      ([(615, 225), (715, 245), (800, 262), (800, 400), (645, 395)], (650, 225), -20, 0, 0, 2, 15),
+      ([(-110, 300), (180, 320), (290, 470), (390, 505), (440, 540), (478, 690), (478, 770), (330, 800), (150, 800), (100, 900), (-110, 900)], (470, 650), -19, .6, 430),
       ([(690, 440), (740, 400), (830, 420), (865, 500), (845, 580), (690, 580)], (660, 480), -5, -.6, 0),
       ([(315, 300), (440, 300), (412, 380), (372, 455), (335, 500), (315, 420)], (380, 465), 4, 2.4, 0)]}}}
 
@@ -95,22 +104,40 @@ def red(c, paint=(.98, 1.06)):
 def frames(c, a, T):
     H, W = a.shape; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); X, Y = xx - 120, yy - 60; F = T['feet']; out = []
     field = lambda poly, s: cv2.GaussianBlur(cv2.fillPoly(np.zeros((H, W), np.float32), [np.array(poly, np.int32) + [120, 60]], 1), (0, 0), s)
-    head = field(T['head'], 16); parts = [(field(p, 11), *r) for p, *r in T['parts']]
+    head = field(T['head'], 16); parts = [(field(p, r[5] if len(r) > 5 else 11), *r[:4], r[4] if len(r) > 4 else 0) for p, *r in T['parts']]
     turn = lambda p, deg: (-(Y - p[1]) * np.radians(deg), (X - p[0]) * np.radians(deg))
     lit = np.zeros((H, W, 1), np.float32)
     if T.get('glow'):                                     # its lamps swell and fade
         q = cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_BGR2HSV); q = ((q[..., 0] > 82) & (q[..., 0] < 98) & (q[..., 1] > 70) & (q[..., 2] > 190)).astype(np.float32)
         lit = np.maximum(cv2.GaussianBlur(q, (0, 0), 2), cv2.GaussianBlur(q, (0, 0), 16) * .7)[..., None] * T['glow']
     base = c
+    whole, pieces = np.ones((H, W), np.float32), []
+    for poly, free, behind, row in T.get('apart', []):
+        m = cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(poly, np.int32) + [120, 60]], 1)
+        whole[m > 0] = 0; pa = a * cv2.dilate(m, np.ones((9, 9), np.uint8)); src = None
+        if isinstance(row, list):
+            e = cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(row, np.int32) + [120, 60]], 1); e = cv2.GaussianBlur(e.astype(np.float32), (0, 0), 1.2)
+            k = cv2.erode(m * (a > .9).astype(np.uint8), np.ones((9, 9), np.uint8)); _, lab = cv2.distanceTransformWithLabels(1 - k, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+            ys, xs = np.where(k > 0); at = np.zeros((lab.max() + 1, 2), int); at[lab[ys, xs]] = np.stack([ys, xs], 1); q = at[lab]
+            far = cv2.GaussianBlur(c[q[..., 0], q[..., 1]], (0, 0), 7); g = cv2.GaussianBlur(k.astype(np.float32), (0, 0), 2.5)[..., None]
+            src = far * (1 - g) + c * g; pa = np.maximum(pa, e)
+        elif row:                                         # a leg goes on up behind the tail
+            y, x1, x2 = row[0] + 60, row[1] + 120, row[2] + 120; pa[y - 90:y] = pa[y] * np.clip(np.minimum(np.arange(W) - x1, x2 - np.arange(W)) / 6, 0, 1); src = c.copy(); src[y - 90:y] = c[y]
+        pieces.append((pa, src, free, behind))
+    whole = cv2.erode(whole, np.ones((3, 3))) if pieces else whole
+    bend_by = lambda q, dx, dy: cv2.remap(q, (xx - dx).astype(np.float32), (yy - dy).astype(np.float32), cv2.INTER_LINEAR)
+    over = lambda q, p: q + p * (1 - q[..., 3:])
     for i in range(N):
-        t = 2 * np.pi * i / N; c = base + (np.array([255, 250, 190], np.float32) - base) * lit * (.5 + .5 * np.sin(t - 1));  up = np.clip((F[1] - Y) / F[1], 0, 1)
+        t = 2 * np.pi * i / N; c = base + (np.array([255, 250, 190], np.float32) - base) * lit * (.5 + .5 * np.sin(t - 1)); up = np.clip((F[1] - Y) / F[1], 0, 1)
         dx = 9 * np.sin(t) * up ** 1.4; dy = -11 * np.sin(t - .3) * np.clip((T['hip'] - Y) / 300, 0, 1)
-        x, y = turn(T['neck'], T.get('nod', 1.9) * np.sin(t - .8)); dx = dx + head * x; dy = dy + head * y
-        for w, p, deg, late, bend in parts:
+        x, y = turn(T['neck'], T.get('nod', 1.9) * np.sin(t - .8)); dx = dx + head * x; dy = dy + head * y; pull = []
+        for w, p, deg, late, bend, snap in parts:
             d = np.hypot(X - p[0], Y - p[1]); s = np.clip(d / bend, 0, 1.3) if bend else 1
-            x, y = turn(p, deg * (np.sin(t - late - (1.3 * s if bend else 0)) * (s if bend else 1))); dx = dx + w * x; dy = dy + w * y
-        mp = ((xx - dx).astype(np.float32), (yy - dy).astype(np.float32))
-        p = cv2.remap(np.dstack([c * a[..., None], a]), *mp, cv2.INTER_LINEAR)
+            x, y = turn(p, deg * ((.5 - .5 * np.cos(snap * t - late)) ** 1.5 if snap else np.sin(t - late - (1.3 * s if bend else 0)) * (s if bend else 1))); pull.append((w * x, w * y))
+        total = lambda free=(): (dx + sum(q[0] for n, q in enumerate(pull) if n not in free), dy + sum(q[1] for n, q in enumerate(pull) if n not in free))
+        p = bend_by(np.dstack([c, np.ones_like(a)]) * (a * whole)[..., None], *total())
+        for pa, src, free, behind in pieces:
+            q = bend_by(np.dstack([c if src is None else src, np.ones_like(a)]) * pa[..., None], *total(free)); p = over(p, q) if behind else over(q, p)
         k = TALL / 1000; gx, gy = CELL / 2, 218          # where the feet stand in the cell
         toy = cv2.warpAffine(cv2.GaussianBlur(p, (0, 0), 1.6), np.float32([[k, 0, gx - (F[0] + 120) * k], [0, k, gy - (F[1] + 60) * k]]), (CELL, CELL), flags=cv2.INTER_LINEAR)
         # its shadow lies on the ground, away to the left like the others'
