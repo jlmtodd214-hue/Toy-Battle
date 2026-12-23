@@ -9,7 +9,7 @@ export const PATHS = {
   swoop: [[0, 330], [.27, 800], [.5, 1060], [.73, 800], [1, 270]],
   arch: [[0, 1060], [.27, 560], [.5, 360], [.73, 560], [1, 1100]],
   weave: [[0, 460], [.2, 330], [.42, 660], [.64, 1050], [.83, 900], [1, 620]],
-  loop: [[0, 820], [.3, 1000], [.5, 1010], [.63, 930], [.69, 770], [.63, 600], [.5, 530], [.37, 600], [.31, 770], [.37, 930], [.5, 1010], [.72, 940], [1, 700]],
+  skim: [[0, 1010], [.22, 1190], [.48, 1260], [.75, 1120], [1, 760]],
   far: [[0, 190], [.25, 70], [.5, 150], [.75, 60], [1, 150]],
 };
 const SPOTS = [[1190, 546], [698, 532], [412, 846], [402, 564], [1165, 1046], [700, 850]]; // open grass, clear of coins and bases
@@ -37,8 +37,8 @@ export function makeRound(rnd = Math.random, last = '') {
 
 // Where a flyer is at every moment of a way: evenly timed steps of { x, y, a: angle, s: size }.
 export function flight(way, [x0, x1], left, rnd = Math.random, steps = 110) {
-  const loop = way === 'loop', dy = (rnd() - .5) * 130;
-  const P = PATHS[way].map(([u, y]) => [x0 + (left ? 1 - u : u) * (x1 - x0), y + dy + (loop ? 0 : (rnd() - .5) * 90)]);
+  const dy = (rnd() - .5) * 130;
+  const P = PATHS[way].map(([u, y]) => [x0 + (left ? 1 - u : u) * (x1 - x0), y + dy + (rnd() - .5) * 90]);
   const fine = [], at = (i) => P[Math.max(0, Math.min(P.length - 1, i))];
   for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 40; k++) {
     const t = k / 40, [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
@@ -58,7 +58,7 @@ export function flight(way, [x0, x1], left, rnd = Math.random, steps = 110) {
   for (let i = 0, j = 0; i <= steps; i++) {
     const t = secs * i / steps; while (j < T.length - 2 && T[j + 1] < t) j++;
     const f = Math.min(1, (t - T[j]) / (T[j + 1] - T[j])), mix = (a, b) => a + (b - a) * f, y = mix(fine[j][1], fine[j + 1][1]);
-    out.push({ x: mix(fine[j][0], fine[j + 1][0]), y, a: mix(soft[j], soft[j + 1]) * (loop ? 1 : .6) * (left ? -1 : 1), s: size(y) });
+    out.push({ x: mix(fine[j][0], fine[j + 1][0]), y, a: mix(soft[j], soft[j + 1]) * .6 * (left ? -1 : 1), s: size(y) });
   }
   return { secs, at: out };
 }
