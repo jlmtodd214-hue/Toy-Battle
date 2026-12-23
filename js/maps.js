@@ -153,7 +153,7 @@ M.push({
 });
 
 // The graveyard's 2D map, like the fort's: the same toys on a picture seen from above.
-M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'attic'))), id: 'attic2d', flat: true, hidden: true });
+M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'attic'))), id: 'attic2d', art: 2, flat: true, hidden: true }); // art = which drawing of the board: attic2d-r2.webp
 
 // 5. Bathtub Bay (asymmetric: blue has 2 H.Q., red has 1) ----------------------
 M.push({
