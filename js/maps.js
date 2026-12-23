@@ -402,6 +402,8 @@ M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'trenches'))), id: 
 M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'rocket'))), id: 'rocket2d', flat: true, tilted: true, painted: true, room: [60, 1540], hidden: true });
 // Caribbean Sea in 2D: Blue's end is a supplied picture, Red's is put together from its pieces.
 M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'bay'))), id: 'bay2d', flat: true, tilted: true, room: [60, 1540], hidden: true });
+// The Shire's.
+M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'hills'))), id: 'hills2d', flat: true, tilted: true, room: [60, 1540], hidden: true });
 
 // A map can give its special bases a themed name (same effect).
 export const specialName = (m, type) => m?.specialNames?.[type] || SPECIALS[type]?.name;
@@ -429,4 +431,4 @@ MAPS.village = MAPS.winter2d;
 const FIRST = ['winter', 'stadium', 'fort', 'clouds', 'rocket'];
 export const MAP_LIST = [...FIRST.map((id) => MAPS[id]), ...M.filter((m) => !FIRST.includes(m.id) && !m.hidden)];
 // a 2D map always carries its 3D map's (possibly renamed) name
-for (const id of ['fort', 'attic', 'winter', 'trenches', 'rocket', 'bay']) Object.defineProperty(MAPS[id + '2d'], 'name', { get: () => `${MAPS[id].name} (2D)`, set: () => {} });
+for (const id of ['fort', 'attic', 'winter', 'trenches', 'rocket', 'bay', 'hills']) Object.defineProperty(MAPS[id + '2d'], 'name', { get: () => `${MAPS[id].name} (2D)`, set: () => {} });
