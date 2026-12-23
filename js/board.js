@@ -168,15 +168,18 @@ export function renderPitch(m, flip) {
   const bit = (name, [SW, SH], x, y, w, h) => `background-image:url(assets/boards/stadium2d-${name}.webp);background-position:${p(x, SW - w)} ${p(y, SH - h)};background-size:${p(SW, w)} ${p(SH, h)}`, BITS = [600, 200];
   const F = PITCH.flags, C = PITCH.crowd;
   const flags = F.at.map(([x, y, w, h, u, t, hang], i) => `<div class="cloth" style="${box(x, y, w, h)}"><u class="${hang ? 'hang' : ''}" style="${bit(`${v}-flags`, F.sheet, u, t, w * 16, h)};animation-delay:${-(i * .37).toFixed(2)}s"></u></div>`).join('');
+  const wave = 2 + Math.random() * 18, shine = Math.random() * 12; // at another moment each time the board opens
   // the wave starts on the left and goes round; nearer fans hop higher
   const crowd = C.at.map((chunk, i) => { const [x, y, w, h] = chunk[0], cx = x + w / 2, cy = y + h / 2, turn = (Math.atan2(cy - 800, cx - 800) / Math.PI + 1) / 2, k = cy > 900 ? 1 : cy > 400 ? .8 : .55;
-    return `<div class="fans" style="animation-delay:${(turn * 5 - 46).toFixed(2)}s;--h:${(-4.4 * k / 16).toFixed(3)}%">${chunk.map(([x, y, w, h, u, t], j) => `<u style="${box(x, y, w, h)};${bit(`${v}-crowd`, C.sheet, u, t, w, h)};--h:${(-3.4 * k / h * 100).toFixed(1)}%;animation-delay:${-((i * 5.3 + j * 8.7) % 17).toFixed(2)}s"></u>`).join('')}</div>`; }).join('');
+    return `<div class="fans" style="animation-delay:${(turn * 5 - 46 + wave).toFixed(2)}s;--h:${(-4.4 * k / 16).toFixed(3)}%">${chunk.map(([x, y, w, h, u, t], j) => `<u style="${box(x, y, w, h)};${bit(`${v}-crowd`, C.sheet, u, t, w, h)};--h:${(-3.4 * k / h * 100).toFixed(1)}%;animation-delay:${-((i * 5.3 + j * 8.7 + wave) % 17).toFixed(2)}s"></u>`).join('')}</div>`; }).join('');
   const wings = PITCH.wings.map(([x, y, w, h, u, ox, oy], i) => `<u style="${box(x, y, w, h)};${bit('bits', BITS, u, 0, w, h)}"></u><u class="wing" style="${box(x, y, w, h)};${bit('bits', BITS, u, 100, w, h)};transform-origin:${ox}% ${oy}%;--a:${i % 2 ? 1 : -1};animation-delay:${i > 1 ? -9 : 0}s"></u>`).join('');
-  const hoops = PITCH.hoops.map(([x, y, w, h], i) => `<div class="hoop" style="${box(x - w / 2 / .82, y - h / 2 / .82, w / .82, h / .82)}"><u style="${bit('bits', BITS, 450, 100, 100, 100)};animation-delay:${(i * 1.5 + (i > 2 ? 9 : 2)).toFixed(1)}s"></u></div>`).join('');
-  const snitch = `<div class="snitch" style="${box(-130, 0, 112, 80)}"><s></s><div class="buzz">${['l', 'r'].map((c) => `<u class="${c}" style="${bit('bits', BITS, 300, 100, 53, 80)}"></u>`).join('')}<u class="ball" style="${bit('bits', BITS, 400, 0, 44, 44)}"></u></div></div>`;
-  const riders = ['red', 'blue'].map((c, i) => `<div class="rider ${c}" style="${box(-160, 0, 150, 150)}"><u style="${bit('riders', [480, 240], i * 240, 0, 240, 240)}"></u></div>`).join(''); // over the far stands, between two visits of the snitch
-  return `<div class="flow pitch" aria-hidden="true">${crowd}${flags}${wings}${hoops}${riders}${snitch}</div>`;
+  const hoops = PITCH.hoops.map(([x, y, w, h], i) => `<div class="hoop" style="${box(x - w / 2 / .82, y - h / 2 / .82, w / .82, h / .82)}"><u style="${bit('bits', BITS, 450, 100, 100, 100)};animation-delay:${(i * 1.5 + (i > 2 ? 9 : 2) + shine).toFixed(1)}s"></u></div>`).join('');
+  const snitch = `<div class="snitch" style="${box(0, 0, 112, 80)}"><s></s><div class="buzz">${['l', 'r'].map((c) => `<u class="${c}" style="${bit('bits', BITS, 300, 100, 53, 80)}"></u>`).join('')}<u class="ball" style="${bit('bits', BITS, 400, 0, 44, 44)}"></u></div></div>`;
+  const shades = ['red', 'blue'].map((c) => `<s class="shade ${c}" style="${box(0, 0, 190, 56)}"></s>`).join('');
+  return `<div class="flow pitch" aria-hidden="true">${crowd}${flags}${wings}${hoops}${shades}${snitch}</div>`;
 }
+// The riders fly over the toys, in a layer of their own (js/show.js moves them, the snitch and the shadows).
+export const renderRiders = (m) => m.id !== 'stadium2d' ? '' : `<div class="flow pitch air" aria-hidden="true">${['red', 'blue'].map((c) => `<div class="rider ${c}" style="width:${300 / W * 100}%;height:${300 / H * 100}%"><u></u></div>`).join('')}</div>`;
 
 // A river that flows on a 2D board: two strips of water (tools/render/river2d.py) slide along beneath a cut-out of the
 // painted banks, rocks and bridges. y, height: the strip on the board; each picture of water repeats every `tile` units.

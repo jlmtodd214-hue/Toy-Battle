@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MAP_LIST, MAPS } from '../js/maps.js';
 import * as E from '../js/engine.js';
+import { makeRound, flight, PATHS } from '../js/show.js';
 import { botTurnActions, expertAction } from '../js/bot.js';
 import { toSim, dealer, SKIP } from '../js/bot-sim.js';
 import { search, decide, toAction } from '../js/bot-mind.js';
@@ -295,6 +296,21 @@ test('the bot uses its abilities unless leaving them is clearly better', () => {
 test('link pages match index.html apart from their preview', () => {
   const strip = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').split('\n').filter((l) => !/og:(title|description|image)"|name="description"/.test(l)).join('\n');
   for (const f of ['challenge.html', 'result.html']) assert.equal(strip(f), strip('index.html'), `${f}: run python3 tools/pages.py`);
+});
+
+test('every Quidditch show has both riders and the snitch, and opens differently from the last', () => {
+  for (let i = 0, last = ''; i < 300; i++) {
+    const r = makeRound(Math.random, last), a = r[0], first = `${a.kind} ${a.red || a.blue}`;
+    assert.ok(r.some((x) => x.red) && r.some((x) => x.blue) && r.some((x) => x.spots));
+    assert.ok(!last || (first.split(' ')[0] !== last.split(' ')[0] && first.split(' ')[1] !== last.split(' ')[1]), `${last} / ${first}`);
+    last = first;
+  }
+  for (const way of Object.keys(PATHS)) for (const left of [false, true]) {
+    const f = flight(way, [-130, 1730], left), xs = f.at.map((p) => p.x);
+    assert.ok(f.secs > 2.5 && f.secs < 9, `${way} ${f.secs}`); assert.ok(f.at.every((p) => [p.x, p.y, p.a, p.s].every(Number.isFinite)));
+    assert.ok(left ? xs[0] > 1600 && xs.at(-1) < 0 : xs[0] < 0 && xs.at(-1) > 1600);
+    for (let i = 1; i < f.at.length; i++) assert.ok(Math.abs(f.at[i].a - f.at[i - 1].a) < .4, `${way}: jerky turn`);
+  }
 });
 
 console.log(`${passed} tests passed`);
