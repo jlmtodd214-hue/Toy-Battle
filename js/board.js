@@ -95,8 +95,8 @@ export function renderFlow(m) {
     const [x, y, x2, y2] = i % 2 ? r : [r[2], r[3], r[0], r[1]], len = Math.hypot(x2 - x, y2 - y), spark = Math.min(90, len * .45), time = 1.1 + len / 210;
     return `<b style="left:${pc(x)};top:${pc(y)};width:${pc(len)};transform:translateY(-50%) rotate(${(Math.atan2(y2 - y, x2 - x) * 180 / Math.PI).toFixed(2)}deg)"><i style="--w:${(spark / len * 100).toFixed(1)}%;--t:${(100 - spark / len * 100).toFixed(1)}%;animation-duration:${time.toFixed(2)}s;animation-delay:${(-time * ((i * .618) % 1)).toFixed(2)}s"></i></b>`;
   }).join('');
-  const fields = F.fields.map(([x, y], i) => `<u style="left:${pc(x - 130)};top:${pc(y - 130)};width:${pc(260)};height:${pc(260)};background-image:url(${img('fields')});background-position:${i * 100 / (F.fields.length - 1)}% 0;background-size:${F.fields.length * 100}% 100%;animation-delay:${[0, -1.1, -1.9][i % 3]}s"></u>`).join('');
-  return `<div class="flow" aria-hidden="true"><img src="${img('flow')}" alt="">${fields}${runs}</div>`;
+  const [sw, sh] = F.sheet, lights = F.lights.map(([x, y, w, h, u, v, kind, sec, delay]) => `<u class="${kind}" style="left:${pc(x)};top:${pc(y)};width:${pc(w)};height:${pc(h)};background-position:${(u / (sw - w) * 100).toFixed(3)}% ${(v / (sh - h) * 100).toFixed(3)}%;background-size:${(sw / w * 100).toFixed(2)}% ${(sh / h * 100).toFixed(2)}%;animation-duration:${sec}s;animation-delay:${(-sec * 2 + delay).toFixed(2)}s"></u>`).join('');
+  return `<div class="flow" aria-hidden="true" style="--sheet:url(${new URL(img('lights'), document.baseURI).href})"><img src="${img('flow')}" alt="">${lights}${runs}</div>`;
 }
 
 // ---- discarded cards: the hand card redrawn in plain SVG (same geometry as the hand card's CSS, laid out in a

@@ -306,7 +306,7 @@ export class GameView {
     const vb = `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
     holder.querySelectorAll('svg.board').forEach((el) => { if (el.getAttribute('viewBox') !== vb) el.setAttribute('viewBox', vb); });
     const flow = holder.querySelector('.flow'), k = cw / w;
-    if (flow) flow.style.cssText = `left:${(-x * k).toFixed(1)}px;top:${(-y * k).toFixed(1)}px;width:${(IMG_W * k).toFixed(1)}px;height:${(IMG_H * k).toFixed(1)}px`;
+    if (flow) Object.assign(flow.style, { left: `${(-x * k).toFixed(1)}px`, top: `${(-y * k).toFixed(1)}px`, width: `${(IMG_W * k).toFixed(1)}px`, height: `${(IMG_H * k).toFixed(1)}px` });
   }
 
   canSelectCards() {
