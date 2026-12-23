@@ -1,5 +1,5 @@
 // Warm light and chimney smoke on a 2D board (renderGlow in js/board.js), in board units (1600 x 1600), for each view.
-// lamps: x, y, width, height of the glow, strength (0..1), and for a lantern that flickers now and then, seconds between flickers. smoke: the chimney's mouth. Bulb pictures: tools/render/glow2d.py.
+// lamps: x, y, width, height of the glow, strength (0..1), and for a lantern whose flame wavers now and then, seconds between wavers. smoke: the chimney's mouth. Bulb pictures: tools/render/glow2d.py.
 const BOTH = [ // lanterns, market stalls and cabins that both views share
   [97, -8, 250, 260, 1], [402, -18, 220, 230, 1, 11], [1411, -2, 230, 240, 1, 14.5], [2, -8, 180, 220, .8], [100, 647, 230, 240, 1, 12.5], [0, 645, 150, 200, .8], [836, 1624, 260, 260, 1, 9.5], [1246, 1666, 240, 250, 1],
   [228, 45, 210, 170, .8], [1487, 432, 130, 130, .8], [1573, 432, 130, 130, .8], [1485, 508, 130, 140, .8], [1574, 508, 130, 140, .8], [1484, 778, 170, 150, .85], [1572, 778, 170, 150, .85], [1530, 712, 220, 110, .6],
