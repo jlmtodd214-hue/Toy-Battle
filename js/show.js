@@ -103,7 +103,7 @@ export function playShow(root, { rnd = Math.random } = {}) {
       queue = makeRound(rnd, last); const a = queue[0]; rounds++;
       if (rounds === 1) try { localStorage.setItem('tt.show', `${a.kind} ${a.red || a.blue || ''}`); } catch {}
     }
-    later(next, act(queue.shift()) + (rounds === 1 ? .6 + rnd() * 1.2 : 5 + rnd() * 6));
+    later(next, act(queue.shift()) + (rounds === 1 ? 2.6 + rnd() * 1.2 : 7 + rnd() * 6));
   };
   // coming back to the game, from a message say, starts another show
   const back = () => { if (document.hidden) { live.forEach((a) => a.cancel()); clearTimeout(timer); } else { queue = []; rounds = 0; later(next, .8); } };
