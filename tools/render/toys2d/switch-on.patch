@@ -48,10 +48,10 @@ index 921675f..2f33566 100644
  }
  
 diff --git a/js/looks.js b/js/looks.js
-index 865099f..8a89acd 100644
+index 865099f..967fc12 100644
 --- a/js/looks.js
 +++ b/js/looks.js
-@@ -2,24 +2,24 @@
+@@ -2,26 +2,26 @@
  // but players can swap which toy plays it and rename it. Saved per device.
  export const LOOKS = {
    bop: { file: 0, name: 'Bop', title: 'Jack-in-the-Box', quote: 'Surprise!' },
@@ -80,8 +80,11 @@ index 865099f..8a89acd 100644
 -  commando: { file: 'commando', name: 'Scout', title: 'Toy Commando', quote: 'Eyes on the prize!' },
 +  commando: { file: 'capn', frames: 32, badges: { front: [-64, -142, 64, -142], back: [-70, -142, 54, -140] }, name: 'Scout', title: 'Toy Commando', quote: 'Eyes on the prize!' },
    guard: { file: 'guard', name: 'Sarge', title: 'Toy Guard', quote: 'Left, right, left!' },
-   knight: { file: 'knight', name: 'Sir Clank', title: 'Toy Knight', quote: 'For the toybox!' },
+-  knight: { file: 'knight', name: 'Sir Clank', title: 'Toy Knight', quote: 'For the toybox!' },
++  knight: { file: 'jumbo', frames: 32, badges: { front: [-56, -151, 52, -151], back: [-55, -146, 51, -141] }, name: 'Sir Clank', title: 'Toy Knight', quote: 'For the toybox!' },
    ninja: { file: 'ninja', name: 'Shade', title: 'Toy Ninja', quote: 'You never saw me.' },
+   wizard: { file: 'wizard', name: 'Merlo', title: 'Toy Wizard', quote: 'Abraca-toy-bra!' },
+   golem: { file: 'golem', name: 'Boulder', title: 'Stone Golem', quote: 'Me. Stack. Rocks.' },
 diff --git a/js/troops.js b/js/troops.js
 index 4586261..7c76ca0 100644
 --- a/js/troops.js
