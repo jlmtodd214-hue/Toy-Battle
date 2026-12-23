@@ -1,7 +1,7 @@
 // The in-game screen: board, HUD, hand (tap a card, then a base, to deploy), effect prompts.
 import * as E from './engine.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
-import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderWind, renderShire, renderYard, renderPitch, renderRiders, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
+import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
 import { playShow } from './show.js';
 import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
@@ -143,6 +143,8 @@ export class GameView {
     if (!last || last.color === viewer) return;
     const evs = s.log.filter((e) => e.turn === last.turn && e.color === last.color && !['end', 'skip', 'start'].includes(e.kind));
     if (!evs.length) return;
+    let at = null, n = 0; // the temples the opponent used, one after another
+    for (const e of evs) { if (e.kind === 'place') at = e.node; else if (e.kind === 'draw' && e.src === 'draw' && at) this.beam(at, (initial ? 1400 : 700) + 900 * n++); }
     this.recent = new Set(evs.flatMap((e) => [e.node, e.dest].filter(Boolean)));
     const name = esc(this.o.names[last.color]) + ' ';
     const lines = evs.map((e) => describeEvent(e, viewer, this.o.names)).filter(Boolean)
@@ -159,7 +161,7 @@ export class GameView {
     const highlight = this.highlights();
     const key = m.id + flip;
     if (this.staticKey !== key) {
-      this.$('.bl-static').innerHTML = renderStatic(m, { flip }) + renderFlow(m) + renderGlow(m, flip) + renderRiver(m, flip) + renderSea(m, flip) + renderWind(m, flip) + renderShire(m, flip) + renderYard(m, flip) + renderPitch(m, flip); this.staticKey = key;
+      this.$('.bl-static').innerHTML = renderStatic(m, { flip }) + renderFlow(m) + renderGlow(m, flip) + renderRiver(m, flip) + renderSea(m, flip) + renderWind(m, flip) + renderShire(m, flip) + renderYard(m, flip) + renderPitch(m, flip) + renderCity(m, flip); this.staticKey = key;
       this.$('.bl-air').innerHTML = renderRiders(m);
       this.stopShow?.(); this.stopShow = m.id === 'stadium2d' ? playShow(this.root) : null;
       this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}-blur.webp`, document.baseURI).href})`);
@@ -420,6 +422,12 @@ export class GameView {
       ${st.length ? `<h4>Stack (top first)</h4><div class="stack-list">${[...st].reverse().map((id) => cardHTML(id)).join('')}</div>` : ''}`);
   }
 
+  // A temple of the City of Clouds lights up when it gives its extra Troop.
+  beam(node, wait = 0) {
+    const el = templeBeam(this.m, this.viewer === 'blue', node); if (!el) return;
+    setTimeout(() => { const over = this.$('.city .beams'); if (!over) return; over.append(el); setTimeout(() => el.remove(), 3200); }, wait);
+  }
+
   // ------------------------------------------------------------ actions
   act(action) {
     let next;
@@ -432,6 +440,7 @@ export class GameView {
     const lines = next.log.slice(prev.log.length).filter((e) => ['smash', 'steal', 'push', 'revive', 'retreat', 'mystery', 'pick', 'jam', 'jammed'].includes(e.kind));
     for (const e of lines) this.toast(describeEvent(e, this.viewer, this.o.names));
     this.setState(next);
+    if (prev.pending?.src === 'draw' && !action.skip) this.beam(prev.pending.node);
     const turnOver = next.phase === 'over' || next.current !== prev.current;
     const finish = () => {
       if (next.phase === 'over') sfx(next.winner === this.viewer ? 'win' : 'lose');

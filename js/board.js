@@ -191,6 +191,37 @@ export function renderPitch(m, flip) {
 // The riders fly over the toys, in a layer of their own (js/show.js moves them, the snitch and the shadows).
 export const renderRiders = (m) => m.id !== 'stadium2d' ? '' : `<div class="flow pitch air" aria-hidden="true">${['red', 'blue'].map((c) => `<div class="rider ${c}" style="width:${300 / W * 100}%;height:${300 / H * 100}%"><u></u></div>`).join('')}</div>`;
 
+// The City of Clouds in 2D (tools/render/city2d.py): light runs down the rainbow and clouds drift by, both beneath a cut-out
+// of the city and its islands; water falls from the islands and the near castle's flags wave. Places measured on the
+// supplied picture (x, y), as in tools/render/clouds2d.py. From Blue's end the wind comes from the other side.
+const CITY = {
+  clouds: [[0, -200, 1, 86, .3], [1, 30, .8, 72, .62], [2, 385, .8, 80, .12], [3, 700, .85, 68, .86], [1, 980, .85, 84, .44], [0, 1240, .95, 76, .02], [2, 1490, 1.05, 90, .7]], // picture, y on the board, size, seconds, how far along
+  falls: [[106, 99, 25, 150], [65, 308, 29, 140], [45, 708, 25, 105], [1113, 116, 27, 125], [1223, 262, 28, 135], [1181, 551, 30, 112], [1171, 1184, 46, 105], [161, 1404, 27, 100, 1]], // middle, lip, width, height; 1: below the picture, the same from both ends
+  stars: [[560, 214], [668, 226], [574, 372], [672, 384], [545, 566], [690, 560], [560, 758], [684, 750], [540, 968], [702, 962], [586, 8], [650, -30]],
+  poles: [[503, 994], [738, 994]],
+};
+export function renderCity(m, flip) {
+  if (m.id !== 'clouds2d') return '';
+  const X = (x) => (flip ? 1229 - x : x) * W / 1230, Y = (y) => y * 1.26 - 42, T = -560, H = 2280, url = (n) => `url(${new URL(`assets/boards/clouds2d-${n}.webp`, document.baseURI).href})`, p = (a, b) => `${+(a / b * 100).toFixed(3)}%`;
+  const box = (x, y, w, h) => `left:${p(x, W)};top:${p(y - T, H)};width:${p(w, W)};height:${p(h, H)}`, when = (sec, at) => `animation-duration:${sec}s;animation-delay:${(-sec * at).toFixed(2)}s`;
+  const light = [0, 1, 2, 3, 4, 5].map((i) => `<u class="ray" style="${box(X(617.5) - 185, -560, 370, 640)};${when(15, i / 6)}"></u>`).join('');
+  const stars = CITY.stars.map(([x, y], i) => `<u class="star" style="${box(X(x) - 32, Y(y) - 32, 64, 64)};${when(5.2 + i % 5 * .9, (i * .618) % 1)}"></u>`).join('');
+  const clouds = CITY.clouds.map(([n, y, k, sec, at]) => `<u class="cloud" style="${box(0, y - 120 * k, 500 * k, 240 * k)};background-position:${n % 2 * 100}% ${(n >> 1) * 100}%;--x:${p(W, 500 * k)};${when(sec, at)}"></u>`).join('');
+  const falls = CITY.falls.map(([x, y, w, h, own], i) => { const bw = w * 1.3, bh = h * 1.26, cx = own ? x * W / 1230 : X(x), t = (1.5 + h / 130).toFixed(2);
+    return `<div class="fall" style="${box(cx - bw / 2, Y(y), bw, bh * 1.12)}">${[0, 1, 2].map((k) => `<u style="background-position:${(i + k) % 2 * 20}% 0;${when(t, k / 3)}"></u>`).join('')}</div>${[0, 1].map((k) => `<u class="mist" style="${box(cx - bw * 1.1 + (k - .5) * bw * .7, Y(y) + bh * .84, bw * 2.2, bw * 1.7)};${when(6.4, k / 2 + i * .23)}"></u>`).join('')}`; }).join('');
+  const flags = CITY.poles.map(([x, y], i) => `<div class="cloth" style="${box(X(x) - (flip ? 70.2 : 0), Y(y) - 29, 70.2, 58)}"><u style="top:${flip ? -100 : 0}%;animation-delay:${-i * .62}s"></u></div>`).join('');
+  const badges = `<svg viewBox="0 0 ${W} ${W}" style="${box(0, 0, W, W)}">${Object.keys(m.nodes).map((id) => signs(m.nodes[id], lay(m, flip).nodes[id])).join('')}</svg>`;
+  return `<div class="flow city${flip ? ' back' : ''}" aria-hidden="true"><div class="sky" style="top:${p(T, W)};height:${p(H, W)};--light:${url('light')};--bits:${url('bits')};--puffs:${url('puffs')};--flags:${url('flags')}">${light}${stars}${clouds}<img ${SHOWN} src="assets/boards/clouds2d-${flip ? 'b' : 'r'}-over.webp" alt="" style="${box(0, 0, W, W)}">${falls}${flags}${badges}</div><div class="beams"></div></div>`;
+}
+// A temple that gives its extra Troop: the doorway flares and a beam of light rises from it, behind the toy.
+export function templeBeam(m, flip, node) {
+  const q = m.id === 'clouds2d' && m.nodes[node]?.special && lay(m, flip).nodes[node]; if (!q) return null;
+  const el = document.createElement('div'), [x, y, k] = q, w = 250 * k, h = 540 * k, p = (a) => `${+(a / W * 100).toFixed(3)}%`;
+  el.className = 'beam'; el.style.cssText = `left:${p(x - w / 2)};top:${p(y - h + 8 * k)};width:${p(w)};height:${p(h)}`;
+  el.innerHTML = `<b></b><i></i>${[[24, 74, 0], [68, 82, .18], [38, 60, .42], [78, 58, .6], [52, 70, .85], [18, 52, 1.05], [62, 44, 1.2]].map(([a, b, t]) => `<u style="left:${a}%;top:${b}%;animation-delay:${.3 + t}s"></u>`).join('')}`;
+  return el;
+}
+
 // A river that flows on a 2D board: two strips of water (tools/render/river2d.py) slide along beneath a cut-out of the
 // painted banks, rocks and bridges. y, height: the strip on the board; each picture of water repeats every `tile` units.
 // Moving water stays hidden until the picture that goes over it is ready; until then the painted board shows.
