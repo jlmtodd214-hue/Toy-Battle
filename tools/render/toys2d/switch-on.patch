@@ -48,9 +48,18 @@ index 921675f..2f33566 100644
  }
  
 diff --git a/js/looks.js b/js/looks.js
-index 865099f..cfb22ea 100644
+index 865099f..1472390 100644
 --- a/js/looks.js
 +++ b/js/looks.js
+@@ -6,7 +6,7 @@ export const LOOKS = {
+   rumble: { file: 2, name: 'Rumble', title: 'Tin Drummer', quote: 'Fall in, troops!' },
+   cosmo: { file: 3, name: 'Cosmo', title: 'Toy Astronaut', quote: 'One small step for toys!' },
+   dusty: { file: 4, name: 'Dusty', title: 'Toy Cowboy', quote: 'Yee-haw, over the fence!' },
+-  volt: { file: 5, name: 'Volt', title: 'Combat Robot', quote: 'Target locked.' },
++  volt: { file: 'robot', frames: 32, badges: { front: [-60, -145, 50, -142], back: [-58, -141, 54, -142] }, name: 'Volt', title: 'Combat Robot', quote: 'Target locked.' },
+   cuddles: { file: 6, name: 'Cuddles', title: 'Teddy Medic', quote: 'Group hug!' },
+   treads: { file: 7, name: 'Treads', title: 'Wind-up Tank', quote: 'Rolling out!' },
+   pegasus: { file: 'pegasus', name: 'Skydancer', title: 'Toy Pegasus', quote: 'Up, up and away!' },
 @@ -16,10 +16,10 @@ export const LOOKS = {
    trex: { file: 'trex', name: 'Chomper', title: 'Toy T. rex', quote: 'Tiny arms, big roar!' },
    trex2: { file: 'trex2', name: 'Stomper', title: 'Classic Toy T. rex', quote: 'Old school roar!' },

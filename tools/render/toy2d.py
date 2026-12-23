@@ -31,7 +31,20 @@ TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp',
     'head': [(240, -20), (585, -20), (585, 275), (500, 292), (445, 302), (340, 302), (272, 280), (240, 190)],
     'parts': [
       ([(55, 195), (205, 195), (215, 330), (330, 325), (352, 400), (335, 520), (270, 548), (150, 500), (95, 460), (55, 300)], (320, 360), -4, -.6, 0),
-      ([(560, 345), (640, 420), (690, 540), (690, 645), (565, 645), (556, 480)], (568, 370), -3.6, .7, 0)]}}}
+      ([(560, 345), (640, 420), (690, 540), (690, 645), (565, 645), (556, 480)], (568, 370), -3.6, .7, 0)]}},
+ 'robot': {'drawn': 'blue', 'paint': (.88, .98), 'art': {'front': 'assets/cards/robot-{}.webp', 'back': 'tools/render/toys2d/robot-back.webp'},
+  'front': {'feet': (365, 984), 'neck': (370, 322), 'hip': 700, 'nod': 2.2, 'holes': [], 'glow': .5,
+    'head': [(190, -20), (565, -20), (565, 260), (505, 332), (420, 325), (310, 310), (250, 285), (190, 250)],
+    'parts': [
+      ([(185, -25), (280, -25), (300, 100), (285, 135), (248, 130)], (275, 125), 7, 1.7, 130),
+      ([(480, 310), (600, 310), (640, 380), (880, 375), (880, 595), (560, 595), (530, 500), (495, 440)], (530, 370), 3.4, -.6, 0),
+      ([(85, 280), (240, 285), (262, 440), (205, 560), (205, 725), (-25, 735), (-25, 450), (75, 420)], (170, 350), 3, .7, 0)]},
+  'back': {'feet': (390, 960), 'neck': (425, 305), 'hip': 640, 'nod': 2.2, 'holes': [],
+    'head': [(270, -20), (585, -20), (585, 60), (558, 250), (525, 288), (470, 302), (375, 302), (300, 285), (270, 230)],
+    'parts': [
+      ([(470, -25), (590, -25), (590, 60), (520, 140), (476, 132)], (492, 125), -7, 1.7, 130),
+      ([(0, 310), (190, 325), (215, 288), (340, 293), (352, 430), (300, 450), (240, 510), (150, 515), (0, 430)], (290, 360), -3.4, -.6, 0),
+      ([(510, 270), (650, 275), (755, 450), (755, 650), (580, 660), (580, 500), (600, 440), (550, 412)], (570, 330), -3, .7, 0)]}}}
 
 def clean(i, holes):
     if i.shape[2] == 3:                                   # on white paper: the paper is what is pale and joined to the edge
@@ -55,13 +68,13 @@ def blue(c):
     n = q.copy(); n[..., 0] = 108; n[..., 1] = np.clip(s * 1.02, 0, 255); n[..., 2] = np.clip(v * 1.02, 0, 255)
     return c * (1 - w) + cv2.cvtColor(n.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32) * w
 
-def red(c):
+def red(c, paint=(.98, 1.06)):
     q = cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_BGR2HSV).astype(np.float32); h, s, v = q[..., 0], q[..., 1], q[..., 2]
     w = np.clip((s - 110) / 50, 0, 1) * np.clip((h - 98) / 5, 0, 1) * np.clip((124 - h) / 5, 0, 1)
     near = cv2.GaussianBlur(cv2.dilate((w > .5).astype(np.float32), np.ones((9, 9))), (0, 0), 2)  # the paint's own pale shine and rim
     w = np.maximum(w, near * np.clip((s - 14) / 14, 0, 1) * np.clip((h - 88) / 6, 0, 1) * np.clip((150 - h) / 10, 0, 1))
     w = cv2.GaussianBlur(w.astype(np.float32), (0, 0), 1)[..., None]
-    n = q.copy(); n[..., 0] = 0; n[..., 1] = np.clip(s * .98, 0, 255); n[..., 2] = np.clip(v * 1.06, 0, 255)
+    n = q.copy(); n[..., 0] = 0; n[..., 1] = np.clip(s * paint[0], 0, 255); n[..., 2] = np.clip(v * paint[1], 0, 255)
     return c * (1 - w) + cv2.cvtColor(n.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32) * w
 
 def frames(c, a, T):
@@ -69,8 +82,13 @@ def frames(c, a, T):
     field = lambda poly, s: cv2.GaussianBlur(cv2.fillPoly(np.zeros((H, W), np.float32), [np.array(poly, np.int32) + [120, 60]], 1), (0, 0), s)
     head = field(T['head'], 16); parts = [(field(p, 11), *r) for p, *r in T['parts']]
     turn = lambda p, deg: (-(Y - p[1]) * np.radians(deg), (X - p[0]) * np.radians(deg))
+    lit = np.zeros((H, W, 1), np.float32)
+    if T.get('glow'):                                     # its lamps swell and fade
+        q = cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_BGR2HSV); q = ((q[..., 0] > 82) & (q[..., 0] < 98) & (q[..., 1] > 70) & (q[..., 2] > 190)).astype(np.float32)
+        lit = np.maximum(cv2.GaussianBlur(q, (0, 0), 2), cv2.GaussianBlur(q, (0, 0), 16) * .7)[..., None] * T['glow']
+    base = c
     for i in range(N):
-        t = 2 * np.pi * i / N; up = np.clip((F[1] - Y) / F[1], 0, 1)
+        t = 2 * np.pi * i / N; c = base + (np.array([255, 250, 190], np.float32) - base) * lit * (.5 + .5 * np.sin(t - 1));  up = np.clip((F[1] - Y) / F[1], 0, 1)
         dx = 9 * np.sin(t) * up ** 1.4; dy = -11 * np.sin(t - .3) * np.clip((T['hip'] - Y) / 300, 0, 1)
         x, y = turn(T['neck'], T.get('nod', 1.9) * np.sin(t - .8)); dx = dx + head * x; dy = dy + head * y
         for w, p, deg, late, bend in parts:
@@ -98,7 +116,7 @@ if __name__ == '__main__':
                 art = T['art'][side]; i = cv2.imread(art.format(color), -1)
                 if '{}' in art and color == 'blue': i = cv2.resize(i, (cv2.imread(art.format('red'), -1).shape[1] * i.shape[0] // 420, i.shape[0]))
                 c, a = clean(i, T[side]['holes'])
-                if '{}' not in art and color != T['drawn']: c = (blue if color == 'blue' else red)(c)
+                if '{}' not in art and color != T['drawn']: c = blue(c) if color == 'blue' else red(c, *([T['paint']] if 'paint' in T else []))
                 f = frames(c, a, T[side]); b = '-back' if side == 'back' else ''
                 cv2.imwrite(f'assets/troops/{name}-{color}{b}-anim.webp', np.hstack(f), [cv2.IMWRITE_WEBP_QUALITY, 84])
                 if side == 'front': cv2.imwrite(f'assets/troops/{name}-{color}.webp', f[0], [cv2.IMWRITE_WEBP_QUALITY, 88])
