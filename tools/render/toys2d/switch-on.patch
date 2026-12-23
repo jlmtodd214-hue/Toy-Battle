@@ -1,5 +1,5 @@
 diff --git a/js/board.js b/js/board.js
-index 921675f..4566f2d 100644
+index 921675f..d31d4db 100644
 --- a/js/board.js
 +++ b/js/board.js
 @@ -1,6 +1,7 @@
@@ -29,7 +29,7 @@ index 921675f..4566f2d 100644
 -    <g transform="translate(${-66 * k} ${-140 * k}) scale(${k})">
 +  // The badges stand further out round a drawn toy, clear of its feather and sword, but never past the board's edge.
 +  const mine = color === (opts.flip ? 'blue' : 'red'), drawn = LOOKS[slot(t).look].frames;
-+  const [ox, by, px, cy] = !drawn ? [-66, -140, 64, -134] : mine ? [-96, -167, 80, -150] : [-72, -162, 88, -172];
++  const [ox, by, px, cy] = !drawn ? [-66, -140, 64, -134] : mine ? [-88, -163, 74, -148] : [-72, -162, 88, -172];
 +  const bx = drawn ? Math.max(ox, (EDGE - x) / k + 23) : ox, cx = drawn ? Math.min(px, (W - EDGE - x) / k - 17) : px;
 +  const toy = `<g class="token${fresh}">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0), mine)}</g>`;
 +  const badge = `<g transform="translate(${bx * k} ${by * k}) scale(${k})">
