@@ -33,7 +33,7 @@ index 0fbc03a..36bcc03 100644
  .flow.pitch.winshow .early u, .flow.pitch.winshow .early b { animation-delay: -.3s; } /* so that a loop ends as the catch begins */
  .flow.pitch.winshow .turn u { height: 700%; animation: none; }
 diff --git a/js/win.js b/js/win.js
-index dfbecd7..08c095b 100644
+index dfbecd7..eaba86e 100644
 --- a/js/win.js
 +++ b/js/win.js
 @@ -2,6 +2,7 @@
@@ -59,7 +59,7 @@ index dfbecd7..08c095b 100644
  export const hasWin = (m) => !!SHOWS[m.id] && !still();
  
  // Returns { done, end }: done settles when the show is over, end() tidies up (also halfway, after a tap).
-@@ -63,6 +65,144 @@ function flight(pts, end, step = 50) {
+@@ -63,6 +65,145 @@ function flight(pts, end, step = 50) {
  const CRACKS = '<svg viewBox="0 0 640 400"><path fill="#54f08a" stroke="#2b1c0c" stroke-width="7" stroke-linejoin="round" paint-order="stroke" d="M423 224 454 226 494 242 535 227 535 226 496 237 457 215 428 208ZM365 262 414 274 411 300 474 306 474 337 525 337 526 336 477 335 480 302 419 294 425 267 379 252ZM278 260 271 284 276 309 292 333 292 334 282 310 282 286 294 263ZM246 245 220 263 186 285 174 304 150 320 143 348 74 335 74 335 145 350 154 325 180 310 195 293 230 273 258 256ZM211 196 183 188 135 186 107 187 107 187 136 192 183 199 212 212ZM261 142 226 134 226 110 161 119 151 97 168 63 79 82 78 83 165 65 147 101 154 125 218 118 216 143 249 154ZM299 136 331 111 316 93 292 73 291 73 310 94 319 113 283 138ZM361 141 386 117 382 97 430 89 448 73 423 40 477 23 476 23 420 38 442 71 422 85 371 93 373 111 346 135ZM426 186 457 158 500 152 500 152 453 150 418 171Z"/></svg>';
  
  const SHOWS = {
@@ -95,15 +95,16 @@ index dfbecd7..08c095b 100644
 +    const pit = (host, x, floor, w, round) => { const h = 1100, el = put(host, 'pit', x, floor - h / 2, w, h), well = document.createElement('div'); el.style.borderRadius = `0 0 50% 50% / 0 0 ${round / h * 100}% ${round / h * 100}%`; well.className = 'well';
 +      well.style.cssText = `left:${-(x - w / 2) / w * 100}%;top:${-(floor - h) / h * 100}%;width:${W / w * 100}%;height:${W / h * 100}%`; el.append(well); return well; };
 +    // a ring of foam; in two halves when something stands in it. frames: [offset, wide, high, opacity]
-+    const ring = (behind, front, x, y, w, frames, from, ms) => (behind === front ? [front] : [behind, front]).forEach((host, i, t) => { const el = img(put(host, 'froth', x, y, w, w * .42), 'bay2d-foam'); if (t[1]) el.style.clipPath = i ? 'inset(49% 0 0 0)' : 'inset(0 0 49% 0)'; run(el, frames.map(([o, a, b, q]) => ({ offset: o, transform: `scale(${a}, ${b})`, opacity: q })), from, ms, 'ease-in-out', 'none').onfinish = () => el.remove(); });
++    // behind and front: where the far and the near half go. A canvas stands for: one half behind it, the other before it
++    const ring = (behind, front, x, y, w, frames, from, ms) => (behind === front && !front.getContext ? [front] : [behind, front]).forEach((host, i, t) => { const arms = host.getContext && host, el = img(put(arms ? host.parentNode : host, 'froth', x, y, w, w * .42), 'bay2d-foam'); if (arms) arms[i ? 'after' : 'before'](el); if (t[1]) el.style.clipPath = i ? 'inset(49% 0 0 0)' : 'inset(0 0 49% 0)'; run(el, frames.map(([o, a, b, q]) => ({ offset: o, transform: `scale(${a}, ${b})`, opacity: q })), from, ms, 'ease-in-out', 'none').onfinish = () => el.remove(); });
 +    const churn = (behind, front, x, floor, w, from, to) => { const y = floor - w * .135, n = Math.round((to - from) / 420), e = 1 - 170 / (to - from), f = [[0, .3, .3, 0]]; for (let i = 1; i <= n; i++) f.push([i / n * e, i % 2 ? 1 : 1.09, i % 2 ? 1.05 : .9, .95]); f.push([1, .6, .5, 0]); ring(behind, front, x, y, w, f, from, to - from); };
 +    // a splash: the water shoots up, hangs, breaks up and falls back, and foam spreads where it was
-+    const splash = (host, x, y, at, w, flip = 1, ms = 950) => {
++    const splash = (host, x, y, at, w, flip = 1, ms = 950, arms = null) => {
 +      const h = w * 401 / 330, el = put(host, 'splash', x, y + h * .03 - h / 2, w, h), reel = img(document.createElement('div'), 'bay2d-splash'), P = (a, b) => `scale(${a * flip}, ${b})`; el.append(reel);
 +      run(el, [{ transform: P(.45, .12), opacity: 0, easing: 'cubic-bezier(.1,.7,.4,1)' }, { opacity: 1, offset: .05 }, { transform: P(.98, 1), opacity: 1, offset: .3, easing: 'cubic-bezier(.45,0,.8,.6)' }, { transform: P(1.12, .62), opacity: 1, offset: .72 }, { transform: P(1.24, .22), opacity: 0 }], at, ms, 'linear', 'none').onfinish = () => el.remove();
 +      reel.animate([0, .42, .56, .7, .84].flatMap((o, i, t) => [{ transform: `translateX(-${i * 20}%)`, offset: o }, { transform: `translateX(-${i * 20}%)`, offset: t[i + 1] ?? 1 }]), { delay: at, duration: ms, fill: 'both' });
 +      for (let i = 0; i < 8; i++) { const s = rnd(.022, .045) * w, a = rnd(-1, 1), r = a * w * rnd(.4, .8), top = h * rnd(.7, 1.15), d = put(host, 'drop', x + a * w * .15, y - h * .2, s, s * 1.25); run(d, [{ transform: 'none', opacity: 0, easing: 'cubic-bezier(.1,.6,.4,1)' }, { opacity: 1, offset: .12 }, { transform: `${pcts(r * .6, -top + h * .2, s, s * 1.25)}`, opacity: 1, offset: .42, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: `${pcts(r, h * .2, s, s * 1.25)}`, opacity: .9 }], at + rnd(30, 110), ms * rnd(.8, 1), 'linear', 'none').onfinish = () => d.remove(); }
-+      ring(host, host, x, y, w * 1.25, [[0, .25, .25, 0], [.2, .6, .6, .9], [1, 1.25, 1.15, 0]], at + ms * .12, ms * 1.5);
++      ring(arms || host, arms || host, x, y - (arms ? w * .17 : 0), w * 1.25, [[0, .25, .25, 0], [.2, .6, .6, .9], [1, 1.25, 1.15, 0]], at + ms * .12, ms * 1.5);
 +    };
 +    const bubbles = (from, to, n, spread) => { for (let i = 0; i < n; i++) { const s = rnd(16, 44) * (far ? .8 : 1.1), el = put(low, 'bubble', cx + rnd(-1, 1) * spread, foot - sh * .12 + rnd(-.09, .1) * sh, s, s); run(el, [{ transform: 'scale(.2)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: `translateY(-${rnd(40, 110).toFixed(0)}%) scale(1)`, opacity: 1, offset: .85 }, { transform: 'translateY(-110%) scale(1.35)', opacity: 0 }], from + (to - from) * i / n, rnd(420, 700)).onfinish = () => el.remove(); } };
 +
@@ -142,14 +143,14 @@ index dfbecd7..08c095b 100644
 +
 +    // the arms. `free` = the shape in the picture with a ripple running up it; the others are the shapes it takes. Angles from straight up, u = 0 at the foot, 1 at the tip
 +    const J = JOINTS, rest = Object.fromEntries(['reach', 'whip', 'back', 'coil'].map((n) => [n, bones(n)])), F = foot - sh * .02, K = far ? 1.42 : 1.85, sea0 = F - sh * .2, LB = (sea0 - Math.max(-45, sy - sh * (far ? .1 : .42))) / .76, L1 = sw * K, L2 = sw * (far ? 1.36 : 1.8), up = (t, t0) => { const q = Math.min(1, Math.max(0, (t - t0) / 620)); return (1 - q) ** 3 - .05 * Math.sin(q * 3.14); };
-+    const lay2 = (name, x, floor, L, m, thick, y, angle) => { const pts = [[x, floor + y]]; let a = x, b = floor + y; for (let i = 1; i <= J; i++) { const w = angle(i / J, rest[name][i]); a += Math.sin(w) * m * L / J; b -= Math.cos(w) * L / J; pts.push([a, b]); } return { name, pts, size: L * thick, floor, side: m }; };
++    const lay2 = (name, x, floor, L, m, thick, y, angle, wide) => { const pts = [[x, floor + y]]; let a = x, b = floor + y; for (let i = 1; i <= J; i++) { const w = angle(i / J, rest[name][i]); a += Math.sin(w) * m * L / J; b -= Math.cos(w) * L / J; pts.push([a, b]); } return { name, pts, size: L * thick, floor, side: m, round: [x, wide * .44, wide * .17] }; };
 +    // the one that climbs the mast: up the hull, then round and round
 +    const mx = sx + sw * mast[0], m1 = sx + sw * mast[2], y0 = sy + sh * mast[1], y1 = sy + sh * .12, way = [[mx + sw * .2 * M, F + 40, true]]; way.push([mx + sw * .21 * M, sy + sh * .84, true]);
 +    for (let i = 0; i <= 90; i++) { const q = i / 90, f = q * 2.4 * 6.283, r = sw * (.18 - .1 * q), s = Math.sin(f); way.push([mx + (m1 - mx) * q + M * r * Math.cos(f), y0 + (y1 - y0) * q + r * .34 * s, s > -.02]); }
 +    const len = [0]; for (let i = 1; i < way.length; i++) len.push(len[i - 1] + Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1])); const LC = len.at(-1);
 +    const coil = (t) => { const head = LC * S(t, 3050, 4150), [dy, tilt] = key(t, sway), a = tilt * Math.PI / 180, ox = cx, oy = sy + sh * .82, pts = []; let i = 0;
 +      for (let n = 0; n <= J; n++) { const at = head - LC * (1 - n / J); if (at <= 0) { pts.push([way[0][0], way[0][1] - at, true]); continue; } while (i < len.length - 2 && len[i + 1] < at) i++; const q = (at - len[i]) / (len[i + 1] - len[i] || 1), A = way[i], B = way[i + 1], loose = Math.max(0, n / J - .82) * 90 * (sw / 300), x = A[0] + (B[0] - A[0]) * q + Math.sin(t / 130 + n * .2) * loose - ox, y = A[1] + (B[1] - A[1]) * q - oy; pts.push([ox + x * Math.cos(a) - y * Math.sin(a), oy + x * Math.sin(a) + y * Math.cos(a) + dy / 100 * sh, A[2]]); }
-+      return { name: 'coil', pts, size: LC * .88, floor: F, side: 1 }; };
++      return { name: 'coil', pts, size: LC * .88, floor: F, side: 1, round: [way[0][0], sw * .15, sw * .055] }; };
 +    const arms = (t) => {
 +      const drop = (key(t, sway)[0] - 5) / 100 * sh * (t > PULL ? 1 : 0), sink = Math.max(0, drop);
 +      const lean = S(t, 3500, 4200) * .22 + S(t, PULL, GONE) * .3, wind = S(t, 3480, 3720) - S(t, 3740, 3860), hit = S(t, 3730, SLAM), lash = key(t, [[3380, 0], [3700, 1], [3840, 1], [4040, .2], [4240, 1], [9e3, 1]])[0], wind2 = S(t, 3260, 3500) - S(t, 3520, 3640) + .7 * (S(t, 3900, 4060) - S(t, 4080, 4180));
@@ -157,21 +158,21 @@ index dfbecd7..08c095b 100644
 +      let over; // the one behind sways, leans back, then arches over the sail and clamps down round the mast, before the ship from its bend on
 +      if (t > RISE) {
 +        const grab = S(t, 3960, 4210), back = S(t, 3660, 3930) * (1 - grab), [dy, tilt] = key(t, sway), A = tilt * Math.PI / 180, ox = cx, oy = sy + sh * .82, UB = .42;
-+        const k = lay2('back', cx + M * sw * .2, sea0, LB * (1 + (far ? .3 : 0) * grab), -M, .98, up(t, RISE) * LB * .95 + sink, (u, r) => { const free = r * (u > .6 ? 1 + (u - .6) * .8 * Math.sin(t / 380) : 1) * (1 - .35 * up(t, RISE)) + .36 * u * Math.sin(t / 250 - u * 4) - .55 * back * u, hold = -.16 + (far ? 3.05 * S(u, .3, .72) + 2.3 * S(u, .74, 1) : 3 * S(u, .33, .64) + 2.5 * S(u, .64, .92)) + .05 * u * Math.sin(t / 70); return free + (hold - free) * grab; });
++        const k = lay2('back', cx + M * sw * .2, sea0, LB * (1 + (far ? .3 : 0) * grab), -M, .98, up(t, RISE) * LB * .95 + sink, (u, r) => { const free = r * (u > .6 ? 1 + (u - .6) * .8 * Math.sin(t / 380) : 1) * (1 - .35 * up(t, RISE)) + .36 * u * Math.sin(t / 250 - u * 4) - .55 * back * u, hold = -.16 + (far ? 3.05 * S(u, .3, .72) + 2.3 * S(u, .74, 1) : 3 * S(u, .33, .64) + 2.5 * S(u, .64, .92)) + .05 * u * Math.sin(t / 70); return free + (hold - free) * grab; }, LB * .36);
 +        k.pts.forEach((p, i) => { const u = i / J, w = S(u, .4, .7) * grab, x = p[0] - ox, y = p[1] - sink - oy; p[0] += (x * Math.cos(A) - y * Math.sin(A) - x) * w; p[1] += (x * Math.sin(A) + y * Math.cos(A) - y + Math.min(dy, 5) / 100 * sh) * w; p[2] = t > 3960 && u > UB; });
-+        list.back.push(k); if (t > 3960) over = { ...k, floor: F };
++        list.back.push(k); if (t > 3960) over = { ...k, floor: F, round: null };
 +      }
 +      if (t > 3050) { const k = coil(t); list.back.push(k); list.front.push(k); }
 +      if (over) list.front.push(over);
-+      if (t > 2820) list.front.push(lay2('whip', Math.max(110, Math.min(1500, cx + M * sw * .68)), F + sh * .02, L2, M, 1.32, up(t, 2820) * L2 * 1.02 + sink, (u, r) => { const w = .5 * u * Math.sin(t / 175 - u * 5.6), free = r + w + wind2 * .9 * u, grab = -(2 * S(u, .1, .62) + 1.3 * S(u, .66, 1)) + .3 * w; return free + (grab - free) * lash; }));
-+      if (t > 2700) list.front.push(lay2('reach', Math.max(110, Math.min(1500, cx - M * sw * .66)), F + sh * .03, L1, M, .98, up(t, 2700) * L1 * .95 + sink, (u, r) => { const free = r * .9 - .08 + .24 * u * Math.sin(t / 240 - u * 4.4) - .5 * wind * u, grab = -.14 + 2.45 * S(u, .13, .6) + 1.2 * S(u, .7, 1) + .07 * u * Math.sin(t / 62); return free + (grab - free) * hit; }));
++      if (t > 2820) list.front.push(lay2('whip', Math.max(110, Math.min(1500, cx + M * sw * .68)), F + sh * .02, L2, M, 1.32, up(t, 2820) * L2 * 1.02 + sink, (u, r) => { const w = .5 * u * Math.sin(t / 175 - u * 5.6), free = r + w + wind2 * .9 * u, grab = -(2 * S(u, .1, .62) + 1.3 * S(u, .66, 1)) + .3 * w; return free + (grab - free) * lash; }, L2 * .22));
++      if (t > 2700) list.front.push(lay2('reach', Math.max(110, Math.min(1500, cx - M * sw * .66)), F + sh * .03, L1, M, .98, up(t, 2700) * L1 * .95 + sink, (u, r) => { const free = r * .9 - .08 + .24 * u * Math.sin(t / 240 - u * 4.4) - .5 * wind * u, grab = -.14 + 2.45 * S(u, .13, .6) + 1.2 * S(u, .7, 1) + .07 * u * Math.sin(t / 62); return free + (grab - free) * hit; }, L1 * .36));
 +      return list;
 +    };
 +
 +    // back to front: the arm behind, the ship, the arms before it
 +    const flow = view.$('.bl-static .flow').getBoundingClientRect().width / W, px = flow * Math.min(window.devicePixelRatio || 1, 2.5), box = [Math.max(30, cx - sw * 1.45), sy - sh * (far ? .3 : .62)], area = [Math.min(1570, cx + sw * 1.45) - box[0], foot + sh * .1 - box[1]];
 +    const canvas = (host) => { const el = document.createElement('canvas'); el.className = 'arms'; Object.assign(el.style, { left: pc(box[0]), top: pc(box[1]), width: pc(area[0]), height: pc(area[1]) }); host.append(el); return el; }, seen = (name) => pics[`bay2d-arm-${name}`];
-+    churn(low, low, cx + M * sw * .2, sea0, LB * .36, RISE - 60, GONE); splash(low, cx + M * sw * .2, sea0, RISE - 30, sw * .62, -1); const c1 = canvas(low);
++    const c1 = canvas(low); churn(c1, c1, cx + M * sw * .2, sea0, LB * .36, RISE - 60, GONE); splash(low, cx + M * sw * .2, sea0, RISE - 30, sw * .62, -1, 950, c1);
 +    ring(low, air, cx, foot - sh * .13, sw * 1.55, [[0, .4, .4, 0], [.3, 1, 1, .9], [.55, .92, 1.05, .9], [.93, 1.04, .95, .95], [1, .9, .8, 0]], SLAM - 60, GONE + 220 - SLAM);
 +    ring(ground, ground, cx, foot - sh * .17, sw * 1.12, [[0, 1.2, 1.1, 0], [.2, 1.08, 1.08, .95], [.5, .98, 1, .95], [.8, 1.06, 1.04, .95], [1, 1.3, 1.2, 0]], GONE - 260, UP + 560 - GONE); // foam where the ship was
 +    const well = pit(low, cx, foot, sw * 1.6, sh * .1), old = put(well, 'hull', cx, sy + sh / 2, sw, sh), fresh = put(well, 'hull', cx, sy + sh / 2, sw, sh), o1 = fill(twin(orig)), o2 = fill(twin(orig, true)); old.append(o1); fresh.append(o2); sync(o1, orig); sync(o2, orig); orig.style.visibility = 'hidden';
@@ -189,8 +190,8 @@ index dfbecd7..08c095b 100644
 +    }; frame = requestAnimationFrame(paint); c.after(() => { cancelAnimationFrame(frame); layers.forEach((l) => l?.end()); });
 +
 +    // foam round the arms, and a few big splashes: as the first arms break through, as they strike, as the ship goes, and as the new one comes
-+    const xr = Math.max(110, Math.min(1500, cx - M * sw * .66)), xw = Math.max(110, Math.min(1500, cx + M * sw * .68)); churn(air, air, xr, F + sh * .03, L1 * .36, 2640, GONE + 190); churn(air, air, xw, F + sh * .02, L2 * .22, 2780, GONE + 190);
-+    splash(air, xr, F + sh * .05, 2680, sw * .72); splash(air, xw, F + sh * .04, 2820, sw * .42, -1);
++    const xr = Math.max(110, Math.min(1500, cx - M * sw * .66)), xw = Math.max(110, Math.min(1500, cx + M * sw * .68)); churn(c2, c2, xr, F + sh * .03, L1 * .36, 2640, GONE + 190); churn(c2, c2, xw, F + sh * .02, L2 * .22, 2780, GONE + 190); churn(c2, c2, way[0][0], F + sh * .02, sw * .34, 3080, GONE + 190);
++    splash(air, xr, F + sh * .05, 2680, sw * .72, 1, 950, c2); splash(air, xw, F + sh * .04, 2820, sw * .42, -1, 950, c2);
 +    splash(air, cx + M * sw * .2, foot + sh * .02, SLAM - 20, sw * .6, -1); splash(air, cx, foot + sh * .03, GONE - 170, sw * 1.05, 1, 1100); burst(GONE - 80);
 +    bubbles(GONE + 200, UP + 60, 12, sw * .3);
 +    for (const m of [-1, 1]) splash(air, cx + m * sw * .36, foot + sh * .03, UP - 20 + m * 25, sw * (.68 + m * .07), m, 1000); splash(air, cx - sw * .42, foot + sh * .03, UP + 590, sw * .45); splash(air, cx + sw * .42, foot + sh * .03, UP + 610, sw * .4, -1);

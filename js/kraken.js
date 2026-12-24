@@ -23,19 +23,20 @@ export function layer(canvas, box, px, pics) {
   canvas.width = Math.round(box[2] * px); canvas.height = Math.round(box[3] * px);
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true }); if (!gl) return null;
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }, prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec4 p;varying vec2 u;uniform vec4 b;void main(){u=p.zw;gl_Position=vec4((p.x-b.x)/b.z*2.-1.,1.-(p.y-b.y)/b.w*2.,0.,1.);}'));
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 u;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,u);}'));
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec4 p;varying vec2 u;varying vec2 q;uniform vec4 b;void main(){u=p.zw;q=p.xy;gl_Position=vec4((p.x-b.x)/b.z*2.-1.,1.-(p.y-b.y)/b.w*2.,0.,1.);}'));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision highp float;varying vec2 u;varying vec2 q;uniform sampler2D t;uniform vec4 r;void main(){float d=(q.x-r.x)/r.y,e=abs(d)<1.2?r.z*(1.-sqrt(max(0.,1.-d*d))):0.;gl_FragColor=texture2D(t,u)*(1.-smoothstep(r.w-e-5.,r.w-e,q.y));}'));
   gl.linkProgram(prog); gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, 'p'); gl.linkProgram(prog); gl.useProgram(prog); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-  gl.uniform4f(gl.getUniformLocation(prog, 'b'), ...box); gl.viewport(0, 0, canvas.width, canvas.height); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.SCISSOR_TEST);
+  gl.uniform4f(gl.getUniformLocation(prog, 'b'), ...box); const foot = gl.getUniformLocation(prog, 'r'); gl.viewport(0, 0, canvas.width, canvas.height); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.SCISSOR_TEST);
   const tex = {}, data = new Float32Array(N * 24), k = canvas.height / box[3];
   const load = (name) => { if (tex[name]) return true; const im = pics(name); if (!im?.complete || !im.naturalWidth) return false; tex[name] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex[name]); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return true; };
   return { load, draw(list, front) {
     gl.scissor(0, 0, canvas.width, canvas.height); gl.clear(gl.COLOR_BUFFER_BIT);
-    for (const { name, pts, size, floor, side } of list) {
+    for (const { name, pts, size, floor, side, round } of list) {
       if (!load(name)) continue; const R = ribbon(name), V = []; let n = 0;
       for (let i = 0; i <= N; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / d * side, ny = (b[0] - a[0]) / d * side, q = R[i], [x, y] = pts[i]; V.push([x - nx * q.l * size, y - ny * q.l * size, q.u[0], q.u[1], x + nx * q.r * size, y + ny * q.r * size, q.u[2], q.u[3]]); }
       for (let i = 0; i < N; i++) { if (pts[i][2] !== undefined && pts[i][2] !== front) continue; const a = V[i], b = V[i + 1]; for (const [v, o] of [[a, 0], [a, 4], [b, 0], [b, 0], [a, 4], [b, 4]]) { data[n++] = v[o]; data[n++] = v[o + 1]; data[n++] = v[o + 2]; data[n++] = v[o + 3]; } }
       if (!n) continue; const cutAt = Math.max(0, Math.round((box[1] + box[3] - floor) * k)); gl.scissor(0, cutAt, canvas.width, canvas.height - cutAt); // nothing shows below its own waterline
+      gl.uniform4f(foot, ...(round || [-9999, 1, 0]), floor); // and its foot is round
       gl.bindTexture(gl.TEXTURE_2D, tex[name]); gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, n), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, n / 4);
     }
   }, end() { gl.getExtension('WEBGL_lose_context')?.loseContext(); } };
