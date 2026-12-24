@@ -1,6 +1,6 @@
 """The Cemetery's win animation (js/win.js): python3 tools/render/yardwin2d.py
-attic2d-hand.webp  the zombie hand from yardwin/{reach,grab,thumb}.webp, 7 cells of 366 x 655: reaching with the fingers ever more
-                   bent (4), grabbing (1), the grabbing fingers alone, which lie over the roof (1), and thumb up (1).
+attic2d-hand.webp  the zombie hand from yardwin/{reach,grab}.webp, 6 cells of 366 x 655: reaching with the fingers ever more
+                   bent (4), grabbing (1), and the grabbing fingers alone, which lie over the roof (1).
 attic2d-crypt-<viewer><f|n>.webp  two cells side by side: the far or near crypt cut out of the board, and the ground without it.
 attic2d-night.webp  the sky beyond the fence; attic2d-hole.webp  the hole in the ground; attic2d-clods.webp four lumps of earth."""
 import cv2, numpy as np
@@ -13,8 +13,8 @@ def squeeze(im, y0, y1, f):  # what lies from y0 (stays put) to y1 becomes f as 
     y, x = np.mgrid[0:im.shape[0], 0:im.shape[1]].astype(np.float32); d = 1 if y1 > y0 else -1; u = (y - y0) * d; L = abs(y1 - y0); v = np.where(u <= 0, u, np.where(u < L * f, u / f, u + L * (1 - f))); return cv2.remap(im, x, y0 + v.astype(np.float32) * d, cv2.INTER_AREA, borderValue=0)
 F = [[(205, 398), (148, 478), (140, 520), (162, 605), (235, 668), (264, 648), (264, 610), (227, 550), (226, 515), (242, 480), (240, 420), (262, 380)], [(250, 385), (238, 430), (258, 530), (298, 612), (325, 645), (367, 638), (374, 600), (338, 520), (332, 440), (352, 360), (320, 314), (283, 320)],
      [(365, 330), (353, 400), (378, 470), (395, 572), (420, 602), (457, 598), (474, 565), (472, 490), (457, 420), (470, 330), (440, 278), (390, 268)], [(470, 298), (495, 340), (523, 410), (516, 540), (545, 574), (587, 574), (614, 540), (614, 360), (592, 308), (550, 278), (505, 276)], [(608, 600), (605, 662), (640, 712), (672, 709), (726, 620), (724, 590), (690, 556), (640, 565)]]
-reach, grab, thumb = load('reach'), load('grab'), load('thumb'); top = np.max([poly(grab.shape, p) for p in F], 0) * grab
-cells = [squeeze(reach, 345, 60, f) for f in (1, .9, .72, .45)] + [grab, top, thumb]
+reach, grab = load('reach'), load('grab'); top = np.max([poly(grab.shape, p) for p in F], 0) * grab
+cells = [squeeze(reach, 345, 60, f) for f in (1, .9, .72, .45)] + [grab, top]
 cells = [cv2.resize(c[60:1152, 125:735], (366, 655), interpolation=cv2.INTER_AREA) for c in cells]; save('hand', np.hstack(cells))
 # --- the crypts: corner of the cut, outline (in pixels 2.6 times the board's), how far off the ground to put in its place comes from
 at = lambda ox, oy, pts: [((x - ox) / 2.6, (y - oy) / 2.6) for x, y in pts]
