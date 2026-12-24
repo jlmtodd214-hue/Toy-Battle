@@ -1,7 +1,7 @@
 """Pictures for the win animation of the 2D station board (assets/boards/rocket2d-w-*.webp), all made from the board itself.
   python3 tools/render/rocketwin2d.py
 The rocket is lifted off its pad and cut into pieces; the empty pad comes whole (clean) and blown open (hole), with the
-glow in the hole apart; then puffs of fire and smoke, and the green beam. Boxes are in board units; js/win.js has them too."""
+glow in the hole apart; then the supplied explosion pictures, the moon for the close-up, and the green beam. Boxes are in board units; js/win.js has them too."""
 import cv2, numpy as np
 A, Z = 'assets/boards/', 2
 BOX = {'near': (105, 1170, 300, 370), 'far': (1095, -70, 225, 350)}
@@ -22,6 +22,11 @@ def mask(polys, b, z=1, soft=.8):
     return cv2.GaussianBlur(cv2.resize(m, (b[2] * z, b[3] * z), interpolation=cv2.INTER_AREA).astype(np.float32) / 255, (0, 0), soft)
 def big(i, z=Z): return cv2.resize(i, None, fx=z, fy=z, interpolation=cv2.INTER_CUBIC)
 def save(name, bgr, a, q=84): cv2.imwrite(f'{A}rocket2d-w-{name}.webp', np.dstack([bgr.clip(0, 255), a.clip(0, 1) * 255]).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, q])
+def cut(n):
+    """A supplied picture without its blue background; its glow becomes see-through."""
+    i = cv2.imread(f'tools/render/stationwin/{n}.webp').astype(np.float32); bg = np.median(np.concatenate([i[:12].reshape(-1, 3), i[-12:].reshape(-1, 3)]), 0); more = lambda c: c[..., 0] - c[..., 1:].max(-1)
+    a = 1 - np.clip((more(i) - (14 if n in ('smoke', 'burnout') else 0)) / (bg[0] - max(bg[1:]) - 18), 0, 1); a = np.where(a < .07, 0, a); c = ((i - bg * (1 - a[..., None])) / np.maximum(a, .05)[..., None]).clip(0, 255)
+    c[..., 0] = np.minimum(c[..., 0], c[..., 1] * (1.1 if n in ('smoke', 'burnout', 'ball') else .93) + 4); return c, a
 def empty(F, k):
     """The board without the rocket: every row is carried across from what lies on either side of it."""
     b = BOX[k]; i = crop(F, b); gone = cv2.dilate((mask(SHAPE[k], b) > .1).astype(np.uint8), np.ones((15, 15))) > 0; o = i.copy()
@@ -74,9 +79,31 @@ if __name__ == '__main__':
                     s = np.zeros((C * 4, C * 4), np.uint8); t = np.sort(r2.uniform(0, 2 * np.pi, 7)); R = r2.uniform(150, 290, 7); p = np.int32(np.stack([C * 2 + np.cos(t) * R, C * 2 + np.sin(t) * R * .7], 1)); cv2.fillPoly(s, [p], 255, cv2.LINE_AA); s = cv2.resize(s, (C, C), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
                     e = cv2.distanceTransform((s > .5).astype(np.uint8), cv2.DIST_L2, 5); yy = np.mgrid[:C, :C][0]; base = np.float32({'r': [48, 34, 205], 'b': [225, 96, 24]}[whose] if n % 2 else [172, 158, 156]); c = base * (1.15 - yy / C * .5)[..., None] * np.clip(e / 5, .3, 1)[..., None]; c[(e > 5) & (e < 8)] *= 1.2; G[n // 5 * C:n // 5 * C + C, n % 5 * C:n % 5 * C + C] = np.dstack([c, s * 255])
                 save(f'bits-{whose}', G[..., :3], G[..., 3] / 255, 86)
-    # puffs: a row of fire, a row of smoke, shaped like the battlefield's
-    p = cv2.imread(f'{A}trenches2d-w-puffs.webp', -1).astype(np.float32)[440:]; l = p[..., :3] @ np.float32([.11, .59, .30]) / 235; a = p[..., 3] / 255; Y, X = np.mgrid[:220, :880]; mid = np.clip(1.15 - np.hypot((X % 220 - 106) / 88, (Y - 112) / 78), 0, 1); t = np.clip(l * .75 + mid * .55 - .2, 0, 1)
-    ramp = lambda t, s: np.dstack([np.interp(t, [q[0] for q in s], [q[1][j] for q in s]) for j in range(3)]); fire = ramp(t, [(0, (8, 10, 70)), (.3, (14, 48, 214)), (.55, (22, 130, 255)), (.78, (70, 215, 255)), (1, (225, 252, 255))]); smoke = ramp(l, [(0, (26, 22, 24)), (.5, (62, 54, 56)), (1, (128, 116, 114))]); save('puffs', np.vstack([fire, smoke]), np.vstack([a, a]), 84)
+    # the supplied explosion pictures (tools/render/stationwin), cut from their blue background
+    for n, w in (('flash', 760), ('ball', 900), ('burnout', 900)): c, a = cut(n); c, a = [cv2.resize(t, (w, w), interpolation=cv2.INTER_AREA) for t in (c * a[..., None], a)]; save(n, c / np.maximum(a, .004)[..., None], a, 82)
+    for n in ('flames', 'smoke'): # six in a sheet, each in the middle of its cell
+        c, a = cut(n); C, G = 340, np.zeros((680, 1020, 4), np.float32); c = c * a[..., None]
+        for k in range(6):
+            y0, x0 = k // 3 * 416, k % 3 * 416; q = np.dstack([c, a])[y0:y0+416, x0:x0+416]; ys, xs = np.where(q[..., 3] > .1); q = q[ys.min():ys.max()+1, xs.min():xs.max()+1]; z = 324 / max(q.shape[:2]); q = cv2.resize(q, None, fx=z, fy=z, interpolation=cv2.INTER_AREA); h, w = q.shape[:2]; y, x = k // 3 * C + (C - h) // 2, k % 3 * C + (C - w) // 2; G[y:y+h, x:x+w] = q
+        save(n, G[..., :3] / np.maximum(G[..., 3:], .004), G[..., 3], 84)
+    # the moon, large and crisp, for the close-up; and the space behind it
+    L, x0, y0, n = 7, 186, -50, 178; i = F['r'][y0+500:y0+500+n, x0:x0+n]; u = i
+    for z, turns in ((2, 3), (2, 5), (1.75, 0)):
+        u = cv2.resize(u, None, fx=z, fy=z, interpolation=cv2.INTER_CUBIC)
+        for _ in range(turns): # edges drawn together, as in a painted picture
+            g = cv2.GaussianBlur(u @ np.float32([.11, .59, .30]), (0, 0), 1.6); lap = cv2.Laplacian(g, cv2.CV_32F)[..., None]; k = np.ones((3, 3)); u = np.where(lap > 0, u + (cv2.erode(u, k) - u) * np.minimum(lap * .25, .5), u + (cv2.dilate(u, k) - u) * np.minimum(-lap * .25, .5))
+        u = cv2.bilateralFilter(u.astype(np.float32), 9, 22, 4)
+    u = np.dstack([cv2.medianBlur(t.clip(0, 255).astype(np.uint8), 13) for t in cv2.split(u)]).astype(np.float32); u = cv2.GaussianBlur(u, (0, 0), 1.6); u += (u - cv2.GaussianBlur(u, (0, 0), 6)) * .9
+    n = u.shape[0]; Y, X = np.mgrid[:n, :n].astype(np.float32); X, Y = X / L + x0, Y / L + y0; r = np.hypot((X - 276.2) / 80.2, (Y - 37.3) / 77.6); a = np.clip((1 - r) * 80 * L / 3, 0, 1); u = u * 1.12 + 6
+    ca, sa = np.cos(np.radians(41)), np.sin(np.radians(41)); ex, ey = (X - 317.5) * ca + (Y + 1) * sa, -(X - 317.5) * sa + (Y + 1) * ca; d = np.hypot(ex / 29, ey / 16); e = lambda lo, hi, w=.04: (np.clip((d - lo) / w, 0, 1) * np.clip((hi - d) / w, 0, 1))[..., None]; lit = np.clip(.5 + ey / 34, 0, 1)[..., None]
+    for m, c in ((np.clip((1.0 - d) / .04, 0, 1)[..., None], np.float32([92, 70, 62]) * (.5 + .9 * lit)), (e(.9, 1.0), np.float32([40, 28, 26])), (e(.55, .6), np.float32([60, 44, 40])), (e(.2, .26), np.float32([60, 44, 40])), (np.clip((.2 - d) / .04, 0, 1)[..., None], np.float32([44, 32, 30])), (e(1.0, 1.16), np.float32([205, 212, 240]) * (1.05 - .4 * lit)), (e(1.16, 1.2), np.float32([60, 44, 50]))): u = u * (1 - m) + c * m
+    for j in range(6): # where the six beams start
+        t = np.radians(60 * j); q = np.hypot((ex - 29 * 1.08 * np.cos(t)) / 4, (ey - 16 * 1.08 * np.sin(t)) / 3); m = np.clip((1 - q) * 8, 0, 1)[..., None]; u = u * (1 - m) + np.float32([58, 46, 44]) * m; m = np.clip((.62 - q) * 8, 0, 1)[..., None]; u = u * (1 - m) + np.float32([150, 205, 150]) * m
+    save('moon', u, a, 88)
+    h, w = 1000, 1000; Y, X = np.mgrid[:h, :w].astype(np.float32) / 1000; r3 = np.random.default_rng(6); cl = sum(cv2.resize(r3.random((2 ** k + 1,) * 2).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC) / 2 ** (k - 2) for k in (2, 3, 4, 5)); cl = np.clip((cl - cl.mean()) / cl.std() * .3 + .35, 0, 1)[..., None]
+    sky = np.float32([38, 12, 5]) * (1 - cl) + np.float32([98, 40, 18]) * cl
+    for k in range(230): x, y, q = r3.random() * w, r3.random() * h, r3.random() ** 6; g = np.zeros((41, 41), np.float32); cv2.circle(g, (20, 20), 1 + int(q * 3), 1, -1, cv2.LINE_AA); g = np.clip(g + cv2.GaussianBlur(g, (0, 0), 2 + q * 4) * 1.6, 0, 1)[..., None] * (.35 + .65 * r3.random()); y, x = int(min(h - 42, y)), int(min(w - 42, x)); sky[y:y+41, x:x+41] = sky[y:y+41, x:x+41] * (1 - g) + np.float32([255, 240, 225]) * g
+    cv2.imwrite(f'{A}rocket2d-w-space.webp', sky.clip(0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 74])
     # the beam, narrow where it starts far away
     w, h = 1200, 260; Y, X = np.mgrid[:h, :w].astype(np.float32); u = X / w; d = np.abs(Y - h / 2) / (h / 2) / (.2 + .8 * u ** 1.15); rip = .02 * np.sin(u * 60 + 6 * np.sin(u * 17)); core = np.clip((.27 + rip - d) * 16, 0, 1); body = np.clip((.42 + rip - d) * 9, 0, 1); halo = np.clip(1 - d, 0, 1) ** 2 * .75
     al = np.maximum(np.maximum(core, body), halo) * np.clip(X / 16, 0, 1); G = np.float32([62, 255, 70]); c = G + (np.float32([235, 255, 235]) - G) * np.maximum(core, body * .25)[..., None]; save('beam', c, al, 88)
