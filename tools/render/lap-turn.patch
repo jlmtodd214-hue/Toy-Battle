@@ -1,0 +1,23 @@
+diff --git a/js/win.js b/js/win.js
+index a196904..2336df7 100644
+--- a/js/win.js
++++ b/js/win.js
+@@ -82,8 +82,16 @@ const SHOWS = {
+     for (let i = 3; i < trail.length - 3; i += 3) { const [x, y] = trail[i], z = 20 + Math.random() * 16; run(put(air, 'spark', x + Math.random() * 24 - 12, y + Math.random() * 24 - 12, z, z), [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: .15 }, { transform: 'translateY(160%) scale(.2)', opacity: 0 }], i * 40, 800); }
+     const [gx, gy] = trail[trail.length - 1]; burstOfLight(c, gx, gy, HIT, .9, 26); burst(HIT);
+     const rider = put(air, `rider on ${color}`, 800, 800, R, R), film = (cls, name) => { const el = document.createElement('div'); el.className = `film ${cls}`; el.innerHTML = '<u><b></b></u>'; el.querySelector('b').style.backgroundImage = `url(${url(`stadium2d-${name}-${color}`)})`; rider.append(el); return el; };
+-    run(rider, path.map((p) => ({ transform: `translate(${((X(p.x) - 800) / 3).toFixed(2)}%, ${((p.y - 800) / 3).toFixed(2)}%) scaleX(${Math.max(-1, Math.min(1, Math.cos(rad(p.r)) * 2.4)).toFixed(3)}) rotate(${(turn(p.r) * (left ? -1 : 1)).toFixed(2)}deg) scale(${p.k.toFixed(3)})`, opacity: 1 })), 0, END, 'linear');
+-    run(film('early', 'ride'), [{ opacity: 1 }, { opacity: 1 }], 0, CATCH, 'linear', 'none'); run(film('late', 'catch'), [{ opacity: 1 }, { opacity: 1 }], CATCH, END - CATCH, 'linear', 'none');
++    run(rider, path.map((p) => ({ transform: `translate(${((X(p.x) - 800) / 3).toFixed(2)}%, ${((p.y - 800) / 3).toFixed(2)}%) scale(${p.k.toFixed(3)})`, opacity: 1 })), 0, END, 'linear');
++    // in the two bends of the lap the picture for the other direction blends in over this one, and neither gets narrow enough to vanish
++    const ahead = (t) => Math.cos(rad(at(t).r)), bends = []; for (let t = 4040; t < END; t += 40) if (ahead(t) * ahead(t - 40) < 0) bends.push(t);
++    const [b1, b2] = bends, ramp = (t, a) => Math.min(1, Math.max(0, (t - a) / 80)), back = (t) => Math.min(ramp(t, b1 - 80), 1 - ramp(t, b2)), forth = (t) => Math.max(1 - ramp(t, b1), ramp(t, b2 - 80));
++    const [hx, hy] = left ? [-.1, -.31] : [.055, -.26]; // the head, from the middle of the picture: in a bend both pictures turn about it
++    const pose = (t, side) => {
++      const p = at(t), v = Math.min(1, Math.abs(ahead(t)) * 1.5), wide = v * v * (3 - 2 * v), climb = t > 4000 ? Math.max(0, turn(p.r) / -30.6) ** 3 * 16 : 0, deg = (turn(p.r) - climb) * (left ? -1 : 1), a = deg * Math.PI / 180, w = side * (.68 + .32 * wide);
++      const shift = t > 4000 ? -(hx * Math.cos(a) - hy * Math.sin(a)) * w * Math.min(1, (1 - wide) * 1.4) : 0; return `translateX(${(shift * 100).toFixed(2)}%) scaleX(${w.toFixed(3)}) rotate(${deg.toFixed(2)}deg)`; };
++    const show = (el, from, to, side, seen) => { const f = []; for (let t = from; t <= to; t += 40) f.push({ transform: pose(t, side), opacity: seen(t) }); run(el, f, from, to - from, 'linear', 'none').onfinish = () => el.remove(); };
++    show(film('early', 'ride'), 0, CATCH, 1, () => 1); show(film('late', 'catch'), CATCH, END - 20, 1, forth); show(film('late', 'catch'), b1 - 80, b2 + 80, -1, back);
+     for (let t = 4100; t < END - 300; t += 170) { const p = at(t), z = 20 + Math.random() * 18; run(put(air, 'spark', X(p.x) + Math.random() * 90 - 45, p.y + Math.random() * 90 - 20, z, z), [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: .15 }, { transform: 'translateY(190%) scale(.2)', opacity: 0 }], t + 120, 900); } // a golden trail
+     const snitch = put(air, 'snitch on', 800, 800, 112, 80); snitch.innerHTML = stand.querySelector('.snitch').innerHTML; snitch.querySelector('s').remove();
+     run(snitch, trail.map(([x, y, k]) => ({ transform: `translate(${((x - 800) / 1.12).toFixed(1)}%, ${((y - 800) / .8).toFixed(1)}%) scale(${(k * .95).toFixed(3)})`, opacity: 1 })), 0, HIT, 'linear', 'none');
