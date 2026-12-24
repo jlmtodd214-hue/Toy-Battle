@@ -1,0 +1,79 @@
+"""The broom riders of the Quidditch pitch, moving: python3 tools/render/riders2d.py [preview.png]
+From riders/{red,red2,blue,blue2}.webp makes stadium2d-ride-<name>.webp: 40 frames (8 x 5) of a 2.5 second loop. The cell is the
+old still picture's box and an eighth more on every side. Wind works on scarf, cape, hair and broom; besides that
+red reaches out and grabs for the snitch, red2 swings the bat (at frame 20 it meets the ball that css brings), blue ducks
+down and drives the broom on, blue2 tosses the ball up and catches it. Everything is worked out facing right."""
+import sys, cv2, numpy as np
+from concurrent.futures import ThreadPoolExecutor
+N, COLS, CELL, UP = 40, 8, 232, 2; TAU = 2 * np.pi
+st = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
+def keys(p, *k):  # eased through (time, value) pairs, round the loop
+    for (a, x), (b, y) in zip(k, k[1:]):
+        if a <= p <= b: return x + (y - x) * st(a, b, p)
+    return k[-1][1]
+def load(n):
+    i = cv2.imread(f'tools/render/riders/{n}.webp', -1).astype(np.float32); a = i[..., 3:] / 255; c = 255 * (i[..., :3] / 255) ** .78; i = np.dstack([c * a, a * 255]); return i[:, ::-1].copy() if n[0] == 'b' else i
+def poly(shape, pts, soft=1.2): m = np.zeros(shape[:2], np.uint8); cv2.fillPoly(m, [np.int32(pts)], 1, cv2.LINE_AA); return cv2.GaussianBlur(m.astype(np.float32), (0, 0), soft)[..., None]
+def turned(x, y, piv, deg, by=(0, 0)):  # where a piece turned about piv, then moved, is read from
+    r = np.deg2rad(deg); u, v = x - by[0] - piv[0], y - by[1] - piv[1]; return u * np.cos(r) + v * np.sin(r) + piv[0], -u * np.sin(r) + v * np.cos(r) + piv[1]
+read = lambda im, x, y: cv2.remap(im, x.astype(np.float32), y.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+over = lambda a, b: b + a * (1 - b[..., 3:] / 255)
+# measures of each picture: scarf root x and lowest y, cape root x, the gap between cape and broom, knees, hips, neck
+WHO = dict(red=dict(sx=345, sy=290, cx=300, gap=534, knee=610, hip=440, neck=(470, 240)), red2=dict(sx=375, sy=290, cx=305, gap=595, knee=668, hip=500, neck=(470, 300)),
+           blue=dict(sx=400, sy=280, cx=292, gap=559, knee=615, hip=445, neck=(455, 240)), blue2=dict(sx=400, sy=272, cx=292, gap=551, knee=607, hip=437, neck=(455, 232)))
+def lean(n, p):  # upper body forward and down, turn of the head, swing of the legs
+    if n == 'red': r = keys(p, (0, 0), (.3, -.25), (.5, 1), (.66, .9), (.9, 0), (1, 0)); return 27 * r, 8 * r, -4 * r, 7 * r + 2.5 * np.sin(TAU * p)
+    if n == 'red2': r = keys(p, (0, 0), (.36, -1), (.5, 1), (.62, 1), (.92, 0), (1, 0)); return 13 * r, 3 * abs(r), 3 * r, -4 * r
+    if n == 'blue': r = .5 - .5 * np.cos(TAU * 2 * p); return 30 * r - 4, 24 * r - 3, -5 * r, 9 * r - 3
+    r = keys(p, (0, 0), (.24, 1), (.36, -.8), (.55, -1), (.72, .6), (.86, 0), (1, 0)); return -4 * r, 7 * r, -5 * keys(p, (0, 0), (.3, 0), (.48, 1), (.64, .8), (.8, 0), (1, 0)), 3 * r + 2 * np.sin(TAU * p)
+def wind(n, p, x, y):  # for every point: where in the still picture it comes from
+    w = WHO[n]; dx, dy, head, legs = lean(n, p); fast = 1.25 if n == 'blue' else 1; X, Y = x.copy(), y.copy()
+    # legs hang from the knees
+    k = st(w['knee'] - 40, w['knee'] + 110, y) * st(170, 235, x); lx, ly = turned(x, y, (450, w['knee'] - 10), legs); X += (lx - x) * k; Y += (ly - y) * k
+    # the upper body leans over hands that stay on the broom
+    b = 1 - st(w['neck'][1] + 20, w['hip'] + 10, y); X -= dx * b; Y -= dy * b
+    h = (1 - st(w['neck'][1] - 45, w['neck'][1] + 15, y - dy)) * st(330, 385, x - dx) * (1 - st(590, 625, x)); hx, hy = turned(X, Y, w['neck'], head); X, Y = X + (hx - X) * h, Y + (hy - Y) * h
+    hair = h * np.clip((w['neck'][1] - 95 - Y) / 130, 0, 1); X += hair * 3.2 * np.sin(TAU * (4 * p + Y / 95)); Y += hair * 2.4 * np.sin(TAU * (4 * p + X / 80 + .2))
+    # cloth and bristles: waves that run away from the body and grow on the way
+    u = np.clip((w['sx'] - x) / 230, 0, 1.2) * (1 - st(w['sy'], w['sy'] + 35, y)); Y += fast * 19 * u * np.sin(TAU * (4 * p + (x - w['sx']) / 215 + y / 520)); X += 7 * u * np.sin(TAU * (4 * p + x / 215 + .3))
+    u = np.clip((w['cx'] - x) / 270, 0, 1.1) ** 1.15 * st(w['sy'] + 10, w['sy'] + 45, y) * (1 - st(w['gap'] - 9, w['gap'] + 9, y)); Y += fast * 19 * u * np.sin(TAU * (3 * p + (x - w['cx']) / 270 + y / 700)); X += 8 * u * np.sin(TAU * (3 * p + x / 270 + .25))
+    u = np.clip((250 - x) / 250, 0, 1.1) ** 1.3 * st(w['gap'] - 5, w['gap'] + 12, y); Y += u * (5 * np.sin(TAU * (5 * p + x / 170)) + 4.5 * np.sin(TAU * (7 * p + y / 46 + x / 300))) * fast
+    return X, Y
+def pieces(n):
+    im = load(n)
+    if n == 'red': m = poly(im.shape, [(594, 246), (640, 225), (640, 135), (806, 135), (806, 296), (700, 318), (640, 338), (556, 344)]); return dict(base=im * (1 - m), arm=im * poly(im.shape, [(586, 246), (640, 225), (640, 135), (806, 135), (806, 296), (700, 318), (640, 338), (548, 344)]))
+    if n == 'red2':
+        S, E = (318, 325), (226, 335); bat = poly(im.shape, [(60, 392), (60, 200), (160, 175), (285, -9), (360, -9), (360, 60), (217, 190), (211, 240), (242, 285), (238, 392)]); up = poly(im.shape, [(229, 281), (262, 276), (300, 298), (330, 310), (330, 372), (252, 392), (229, 392)]); pad = poly(im.shape, [(268, 262), (320, 243), (372, 262), (386, 300), (376, 330), (322, 326), (280, 312), (262, 284)])
+        scarf = poly(im.shape, [(214, 192), (300, 185), (400, 235), (400, 268), (262, 268), (212, 240)], .8); gone = np.clip(bat + up, 0, 1) * (1 - scarf); return dict(base=im * (1 - gone * (1 - pad)), bat=im * bat * (1 - scarf), up=im * up, pad=im * pad, S=S, E=E)
+    if n == 'blue2':
+        o = load('blue')[:im.shape[0]]; Y, X = np.mgrid[0:im.shape[0], 0:im.shape[1]].astype(np.float32); C, R = (542.3, 355), 60.5; at = lambda pts: [(400 + a / 3, 230 + b / 3) for a, b in pts]; disc = np.clip(R + .5 - np.hypot(X - C[0], Y - C[1]), 0, 1)[..., None]
+        hand = poly(im.shape, at([(536, 352), (552, 338), (582, 353), (602, 383), (640, 400), (720, 440), (700, 510), (600, 570), (520, 522), (428, 512), (424, 480), (450, 472), (498, 487), (455, 457), (450, 432), (478, 424), (540, 445), (572, 408), (546, 387)]), .7); fore = poly(im.shape, at([(190, 380), (250, 402), (320, 452), (388, 492), (404, 524), (250, 600), (150, 560)]), .7)
+        hid = np.clip(hand + fore, 0, 1); rr = np.hypot(X - C[0], Y - C[1]); miss = ((rr < R + 6) & ((rr > R - 3) | (cv2.dilate(hid[..., 0], np.ones((9, 9))) > .05))).astype(np.uint8); ball = np.dstack([cv2.inpaint(im[..., :3].clip(0, 255).astype(np.uint8), miss, 9, cv2.INPAINT_TELEA).astype(np.float32), np.full(X.shape, 255, np.float32)]); ball[..., :3] *= (1 - .42 * np.clip((rr - R + 9) / 9, 0, 1) * .8)[..., None]  # what hands hide is filled in from round about
+        held = disc * (1 - hid); return dict(base=im * (1 - held) + o * held, ball=ball * disc, front=im * hid * cv2.GaussianBlur(disc, (0, 0), 1)[..., None] ** .5, C=C)
+    return dict(base=im)
+def frame(n, P, x, y, p):
+    if n == 'red':  # the open hand: out, a snap shut, back
+        X, Y = wind(n, p, x, y); o = read(P['base'], X, Y); out = keys(p, (0, 0), (.32, -.6), (.5, 1), (.64, 1), (.88, 0), (1, 0)); shut = keys(p, (0, 0), (.49, 0), (.55, 1), (.66, 1), (.8, 0), (1, 0)); wave = 5 * np.sin(TAU * 2 * p) * (1 - abs(out))
+        k = st(575, 650, X); ax, ay = turned(X, Y, (575, 300), -9 * out + wave); X, Y = X + (ax - X) * k, Y + (ay - Y) * k; X -= 66 * out * np.clip((X - 578) / 125, 0, 1); Y += 12 * out * st(580, 680, X)
+        f = st(690, 735, X) * shut; X += f * (X - 700) * 1.1; Y += f * (Y - 212) * .5; return over(o, read(P['arm'], X, Y))
+    X, Y = wind(n, p, x, y); o = read(P['base'], X, Y)
+    if n == 'red2':
+        def arm(p):
+            a = keys(p, (0, 0), (.36, 14), (.44, -30), (.5, -118), (.58, -138), (.66, -134), (.9, 0), (1, 0)); b = keys(p, (0, 0), (.36, -24), (.44, 12), (.5, 70), (.58, 100), (.66, 98), (.9, 0), (1, 0)); sway = 3 * np.sin(TAU * 2 * p) * (p < .3 or p > .9)
+            S, E = P['S'], P['E']; f = st(-20, -110, a); r = np.deg2rad(a); v = (E[0] - S[0], E[1] - S[1]); e = (S[0] + 14 * f + v[0] * np.cos(r) - v[1] * np.sin(r), S[1] + 40 * f + v[0] * np.sin(r) + v[1] * np.cos(r))
+            return over(read(P['bat'], *turned(X, Y, E, b + sway, (e[0] - E[0], e[1] - E[1]))), read(P['up'], *turned(X, Y, S, a, (14 * f, 40 * f))))
+        q = np.mean([arm(p + d / N) for d in np.linspace(-.42, .42, 7)], 0) if .4 < p < .6 else arm(p); return over(over(o, q), read(P['pad'], X, Y))
+    if n == 'blue2':
+        u = np.clip((p - .34) / .4, 0, 1); f = min(1, 8 * u * (1 - u)); a, b = turned(X + (x - X) * f, Y + (y - Y) * f, P['C'], 360 * u, (108 * np.sin(np.pi * u), -238 * 4 * u * (1 - u))); return over(over(o, read(P['ball'], a, b)), read(P['front'], X, Y))
+    return o
+def draw(n, p, P):
+    H, W = P['base'].shape[:2]; M = max(H, W) * 240 / 236 * 1.25; G = CELL * UP; y, x = np.mgrid[0:G, 0:G].astype(np.float32); x, y = (x + .5) / G * M - (M - W) / 2, (y + .5) / G * M - (M - H) / 2
+    o = cv2.resize(frame(n, P, x, y, p), (CELL, CELL), interpolation=cv2.INTER_AREA); a = o[..., 3:]; o = np.dstack([o[..., :3] * 255 / np.maximum(a, 1), a]); return (o[:, ::-1] if n[0] == 'b' else o).clip(0, 255).astype(np.uint8)
+def film(n): P = pieces(n); return [draw(n, i / N, P) for i in range(N)]
+if __name__ == '__main__':
+    names = ['red', 'red2', 'blue', 'blue2']
+    with ThreadPoolExecutor(4) as ex: films = dict(zip(names, ex.map(film, names)))
+    for n, f in films.items(): cv2.imwrite(f'assets/boards/stadium2d-ride-{n}.webp', np.vstack([np.hstack(f[r:r + COLS]) for r in range(0, N, COLS)]), [cv2.IMWRITE_WEBP_QUALITY, 82])
+    if len(sys.argv) > 1:
+        on = lambda q: (q[..., :3] * (q[..., 3:] / 255.) + np.float32([110, 190, 110]) * (1 - q[..., 3:] / 255.)).astype(np.uint8)
+        cv2.imwrite(sys.argv[1], np.vstack([np.hstack([on(cv2.resize(draw(n, i / N, pieces(n)), None, fx=1.4, fy=1.4)) for i in (0, 13, 17, 20, 23, 28)]) for n in names]))
