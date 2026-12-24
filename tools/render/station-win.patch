@@ -30,7 +30,7 @@ index 63d3da6..cc608b5 100644
          const u = t - s.at; if (u < 0 || u > s.life) continue; const p = u / s.life, a = Math.min(1, (1 - p) * 1.7) * (p > .55 ? .72 + .28 * Math.sin(u / 23 + s.x + s.vx) : 1), [x, y] = spot(s, u / 1000), d = s.size * (s.tail ? 1 - p * .45 : 1 - p * .6);
          if (s.tail) { const [q, w] = spot(s, u / 1000 - s.tail); g.globalAlpha = a * .6; g.strokeStyle = `rgb(${s.c})`; g.lineWidth = d * .62; g.beginPath(); g.moveTo(q, w); g.lineTo(x, y); g.stroke(); }
 diff --git a/js/win.js b/js/win.js
-index f918d97..00eadd8 100644
+index f918d97..17993c0 100644
 --- a/js/win.js
 +++ b/js/win.js
 @@ -14,7 +14,8 @@ const ART = { clouds2d: ['clouds2d-bits', 'clouds2d-bow-r', 'clouds2d-bow-b'], f
@@ -43,7 +43,7 @@ index f918d97..00eadd8 100644
  const url = (name) => new URL(`assets/boards/${name}.webp`, document.baseURI).href;
  const art = {}, pics = {};
  export const winReady = (m) => art[m.id] ||= Promise.all((ART[m.id] || []).map((n) => { const im = pics[n] = new Image(); im.src = url(n); return im.decode().catch(() => {}); }));
-@@ -70,6 +71,106 @@ const CRACKS = '<svg viewBox="0 0 640 400"><path fill="#54f08a" stroke="#2b1c0c"
+@@ -70,6 +71,109 @@ const CRACKS = '<svg viewBox="0 0 640 400"><path fill="#54f08a" stroke="#2b1c0c"
  const BLADES = '<svg viewBox="-50 -50 100 100"><circle r="48" fill="#fff" opacity=".13"/><circle r="44" fill="none" stroke="#fff4d6" stroke-width="7" opacity=".2"/>' + [0, 120, 240].map((a) => `<g transform="rotate(${a})"><path d="M-3 0C-9-16-9-38-3-47Q2-51 6-46C9-34 6-14 3 0Z" fill="#8a5528" stroke="#3c2210" stroke-width="1.6"/><path d="M-6.5-36Q-6-44-3-47Q2-51 6-46Q7.6-41 7-36Z" fill="#f3dfae"/></g>`).join('') + '</svg>';
  
  const SHOWS = {
@@ -72,24 +72,27 @@ index f918d97..00eadd8 100644
 +    const D = [[0, 0], [600, .5], [FIRE, .6], [BOOM, .5], [BOOM + 90, .12], [BOOM + 1100, .3], [BOOM + 2300, 0], [END, 0]]; run(put(ground, 'evening', 800, 800, 3200, 3200), D.map(([t, opacity]) => ({ opacity, offset: sec(t) })), 0, END, 'linear');
 +    const shineOn = (x, y, at, size, col, op = .5, ms = 900) => { const el = put(ground, 'shineon', x, y, size, size); el.style.setProperty('--c', col); run(el, [{ opacity: 0 }, { opacity: op, offset: .12 }, { opacity: 0 }], at, ms); };
 +
-+    // the cone: round the dish (D) six spots, and the point where the beams meet (P), close in front of it, towards the rocket
-+    const D0 = [324, -7], len = Math.hypot(cx - D0[0], cy - D0[1]), ux = (cx - D0[0]) / len, uy = (cy - D0[1]) / len, turn = Math.atan2(uy, ux), CONE = 92, P = [D0[0] + ux * CONE, D0[1] + uy * CONE], TILT = 41 * Math.PI / 180, spots = [...Array(6)].map((_, i) => { const a = (i + .5) * Math.PI / 3, x = Math.cos(a) * 38, y = Math.sin(a) * 21; return [D0[0] + x * Math.cos(TILT) - y * Math.sin(TILT), D0[1] + x * Math.sin(TILT) + y * Math.cos(TILT)]; });
++    // the cone: on the rim of the dish (D0), as it is painted, six spots, and the point where the beams meet (P), close in front of it, towards the rocket
++    const D0 = [323.5, -7.5], len = Math.hypot(cx - D0[0], cy - D0[1]), ux = (cx - D0[0]) / len, uy = (cy - D0[1]) / len, turn = Math.atan2(uy, ux), CONE = 78, P = [D0[0] + ux * CONE, D0[1] + uy * CONE], TILT = 46 * Math.PI / 180, spots = [...Array(6)].map((_, i) => { const a = (i + .5) * Math.PI / 3, x = Math.cos(a) * 21.5, y = Math.sin(a) * 12.5; return [D0[0] + x * Math.cos(TILT) - y * Math.sin(TILT), D0[1] + x * Math.sin(TILT) + y * Math.cos(TILT)]; });
 +
 +    // one canvas for the beams, sparks and embers
 +    const canvas = document.createElement('canvas'); canvas.className = 'sparks'; const sky = put(air, 'sparks', 800, 800, 2000, 2000); canvas.style.cssText = sky.style.cssText; sky.remove(); const show = fireworks(canvas, [-200, -200, 2000, 2000]);
++    // the number of a toy that stands next to the moon covers the dish: it fades away until the shot
++    const [ox, oy] = [D0[0] - 75, D0[1] - 75], svg = view.$('.bl-dyn svg'), m0 = svg?.getScreenCTM(); if (m0) { const at = (x, y) => new DOMPoint(x, y).matrixTransform(m0), p = at(ox, oy), q = at(ox + 150, oy + 150);
++      view.$('.bl-dyn').querySelectorAll('.stack[data-node] g').forEach((g) => { if (!g.querySelector(':scope > circle') || !g.querySelector(':scope > text, :scope > path')) return; const b = g.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2; if (b.width < (q.x - p.x) * .7 && x > p.x && x < q.x && y > p.y && y < q.y) c.keep(g.animate([{ opacity: 1 }, { opacity: 0, offset: .07 }, { opacity: 0, offset: .93 }, { opacity: 1 }], { delay: 250, duration: BOOM + 500, fill: 'none' })); }); }
 +    // Six beams. Each lights up at its own spot on the rim, reaches slowly out to the point, feeds it while it grows, and is drawn
 +    // into it at the end.
 +    const LIT = (i) => 480 + i * 95, REACH = [1120, 1900], SWALLOW = [FIRE - 320, FIRE - 70];
 +    const charge = (g, t, lit) => {
 +      if (t < LIT(0) || t > OUT) return; const light = lit(G), pale = lit(GW), glow = (s, x, y, d, a) => { g.globalAlpha = Math.max(0, Math.min(1, a)); g.drawImage(s, x - d, y - d, d * 2, d * 2); };
 +      const to = soft(part(t, ...REACH)), from = part(t, ...SWALLOW) ** 1.6, full = part(t, REACH[1] - 60, FIRE - 80), beat = 1 + .1 * Math.sin(t / 26);
-+      glow(light, ...D0, 120, .3 * part(t, LIT(0), REACH[0]) * (1 - part(t, FIRE, FIRE + 250)));
++      glow(light, ...D0, 80, .22 * part(t, LIT(0), REACH[0]) * (1 - part(t, FIRE, FIRE + 250)));
 +      if (t < FIRE) spots.forEach(([x, y], i) => {
 +        const on = part(t, LIT(i), LIT(i) + 180); if (!on) return; const first = 1 + 1.6 * (1 - part(t, LIT(i), LIT(i) + 260)), out = 1 - part(t, SWALLOW[0] + 60, SWALLOW[1] - 60), pulse = 1 + .16 * Math.sin(t / 34 + i * 1.9);
-+        glow(light, x, y, 14 * first * pulse, on * out); glow(pale, x, y, 7 * first, on * out);
++        glow(light, x, y, 7.5 * first * pulse, on * out); glow(pale, x, y, 4.5 * first, on * out);
 +        if (!to || to <= from + .01) return; const p = (q) => [x + (P[0] - x) * q, y + (P[1] - y) * q], wide = (1 + .5 * full) * pulse;
-+        for (const [w, col, al] of [[8, `rgb(${G})`, .12], [4.6, `rgb(${G})`, .28], [2.8, `rgb(${G})`, .95], [1.3, '#f2fff2', 1]]) { g.globalAlpha = al; g.strokeStyle = col; g.lineWidth = w * wide; g.beginPath(); g.moveTo(...p(from)); g.lineTo(...p(to)); g.stroke(); }
-+        if (to < .98) glow(pale, ...p(to), 9, 1); for (let j = 0; j < 2; j++) { const q = (t / (430 - 170 * full) + j / 2 + i * .17) % 1; if (q > from && q < to) glow(pale, ...p(q), 6.5, .9); }
++        for (const [w, col, al] of [[5, `rgb(${G})`, .14], [2.2, `rgb(${G})`, .95], [1, '#f2fff2', 1]]) { g.globalAlpha = al; g.strokeStyle = col; g.lineWidth = w * wide; g.beginPath(); g.moveTo(...p(from)); g.lineTo(...p(to)); g.stroke(); }
++        if (to < .98) glow(pale, ...p(to), 6, 1); for (let j = 0; j < 2; j++) { const q = (t / (430 - 170 * full) + j / 2 + i * .17) % 1; if (q > from && q < to) glow(pale, ...p(q), 4.5, .9); }
 +      });
 +      if (t > FIRE && t < HIT + 60) { const q = CONE + (len - CONE) * part(t, FIRE, HIT), tip = [D0[0] + ux * q, D0[1] + uy * q]; glow(light, ...tip, wide * .3, 1); glow(pale, ...tip, wide * .17, 1); }
 +      // the point where they meet; the great beam comes out of it
