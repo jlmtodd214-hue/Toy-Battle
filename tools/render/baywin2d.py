@@ -1,13 +1,13 @@
 """Caribbean Sea's win animation (js/win.js, js/kraken.js): python3 tools/render/baywin2d.py, from the pictures in baywin/.
 bay2d-arm-<name>.webp  the four tentacles, which kraken.js bends along the middle lines it holds. bay2d-gun-<near|far>.webp  the cannon
-from behind / from the side. bay2d-<viewer>-turned.webp  the sheet of boats (sea2d.py) with every boat in the OTHER side's colour, in
+from behind / from the front. bay2d-<viewer>-turned.webp  the sheet of boats (sea2d.py) with every boat in the OTHER side's colour, in
 the same places. bay2d-splash.webp  5 cells: a splash that breaks up. bay2d-foam.webp  a ring of foam. bay2d-lurk.webp  the shadow under the water."""
 import cv2, numpy as np
 OUT = 'assets/boards/bay2d-'; rng = np.random.default_rng(5)
 def load(n): i = cv2.imread(f'tools/render/baywin/{n}.webp', -1).astype(np.float32); a = np.clip((i[..., 3] - 60) / 170, 0, 1); return np.dstack([i[..., :3] * a[..., None], a * 255])
 def save(n, p, q=84): a = p[..., 3:]; cv2.imwrite(OUT + n + '.webp', np.dstack([p[..., :3] * 255 / np.maximum(a, 1), a]).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, q])
 for n in ('reach', 'whip', 'back', 'coil'): save(f'arm-{n}', cv2.resize(load(n), (512, 768), interpolation=cv2.INTER_AREA).clip(0, 255), 86)
-save('gun-far', cv2.resize(load('cannon')[185:900, 110:930], (300, 261), interpolation=cv2.INTER_AREA).clip(0, 255), 88); save('gun-near', cv2.resize(load('cannon-behind')[130:950, 125:845], (360, 410), interpolation=cv2.INTER_AREA).clip(0, 255), 88)
+save('gun-far', cv2.resize(load('cannon-front')[176:904, 144:852], (360, 370), interpolation=cv2.INTER_AREA).clip(0, 255), 88); save('gun-near', cv2.resize(load('cannon-behind')[130:950, 125:845], (360, 410), interpolation=cv2.INTER_AREA).clip(0, 255), 88)
 # the boats: blue paint turns red by its hue; the red boat far off becomes one of the blue ones, the red one near by its blue twin
 sheet = {v: cv2.imread(f'{OUT}{v}-afloat.webp', -1) for v in 'rb'}
 def red(p): h = cv2.cvtColor(p[..., :3], cv2.COLOR_BGR2HSV).astype(np.float32); m = (h[..., 0] > 98) & (h[..., 0] < 128) & (h[..., 1] > 105); n, lab, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8)); m = m & (st[lab, 4] > 260); m = cv2.GaussianBlur(m.astype(np.float32), (0, 0), .7)[..., None]; g = h[..., 2:]; w = 1 - h[..., 1:2] / 255; c = np.concatenate([g * (.17 + w * .75), g * (.13 + w * .75), g * .92], 2); return np.dstack([(p[..., :3] * (1 - m) + c * m).clip(0, 255), p[..., 3]]).astype(np.uint8)

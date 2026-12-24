@@ -34,7 +34,7 @@ index 0fbc03a..e995682 100644
  .flow.pitch.winshow .early u, .flow.pitch.winshow .early b { animation-delay: -.3s; } /* so that a loop ends as the catch begins */
  .flow.pitch.winshow .turn u { height: 700%; animation: none; }
 diff --git a/js/win.js b/js/win.js
-index dfbecd7..6f90ad9 100644
+index dfbecd7..b3f3529 100644
 --- a/js/win.js
 +++ b/js/win.js
 @@ -2,6 +2,7 @@
@@ -109,9 +109,9 @@ index dfbecd7..6f90ad9 100644
 +    const bubbles = (from, to, n, spread) => { for (let i = 0; i < n; i++) { const s = rnd(16, 44) * (far ? .8 : 1.1), el = put(low, 'bubble', cx + rnd(-1, 1) * spread, foot - sh * .12 + rnd(-.09, .1) * sh, s, s); run(el, [{ transform: 'scale(.2)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: `translateY(-${rnd(40, 110).toFixed(0)}%) scale(1)`, opacity: 1, offset: .85 }, { transform: 'translateY(-110%) scale(1.35)', opacity: 0 }], from + (to - from) * i / n, rnd(420, 700)).onfinish = () => el.remove(); } };
 +
 +    // the guns: seen from behind when they fire away from the player, from the front when at the player
-+    const guns = ids(true).map((n) => { const [i, x, y, w, h] = SHIP[n], u = boats[i], box = twin(u), gun = document.createElement('div'), side = cx > x + w / 2 ? 1 : -1, [k, r] = far ? [.52, 410 / 360] : [.62, 261 / 300], gw = w * k, gh = gw * r, bot = far ? .84 : .76; deck.append(box); box.style.top = `${y / 16}%`; box.style.height = `${h / 16}%`; box.style.opacity = 1; sync(box, u);
++    const guns = ids(true).map((n) => { const [i, x, y, w, h] = SHIP[n], u = boats[i], box = twin(u), gun = document.createElement('div'), side = cx > x + w / 2 ? 1 : -1, [k, r] = far ? [.52, 410 / 360] : [.55, 370 / 360], gw = w * k, gh = gw * r, bot = far ? .84 : .76; deck.append(box); box.style.top = `${y / 16}%`; box.style.height = `${h / 16}%`; box.style.opacity = 1; sync(box, u);
 +      img(gun, `bay2d-gun-${far ? 'near' : 'far'}`).className = 'gun'; gun.style.cssText += `left:${50 - k * 50 - side * 4}%;top:${(bot - gh / h) * 100}%;width:${k * 100}%;height:${gh / h * 100}%`; box.append(gun);
-+      return { gun, side, shots: [], w, x: x + w * (.5 - side * .04) + side * gw * (far ? .3 : .3), y: y + h * bot - gh * (far ? .86 : .86) }; });
++      return { gun, side, shots: [], w, x: x + w * (.5 - side * .04) + side * gw * (far ? .3 : .31), y: y + h * bot - gh * (far ? .86 : .8) }; });
 +    // the shots: one falls short, the others hit. A ball is high up, and so large, half way
 +    const FLY = 640, shots = [[600, 0], [980, 1], [1360, 1]].concat(guns.length > 1 ? [[1560, 1]] : []), rock = []; let last = 0;
 +    shots.forEach(([t, hit], i) => {
@@ -124,7 +124,7 @@ index dfbecd7..6f90ad9 100644
 +      rock.push(T); puff('fire', tx, ty, T - 20, sw * .75, 0, 30, 460); puff('fire', tx + sw * .12, ty - 20, T + 50, sw * .5, 20, 60, 480); for (let k = 0; k < 4; k++) puff('smoke', tx + rnd(-40, 40), ty, T + 60 + k * 50, sw * rnd(.4, .65), rnd(-60, 60), rnd(60, 150), 1100);
 +    });
 +    for (let t = last, i = 0; t < SLAM - 200; t += 170, i++) puff('smoke', cx + (i % 2 ? .16 : -.14) * sw, sy + sh * .5, t, sw * .34, 24, sh * .42, 1100); // it smoulders
-+    for (const g of guns) { const tilt = far ? 0 : -14, P = (x, y, r) => `scaleX(${g.side}) translate(${x}%, ${y}%) rotate(${r}deg)`, f = [[0, -30, 6, 0, 0], [150, -30, 6, 0, 0], [240, -21, 4, 0, 1], [470, 2, 0, tilt, 1], [530, 0, 0, tilt, 1]]; g.shots.forEach((t) => f.push([t - 60, 2, -1, tilt, 1], [t + 45, -15, 7, tilt - 6, 1], [t + 170, -11, 5, tilt, 1], [t + 300, 0, 0, tilt, 1])); const e = g.shots.at(-1) + 700; f.push([e, 0, 0, tilt, 1], [e + 330, -30, 6, 0, 0], [END, -30, 6, 0, 0]); run(g.gun, f.map(([t, x, y, r, o]) => ({ transform: P(x, y, r), opacity: o, offset: t / END, easing: 'ease-in-out' })), 0, END, 'linear'); }
++    for (const g of guns) { const tilt = 0, P = (x, y, r) => `scaleX(${g.side}) translate(${x}%, ${y}%) rotate(${r}deg)`, f = [[0, -30, 6, 0, 0], [150, -30, 6, 0, 0], [240, -21, 4, 0, 1], [470, 2, 0, tilt, 1], [530, 0, 0, tilt, 1]]; g.shots.forEach((t) => f.push([t - 60, 2, -1, tilt, 1], [t + 45, -15, 7, tilt - 6, 1], [t + 170, -11, 5, tilt, 1], [t + 300, 0, 0, tilt, 1])); const e = g.shots.at(-1) + 700; f.push([e, 0, 0, tilt, 1], [e + 330, -30, 6, 0, 0], [END, -30, 6, 0, 0]); run(g.gun, f.map(([t, x, y, r, o]) => ({ transform: P(x, y, r), opacity: o, offset: t / END, easing: 'ease-in-out' })), 0, END, 'linear'); }
 +
 +    // the shadow of something huge glides in beneath the ship, and the water starts to boil
 +    const lw = sw * 2.5, lh = lw * .625, lurk = img(put(deep, 'lurk', cx, foot - sh * .16, lw, lh), 'bay2d-lurk'), dx0 = cx > 800 ? -620 : 620, dy0 = far ? 520 : -520;
