@@ -26,7 +26,7 @@ index 8d83456..0fbc03a 100644
  .flow.pitch.winshow .early u, .flow.pitch.winshow .early b { animation-delay: -.3s; } /* so that a loop ends as the catch begins */
  .flow.pitch.winshow .turn u { height: 700%; animation: none; }
 diff --git a/js/win.js b/js/win.js
-index 15a1630..d0bf3ab 100644
+index 15a1630..a9f6666 100644
 --- a/js/win.js
 +++ b/js/win.js
 @@ -8,7 +8,8 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -43,7 +43,7 @@ index 15a1630..d0bf3ab 100644
  const CRACKS = '<svg viewBox="0 0 640 400"><path fill="#54f08a" stroke="#2b1c0c" stroke-width="7" stroke-linejoin="round" paint-order="stroke" d="M423 224 454 226 494 242 535 227 535 226 496 237 457 215 428 208ZM365 262 414 274 411 300 474 306 474 337 525 337 526 336 477 335 480 302 419 294 425 267 379 252ZM278 260 271 284 276 309 292 333 292 334 282 310 282 286 294 263ZM246 245 220 263 186 285 174 304 150 320 143 348 74 335 74 335 145 350 154 325 180 310 195 293 230 273 258 256ZM211 196 183 188 135 186 107 187 107 187 136 192 183 199 212 212ZM261 142 226 134 226 110 161 119 151 97 168 63 79 82 78 83 165 65 147 101 154 125 218 118 216 143 249 154ZM299 136 331 111 316 93 292 73 291 73 310 94 319 113 283 138ZM361 141 386 117 382 97 430 89 448 73 423 40 477 23 476 23 420 38 442 71 422 85 371 93 373 111 346 135ZM426 186 457 158 500 152 500 152 453 150 418 171Z"/></svg>';
  
  const SHOWS = {
-+  // Winter Wonderland: Santa's sleigh comes from the winner's cabin and drops presents on the other one, the last so big that it
++  // Winter Wonderland: Santa's sleigh flies in from the winner's side of the screen and drops presents on the other one, the last so big that it
 +  // hides the whole house. It wobbles, bursts open, and there stands a cabin in the winner's colour, which stays; Santa waves goodbye.
 +  winter2d(c) {
 +    const { view, color, flip, air, put, run, burst, made } = c, far = color === view.viewer, v = flip ? 'b' : 'r', END = 7400, BIG = 2360, LAND = 2900, OPEN = 4150, WAVE = 4700;
@@ -85,8 +85,8 @@ index 15a1630..d0bf3ab 100644
 +      return path;
 +    };
 +    const drop = 3300, path = far
-+      ? fly('away', 640, 480, true, [[0, 300, 1330, .26], [500, 420, 1080, .5], [1000, 640, 760, .82], [1500, 840, 480, 1], [1900, 965, 325, 1], [2400, 1110, 235, .96], [2800, 1400, 60, .86], [drop, 1950, -260, .74]], 0, drop)
-+      : fly('toward', 760, 522, false, [[0, 1150, 70, .24], [500, 1090, 230, .42], [1000, 960, 520, .68], [1500, 760, 810, .92], [1900, 590, 985, 1.04], [2400, 390, 1100, 1.1], [2800, 40, 1190, 1.14], [drop, -560, 1290, 1.18]], 0, drop);
++      ? fly('away', 640, 480, true, [[0, 250, 1960, 1.2], [500, 440, 1400, 1.15], [1000, 645, 880, 1.08], [1500, 830, 510, 1.02], [1900, 965, 325, 1], [2400, 1110, 235, .96], [2800, 1400, 60, .86], [drop, 1950, -260, .74]], 0, drop)
++      : fly('toward', 760, 522, false, [[0, 1560, -360, .72], [500, 1270, 50, .78], [1000, 1000, 455, .87], [1500, 765, 805, .96], [1900, 590, 985, 1.04], [2400, 390, 1100, 1.1], [2800, 40, 1190, 1.14], [drop, -560, 1290, 1.18]], 0, drop);
 +
 +    // the presents: out of the sack, on to the roof, a bounce, and down in the snow beside the house
 +    const sack = (t) => { const p = path[Math.min(path.length - 1, Math.round(t / 40))]; return far ? [p.x - 175 * p.k, p.y + 10 * p.k] : [p.x + 290 * p.k, p.y - 120 * p.k]; };
