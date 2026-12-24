@@ -1024,6 +1024,22 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .winshow .night { background-size: 100% 100%; }
 .winshow .clod { background-size: 400% 100%; }
 .winshow .dust { background-size: 400% 100%; filter: sepia(.6) brightness(.95); }
+.winshow .cabin, .winshow .whiff, .winshow .parcel { background: 0 0 / 100% 100% no-repeat; }
+.winshow .whiff { background-size: 300% 100%; }
+.winshow .parcel { background-size: 400% 100%; }
+.winshow .gift { transform-origin: 50% 100%; }
+.winshow .gift.half { background-size: 300% 100%; transform-origin: 50% 60%; }
+.winshow .gift.h0 { transform-origin: 6% 98%; }
+.winshow .gift.h1 { transform-origin: 94% 98%; }
+.winshow .gift div { position: absolute; inset: 0; background-size: 300% 100%; }
+.winshow .shine { border-radius: 50%; background: radial-gradient(closest-side, #fffbe0, #ffe27ad0 45%, #ffc93c00); }
+.winshow .gold { --c: 255, 196, 48; }
+.winshow .sleigh { overflow: hidden; }
+.winshow .sleigh div { position: absolute; inset: 0 auto 0 0; width: 600%; background: 0 0 / 100% 100% no-repeat; will-change: transform; }
+.winshow .snowfall { overflow: hidden; }
+.winshow .snow { position: absolute; inset: 0 0 -33.333% -6%; will-change: transform; background: radial-gradient(circle at 18% 22%, #fff 0 1.7%, #fff0 2.4%), radial-gradient(circle at 64% 12%, #fffd 0 1.2%, #fff0 1.8%), radial-gradient(circle at 48% 41%, #fffd 0 1.4%, #fff0 2%), radial-gradient(circle at 91% 86%, #fffd 0 1.1%, #fff0 1.7%), radial-gradient(circle at 82% 58%, #fff 0 1.8%, #fff0 2.5%), radial-gradient(circle at 38% 71%, #fffd 0 1.3%, #fff0 1.9%), radial-gradient(circle at 9% 88%, #fffd 0 1.1%, #fff0 1.7%); background-size: 25% 25%; }
+.winshow .snow.small { background-size: 12.5% 12.5%; }
+.winshow .moon { border-radius: 50%; background: radial-gradient(circle at 38% 40%, #d9cf9a80 0 4.5%, #0000 5%), radial-gradient(circle at 60% 34%, #d9cf9a70 0 3%, #0000 3.5%), radial-gradient(circle at 57% 60%, #d9cf9a80 0 6%, #0000 6.5%), radial-gradient(circle at 42% 63%, #d9cf9a70 0 3%, #0000 3.5%), radial-gradient(closest-side, #fff9d8 0, #fdf0b4 63%, #fff3c070 64.5%, #ffeaa000); }
 .flow.pitch.winshow .film { opacity: 0; }
 .flow.pitch.winshow .early u, .flow.pitch.winshow .early b { animation-delay: -.3s; } /* so that a loop ends as the catch begins */
 .flow.pitch.winshow .turn u { height: 700%; animation: none; }
