@@ -31,7 +31,7 @@ export function makeRound(rnd = Math.random, last = '') {
     if (kind === 'snitch') return { kind, spots: shuffle(SPOTS, rnd).slice(0, 2), from: rnd() < .5 ? 0 : 1 };
     if (kind === 'both') return { kind, red: way(), blue: way(), riders: { red: rider('red'), blue: rider('blue') } };
     const who = kind === 'chase' ? (rnd() < .5 ? 'red' : 'blue') : kind;
-    return { kind, who, [who]: way(), riders: { [who]: rider(who) } };
+    return { kind, who, [who]: way(), riders: { [who]: kind === 'chase' ? 0 : rider(who) } }; // the first of each side are the ones who hunt the snitch
   });
 }
 
@@ -113,7 +113,7 @@ export function playShow(root, { rnd = Math.random } = {}) {
   // coming back to the game, from a message say, starts another show
   const back = () => { if (document.hidden) { live.forEach((a) => a.cancel()); clearTimeout(timer); } else { queue = []; rounds = 0; later(next, .8); } };
   document.addEventListener('visibilitychange', back);
-  const im = new Image(); im.src = 'assets/boards/stadium2d-riders4.webp'; // seen whole from the first moment
-  im.decode().catch(() => {}).then(() => { if (!over && !document.hidden) later(next, .8); });
+  const films = ['red', 'red2', 'blue', 'blue2'].map((n) => { const im = new Image(); im.src = `assets/boards/stadium2d-ride-${n}.webp`; return im.decode().catch(() => {}); }); // seen whole from the first moment
+  Promise.all(films).then(() => { if (!over && !document.hidden) later(next, .8); });
   return () => { over = true; clearTimeout(timer); live.forEach((a) => a.cancel()); document.removeEventListener('visibilitychange', back); };
 }

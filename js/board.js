@@ -189,7 +189,7 @@ export function renderPitch(m, flip) {
   return `<div class="flow pitch" aria-hidden="true">${crowd}${flags}${wings}${hoops}${shades}${snitch}</div>`;
 }
 // The riders fly over the toys, in a layer of their own (js/show.js moves them, the snitch and the shadows).
-export const renderRiders = (m) => m.id !== 'stadium2d' ? '' : `<div class="flow pitch air" aria-hidden="true">${['red', 'blue'].map((c) => `<div class="rider ${c}" style="width:${300 / W * 100}%;height:${300 / H * 100}%"><u></u></div>`).join('')}</div>`;
+export const renderRiders = (m) => m.id !== 'stadium2d' ? '' : `<div class="flow pitch air" aria-hidden="true">${['red', 'blue'].map((c) => `<div class="rider ${c}" style="width:${300 / W * 100}%;height:${300 / H * 100}%"><div class="bob"><div class="film"><u><b></b></u></div><s class="iron"></s><s class="pow"></s></div></div>`).join('')}</div>`;
 
 // The City of Clouds in 2D (tools/render/city2d.py): light runs down the rainbow and clouds drift by, both beneath a cut-out
 // of the city and its islands; water falls from the islands and the near castle's flags wave. Places measured on the

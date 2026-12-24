@@ -932,10 +932,25 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 @keyframes snitchWingL { from { transform: scaleX(-1) rotate(-4deg); } to { transform: scaleX(-1) rotate(58deg); } }
 .bl-air { pointer-events: none; }
 .flow.pitch .shade { opacity: .3; background: radial-gradient(closest-side, #123c08, #123c0800); animation: none; }
-.flow.pitch .rider u { inset: 0; background: url(../assets/boards/stadium2d-riders4.webp) 0 0 / 400% 100%; animation: riderBob 1.9s ease-in-out infinite; }
-.flow.pitch .blue u { background-position: 33.333% 0; }
-.flow.pitch .red.two u { background-position: 66.667% 0; }
-.flow.pitch .blue.two u { background-position: 100% 0; }
+/* a rider is a film of 40 frames, 8 across and 5 down, on a 2.5 second loop (tools/render/riders2d.py); it starts afresh with every flight */
+.flow.pitch .rider .bob { position: absolute; inset: 0; animation: riderBob 1.9s ease-in-out infinite; }
+.flow.pitch .film { position: absolute; inset: -12.5%; overflow: hidden; }
+.flow.pitch .film u { left: 0; top: 0; width: 800%; height: 500%; animation: filmDown 2.5s steps(5) infinite; }
+.flow.pitch .film b { position: absolute; inset: 0; height: 100%; width: 100%; background: url(../assets/boards/stadium2d-ride-red.webp) 0 0 / 100% 100% no-repeat; animation: filmAcross .5s steps(8) infinite; will-change: transform; }
+.flow.pitch .blue .film b { background-image: url(../assets/boards/stadium2d-ride-blue.webp); }
+.flow.pitch .red.two .film b { background-image: url(../assets/boards/stadium2d-ride-red2.webp); }
+.flow.pitch .blue.two .film b { background-image: url(../assets/boards/stadium2d-ride-blue2.webp); }
+/* drawn further back in its cell: BACK / (834 * 240 / 236) of the rider's box */
+.flow.pitch .blue.two .film { left: -23.35%; right: -1.65%; }
+@keyframes filmDown { to { transform: translateY(-100%); } }
+@keyframes filmAcross { to { transform: translateX(-100%); } }
+/* the iron ball that the second red rider bats away */
+.flow.pitch .iron, .flow.pitch .pow { display: none; position: absolute; left: 88%; top: 40%; width: 13%; height: 13%; border-radius: 50%; opacity: 0; }
+.flow.pitch .red.two .iron, .flow.pitch .red.two .pow { display: block; }
+.flow.pitch .iron { background: radial-gradient(circle at 36% 30%, #c9ccd6 0 6%, #6d7080 22%, #34353f 58%, #17181d); animation: ironBall 2.5s linear infinite; }
+.flow.pitch .pow { background: radial-gradient(closest-side, #fff 0 20%, #ffe9a0d0 45%, #ffc94a00); animation: ironPow 2.5s ease-out infinite; }
+@keyframes ironBall { 0%, 24% { transform: translate(620%, -260%) scale(.7); opacity: 0; } 28% { opacity: 1; } 49.5% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.1,.5,.5,1); } 70% { opacity: 1; } 76%, 100% { transform: translate(760%, -640%) scale(.6) rotate(500deg); opacity: 0; } }
+@keyframes ironPow { 0%, 48% { transform: scale(.4); opacity: 0; } 50.5% { transform: scale(2.2); opacity: 1; } 60%, 100% { transform: scale(3.1); opacity: 0; } }
 @keyframes riderBob { 0%, 100% { transform: translateY(-2.5%) rotate(-1.5deg); } 50% { transform: translateY(2.5%) rotate(1.5deg); } }
 /* the City of Clouds (renderCity): light on the rainbow and drifting clouds beneath the city, waterfalls, flags, and a beam from a temple */
 .city { overflow: visible; }
