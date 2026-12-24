@@ -1,0 +1,164 @@
+diff --git a/css/style.css b/css/style.css
+index 0fbc03a..3fb34f6 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -1010,7 +1010,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .winshow .banner u { inset: 0; position: absolute; background: url(../assets/boards/fort2d-banners.webp) 0 0 / 700% 200% no-repeat; }
+ .winshow .rod { border-radius: 99px; background: linear-gradient(#ffe48a, #f2ae2c 45%, #a8650f); box-shadow: 0 2px 3px #0006; }
+ .winshow .bit { border-radius: 2px; }
+-.won-HB .stack[data-node="HB"], .won-HR .stack[data-node="HR"] { visibility: hidden; }
++.won-HB .stack[data-node="HB"], .won-HB1 .stack[data-node="HB1"], .won-HB2 .stack[data-node="HB2"], .won-HR .stack[data-node="HR"] { visibility: hidden; }
+ .winshow .dusk { background: radial-gradient(closest-side, #0c1a3c, #0a1430); }
+ .winshow .hole { background: url(../assets/boards/attic2d-hole.webp) 0 0 / 100% 100% no-repeat; }
+ .winshow .eerie { border-radius: 50%; background: radial-gradient(closest-side, #7dffa8b0, #3fe07a60 45%, #2bd06a00); }
+@@ -1040,6 +1040,24 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .winshow .snow { position: absolute; inset: 0 0 -33.333% -6%; will-change: transform; background: radial-gradient(circle at 18% 22%, #fff 0 1.7%, #fff0 2.4%), radial-gradient(circle at 64% 12%, #fffd 0 1.2%, #fff0 1.8%), radial-gradient(circle at 48% 41%, #fffd 0 1.4%, #fff0 2%), radial-gradient(circle at 91% 86%, #fffd 0 1.1%, #fff0 1.7%), radial-gradient(circle at 82% 58%, #fff 0 1.8%, #fff0 2.5%), radial-gradient(circle at 38% 71%, #fffd 0 1.3%, #fff0 1.9%), radial-gradient(circle at 9% 88%, #fffd 0 1.1%, #fff0 1.7%); background-size: 25% 25%; }
+ .winshow .snow.small { background-size: 12.5% 12.5%; }
+ .winshow .moon { border-radius: 50%; background: radial-gradient(circle at 38% 40%, #d9cf9a80 0 4.5%, #0000 5%), radial-gradient(circle at 60% 34%, #d9cf9a70 0 3%, #0000 3.5%), radial-gradient(circle at 57% 60%, #d9cf9a80 0 6%, #0000 6.5%), radial-gradient(circle at 42% 63%, #d9cf9a70 0 3%, #0000 3.5%), radial-gradient(closest-side, #fff9d8 0, #fdf0b4 63%, #fff3c070 64.5%, #ffeaa000); }
++.sea .brine { position: absolute; left: 0; top: 19.6721%; width: 100%; height: 65.5738%; }
++.flow .sea u.winshow { will-change: auto; }
++.winshow .gun, .winshow .spout, .winshow .grip, .winshow .lurk, .winshow .coin { background: 0 0 / 100% 100% no-repeat; }
++.winshow .gun { position: absolute; opacity: 0; transform-origin: 40% 90%; will-change: transform; }
++.winshow .spout { transform-origin: 50% 100%; }
++.winshow .hull { transform-origin: 50% 82%; }
++.winshow .pit .arm, .winshow .pit .hull, .winshow .pit .grip { opacity: 0; will-change: transform; }
++.winshow .arm { transform-origin: 33% 100%; }
++.winshow .arm div { position: absolute; inset: 0; overflow: hidden; transform-origin: 33% 100%; will-change: transform; }
++.winshow .arm div div { inset: 0 auto 0 0; width: 700%; background: 0 0 / 100% 100% no-repeat; }
++.winshow .grip { transform-origin: 26% 100%; }
++.winshow .eddy div { position: absolute; inset: 0; background: 0 0 / 100% 100% no-repeat; will-change: transform; }
++.winshow .bubble { border-radius: 50%; border: 1px solid #fffd; background: radial-gradient(circle at 34% 30%, #fff 0 14%, #d9f6ff66 24%, #ffffff30 60%, #fff9 92%); }
++.winshow .ball { border-radius: 50%; background: radial-gradient(circle at 34% 28%, #c9d3e4 0 7%, #5b6476 20%, #2a2f3b 48%, #0d0f16 88%); }
++.winshow .ballshade { border-radius: 50%; background: radial-gradient(closest-side, #02133a 40%, #02133a00); }
++.winshow .glare { background: #dcefff; }
++.winshow .fork svg { display: block; width: 100%; height: 100%; overflow: visible; }
++.winshow .coin { background-image: url(../assets/medal.png); }
+ .flow.pitch.winshow .film { opacity: 0; }
+ .flow.pitch.winshow .early u, .flow.pitch.winshow .early b { animation-delay: -.3s; } /* so that a loop ends as the catch begins */
+ .flow.pitch.winshow .turn u { height: 700%; animation: none; }
+diff --git a/js/win.js b/js/win.js
+index dfbecd7..6436fd7 100644
+--- a/js/win.js
++++ b/js/win.js
+@@ -9,7 +9,8 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const ART = { clouds2d: ['clouds2d-bits', 'clouds2d-bow-r', 'clouds2d-bow-b'], fort2d: ['fort2d-dragon-r', 'fort2d-dragon-b', 'fort2d-dragon-shade', 'fort2d-banners', 'fort2d-fire'],
+   stadium2d: ['stadium2d-ride-red', 'stadium2d-ride-blue', 'stadium2d-catch2-red', 'stadium2d-catch2-blue', 'stadium2d-turn2-red', 'stadium2d-turn2-blue', 'clouds2d-bits'],
+   attic2d: ['attic2d-hand', 'attic2d-hole', 'attic2d-night', 'attic2d-clods', 'attic2d-crypt-rf', 'attic2d-crypt-rn', 'attic2d-crypt-bf', 'attic2d-crypt-bn', 'fort2d-fire', 'clouds2d-bits'],
+-  winter2d: ['sleigh-away', 'sleigh-toward', 'present-red', 'present-blue', 'gifts', 'smoke', 'cabin-rf', 'cabin-rn', 'cabin-bf', 'cabin-bn'].map((n) => `winter2d-${n}`).concat('clouds2d-bits') };
++  winter2d: ['sleigh-away', 'sleigh-toward', 'present-red', 'present-blue', 'gifts', 'smoke', 'cabin-rf', 'cabin-rn', 'cabin-bf', 'cabin-bn'].map((n) => `winter2d-${n}`).concat('clouds2d-bits'),
++  bay2d: ['kraken', 'grip', 'cannon', 'r-turned', 'b-turned', 'whirl', 'spout', 'lurk'].map((n) => `bay2d-${n}`).concat('fort2d-fire', 'winter2d-smoke', 'clouds2d-bits') };
+ const url = (name) => new URL(`assets/boards/${name}.webp`, document.baseURI).href;
+ const art = {};
+ export const winReady = (m) => art[m.id] ||= Promise.all((ART[m.id] || []).map((n) => { const im = new Image(); im.src = url(n); return im.decode().catch(() => {}); }));
+@@ -63,6 +64,111 @@ function flight(pts, end, step = 50) {
+ const CRACKS = '<svg viewBox="0 0 640 400"><path fill="#54f08a" stroke="#2b1c0c" stroke-width="7" stroke-linejoin="round" paint-order="stroke" d="M423 224 454 226 494 242 535 227 535 226 496 237 457 215 428 208ZM365 262 414 274 411 300 474 306 474 337 525 337 526 336 477 335 480 302 419 294 425 267 379 252ZM278 260 271 284 276 309 292 333 292 334 282 310 282 286 294 263ZM246 245 220 263 186 285 174 304 150 320 143 348 74 335 74 335 145 350 154 325 180 310 195 293 230 273 258 256ZM211 196 183 188 135 186 107 187 107 187 136 192 183 199 212 212ZM261 142 226 134 226 110 161 119 151 97 168 63 79 82 78 83 165 65 147 101 154 125 218 118 216 143 249 154ZM299 136 331 111 316 93 292 73 291 73 310 94 319 113 283 138ZM361 141 386 117 382 97 430 89 448 73 423 40 477 23 476 23 420 38 442 71 422 85 371 93 373 111 346 135ZM426 186 457 158 500 152 500 152 453 150 418 171Z"/></svg>';
+ 
+ const SHOWS = {
++  // Caribbean Sea: the winner's ship rolls out a cannon and fires on the ship that was taken. The noise wakes the Kraken: its arms burst
++  // from the sea round the ship, seize it and drag it under. The sea calms, and up comes a ship in the winner's colour, which stays.
++  bay2d(c) {
++    const { view, color, air, put, run, burst, made } = c, far = color === view.viewer, v = c.flip ? 'b' : 'r', END = 7700, RISE = 2650, SLAM = 3800, PULL = 4350, GONE = 5000, UP = 5650;
++    const img = (el, name) => { el.style.backgroundImage = `url(${url(name)})`; return el; }, pick = (t) => t[Math.floor(Math.random() * t.length)], rnd = (a, b) => a + Math.random() * (b - a), pcts = (x, y, w, h) => `translate(${(x / w * 100).toFixed(2)}%, ${(y / h * 100).toFixed(2)}%)`;
++    const sea = view.$('.bl-static .sea'), holder = view.$('.board-holder'), nodes = view.m.nodes, SHIP = c.flip ? { HB2: [1, 1218, 1087, 379, 420, 1], HB1: [2, 8, 1088, 355, 387, 1], HR: [0, 645, -32, 268, 292, 0] } : { HR: [2, 732, 1105, 379, 420, 1], HB1: [0, 1017, 1, 275, 302, 0], HB2: [1, 299, 1, 258, 301, 0] }; // which boat (in the order they are drawn), x, y, width, height, over the land?
++    const ids = (mine) => Object.keys(nodes).filter((n) => nodes[n].hq && (nodes[n].hq === color) === mine), foes = ids(false), goal = foes.find((n) => view.s.stacks?.[n]?.at(-1)?.[0] === color[0]) || foes[0], boats = sea.querySelectorAll('u.boat:not(.winshow)');
++    const [, sx, sy, sw, sh, over] = SHIP[goal], cx = sx + sw / 2, foot = sy + sh, orig = boats[SHIP[goal][0]];
++
++    // layers inside the sea, each as large as the board: under the boats, and where the taken ship lies (beneath the bridges when far)
++    const level = (before) => { const el = document.createElement('div'); el.className = 'winshow brine'; sea.insertBefore(el, before); made.push(el); return el; };
++    const deep = level(boats[0].parentNode.querySelector('u')), low = level(over ? null : sea.querySelector('img:not(.lap)')), sky = level(null), deck = level(null), // (the winner's ship and guns lie over the storm's dark, to be seen well)
++       ground = document.createElement('div'); ground.className = 'flow winshow'; view.$('.bl-static').append(ground); made.push(ground); view.fitBoard();
++    // a copy of a boat keeps bobbing exactly as the boat itself does
++    const twin = (u, turned) => { const el = u.cloneNode(); el.style.visibility = ''; if (turned) img(el, `bay2d-${v}-turned`); return el; }, sync = (el, u) => { const a = el.getAnimations()[0], b = u.getAnimations()[0]; if (a && b) a.currentTime = b.currentTime; }, fill = (el) => { Object.assign(el.style, { left: 0, top: 0, width: '100%', height: '100%' }); return el; };
++    for (const n of foes) { // the ships in their new colour, for good; also after a tap
++      const u = boats[SHIP[n][0]], el = twin(u, true); el.classList.add('winshow'); el.style.opacity = 0; u.after(el); sync(el, u); c.after(() => { el.getAnimations().forEach((a) => a.effect?.getKeyframes().some((k) => 'opacity' in k) && a.cancel()); el.style.opacity = 1; u.style.visibility = 'hidden'; });
++      if (n !== goal) { const [, x, y, w, h] = SHIP[n]; run(el, [{ opacity: 0 }, { opacity: 1 }], UP + 520, 260); for (let i = 0; i < 12; i++) { const s = rnd(44, 80), a = i / 12 * 6.28; run(put(air, 'spark star gold', x + w / 2, y + h * .5, s, s), [{ transform: 'scale(.2)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: `${pcts(Math.cos(a) * w * .7, Math.sin(a) * h * .55, s, s)} scale(.4) rotate(120deg)`, opacity: 0 }], UP + 480, 950); } }
++    }
++    view.$(`.stack[data-node="${goal}"]`)?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 200, duration: 350, fill: 'both' }); c.after(() => holder.classList.add(`won-${goal}`));
++
++    // the storm
++    const storm = put(sky, 'dusk', 800, 740, 1700, 2000); storm.style.background = `radial-gradient(circle at ${(cx + 50) / 17}% ${(sy + sh / 2 + 260) / 20}%, #0c1a3c50 0 6%, #0a1430 32%)`; // lighter round the ship that all look at
++    run(storm, [{ opacity: 0 }, { opacity: .5, offset: .1 }, { opacity: .58, offset: RISE / END }, { opacity: .58, offset: GONE / END }, { opacity: 0, offset: (UP + 500) / END }, { opacity: 0 }], 0, END, 'linear');
++    const bolt = put(ground, 'fork', far ? (cx > 800 ? 620 : 980) : (cx > 800 ? 560 : 1040), far ? 300 : 420, 300, 900); bolt.innerHTML = '<svg viewBox="0 0 100 300"><path d="M58 0 34 92 56 96 22 188 48 190 30 300 78 168 52 166 82 80 60 76 80 0Z" fill="#fff" stroke="#8fd0ff" stroke-width="5" stroke-linejoin="round"/></svg>';
++    const flick = (el, o) => run(el, [0, 1, .15, .8, 0].map((q) => ({ opacity: q * o })), RISE - 200, 430, 'linear', 'none'); flick(bolt, 1); flick(put(ground, 'glare', 800, 740, 1700, 2000), .5);
++
++    // smoke, fire and spray; splashes; swirling foam
++    const puff = (host, kind, x, y, at, s, dx, up, ms = 900) => { const el = put(host, kind === 'spray' ? 'whiff' : 'puff', x, y, s, s); if (kind === 'spray') img(el, 'winter2d-smoke'); el.style.backgroundPosition = `${pick(kind === 'spray' ? [0, 50, 100] : kind === 'fire' ? [0, 33.333] : [66.667, 100])}% 0`;
++      run(el, [{ transform: 'scale(.3)', opacity: 0 }, { opacity: 1, offset: .16 }, { transform: `${pcts(dx, -up, s, s)} scale(1.2) rotate(${rnd(-30, 30).toFixed(0)}deg)`, opacity: 0 }], at, ms, 'cubic-bezier(.15,.6,.5,1)').onfinish = () => el.remove(); };
++    const splash = (host, x, y, at, s, n = 5) => { const el = img(put(host, 'spout', x, y - s * .5, s * .9, s), 'bay2d-spout'); run(el, [{ transform: 'scale(.5, .05)', opacity: 1, easing: 'cubic-bezier(.1,.7,.4,1)' }, { transform: 'scale(1)', opacity: 1, offset: .34, easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: 'scale(1.18, .5)', opacity: .9, offset: .72 }, { transform: 'scale(1.3, .08)', opacity: 0 }], at, 820, 'linear', 'none').onfinish = () => el.remove(); for (let i = 0; i < n; i++) puff(host, 'spray', x + rnd(-.3, .3) * s, y - s * .06, at + rnd(0, 90), s * rnd(.35, .6), rnd(-.4, .4) * s, s * rnd(.02, .2)); };
++    const eddy = (host, x, y, w, frames, from, ms, turn = 1500) => { const el = put(host, 'eddy', x, y, w, w), s = img(document.createElement('div'), 'bay2d-whirl'); el.append(s); s.animate([{ transform: 'none' }, { transform: 'rotate(360deg)' }], { duration: turn, iterations: Infinity }); run(el, frames.map(([o, k, q]) => ({ offset: o, transform: `scale(${k}, ${k * .4})`, opacity: q })), from, ms, 'linear', 'none'); };
++    const bubbles = (from, to, n, spread) => { for (let i = 0; i < n; i++) { const s = rnd(16, 44) * (far ? .8 : 1.1), el = put(low, 'bubble', cx + rnd(-1, 1) * spread, foot - sh * .12 + rnd(-.09, .1) * sh, s, s); run(el, [{ transform: 'scale(.2)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: `translateY(-${rnd(40, 110).toFixed(0)}%) scale(1)`, opacity: 1, offset: .85 }, { transform: 'translateY(-110%) scale(1.35)', opacity: 0 }], from + (to - from) * i / n, rnd(420, 700)).onfinish = () => el.remove(); } };
++
++    // everything that comes out of the water is cut off at its own waterline; `well` inside is as large as the board again
++    const pit = (host, x, floor, w, round) => { const h = 1100, el = put(host, 'pit', x, floor - h / 2, w, h), well = document.createElement('div'); el.style.borderRadius = `0 0 50% 50% / 0 0 ${round / h * 100}% ${round / h * 100}%`; well.className = 'well';
++      well.style.cssText = `left:${-(x - w / 2) / w * 100}%;top:${-(floor - h) / h * 100}%;width:${W / w * 100}%;height:${W / h * 100}%`; el.append(well); return well; };
++
++    // the guns
++    const guns = ids(true).map((n) => { const [i, x, y, w, h] = SHIP[n], u = boats[i], box = twin(u), gun = document.createElement('div'), side = cx > x + w / 2 ? 1 : -1, gw = w * .62, gh = gw * 357 / 410; deck.append(box); box.style.top = `${y / 16}%`; box.style.height = `${h / 16}%`; box.style.opacity = 1; sync(box, u);
++      img(gun, 'bay2d-cannon').className = 'gun'; gun.style.cssText += `left:${19 - side * 3}%;top:${76 - gh / h * 100}%;width:62%;height:${gh / h * 100}%`; box.append(gun);
++      const a = -14 * Math.PI / 180, mx = .36 * gw, my = -.27 * gh, gx = x + w * (.5 - side * .03), gy = y + h * .76 - gh / 2; return { gun, side, shots: [], w, x: gx + side * (mx * Math.cos(a) - my * Math.sin(a)), y: gy + mx * Math.sin(a) + my * Math.cos(a) }; });
++    // the shots: one falls short, the others hit. A ball is high up, and so large, half way
++    const FLY = 640, shots = [[600, 0], [980, 1], [1360, 1]].concat(guns.length > 1 ? [[1560, 1]] : []), rock = []; let last = 0;
++    shots.forEach(([t, hit], i) => {
++      const g = guns[i % guns.length], tx = hit ? cx + [0, -.16, .18, 0][i] * sw : cx + (cx > 800 ? -1 : 1) * sw * .95, ty = hit ? sy + sh * [0, .62, .56, .7][i] : foot + (far ? 60 : -90), s0 = g.w * .2, s1 = sw * .2, D = far ? 330 : 380, on = far ? air : air; g.shots.push(t); last = t + FLY;
++      const ball = put(on, 'ball', 800, 800, 60, 60), shade = put(ground, 'ballshade', 800, 800, 60, 60), path = [], dark = []; for (let k = 0; k <= 24; k++) { const q = k / 24, e = 4 * q * (1 - q), x = g.x + (tx - g.x) * q, y = g.y + (ty - g.y) * q, s = (s0 + (s1 - s0) * q) / 60; path.push({ transform: `${pcts(x - 800, y - 800 - D * e, 60, 60)} scale(${(s * (1 + .75 * e)).toFixed(3)})`, opacity: 1 }); dark.push({ transform: `${pcts(x - 800, y - 770, 60, 60)} scale(${(s * 1.3).toFixed(3)}, ${(s * .55).toFixed(3)})`, opacity: .45 * Math.min(1, e * 2) }); }
++      run(ball, path, t, FLY, 'linear', 'none').onfinish = () => ball.remove(); run(shade, dark, t, FLY, 'linear', 'none');
++      for (let k = 1; k < 6; k++) { const q = k / 7, e = 4 * q * (1 - q); puff(on, 'smoke', g.x + (tx - g.x) * q, g.y + (ty - g.y) * q - D * e, t + FLY * q, 70 + 50 * e, 0, 14, 520); }
++      puff(air, 'fire', g.x, g.y, t - 20, g.w * .5, g.side * 26, 26, 340); for (let k = 0; k < 4; k++) puff(air, 'smoke', g.x, g.y, t + k * 25, g.w * rnd(.45, .7), g.side * rnd(20, 100), rnd(20, 90), rnd(800, 1200));
++      const T = t + FLY; if (!hit) { splash(ground, tx, ty, T, far ? 210 : 300); return; }
++      rock.push(T); puff(air, 'fire', tx, ty, T - 20, sw * .75, 0, 30, 460); puff(air, 'fire', tx + sw * .12, ty - 20, T + 50, sw * .5, 20, 60, 480); for (let k = 0; k < 4; k++) puff(air, 'smoke', tx + rnd(-40, 40), ty, T + 60 + k * 50, sw * rnd(.4, .65), rnd(-60, 60), rnd(60, 150), 1100); splash(low, tx, foot - 8, T + 40, sh * .5, 2);
++      for (let k = 0; k < 11; k++) { const w = rnd(20, 44) * sw / 300, h = w * .34, a = rnd(-2.9, -.25), r = rnd(.35, .95) * sw, el = put(air, 'bit', tx, ty, w, h), z = rnd(-500, 500); el.style.background = pick(['#b9722f', '#8d4f1c', '#e0a45a']); run(el, [{ transform: 'none', opacity: 1, easing: 'cubic-bezier(.1,.6,.4,1)' }, { transform: `${pcts(Math.cos(a) * r * .8, Math.sin(a) * r, w, h)} rotate(${z * .5}deg)`, opacity: 1, offset: .45, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: `${pcts(Math.cos(a) * r * 1.2, sh * .35, w, h)} rotate(${z}deg)`, opacity: 0 }], T, rnd(700, 1000), 'linear', 'none'); }
++    });
++    for (let t = last, i = 0; t < SLAM; t += 130, i++) puff(low, 'smoke', cx + (i % 2 ? .16 : -.14) * sw, sy + sh * .55, t, sw * .34, 24, sh * .42, 1100); // it smoulders
++    for (const g of guns) { const P = (x, r, k = 1) => `scaleX(${g.side}) translateX(${x}%) rotate(${r}deg) scaleY(${k})`, f = [[0, -34, 0, 0], [150, -34, 0, 0], [240, -24, 0, 1], [470, 2, -14, 1], [530, 0, -14, 1]]; g.shots.forEach((t) => f.push([t - 60, 3, -13, 1], [t + 45, -20, -24, 1], [t + 170, -15, -12, 1], [t + 300, 0, -14, 1])); const e = g.shots.at(-1) + 700; f.push([e, 0, -14, 1], [e + 330, -34, 0, 0], [END, -34, 0, 0]); run(g.gun, f.map(([t, x, r, o]) => ({ transform: P(x, r), opacity: o, offset: t / END, easing: 'ease-in-out' })), 0, END, 'linear'); }
++
++    // the shadow of something huge glides in beneath the ship, and the water starts to boil
++    const lw = sw * 2.5, lh = lw * .625, lurk = img(put(deep, 'lurk', cx, foot - sh * .16, lw, lh), 'bay2d-lurk'), dx0 = cx > 800 ? -620 : 620, dy0 = far ? 520 : -520;
++    run(lurk, [{ transform: `${pcts(dx0, dy0, lw, lh)} scale(.45) rotate(${far ? 50 : -50}deg)`, opacity: 0, easing: 'cubic-bezier(.3,0,.3,1)' }, { opacity: .85, offset: .12 }, { transform: 'none', opacity: .95, offset: .34 }, { transform: 'scale(1.06) rotate(6deg)', opacity: .95, offset: .9 }, { transform: 'scale(.6) rotate(16deg)', opacity: 0 }], 1700, GONE + 420 - 1700, 'linear', 'none');
++    bubbles(2050, RISE + 250, 20, sw * .62);
++
++    // the arms. Seven pictures bent more and more, turned a little in between, make one smooth movement
++    const arm = (host, x, floor, H, m, t0, front) => {
++      const w = H * 500 / 480, h = H * 490 / 480, well = pit(host, x, floor, H * 1.9, H * .06), body = put(well, 'arm', x + w * .17, floor + 8 - h / 2, w, h), cell = document.createElement('div'), reel = img(document.createElement('div'), 'bay2d-kraken'), ph = rnd(0, 6), mv = [], tilt = [], step = [];
++      body.append(cell); cell.append(reel); const stop = front ? SLAM + 30 : GONE + 60, T = stop - t0, ease = (q) => q * q * (3 - 2 * q), cl = (q) => Math.max(0, Math.min(1, q)); let n0 = -1;
++      for (let t = 0; t <= T + 1; t += 40) {
++        const now = t0 + t, up = cl(t / 460), y = t < 460 ? 1.04 * (1 - up) ** 3 - .05 * Math.sin(up * 3.14) : 0, down = cl((now - PULL) / (GONE - PULL)), wind = ease(cl((now - (SLAM - 420)) / 230)), hit = cl((now - (SLAM - 190)) / 190) ** 1.7, tug = down ? .16 * Math.sin(cl(down * 2) * 3.14) + down ** 2.6 * 1.1 : 0;
++        let f = 6 - 20 * (1 - up) + 11 * Math.sin(now / 250 + ph) * ease(up); f += (-15 - f) * wind; f += ((front ? 56 : 46 + 5 * Math.sin(now / 45 + ph)) - f) * hit; f = Math.max(-19, Math.min(59, f));
++        const n = Math.max(0, Math.min(6, Math.round((f + 16) / 12))), o = Math.min(1, t / T); mv.push({ transform: `translateY(${((y + tug) * 100).toFixed(2)}%) scaleX(${m})`, opacity: 1, offset: o });
++        const turn = (k) => ({ transform: `rotate(${((f - (k * 12 - 16)) * .52).toFixed(2)}deg)`, offset: o }), shift = (k) => ({ transform: `translateX(${(-k * 100 / 7).toFixed(4)}%)`, offset: o }); if (n !== n0 && n0 >= 0) { tilt.push(turn(n0)); step.push(shift(n0)); } tilt.push(turn(n)); step.push(shift(n)); n0 = n;
++      }
++      run(body, mv, t0, T, 'linear', 'none'); cell.animate(tilt, { delay: t0, duration: T, fill: 'both' }); reel.animate(step, { delay: t0, duration: T, fill: 'both' });
++      splash(host, x, floor + 4, t0 - 40, H * .62, 4); eddy(host, x, floor, H * .72, [[0, .3, 0], [.12, 1, 1], [.85, 1, .95], [1, .5, 0]], t0 - 60, GONE + 150 - t0);
++    };
++    const GW = sw * (far ? 1.08 : 1.35), GH = GW * 473 / 720, F = foot - sh * .03; // the arms that hold on
++    const hold = (host, m, k, floor) => { const gw = GW * k, gh = GH * k, x = cx - m * (sw * .5 - gw * .12), well = pit(host, x, floor, gw * 1.6, 14), el = img(put(well, 'grip', x, floor + 6 - gh / 2, gw, gh), 'bay2d-grip'), sh2 = [], P = (y, r, q = 1) => `translateY(${y}%) scaleX(${m}) rotate(${r}deg) scaleY(${q})`, from = SLAM - 40, o = (t) => (t - from) / (GONE + 60 - from); for (let t = SLAM + 240, i = 0; t < PULL - 30; t += 50, i++) sh2.push({ transform: P(i % 2 ? 1.6 : -.6, i % 2 ? 1.2 : -1), offset: o(t) });
++      run(el, [{ transform: P(0, -20, 1.2), opacity: 0 }, { transform: P(0, -8, 1.08), opacity: 1, offset: o(SLAM) }, { transform: P(3, 5, .93), offset: o(SLAM + 90), easing: 'ease-out' }, { transform: P(0, 0), offset: o(SLAM + 200) }, ...sh2, { transform: P(0, 0), offset: o(PULL), easing: 'ease-in-out' }, { transform: P(20, 1), offset: o(PULL + 200), easing: 'ease-in-out' }, { transform: P(14, -1), offset: o(PULL + 330), easing: 'cubic-bezier(.5,0,.85,.6)' }, { transform: P(112, 3), opacity: 1 }], from, GONE + 60 - from, 'linear', 'none'); };
++    const bx = GW * .12 + sw * .5 + GW * .12, HF = GW * 1.16, HB = sw * (far ? 1.12 : 1.7);
++    arm(low, cx - sw * .34, F - sh * .2, HB, 1, RISE + 60, false); arm(low, cx + sw * .4, F - sh * .22, HB * .92, -1, RISE + 220, false);
++
++    // the ship: rocked by the hits, seized, dragged under; the light bursts behind the new one
++    low.style.cssText = `--c:${RGB[color]};--bits:url(${url('clouds2d-bits')})`; burstOfLight({ ...c, air: low }, cx, sy + sh * .4, UP + 260, far ? .72 : .85, 20);
++    const well = pit(low, cx, foot, sw * 1.6, sh * .1), old = put(well, 'hull', cx, sy + sh / 2, sw, sh), fresh = put(well, 'hull', cx, sy + sh / 2, sw, sh), o1 = fill(twin(orig)), o2 = fill(twin(orig, true)); old.append(o1); fresh.append(o2); sync(o1, orig); sync(o2, orig); orig.style.visibility = 'hidden';
++    const sway = [[0, 0, 0]]; rock.forEach((t, i) => { const m = i % 2 ? -1 : 1; sway.push([t, 0, 0]); [[60, 3, 6], [190, -1, -4.5], [320, 1, 2.6]].forEach(([d, y, r]) => { if (!rock[i + 1] || t + d < rock[i + 1] - 20) sway.push([t + d, y, r * m]); }); }); sway.push([rock.at(-1) + 470, 0, 0]);
++    for (let t = Math.max(RISE, rock.at(-1) + 520), i = 0; t < SLAM - 40; t += 110, i++) sway.push([t, i % 2 ? .8 : 0, i % 2 ? 1.3 : -1.3]);
++    sway.push([SLAM, 0, 0], [SLAM + 80, 9, 3], [SLAM + 210, 3, -2]); for (let t = SLAM + 270, i = 0; t < PULL - 30; t += 55, i++) sway.push([t, 4 + i % 2 * 1.5, i % 2 ? 3 : -3]); sway.push([PULL, 4, 0], [PULL + 200, 27, -5], [PULL + 330, 21, 5, 'cubic-bezier(.5,0,.85,.6)'], [GONE, 112, 15], [END, 112, 15]);
++    run(old, sway.map(([t, y, r, e]) => ({ transform: `translateY(${y}%) rotate(${r}deg)`, opacity: 1, offset: t / END, easing: e || 'ease-in-out' })), 0, END, 'linear');
++    // the new one shoots up, falls back and settles
++    run(fresh, [[0, 112, 0], [UP, 112, -6, 'cubic-bezier(.12,.7,.35,1)'], [UP + 340, -30, 5, 'cubic-bezier(.55,0,.9,.5)'], [UP + 620, 5, -3, 'ease-in-out'], [UP + 800, -4, 2, 'ease-in-out'], [UP + 1020, 1.5, -1, 'ease-in-out'], [UP + 1260, 0, 0], [END, 0, 0]].map(([t, y, r, e]) => ({ transform: `translateY(${y}%) rotate(${r}deg)`, opacity: 1, offset: t / END, easing: e || 'linear' })), 0, END, 'linear');
++
++    // in front of it: two arms that wrap round the hull, foam, a whirlpool, splashes
++    eddy(low, cx, foot - sh * .1, sw * 1.9, [[0, .55, 0], [.2, .8, .8], [.62, 1, 1], [.86, .8, .9], [1, .3, 0]], SLAM, GONE + 620 - SLAM, 900);
++    arm(air, cx - bx, F + sh * .02, HF, 1, RISE, true); arm(air, cx + bx, F - sh * .04, HF * .9, -1, RISE + 140, true); hold(air, -1, .9, F - sh * .04); hold(air, 1, 1, F + sh * .05);
++    for (const m of [-1, 1]) splash(air, cx + m * sw * .5, foot, SLAM - 10, sh * .62, 4); splash(air, cx, foot + 4, GONE - 190, sh * .95, 8); splash(air, cx - sw * .3, foot, GONE - 60, sh * .6, 3); burst(GONE - 80);
++    bubbles(GONE + 80, UP + 60, 14, sw * .3);
++    for (const [dx, s, d] of [[0, 1.15, 0], [-.42, .75, 60], [.42, .75, 90]]) splash(air, cx + dx * sw, foot + 6, UP + d, sh * s, 4); for (const m of [-1, 1]) splash(air, cx + m * sw * .42, foot + 4, UP + 590, sh * .55, 4);
++    eddy(low, cx, foot - sh * .08, sw * 1.7, [[0, .4, 0], [.15, .9, 1], [.55, 1.1, .7], [1, 1.25, 0]], UP - 40, 1700, 3200);
++
++    // and it rains gold
++    for (let i = 0; i < 32; i++) { const s = rnd(48, 78) * (far ? .9 : 1.1), el = put(air, 'coin', 800, 800, s, s), x0 = cx, y0 = sy + sh * .5, a = rnd(0, 1) * 2 - 1, x1 = x0 + a * (far ? 520 : 560), top = far ? rnd(-60, 60) : y0 - rnd(420, 900), y1 = far ? rnd(420, 900) : foot + rnd(-60, 40), P = (x, y, f, r) => `${pcts(x - 800, y - 800, s, s)} rotate(${r.toFixed(0)}deg) scaleX(${f})`, r = rnd(-60, 60), fr = [{ transform: P(x0, y0, .4, 0), opacity: 0 }, { opacity: 1, offset: .04 }]; // spins as it flies
++      for (let k = 1; k <= 14; k++) { const q = k / 14, u = q < .32 ? 1 - (1 - q / .32) ** 2 : 1, d = q < .32 ? 0 : ((q - .32) / .68) ** 1.8, y = q < .32 ? y0 + (top - y0) * u : top + (y1 - top) * d, x = x0 + (x1 - x0) * (1 - (1 - q) ** 1.6); fr.push({ transform: P(x, y, Math.cos(k * 1.25 + i).toFixed(2), r * q), opacity: k === 14 ? 0 : 1, offset: q }); }
++      run(el, fr, UP + 230 + rnd(0, 420), rnd(1150, 1500), 'linear', 'none').onfinish = () => el.remove(); }
++    return END;
++  },
+   // Winter Wonderland: Santa's sleigh flies in from the winner's side of the screen and drops presents on the other one, the last so big that it
+   // hides the whole house. It wobbles, bursts open, and there stands a cabin in the winner's colour, which stays; Santa waves goodbye.
+   winter2d(c) {
