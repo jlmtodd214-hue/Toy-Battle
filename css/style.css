@@ -1063,6 +1063,14 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .winshow .limp { clip-path: inset(0 0 30% 0); transform-origin: 50% 90%; }
 .winshow .spot { border-radius: 50%; background: radial-gradient(closest-side, #4a2408, #4a240800); }
 .winshow .flare { background: radial-gradient(50% 15% at 50% 15%, #fff 0 40%, rgb(var(--c)) 70%, rgb(var(--c), 0)), linear-gradient(rgb(var(--c), 0) 12%, rgb(var(--c), .9) 18%, rgb(var(--c), 0)) 50% 0 / 34% 100% no-repeat; }
+.winshow .evening { background: linear-gradient(#0c1a3c, #0a1636); }
+.winshow .lamplit { border-radius: 50%; background: radial-gradient(closest-side, #fff0b0d0, #ffc24e90 22%, #ff9a2c3c 55%, #ff8a1c00); }
+.winshow .shineon { border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--c), .7), rgb(var(--c), .25) 50%, rgb(var(--c), 0)); }
+.winshow .blaze { border-radius: 50%; background: radial-gradient(closest-side, #fff 0 52%, #ffe79a 66%, #ffb84090 80%, #ffa02000); }
+.winshow .actor, .winshow .actor div { position: absolute; }
+.winshow .actor .pict { opacity: 1; }
+.winshow .actor { transform-origin: 50% 90%; will-change: transform; }
+.winshow .sparks { pointer-events: none; }
 .winshow .gun, .winshow .coin { background: 0 0 / 100% 100% no-repeat; }
 .winshow .gun { position: absolute; opacity: 0; transform-origin: 40% 90%; will-change: transform; }
 .winshow .hull { transform-origin: 50% 82%; }
