@@ -108,7 +108,7 @@ def draw(n, p, P, CELL=CELL, frame=frame):
     if n == 'blue2': x = x + BACK
     o = cv2.resize(frame(n, P, x, y, p), (CELL, CELL), interpolation=cv2.INTER_AREA); a = o[..., 3:]; o = np.dstack([o[..., :3] * 255 / np.maximum(a, 1), a]); return (o[:, ::-1] if n[0] == 'b' else o).clip(0, 255).astype(np.uint8)
 def film(n): P = pieces(n); return [draw(n, i / N, P) for i in range(N)]
-# The two bends of the lap of honour (js/win.js): stadium2d-turn-{red,blue}.webp, three rows of 8 frames for each, .96 seconds. Away from us
+# The two bends of the lap of honour (js/win.js): stadium2d-turn2-{red,blue}.webp, three rows of 8 frames for each, .96 seconds, and a row for the rest of the lap. Away from us
 # the rider is seen from behind (riders/<name>-back.webp), towards us from the front (-front).
 # Going round, what sticks out (broom, cape, arms) draws in to the body, while head and trunk keep their width. All in a cell of 600, facing right.
 HEAD = dict(red=(325, 130), blue=(358, 125))  # the head in the side view, then for each picture: scale, head, how far the hips are behind the head
@@ -121,20 +121,23 @@ def view(n, k):  # one of the new pictures, its head where the side view has it
 def narrow(n, im, back, s, X, side, legs=False):  # everything further than a head's half width from the axis of the body draws in to s of that; side -1 mirrors
     y, x = np.mgrid[0:600, 0:600].astype(np.float32); hx, hy = HEAD[n]; d = back * st(hy + 30, hy + 230, y); core = 62; s = s + np.maximum(0, .8 - s) * st(hy + 235, hy + 300, y) * legs; u = (x - X) * side - d * s; v = np.abs(u); return read(im, hx + d + np.sign(u) * np.where(v < core, v, core + (v - core) / s), y)
 TURN, FR = .96, 24
+def blow(n, im, p):  # scarf, cape and bristles of the front view in the wind, round a loop of 8 frames
+    y, x = np.mgrid[0:600, 0:600].astype(np.float32); u = np.clip((HEAD[n][0] - 62 - x) / 190, 0, 1) * (1 - st(445, 485, y)); return read(im, x + 4 * u * np.sin(TAU * (p + x / 240 + .3)), y + 13 * u * np.sin(TAU * (p + x / 240 + y / 700)))
+def small(n, f): f = cv2.resize(f, (BIG, BIG), interpolation=cv2.INTER_AREA); al = f[..., 3:]; f = np.dstack([f[..., :3] * 255 / np.maximum(al, 1), al]).clip(0, 255).astype(np.uint8); return f[:, ::-1] if n == 'blue' else f
 def bend(n, P, k, t0, t1):  # one unbroken move: he draws in once and opens out once, and broom and raised hand each change sides once
     side = lambda t: (lambda o: np.dstack([o[..., :3] * (o[..., 3:] / 255), o[..., 3]]))(draw(n, 1.68 + (t - 1.68) % 1.12 if t > 1.68 else t, P, 600, caught)[:, ::(-1 if n == 'blue' else 1)].astype(np.float32)); new = view(n, k); out = []; X0 = HEAD[n][0]; hips = POSE[f'{n}-{k}'][3]
-    mid, cut = (.6, (.22, .6)) if k == 'back' else (.5, (.2, .8))
+    mid, cut = (.6, (.22, .6)) if k == 'back' else (.45, (.45, 9))
     for i in range(FR):
         e = (i + .5) / FR; q = e / mid if e < mid else (1 - e) / (1 - mid); s = 1 - .7 * st(0, 1, q); X = X0 + (600 - 2 * X0) * st(0, 1, e)
-        a = lambda: narrow(n, side(t0 + e * TURN), POSE[n], s, X, 1, True); b = lambda: narrow(n, side(t1 - (1 - e) * TURN), POSE[n], s, X, -1, True); c = lambda: narrow(n, new, hips, s, X, 1 if k == 'back' else 1 if e < mid else -1, k == 'front')
+        a = lambda: narrow(n, side(t0 + e * TURN), POSE[n], s, X, 1, True); b = lambda: narrow(n, side(t1 - (1 - e) * TURN), POSE[n], s, X, -1, True); c = lambda: narrow(n, new, hips, s, X, 1) if k == 'back' else narrow(n, blow(n, new, (e - 1) * TURN / .56 % 1), hips, s, X, -1, True)
         m, o = st(cut[0] - .03, cut[0] + .03, e), st(cut[1] - .03, cut[1] + .03, e); f = sum(g() * w for g, w in ((a, 1 - m), (c, m * (1 - o)), (b, o)) if w > 0)
-        f = cv2.resize(f, (BIG, BIG), interpolation=cv2.INTER_AREA); al = f[..., 3:]; f = np.dstack([f[..., :3] * 255 / np.maximum(al, 1), al]).clip(0, 255).astype(np.uint8); out.append(f[:, ::-1] if n == 'blue' else f)
-    return out
+        out.append(small(n, f))
+    return out + ([] if k == 'back' else [small(n, narrow(n, blow(n, new, i / 8), hips, 1, X0, 1)) for i in range(8)])  # and on, as he is, to the end
 # the times in the film above at which each bend starts and ends (it starts CATCH = 2200 into the show and goes round from 5000 on)
 def bends(n): P = catches(n); at = lambda T: (T - 2200) / 1000 if T < 5000 else 1.68 + (T - 5000) % 1120 / 1000; return bend(n, P, 'back', at(4440), at(5400) + 1.12) + bend(n, P, 'front', at(5840), at(6800) + 1.12)
 if __name__ == '__main__':
     with ThreadPoolExecutor(2) as ex:
-        for n, f in zip(('red', 'blue'), ex.map(bends, ('red', 'blue'))): cv2.imwrite(f'assets/boards/stadium2d-turn-{n}.webp', np.vstack([np.hstack(f[r:r + COLS]) for r in range(0, 2 * FR, COLS)]), [cv2.IMWRITE_WEBP_QUALITY, 82])
+        for n, f in zip(('red', 'blue'), ex.map(bends, ('red', 'blue'))): cv2.imwrite(f'assets/boards/stadium2d-turn2-{n}.webp', np.vstack([np.hstack(f[r:r + COLS]) for r in range(0, 2 * FR + 8, COLS)]), [cv2.IMWRITE_WEBP_QUALITY, 82])
     if sys.argv[1:] == ['turns']: sys.exit()
     names = ['red', 'red2', 'blue', 'blue2']
     with ThreadPoolExecutor(4) as ex: films = dict(zip(names, ex.map(film, names)))
