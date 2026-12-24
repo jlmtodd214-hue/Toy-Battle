@@ -1,0 +1,117 @@
+diff --git a/css/style.css b/css/style.css
+index f7a5983..6845ada 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -1071,6 +1071,13 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .winshow .actor .pict { opacity: 1; }
+ .winshow .actor { transform-origin: 50% 90%; will-change: transform; }
+ .winshow .sparks { pointer-events: none; }
++.winshow .orb { border-radius: 50%; background: radial-gradient(closest-side, #fff 0 34%, rgb(var(--c)) 52%, rgb(var(--c), .35) 72%, rgb(var(--c), 0)); }
++.winshow .beamline { transform-origin: 0 50%; }
++.winshow .shot { position: absolute; inset: 0; opacity: 0; transform-origin: 0 50%; will-change: transform; }
++.winshow .heat { background: linear-gradient(#d8ffd8, #8dff9a); mask-size: 100% 100%; -webkit-mask-size: 100% 100%; }
++.winshow .whiteout { background: #f4fff0; }
++.winshow .fume { background: url(../assets/boards/rocket2d-w-puffs.webp) 0 0 / 400% 200%; }
++.winshow .shard { will-change: transform; }
+ .winshow .gun, .winshow .coin { background: 0 0 / 100% 100% no-repeat; }
+ .winshow .gun { position: absolute; opacity: 0; transform-origin: 40% 90%; will-change: transform; }
+ .winshow .hull { transform-origin: 50% 82%; }
+diff --git a/js/win.js b/js/win.js
+index f918d97..fe3231c 100644
+--- a/js/win.js
++++ b/js/win.js
+@@ -14,7 +14,8 @@ const ART = { clouds2d: ['clouds2d-bits', 'clouds2d-bow-r', 'clouds2d-bow-b'], f
+   winter2d: ['sleigh-away', 'sleigh-toward', 'present-red', 'present-blue', 'gifts', 'smoke', 'cabin-rf', 'cabin-rn', 'cabin-bf', 'cabin-bn'].map((n) => `winter2d-${n}`).concat('clouds2d-bits'),
+   bay2d: ['arm-reach', 'arm-whip', 'arm-back', 'arm-coil', 'gun-near', 'gun-far', 'r-turned', 'b-turned', 'splash', 'foam'].map((n) => `bay2d-${n}`).concat('fort2d-fire'),
+   trenches2d: ['back', 'front', 'roll', 'chute', 'heap', 'far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`]).concat('open', 'bare-far', 'bare-near', 'deck', 'puffs', 'shade').map((n) => `trenches2d-w-${n}`).concat('trenches2d-flags'),
+-  hills2d: ['dab', 'cart', 'wheel', 'rockets', 'dragon-r', 'dragon-b', 'doors', 'hide-far', 'hide-near'].map((n) => `hills2d-w-${n}`) };
++  hills2d: ['dab', 'cart', 'wheel', 'rockets', 'dragon-r', 'dragon-b', 'doors', 'hide-far', 'hide-near'].map((n) => `hills2d-w-${n}`),
++  rocket2d: ['beam', 'puffs', 'glow-near', 'glow-far'].concat(...['r', 'b'].map((v) => ['bits', 'ship-near', 'ship-far', 'clean-near', 'clean-far', 'hole-near', 'hole-far'].map((n) => `${n}-${v}`))).map((n) => `rocket2d-w-${n}`) };
+ const url = (name) => new URL(`assets/boards/${name}.webp`, document.baseURI).href;
+ const art = {}, pics = {};
+ export const winReady = (m) => art[m.id] ||= Promise.all((ART[m.id] || []).map((n) => { const im = pics[n] = new Image(); im.src = url(n); return im.decode().catch(() => {}); }));
+@@ -70,6 +71,84 @@ const CRACKS = '<svg viewBox="0 0 640 400"><path fill="#54f08a" stroke="#2b1c0c"
+ const BLADES = '<svg viewBox="-50 -50 100 100"><circle r="48" fill="#fff" opacity=".13"/><circle r="44" fill="none" stroke="#fff4d6" stroke-width="7" opacity=".2"/>' + [0, 120, 240].map((a) => `<g transform="rotate(${a})"><path d="M-3 0C-9-16-9-38-3-47Q2-51 6-46C9-34 6-14 3 0Z" fill="#8a5528" stroke="#3c2210" stroke-width="1.6"/><path d="M-6.5-36Q-6-44-3-47Q2-51 6-46Q7.6-41 7-36Z" fill="#f3dfae"/></g>`).join('') + '</svg>';
+ 
+ const SHOWS = {
++  // The Death Star: the dish of the moon in the sky draws the station's power, glows ever brighter and fires a green beam at the
++  // loser's rocket. It shakes, glows, and is blown to pieces all over the board; a hole in its pad is all that is left.
++  rocket2d(c) {
++    const { view, color, air, put, run, burst, made } = c, far = color === view.viewer, o = color === 'red' ? 'b' : 'r', K = far ? 'far' : 'near', END = 6900, CHARGE = 450, FIRE = 2500, HIT = 2610, BOOM = 3260;
++    const img = (el, name) => { el.style.backgroundImage = `url(${url(`rocket2d-w-${name}`)})`; return el; }, by = (x, y, w, h) => `translate(${(x / w * 100).toFixed(2)}%, ${(y / h * 100).toFixed(2)}%)`, rnd = (a, b) => a + Math.random() * (b - a), sec = (t) => t / END;
++    const layer = () => { const el = document.createElement('div'); el.className = 'flow winshow'; view.$('.bl-static').append(el); return el; }, power = view.$('.bl-static .flow'), stay = layer(), ground = layer(); made.push(ground); view.fitBoard();
++    const goal = Object.keys(view.m.nodes).find((n) => view.m.nodes[n].hq && view.m.nodes[n].hq !== color), holder = view.$('.board-holder');
++    view.$(`.stack[data-node="${goal}"]`)?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 150, duration: 350, fill: 'both' }); c.after(() => holder.classList.add(`won-${goal}`));
++    const G = '70, 255, 90', GW = '205, 255, 205', HOT = '255, 190, 80', RED = '255, 96, 32', WHITE = '255, 240, 205';
++    // the dish; the rocket: its box on the board, middle, foot, size, and the hole
++    const DX = 324, DY = -7, [bx, by_, bw, bh, cx, cy, hx, hy, z] = far ? [1095, -70, 225, 350, 1215, 88, 1210, 172, .72] : [105, 1170, 300, 370, 251, 1310, 252, 1392, 1], box = [bx + bw / 2, by_ + bh / 2, bw, bh];
++    const during = (el, a, b) => run(el, [{ opacity: 1 }, { opacity: 1 }], a, b - a, 'linear', 'none');
++
++    // what stays: the pad with a hole in it, still aglow; the rocket's own lights and smoke are gone
++    const last = [], keep = (name, at, ms, k) => { const el = img(put(stay, 'pict', ...box), name); made.pop(); last.push(run(el, k, at, ms, 'linear')); return el; };
++    keep(`hole-${K}-${o}`, BOOM, 1, [{ opacity: 0 }, { opacity: 1 }]); keep(`glow-${K}`, BOOM, 3400, [{ opacity: 0 }, { opacity: 1, offset: .01 }, { opacity: 1, offset: .3 }, { opacity: .7, offset: .5 }, { opacity: .9, offset: .7 }, { opacity: .55 }]);
++    const own = [...power.querySelectorAll('u')].filter((u) => { const x = parseFloat(u.style.left) * 16 + parseFloat(u.style.width) * 8, y = parseFloat(u.style.top) * 16 + parseFloat(u.style.height) * 8; return x > bx + 15 && x < bx + bw && y > by_ + 90 && y < by_ + bh; }).concat(power.querySelectorAll('.launch')[far ? 1 : 0] || []);
++    own.forEach((el) => { const a = el.animate([{ opacity: 0, visibility: 'hidden' }, { opacity: 0, visibility: 'hidden' }], { delay: HIT, duration: 1, fill: 'forwards' }); last.push(a); }); c.after(() => last.forEach((a) => a.finish()));
++
++    // the station's power flickers away while the dish charges, and comes back with the shot
++    run(power, [1, .45, .85, .3, .7, .2, .5, .12, .3, .08, .08, 1].map((opacity, i, l) => ({ opacity, offset: i / (l.length - 1) })), CHARGE, FIRE - CHARGE + 180, 'linear', 'none');
++    const D = [[0, 0], [700, .5], [FIRE - 60, .64], [FIRE + 60, .4], [BOOM, .5], [BOOM + 90, .12], [4300, .3], [5600, 0], [END, 0]]; run(put(ground, 'evening', 800, 800, 3200, 3200), D.map(([t, opacity]) => ({ opacity, offset: sec(t) })), 0, END, 'linear');
++    const shineOn = (x, y, at, size, col, op = .5, ms = 900) => { const el = put(ground, 'shineon', x, y, size, size); el.style.setProperty('--c', col); run(el, [{ opacity: 0 }, { opacity: op, offset: .12 }, { opacity: 0 }], at, ms); };
++
++    // sparks and embers on one canvas
++    const canvas = document.createElement('canvas'); canvas.className = 'sparks'; const sky = put(air, 'sparks', 800, 800, 2000, 2000); canvas.style.cssText = sky.style.cssText; sky.remove(); air.append(canvas); const show = fireworks(canvas, [-200, -200, 2000, 2000]);
++
++    // charging: light streams into the dish, faster and faster, and a ball of it swells there
++    for (let i = 0; i < 230; i++) { const p = i / 230, at = CHARGE + (1 - (1 - p) ** 1.5) * (FIRE - CHARGE - 330), a = rnd(0, 2 * Math.PI), R = rnd(70, 150 + 190 * p), life = 620 - 260 * p, drag = 5.5; show.spark(at, DX + Math.cos(a) * R, DY + Math.sin(a) * R, -Math.cos(a + .35) * R * drag * .97, -Math.sin(a + .35) * R * drag * .97, life, i % 3 ? G : GW, rnd(6, 11), { drag, fall: 0, tail: .06 }); }
++    const beat = (n, f) => [...Array(n + 1)].map((_, i) => ({ ...f(i / n, i % 2), offset: i / n * .9 })), CH = FIRE - CHARGE;
++    const orb = (cls, size, frames, at = CHARGE, ms = CH + 60, col = G) => { const el = put(air, cls, DX, DY, size, size); el.style.setProperty('--c', col); return run(el, frames, at, ms, 'linear', 'none'); };
++    orb('shineon', 620, [...beat(18, (p, j) => ({ transform: `scale(${(.12 + .88 * p) * (j ? 1 : .84)})`, opacity: Math.min(1, p * 1.6) })), { transform: 'scale(.35)', opacity: 1, offset: .97 }, { transform: 'scale(1.2)', opacity: 1 }]);
++    orb('orb', 190, [...beat(18, (p, j) => ({ transform: `scale(${(.08 + .92 * p ** 1.3) * (j ? 1 : .88)})`, opacity: Math.min(1, p * 4) })), { transform: 'scale(.3)', opacity: 1, offset: .97 }, { transform: 'scale(1.1)', opacity: 1 }]);
++    for (let i = 0; i < 6; i++) orb('ring', 520, [{ transform: 'scale(1)', opacity: 0 }, { opacity: .7, offset: .45 }, { transform: 'scale(.06)', opacity: 0 }], CHARGE + 250 + i * 290 - i * i * 7, 560 - i * 40);
++
++    // the beam: it leaps to the rocket, seethes, and thins out after the blast
++    const len = Math.hypot(cx - DX, cy - DY), wide = far ? 150 : 215, turn = Math.atan2(cy - DY, cx - DX), OUT = BOOM + 330, ray = put(air, 'beamline', DX + len / 2, DY, len, wide); ray.style.transform = `rotate(${turn}rad)`; ray.style.opacity = 1;
++    const shot = img(document.createElement('div'), 'beam'); shot.className = 'pict shot'; ray.append(shot); const L = OUT - FIRE, HN = 26;
++    run(shot, [{ transform: 'scale(.02, .7)', opacity: 1, offset: 0 }, { transform: 'scale(1, 1.25)', opacity: 1, offset: (HIT - FIRE) / L }, ...[...Array(HN)].map((_, i) => ({ transform: `scale(1, ${i % 2 ? .84 : 1.06})`, opacity: 1, offset: (HIT - FIRE) / L + (i + 1) / (HN + 1) * ((BOOM + 60 - HIT) / L) })), { transform: 'scale(1, 1.3)', opacity: 1, offset: (BOOM + 70 - FIRE) / L }, { transform: 'scale(1, .04)', opacity: 0, offset: 1 }], FIRE, L, 'linear', 'none');
++    orb('orb', 230, [...Array(15)].map((_, i) => ({ transform: `scale(${i === 14 ? 0 : i % 2 ? .82 : 1})`, opacity: 1 })), FIRE, L); orb('shineon', 900, [{ opacity: 1 }, { opacity: .8, offset: .8 }, { opacity: 0 }], FIRE, L); orb('ring', 700, [{ transform: 'scale(.1)', opacity: 1 }, { transform: 'scale(1)', opacity: 0 }], FIRE, 520);
++    const ux = (cx - DX) / len, uy = (cy - DY) / len;
++    for (let i = 0; i < 90; i++) { const q = rnd(.05, 1), v = rnd(900, 1700), s = rnd(-1, 1); show.spark(rnd(FIRE + q * 100, BOOM), DX + ux * len * q - uy * s * wide * .2 * q, DY + uy * len * q + ux * s * wide * .2 * q, ux * v - uy * s * 260, uy * v + ux * s * 260, 330, i % 2 ? G : GW, 7, { drag: 2, fall: 0, tail: .05 }); }
++    for (let q = .2; q < 1; q += .2) shineOn(DX + ux * len * q, DY + uy * len * q, FIRE, 760, G, .5, L * 1.15);
++
++    // the rocket holds out for a moment: it shakes and glows, and sparks spray off it
++    during(img(put(ground, 'pict', ...box), `clean-${K}-${o}`), HIT, BOOM); const ship = img(put(ground, 'pict', ...box), `ship-${K}-${o}`), heat = put(ground, 'heat', ...box); heat.style.maskImage = heat.style.webkitMaskImage = ship.style.backgroundImage;
++    const N = 22, tremble = [...Array(N + 1)].map((_, i) => { const p = i / N, a = (2 + 8 * p) * z; return { transform: i ? `${by((i % 2 ? a : -a), (i % 3 - 1) * a * .4, bw, bh)} rotate(${((i % 2 ? 1 : -1) * (.4 + 1.8 * p)).toFixed(2)}deg) scale(${(1 + .09 * p * p).toFixed(3)})` : 'none' }; });
++    [ship, heat].forEach((el) => { el.style.transformOrigin = '50% 65%'; el.style.opacity = 0; run(el, tremble.map((f, i) => ({ ...f, opacity: el === ship ? 1 : .08 + .72 * (i / N) ** 1.4 })), HIT, BOOM - HIT, 'linear', 'none'); });
++    const hit = put(air, 'orb', cx, cy, 300 * z, 300 * z); hit.style.setProperty('--c', G); run(hit, [...Array(13)].map((_, i) => ({ transform: `scale(${(i % 2 ? .7 : 1) * (.7 + .5 * i / 12)})`, opacity: .92 })), HIT - 20, BOOM - HIT + 20, 'linear', 'none'); shineOn(cx, cy, HIT, 1000 * z, G, .8, 800);
++    for (let i = 0; i < 130; i++) { const a = turn + Math.PI + rnd(-1.5, 1.5), v = rnd(300, 1300) * z; show.out(rnd(HIT, BOOM), cx, cy, a, v, rnd(260, 560), [G, GW, HOT][i % 3], 8 * z, { drag: 2.2, fall: 700 }); }
++
++    // the blast
++    burst(BOOM); const glare = (x, y, size, at, col, ms) => { const el = put(air, 'flash', x, y, size, size); el.style.setProperty('--c', col); run(el, [{ transform: 'scale(.12)', opacity: 0 }, { transform: 'scale(.85)', opacity: 1, offset: .14 }, { transform: 'scale(1)', opacity: 0 }], at, ms); };
++    run(put(air, 'whiteout', 800, 800, 3200, 3200), [{ opacity: 0 }, { opacity: .3, offset: .25 }, { opacity: 0 }], BOOM - 50, 200, 'linear'); glare(cx, cy, 1500 * z, BOOM - 40, HOT, 700); shineOn(cx, cy, BOOM, 2400 * z, RED, .9, 1900);
++    for (const [d, s, col] of [[0, 2300, WHITE], [130, 1700, HOT]]) { const el = put(ground, 'ring', hx, hy, s, s * .62); el.style.setProperty('--c', col); run(el, [{ transform: 'scale(.04)', opacity: 0 }, { opacity: 1, offset: .08 }, { transform: 'scale(1)', opacity: 0 }], BOOM + d, 950, 'cubic-bezier(.12,.6,.4,1)'); }
++    const puff = (x, y, size, at, ms, row, { dx = 0, dy = -60, top = 1, from = .3, to = 1.3 } = {}) => { const el = put(air, 'fume', x, y, size, size), r = rnd(-60, 60); el.style.backgroundPosition = `${Math.floor(rnd(0, 4)) * 33.3333}% ${row * 100}%`;
++      run(el, [{ transform: `scale(${from}) rotate(${r}deg)`, opacity: 0 }, { transform: `${by(dx * .6, dy * .35, size, size)} scale(${to * .75}) rotate(${r * .7}deg)`, opacity: top, offset: .14, easing: 'linear' }, { transform: `${by(dx * .85, dy * .65, size, size)} scale(${to * .9}) rotate(${r * .3}deg)`, opacity: top * .85, offset: .5, easing: 'ease-in' }, { transform: `${by(dx, dy, size, size)} scale(${to}) rotate(${-r * .3}deg)`, opacity: 0 }], at, ms).onfinish = () => el.remove(); };
++    const ball = (x, y, k, at, n) => { for (let i = 0; i < n; i++) { const a = (i + rnd(0, .8)) / n * 2 * Math.PI, R = rnd(90, 230) * k; puff(x + Math.cos(a) * 30 * k, y + Math.sin(a) * 24 * k, rnd(230, 340) * k, at + 120 + rnd(0, 220), rnd(1500, 2300), 1, { dx: Math.cos(a) * R * 1.35, dy: Math.sin(a) * R - 130 * k, top: .82 }); }
++      for (let i = 0; i < n + 3; i++) { const a = i / (n + 3) * 2 * Math.PI, R = (i % 3 ? rnd(110, 210) : 30) * k; puff(x + Math.cos(a) * 20 * k, y + Math.sin(a) * 16 * k, rnd(220, 320) * k, at + rnd(0, 110), rnd(620, 980), 0, { dx: Math.cos(a) * R, dy: Math.sin(a) * R * .85 - 40 * k }); } };
++    ball(cx, cy, 1.35 * z, BOOM, 7); glare(hx - 70 * z, hy - 60 * z, 620 * z, BOOM + 330, HOT, 480); ball(hx - 70 * z, hy - 60 * z, .7 * z, BOOM + 350, 5); glare(hx + 90 * z, hy - 20 * z, 520 * z, BOOM + 640, HOT, 440); ball(hx + 90 * z, hy - 20 * z, .55 * z, BOOM + 660, 4);
++    for (let i = 0; i < 9; i++) puff(hx + rnd(-24, 24) * z, hy - 20 * z, rnd(130, 200) * z, BOOM + 900 + i * 230, 1500, 1, { dx: rnd(-20, 60) * z, dy: -230 * z, top: .6 * (1 - i / 14), from: .35 });
++    for (let i = 0; i < 190; i++) show.out(BOOM + rnd(0, 70), cx, cy, rnd(0, 2 * Math.PI), rnd(300, 2300) * (.5 + z / 2), rnd(500, 1300), [HOT, WHITE, RED, HOT, i % 10 ? RED : G][i % 5], rnd(6, 12), { drag: 2.4, fall: 420 }); for (let i = 0; i < 70; i++) show.spark(BOOM + 500 + i * 34, hx + rnd(-30, 30) * z, hy, rnd(-70, 70), -rnd(120, 420) * z, rnd(500, 1000), i % 2 ? HOT : RED, 6, { drag: 1, fall: 200 });
++
++    // the pieces: they fly all over the board trailing fire, bounce once, smoulder where they lie and are gone
++    const deep = (y) => .66 + Math.max(0, y) / 1500 * .62, COUNT = 30, busy = Object.entries(c.L).filter(([n]) => view.s.stacks?.[n]?.length && n !== goal).map(([, q]) => (Array.isArray(q) ? q : [q.x, q.y]));
++    for (let i = 0; i < COUNT; i++) {
++      let a, R, tx, ty; for (let t = 0; t < 40; t++) { a = (far ? .02 + ((i + t * .37) / COUNT % 1) * 1.02 : -.56 + ((i + t * .37) / COUNT % 1) * .8) * Math.PI; R = 240 + rnd(0, 1) ** .8 * 1100; tx = hx + Math.cos(a) * R; ty = hy + Math.sin(a) * R * .95; if (ty > 190 && ty < 1540 && tx > -80 && tx < 1680 && !busy.some(([x, y]) => Math.abs(tx - x) < 105 && ty > y - 175 && ty < y + 60)) break; }
++      const T = 620 + R * .5, H = rnd(150, 420), w = (i < 16 ? 112 : 74) * rnd(.85, 1.15), n = i < 20 ? i : i % 16, s0 = z * .6, s1 = deep(ty), sp = rnd(300, 800) * (i % 2 ? 1 : -1), T2 = 330, REST = 900 + rnd(0, 500), all = T + T2 + REST;
++      const pos = (t) => { if (t < T) { const p = t / T, q = 1 - (1 - p) ** 1.9; return [cx + (tx - cx) * q, cy + (ty - cy) * q - H * 4 * p * (1 - p), (s0 + (s1 - s0) * p) * (1 + 1.1 * p * (1 - p) * 4 * (i % 4 === 0 ? 1 : .35)), sp * q]; } const p = Math.min(1, (t - T) / T2); return [tx + Math.cos(a) * 46 * p, ty - 40 * 4 * p * (1 - p) * s1, s1, sp + sp * .14 * p]; };
++      const el = put(air, 'pict shard', cx, cy, w, w); img(el, `bits-${o}`); el.style.backgroundSize = '500% 400%'; el.style.backgroundPosition = `${n % 5 * 25}% ${Math.floor(n / 5) * 100 / 3}%`;
++      const ts = [...[...Array(15)].map((_, j) => j / 14 * T), ...[1, 2, 3, 4, 5].map((j) => T + j / 5 * T2), all - 380, all], at = BOOM + rnd(0, 60); run(el, ts.map((t, j) => { const [x, y, k, r] = pos(t); return { transform: `${by(x - cx, y - cy, w, w)} rotate(${r.toFixed(1)}deg) scale(${k.toFixed(3)})`, opacity: j === ts.length - 1 ? 0 : 1, offset: t / all }; }), at, all, 'linear', 'none').onfinish = () => el.remove();
++      const flame = (t) => pos(t); show.shed(at + 60, T - 60, (t) => flame(Math.max(0, t + 30)), [HOT, RED, WHITE], { every: i % 3 ? 40 : 18, spread: 8, size: 8, life: [260, 620], fall: 60 }); for (let j = 0; j < 9; j++) show.out(at + T, tx, ty, -rnd(.15, .85) * Math.PI, rnd(150, 420), rnd(200, 420), HOT, 6, { fall: 700 });
++      if (i % 4 === 0) for (let j = 1; j < 4; j++) { const [x, y, k] = pos(j / 4 * T); puff(x, y, 110 * k, at + j / 4 * T, 900, 1, { dy: -50, top: .55, from: .4, to: 1.1 }); }
++    }
++
++    let frame = 0, was = -1; const clock = run(canvas, [{ opacity: 1 }, { opacity: 1 }], 0, END, 'linear'); const paint = () => { if (!canvas.isConnected) return; frame = requestAnimationFrame(paint); const t = clock.currentTime ?? 0; if (t !== was) show.draw(was = t); }; frame = requestAnimationFrame(paint); c.after(() => cancelAnimationFrame(frame));
++    return END;
++  },
+   // The Shire: at dusk Dab the gardener pushes a cart of fireworks out from behind the winner's house. The rockets fly, out of the
+   // biggest bursts a dragon of sparks, and it goes down the other house's chimney: the doors and the flag come out in the winner's colour.
+   hills2d(c) {
