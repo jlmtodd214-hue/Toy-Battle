@@ -2,8 +2,9 @@
 From riders/{red,red2,blue,blue2}.webp makes stadium2d-ride-<name>.webp: 40 frames (8 x 5) of a 2.5 second loop. The cell is the
 old still picture's box and an eighth more on every side. Wind works on scarf, cape, hair and broom; besides that
 red reaches out and grabs for the snitch, red2 swings the bat (at frame 20 it meets the ball that css brings), blue ducks
-down and drives the broom on, blue2 tosses the ball up and catches it. Everything is worked out facing right."""
+down and drives the broom on, blue2 tosses the ball ahead, chases it and catches it. Everything is worked out facing right."""
 import sys, cv2, numpy as np
+from scipy.interpolate import PchipInterpolator
 from concurrent.futures import ThreadPoolExecutor
 N, COLS, CELL, UP = 40, 8, 232, 2; TAU = 2 * np.pi
 st = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
@@ -17,7 +18,8 @@ def poly(shape, pts, soft=1.2): m = np.zeros(shape[:2], np.uint8); cv2.fillPoly(
 def turned(x, y, piv, deg, by=(0, 0)):  # where a piece turned about piv, then moved, is read from
     r = np.deg2rad(deg); u, v = x - by[0] - piv[0], y - by[1] - piv[1]; return u * np.cos(r) + v * np.sin(r) + piv[0], -u * np.sin(r) + v * np.cos(r) + piv[1]
 read = lambda im, x, y: cv2.remap(im, x.astype(np.float32), y.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-over = lambda a, b: b + a * (1 - b[..., 3:] / 255)
+over = lambda a, b: b + a * (1 - b[..., 3:] / 255)  # b on top of a
+TOSS = [(0, .17, .3, .42, .56, .7, .8, .88, 1), (0, 0, 190, 292, 300, 268, 150, 0, 0), (0, 0, -165, -190, -150, -172, -96, 0, 0)]  # when, how far ahead, how high
 # measures of each picture: scarf root x and lowest y, cape root x, the gap between cape and broom, knees, hips, neck
 WHO = dict(red=dict(sx=345, sy=290, cx=300, gap=534, knee=610, hip=440, neck=(470, 240)), red2=dict(sx=375, sy=290, cx=305, gap=595, knee=668, hip=500, neck=(470, 300)),
            blue=dict(sx=400, sy=280, cx=292, gap=559, knee=615, hip=445, neck=(455, 240)), blue2=dict(sx=400, sy=272, cx=292, gap=551, knee=607, hip=437, neck=(455, 232)))
@@ -25,7 +27,7 @@ def lean(n, p):  # upper body forward and down, turn of the head, swing of the l
     if n == 'red': r = keys(p, (0, 0), (.3, -.25), (.5, 1), (.66, .9), (.9, 0), (1, 0)); return 27 * r, 8 * r, -4 * r, 7 * r + 2.5 * np.sin(TAU * p)
     if n == 'red2': r = keys(p, (0, 0), (.36, -1), (.5, 1), (.62, 1), (.92, 0), (1, 0)); return 13 * r, 3 * abs(r), 3 * r, -4 * r
     if n == 'blue': r = .5 - .5 * np.cos(TAU * 2 * p); return 30 * r - 4, 24 * r - 3, -5 * r, 9 * r - 3
-    r = keys(p, (0, 0), (.24, 1), (.36, -.8), (.55, -1), (.72, .6), (.86, 0), (1, 0)); return -4 * r, 7 * r, -5 * keys(p, (0, 0), (.3, 0), (.48, 1), (.64, .8), (.8, 0), (1, 0)), 3 * r + 2 * np.sin(TAU * p)
+    r = keys(p, (0, 0), (.13, -.35), (.36, 1), (.72, .9), (.9, 0), (1, 0)); return 32 * r, 11 * r, -4 * r, 9 * r + 2 * np.sin(TAU * p)
 def wind(n, p, x, y):  # for every point: where in the still picture it comes from
     w = WHO[n]; dx, dy, head, legs = lean(n, p); fast = 1.25 if n == 'blue' else 1; X, Y = x.copy(), y.copy()
     # legs hang from the knees
@@ -49,7 +51,9 @@ def pieces(n):
         o = load('blue')[:im.shape[0]]; Y, X = np.mgrid[0:im.shape[0], 0:im.shape[1]].astype(np.float32); C, R = (542.3, 355), 60.5; at = lambda pts: [(400 + a / 3, 230 + b / 3) for a, b in pts]; disc = np.clip(R + .5 - np.hypot(X - C[0], Y - C[1]), 0, 1)[..., None]
         hand = poly(im.shape, at([(536, 352), (552, 338), (582, 353), (602, 383), (640, 400), (720, 440), (700, 510), (600, 570), (520, 522), (428, 512), (424, 480), (450, 472), (498, 487), (455, 457), (450, 432), (478, 424), (540, 445), (572, 408), (546, 387)]), .7); fore = poly(im.shape, at([(190, 380), (250, 402), (320, 452), (388, 492), (404, 524), (250, 600), (150, 560)]), .7)
         hid = np.clip(hand + fore, 0, 1); rr = np.hypot(X - C[0], Y - C[1]); miss = ((rr < R + 6) & ((rr > R - 3) | (cv2.dilate(hid[..., 0], np.ones((9, 9))) > .05))).astype(np.uint8); ball = np.dstack([cv2.inpaint(im[..., :3].clip(0, 255).astype(np.uint8), miss, 9, cv2.INPAINT_TELEA).astype(np.float32), np.full(X.shape, 255, np.float32)]); ball[..., :3] *= (1 - .42 * np.clip((rr - R + 9) / 9, 0, 1) * .8)[..., None]  # what hands hide is filled in from round about
-        held = disc * (1 - hid); return dict(base=im * (1 - held) + o * held, ball=ball * disc, front=im * hid * cv2.GaussianBlur(disc, (0, 0), 1)[..., None] ** .5, C=C)
+        held = disc * (1 - hid); mine = poly(im.shape, at([(548, 262), (604, 207), (652, 212), (690, 258), (742, 280), (742, 400), (708, 494), (640, 524), (578, 552), (520, 524), (426, 514), (422, 478), (448, 470), (496, 485), (453, 457), (448, 430), (478, 422), (536, 440), (566, 404), (534, 352), (548, 334), (590, 340)]), .7); gone = np.clip(held + mine, 0, 1)
+        sleeve = poly(im.shape, at([(150, -30), (640, -30), (616, 246), (525, 301), (445, 371), (398, 400), (340, 378), (300, 420), (150, 450)]), .7); r = load('red'); out = r * poly(r.shape, [(584, 246), (640, 225), (640, 135), (806, 135), (806, 296), (700, 318), (640, 338), (556, 344)]); g = out[..., :3].mean(2, keepdims=True); cuff = 1 - st(596, 622, np.mgrid[0:r.shape[0], 0:r.shape[1]][1])[..., None]; out[..., :3] = out[..., :3] * (1 - cuff) + g * np.float32([1.35, .95, .75]) * cuff
+        return dict(open=im * (1 - gone) + o * gone * sleeve, reach=out, base=im * (1 - held) + o * held, ball=ball * disc, front=im * hid * cv2.GaussianBlur(disc, (0, 0), 1)[..., None] ** .5, C=C)
     return dict(base=im)
 def frame(n, P, x, y, p):
     if n == 'red':  # the open hand: out, a snap shut, back
@@ -64,7 +68,11 @@ def frame(n, P, x, y, p):
             return over(read(P['bat'], *turned(X, Y, E, b + sway, (e[0] - E[0], e[1] - E[1]))), read(P['up'], *turned(X, Y, S, a, (14 * f, 40 * f))))
         q = np.mean([arm(p + d / N) for d in np.linspace(-.42, .42, 7)], 0) if .4 < p < .6 else arm(p); return over(over(o, q), read(P['pad'], X, Y))
     if n == 'blue2':
-        u = np.clip((p - .34) / .4, 0, 1); f = min(1, 8 * u * (1 - u)); a, b = turned(X + (x - X) * f, Y + (y - Y) * f, P['C'], 360 * u, (108 * np.sin(np.pi * u), -238 * 4 * u * (1 - u))); return over(over(o, read(P['ball'], a, b)), read(P['front'], X, Y))
+        # off it goes, ahead of the rider, who leans after it with an arm out and gets it back
+        bx, by = (float(PchipInterpolator(TOSS[0], TOSS[k])(p)) for k in (1, 2)); f = min(1, np.hypot(bx, by) / 60); a, b = turned(X + (x - X) * f, Y + (y - Y) * f, P['C'], 360 * st(.16, .88, p), (bx, by)); ball = read(P['ball'], a, b)
+        if not .2 < p < .87: return over(over(o, ball), read(P['front'], X, Y))
+        piv, to = (585, 300), (566, 322); deg = keys(p, (0, 80), (.2, 80), (.31, 6), (.5, 14), (.7, 8), (.87, 74)) + 3 * np.sin(TAU * 5 * p) * (.35 < p < .7); go = keys(p, (0, 0), (.24, 0), (.4, 1), (.7, 1), (.84, 0))
+        ax, ay = turned(X, Y, piv, deg, (to[0] - piv[0], to[1] - piv[1])); ax = ax - 48 * go * np.clip((ax - 588) / 110, 0, 1); q = read(P['open'], X, Y); return over(over(q, ball), read(P['reach'], ax, ay))
     return o
 def draw(n, p, P):
     H, W = P['base'].shape[:2]; M = max(H, W) * 240 / 236 * 1.25; G = CELL * UP; y, x = np.mgrid[0:G, 0:G].astype(np.float32); x, y = (x + .5) / G * M - (M - W) / 2, (y + .5) / G * M - (M - H) / 2
