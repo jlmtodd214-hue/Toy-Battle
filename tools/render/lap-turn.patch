@@ -1,7 +1,29 @@
+diff --git a/css/style.css b/css/style.css
+index c87138f..5bf2452 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -1012,6 +1012,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .winshow .bit { border-radius: 2px; }
+ .flow.pitch.winshow .film { opacity: 0; }
+ .flow.pitch.winshow .early u, .flow.pitch.winshow .early b { animation-delay: -.3s; } /* so that a loop ends as the catch begins */
++.flow.pitch.winshow .turn u { height: 400%; animation: none; }
++.flow.pitch.winshow .turn b { animation: none; }
+ .flow.pitch.winshow .late u { animation: filmDown 2.8s steps(5) 2.2s both, filmLap 1.12s steps(2) 5s infinite; }
+ @keyframes filmLap { from { transform: translateY(-60%); } to { transform: translateY(-100%); } }
+ .flow.pitch.winshow .late b { animation: filmAcross .56s steps(8) 2.2s infinite backwards; }
 diff --git a/js/win.js b/js/win.js
-index a196904..2336df7 100644
+index a196904..fd8333d 100644
 --- a/js/win.js
 +++ b/js/win.js
+@@ -7,7 +7,7 @@ const W = 1600, pc = (v) => `${+(v / W * 100).toFixed(3)}%`, RGB = { red: '255,
+ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+ // The pictures a show needs, fetched while the game is played (or while a won game opens).
+ const ART = { clouds2d: ['clouds2d-bits', 'clouds2d-bow-r', 'clouds2d-bow-b'], fort2d: ['fort2d-dragon-r', 'fort2d-dragon-b', 'fort2d-dragon-shade', 'fort2d-banners', 'fort2d-fire'],
+-  stadium2d: ['stadium2d-ride-red', 'stadium2d-ride-blue', 'stadium2d-catch-red', 'stadium2d-catch-blue', 'clouds2d-bits'] };
++  stadium2d: ['stadium2d-ride-red', 'stadium2d-ride-blue', 'stadium2d-catch-red', 'stadium2d-catch-blue', 'stadium2d-turn-red', 'stadium2d-turn-blue', 'clouds2d-bits'] };
+ const url = (name) => new URL(`assets/boards/${name}.webp`, document.baseURI).href;
+ const art = {};
+ export const winReady = (m) => art[m.id] ||= Promise.all((ART[m.id] || []).map((n) => { const im = new Image(); im.src = url(n); return im.decode().catch(() => {}); }));
 @@ -82,8 +82,16 @@ const SHOWS = {
      for (let i = 3; i < trail.length - 3; i += 3) { const [x, y] = trail[i], z = 20 + Math.random() * 16; run(put(air, 'spark', x + Math.random() * 24 - 12, y + Math.random() * 24 - 12, z, z), [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: .15 }, { transform: 'translateY(160%) scale(.2)', opacity: 0 }], i * 40, 800); }
      const [gx, gy] = trail[trail.length - 1]; burstOfLight(c, gx, gy, HIT, .9, 26); burst(HIT);
@@ -9,15 +31,15 @@ index a196904..2336df7 100644
 -    run(rider, path.map((p) => ({ transform: `translate(${((X(p.x) - 800) / 3).toFixed(2)}%, ${((p.y - 800) / 3).toFixed(2)}%) scaleX(${Math.max(-1, Math.min(1, Math.cos(rad(p.r)) * 2.4)).toFixed(3)}) rotate(${(turn(p.r) * (left ? -1 : 1)).toFixed(2)}deg) scale(${p.k.toFixed(3)})`, opacity: 1 })), 0, END, 'linear');
 -    run(film('early', 'ride'), [{ opacity: 1 }, { opacity: 1 }], 0, CATCH, 'linear', 'none'); run(film('late', 'catch'), [{ opacity: 1 }, { opacity: 1 }], CATCH, END - CATCH, 'linear', 'none');
 +    run(rider, path.map((p) => ({ transform: `translate(${((X(p.x) - 800) / 3).toFixed(2)}%, ${((p.y - 800) / 3).toFixed(2)}%) scale(${p.k.toFixed(3)})`, opacity: 1 })), 0, END, 'linear');
-+    // in the two bends of the lap the picture for the other direction blends in over this one, and neither gets narrow enough to vanish
-+    const ahead = (t) => Math.cos(rad(at(t).r)), bends = []; for (let t = 4040; t < END; t += 40) if (ahead(t) * ahead(t - 40) < 0) bends.push(t);
-+    const [b1, b2] = bends, ramp = (t, a) => Math.min(1, Math.max(0, (t - a) / 80)), back = (t) => Math.min(ramp(t, b1 - 80), 1 - ramp(t, b2)), forth = (t) => Math.max(1 - ramp(t, b1), ramp(t, b2 - 80));
-+    const [hx, hy] = left ? [-.1, -.31] : [.055, -.26]; // the head, from the middle of the picture: in a bend both pictures turn about it
-+    const pose = (t, side) => {
-+      const p = at(t), v = Math.min(1, Math.abs(ahead(t)) * 1.5), wide = v * v * (3 - 2 * v), climb = t > 4000 ? Math.max(0, turn(p.r) / -30.6) ** 3 * 16 : 0, deg = (turn(p.r) - climb) * (left ? -1 : 1), a = deg * Math.PI / 180, w = side * (.68 + .32 * wide);
-+      const shift = t > 4000 ? -(hx * Math.cos(a) - hy * Math.sin(a)) * w * Math.min(1, (1 - wide) * 1.4) : 0; return `translateX(${(shift * 100).toFixed(2)}%) scaleX(${w.toFixed(3)}) rotate(${deg.toFixed(2)}deg)`; };
-+    const show = (el, from, to, side, seen) => { const f = []; for (let t = from; t <= to; t += 40) f.push({ transform: pose(t, side), opacity: seen(t) }); run(el, f, from, to - from, 'linear', 'none').onfinish = () => el.remove(); };
-+    show(film('early', 'ride'), 0, CATCH, 1, () => 1); show(film('late', 'catch'), CATCH, END - 20, 1, forth); show(film('late', 'catch'), b1 - 80, b2 + 80, -1, back);
++    // the lap: facing one way, round the far bend (seen from behind), facing the other way, round the near bend (seen from the front), and off
++    const TURN = 640, B1 = 4480, B2 = 5950, tilt = (t) => turn(at(t).r) * (left ? -1 : 1);
++    const show = (el, from, to, side) => { const f = []; for (let t = from; t <= to; t += 10) { const s = side(t); f.push({ transform: `scaleX(${Math.sign(s) || 1}) rotate(${(tilt(t) * Math.abs(s)).toFixed(2)}deg)`, opacity: 1 }); } run(el, f, from, to - from, 'linear', 'none').onfinish = () => el.remove(); return el; };
++    const round = (row, from, a) => { // two rows of the film; its pictures turn by themselves, only the tilt goes over from one side to the other
++      const el = film('turn', 'turn'), f = []; for (let k = 0; k <= 32; k++) { const u = k / 32; f.push({ transform: `rotate(${(tilt(from + u * TURN) * a * Math.cos(Math.PI * u)).toFixed(2)}deg)`, opacity: 1 }); } run(el, f, from, TURN, 'linear', 'none').onfinish = () => el.remove();
++      el.querySelector('u').animate([{ transform: `translateY(${-row * 25}%)` }, { transform: `translateY(${-row * 25 - 50}%)` }], { delay: from, duration: TURN, easing: 'steps(2)', fill: 'both' });
++      el.querySelector('b').animate([{ transform: 'none' }, { transform: 'translateX(-100%)' }], { delay: from, duration: TURN / 2, iterations: 2, easing: 'steps(8)', fill: 'both' });
++    };
++    show(film('early', 'ride'), 0, CATCH, () => 1); show(film('late', 'catch'), CATCH, B1, () => 1); round(0, B1, 1); show(film('late', 'catch'), B1 + TURN, B2, () => -1); round(2, B2, -1); show(film('late', 'catch'), B2 + TURN, END - 20, () => 1);
      for (let t = 4100; t < END - 300; t += 170) { const p = at(t), z = 20 + Math.random() * 18; run(put(air, 'spark', X(p.x) + Math.random() * 90 - 45, p.y + Math.random() * 90 - 20, z, z), [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: .15 }, { transform: 'translateY(190%) scale(.2)', opacity: 0 }], t + 120, 900); } // a golden trail
      const snitch = put(air, 'snitch on', 800, 800, 112, 80); snitch.innerHTML = stand.querySelector('.snitch').innerHTML; snitch.querySelector('s').remove();
      run(snitch, trail.map(([x, y, k]) => ({ transform: `translate(${((x - 800) / 1.12).toFixed(1)}%, ${((y - 800) / .8).toFixed(1)}%) scale(${(k * .95).toFixed(3)})`, opacity: 1 })), 0, HIT, 'linear', 'none');

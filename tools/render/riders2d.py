@@ -108,7 +108,31 @@ def draw(n, p, P, CELL=CELL, frame=frame):
     if n == 'blue2': x = x + BACK
     o = cv2.resize(frame(n, P, x, y, p), (CELL, CELL), interpolation=cv2.INTER_AREA); a = o[..., 3:]; o = np.dstack([o[..., :3] * 255 / np.maximum(a, 1), a]); return (o[:, ::-1] if n[0] == 'b' else o).clip(0, 255).astype(np.uint8)
 def film(n): P = pieces(n); return [draw(n, i / N, P) for i in range(N)]
+# The two bends of the lap of honour (js/win.js): stadium2d-turn-{red,blue}.webp, two rows of 8 frames for each, .64 seconds. Away from us
+# the rider is seen from behind (riders/<name>-back.webp), towards us from the front (-front): side, that picture, its mirror image, other side.
+# Going round, what sticks out (broom, cape, arms) draws in to the body, while head and trunk keep their width. All in a cell of 600, facing right.
+HEAD = dict(red=(325, 130), blue=(358, 125))  # the head in the side view, then for each picture: scale, head, how far the hips are behind the head
+POSE = {'red': -30, 'blue': -58, 'red-back': (1.17, 342, 145, -12), 'blue-back': (1.08, 355, 122, -27), 'red-front': (1.095, 310, 150, -28), 'blue-front': (1.05, 313, 145, -20)}
+def view(n, k):  # one of the new pictures, its head where the side view has it
+    i = cv2.imread(f'tools/render/riders/{n}-{k}.webp', -1).astype(np.float32); a = i[..., 3:]; a = np.where(a < 40, 0, np.clip((a - 40) / 200, 0, 1)); i = np.dstack([255 * (i[..., :3] / 255) ** .78 * a, a * 255])
+    if n == 'blue': i = i[:, ::-1]
+    z, hx, hy, _ = POSE[f'{n}-{k}']; f = z * 600 / i.shape[0] * .98; x0 = (600 - 600 * .98 * i.shape[1] / i.shape[0]) // 2; X, Y = HEAD[n]
+    return cv2.warpAffine(cv2.GaussianBlur(i, (0, 0), .4), np.float32([[f, 0, X - (hx - x0) * z], [0, f, Y - hy * z]]), (600, 600), flags=cv2.INTER_AREA)
+def narrow(n, im, back, s, X, side, legs=False):  # everything further than a head's half width from the axis of the body draws in to s of that; side -1 mirrors
+    y, x = np.mgrid[0:600, 0:600].astype(np.float32); hx, hy = HEAD[n]; d = back * st(hy + 30, hy + 230, y); core = 62; s = s + np.maximum(0, .8 - s) * st(hy + 235, hy + 300, y) * legs; u = (x - X) * side - d * s; v = np.abs(u); return read(im, hx + d + np.sign(u) * np.where(v < core, v, core + (v - core) / s), y)
+def bend(n, P, k, t0, t1):
+    side = lambda t: (lambda o: np.dstack([o[..., :3] * (o[..., 3:] / 255), o[..., 3]]))(draw(n, t, P, 600, caught)[:, ::(-1 if n == 'blue' else 1)].astype(np.float32)); new = view(n, k); out = []; X0 = HEAD[n][0]
+    for i in range(16):
+        e = (i + .5) / 16; w = 1 if e < .5 else -1; q = min(e, 1 - e); X = X0 + (600 - 2 * X0) * st(0, 1, e)
+        old = narrow(n, side(t0 + e * .64 if e < .5 else t1 - (1 - e) * .64), POSE[n], 1 - .5 * st(0, .3, q), X, w); s = 1 - .74 * st(.14, .5, q); cur = narrow(n, new, POSE[f'{n}-{k}'][3], s, X, w, k == 'front')
+        m = st(.13, .24, q); f = old * (1 - m) + cur * m
+        f = cv2.resize(f, (BIG, BIG), interpolation=cv2.INTER_AREA); a = f[..., 3:]; f = np.dstack([f[..., :3] * 255 / np.maximum(a, 1), a]).clip(0, 255).astype(np.uint8); out.append(f[:, ::-1] if n == 'blue' else f)
+    return out
+def bends(n): P = catches(n); return bend(n, P, 'back', 2.28, 1.80) + bend(n, P, 'front', 2.63, 2.15)  # the times in the film above at which each starts and ends
 if __name__ == '__main__':
+    with ThreadPoolExecutor(2) as ex:
+        for n, f in zip(('red', 'blue'), ex.map(bends, ('red', 'blue'))): cv2.imwrite(f'assets/boards/stadium2d-turn-{n}.webp', np.vstack([np.hstack(f[r:r + COLS]) for r in range(0, 32, COLS)]), [cv2.IMWRITE_WEBP_QUALITY, 82])
+    if sys.argv[1:] == ['turns']: sys.exit()
     names = ['red', 'red2', 'blue', 'blue2']
     with ThreadPoolExecutor(4) as ex: films = dict(zip(names, ex.map(film, names)))
     for n, f in films.items(): cv2.imwrite(f'assets/boards/stadium2d-ride-{n}.webp', np.vstack([np.hstack(f[r:r + COLS]) for r in range(0, N, COLS)]), [cv2.IMWRITE_WEBP_QUALITY, 82])
