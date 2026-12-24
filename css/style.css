@@ -1010,6 +1010,20 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .winshow .banner u { inset: 0; position: absolute; background: url(../assets/boards/fort2d-banners.webp) 0 0 / 700% 200% no-repeat; }
 .winshow .rod { border-radius: 99px; background: linear-gradient(#ffe48a, #f2ae2c 45%, #a8650f); box-shadow: 0 2px 3px #0006; }
 .winshow .bit { border-radius: 2px; }
+.won-HB .stack[data-node="HB"], .won-HR .stack[data-node="HR"] { visibility: hidden; }
+.winshow .dusk { background: radial-gradient(closest-side, #0c1a3c, #0a1430); }
+.winshow .hole { background: url(../assets/boards/attic2d-hole.webp) 0 0 / 100% 100% no-repeat; }
+.winshow .eerie { border-radius: 50%; background: radial-gradient(closest-side, #7dffa8b0, #3fe07a60 45%, #2bd06a00); }
+.winshow .cracks svg { display: block; width: 100%; height: 100%; }
+.winshow .crypt { background: 0 0 / 200% 100% no-repeat; }
+.winshow .crypt.bare { background-position: 100% 0; }
+.winshow .pit { opacity: 1; overflow: hidden; }
+.winshow .pit div, .winshow .hand i { position: absolute; }
+.winshow .pit .crypt, .winshow .pit .hand { will-change: transform; transform-origin: 50% 85%; }
+.flow.winshow .hand i { inset: 0; opacity: 0; animation: none; background-repeat: no-repeat; background-size: 600% 100%; }
+.winshow .night { background-size: 100% 100%; }
+.winshow .clod { background-size: 400% 100%; }
+.winshow .dust { background-size: 400% 100%; filter: sepia(.6) brightness(.95); }
 .flow.pitch.winshow .film { opacity: 0; }
 .flow.pitch.winshow .early u, .flow.pitch.winshow .early b { animation-delay: -.3s; } /* so that a loop ends as the catch begins */
 .flow.pitch.winshow .turn u { height: 700%; animation: none; }
