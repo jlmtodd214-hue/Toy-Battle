@@ -1010,7 +1010,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .winshow .banner u { inset: 0; position: absolute; background: url(../assets/boards/fort2d-banners.webp) 0 0 / 700% 200% no-repeat; }
 .winshow .rod { border-radius: 99px; background: linear-gradient(#ffe48a, #f2ae2c 45%, #a8650f); box-shadow: 0 2px 3px #0006; }
 .winshow .bit { border-radius: 2px; }
-.won-HB .stack[data-node="HB"], .won-HR .stack[data-node="HR"] { visibility: hidden; }
+.won-HB .stack[data-node="HB"], .won-HB1 .stack[data-node="HB1"], .won-HB2 .stack[data-node="HB2"], .won-HR .stack[data-node="HR"] { visibility: hidden; }
 .winshow .dusk { background: radial-gradient(closest-side, #0c1a3c, #0a1430); }
 .winshow .hole { background: url(../assets/boards/attic2d-hole.webp) 0 0 / 100% 100% no-repeat; }
 .winshow .eerie { border-radius: 50%; background: radial-gradient(closest-side, #7dffa8b0, #3fe07a60 45%, #2bd06a00); }
@@ -1040,6 +1040,20 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .winshow .snow { position: absolute; inset: 0 0 -33.333% -6%; will-change: transform; background: radial-gradient(circle at 18% 22%, #fff 0 1.7%, #fff0 2.4%), radial-gradient(circle at 64% 12%, #fffd 0 1.2%, #fff0 1.8%), radial-gradient(circle at 48% 41%, #fffd 0 1.4%, #fff0 2%), radial-gradient(circle at 91% 86%, #fffd 0 1.1%, #fff0 1.7%), radial-gradient(circle at 82% 58%, #fff 0 1.8%, #fff0 2.5%), radial-gradient(circle at 38% 71%, #fffd 0 1.3%, #fff0 1.9%), radial-gradient(circle at 9% 88%, #fffd 0 1.1%, #fff0 1.7%); background-size: 25% 25%; }
 .winshow .snow.small { background-size: 12.5% 12.5%; }
 .winshow .moon { border-radius: 50%; background: radial-gradient(circle at 38% 40%, #d9cf9a80 0 4.5%, #0000 5%), radial-gradient(circle at 60% 34%, #d9cf9a70 0 3%, #0000 3.5%), radial-gradient(circle at 57% 60%, #d9cf9a80 0 6%, #0000 6.5%), radial-gradient(circle at 42% 63%, #d9cf9a70 0 3%, #0000 3.5%), radial-gradient(closest-side, #fff9d8 0, #fdf0b4 63%, #fff3c070 64.5%, #ffeaa000); }
+.sea .brine { position: absolute; left: 0; top: 19.6721%; width: 100%; height: 65.5738%; }
+.flow .sea u.winshow { will-change: auto; }
+.winshow .gun, .winshow .coin { background: 0 0 / 100% 100% no-repeat; }
+.winshow .gun { position: absolute; opacity: 0; transform-origin: 40% 90%; will-change: transform; }
+.winshow .hull { transform-origin: 50% 82%; }
+.winshow .pit .hull { opacity: 0; will-change: transform; }
+.winshow .splash { overflow: hidden; transform-origin: 50% 100%; }
+.winshow .splash div { position: absolute; inset: 0 auto 0 0; width: 500%; background: 0 0 / 100% 100% no-repeat; will-change: transform; }
+.winshow .drop { border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: radial-gradient(circle at 36% 40%, #fff 0 10%, #8fdfe8 32%, #1f9fb5 80%); }
+.winshow .froth { background: 0 0 / 100% 100% no-repeat; }
+.winshow .bubble { border-radius: 50%; border: 1px solid #fffd; background: radial-gradient(circle at 34% 30%, #fff 0 14%, #d9f6ff66 24%, #ffffff30 60%, #fff9 92%); }
+.winshow .ball { border-radius: 50%; background: radial-gradient(circle at 34% 28%, #c9d3e4 0 7%, #5b6476 20%, #2a2f3b 48%, #0d0f16 88%); }
+.winshow .ballshade { border-radius: 50%; background: radial-gradient(closest-side, #02133a 40%, #02133a00); }
+.winshow .coin { background-image: url(../assets/medal.png); }
 .flow.pitch.winshow .film { opacity: 0; }
 .flow.pitch.winshow .early u, .flow.pitch.winshow .early b { animation-delay: -.3s; } /* so that a loop ends as the catch begins */
 .flow.pitch.winshow .turn u { height: 700%; animation: none; }

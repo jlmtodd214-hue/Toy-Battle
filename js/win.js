@@ -2,6 +2,7 @@
 // them, is written in board units (1600 x 1600), and moves only opacity and transform. The game view starts it (celebrate).
 import { lay, templeBeam } from './board.js';
 import { playShow } from './show.js';
+import { JOINTS, bones, layer, shade } from './kraken.js';
 
 const W = 1600, pc = (v) => `${+(v / W * 100).toFixed(3)}%`, RGB = { red: '255, 62, 70', blue: '44, 128, 255' };
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -9,10 +10,11 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ART = { clouds2d: ['clouds2d-bits', 'clouds2d-bow-r', 'clouds2d-bow-b'], fort2d: ['fort2d-dragon-r', 'fort2d-dragon-b', 'fort2d-dragon-shade', 'fort2d-banners', 'fort2d-fire'],
   stadium2d: ['stadium2d-ride-red', 'stadium2d-ride-blue', 'stadium2d-catch2-red', 'stadium2d-catch2-blue', 'stadium2d-turn2-red', 'stadium2d-turn2-blue', 'clouds2d-bits'],
   attic2d: ['attic2d-hand', 'attic2d-hole', 'attic2d-night', 'attic2d-clods', 'attic2d-crypt-rf', 'attic2d-crypt-rn', 'attic2d-crypt-bf', 'attic2d-crypt-bn', 'fort2d-fire', 'clouds2d-bits'],
-  winter2d: ['sleigh-away', 'sleigh-toward', 'present-red', 'present-blue', 'gifts', 'smoke', 'cabin-rf', 'cabin-rn', 'cabin-bf', 'cabin-bn'].map((n) => `winter2d-${n}`).concat('clouds2d-bits') };
+  winter2d: ['sleigh-away', 'sleigh-toward', 'present-red', 'present-blue', 'gifts', 'smoke', 'cabin-rf', 'cabin-rn', 'cabin-bf', 'cabin-bn'].map((n) => `winter2d-${n}`).concat('clouds2d-bits'),
+  bay2d: ['arm-reach', 'arm-whip', 'arm-back', 'arm-coil', 'gun-near', 'gun-far', 'r-turned', 'b-turned', 'splash', 'foam'].map((n) => `bay2d-${n}`).concat('fort2d-fire') };
 const url = (name) => new URL(`assets/boards/${name}.webp`, document.baseURI).href;
-const art = {};
-export const winReady = (m) => art[m.id] ||= Promise.all((ART[m.id] || []).map((n) => { const im = new Image(); im.src = url(n); return im.decode().catch(() => {}); }));
+const art = {}, pics = {};
+export const winReady = (m) => art[m.id] ||= Promise.all((ART[m.id] || []).map((n) => { const im = pics[n] = new Image(); im.src = url(n); return im.decode().catch(() => {}); }));
 export const hasWin = (m) => !!SHOWS[m.id] && !still();
 
 // Returns { done, end }: done settles when the show is over, end() tidies up (also halfway, after a tap).
@@ -63,6 +65,145 @@ function flight(pts, end, step = 50) {
 const CRACKS = '<svg viewBox="0 0 640 400"><path fill="#54f08a" stroke="#2b1c0c" stroke-width="7" stroke-linejoin="round" paint-order="stroke" d="M423 224 454 226 494 242 535 227 535 226 496 237 457 215 428 208ZM365 262 414 274 411 300 474 306 474 337 525 337 526 336 477 335 480 302 419 294 425 267 379 252ZM278 260 271 284 276 309 292 333 292 334 282 310 282 286 294 263ZM246 245 220 263 186 285 174 304 150 320 143 348 74 335 74 335 145 350 154 325 180 310 195 293 230 273 258 256ZM211 196 183 188 135 186 107 187 107 187 136 192 183 199 212 212ZM261 142 226 134 226 110 161 119 151 97 168 63 79 82 78 83 165 65 147 101 154 125 218 118 216 143 249 154ZM299 136 331 111 316 93 292 73 291 73 310 94 319 113 283 138ZM361 141 386 117 382 97 430 89 448 73 423 40 477 23 476 23 420 38 442 71 422 85 371 93 373 111 346 135ZM426 186 457 158 500 152 500 152 453 150 418 171Z"/></svg>';
 
 const SHOWS = {
+  // Caribbean Sea: the winner's ship rolls out a cannon and fires on the ship that was taken. The noise wakes the Kraken: four arms, each
+  // with a part of its own (kraken.js bends them), seize the ship and drag it under. The sea calms, and up comes a ship in the winner's
+  // colour, which stays.
+  bay2d(c) {
+    const { view, color, air, put, run, burst, made } = c, far = color === view.viewer, v = c.flip ? 'b' : 'r', END = 7650, RISE = 2600, SLAM = 3900, PULL = 4550, GONE = 5250, UP = 5850;
+    const img = (el, name) => { el.style.backgroundImage = `url(${url(name)})`; return el; }, pick = (t) => t[Math.floor(Math.random() * t.length)], rnd = (a, b) => a + Math.random() * (b - a), pcts = (x, y, w, h) => `translate(${(x / w * 100).toFixed(2)}%, ${(y / h * 100).toFixed(2)}%)`;
+    // each boat: its place in the drawing order, x, y, width, height, over the land?, and its mast: x and y of the foot, x of the top
+    const sea = view.$('.bl-static .sea'), holder = view.$('.board-holder'), nodes = view.m.nodes, NEAR = [.55, .74, .57], FAR = [.46, .62, .46], SHIP = c.flip ? { HB2: [1, 1218, 1087, 379, 420, 1, NEAR], HB1: [2, 8, 1088, 355, 387, 1, [.36, .7, .28]], HR: [0, 645, -32, 268, 292, 0, FAR] } : { HR: [2, 732, 1105, 379, 420, 1, NEAR], HB1: [0, 1017, 1, 275, 302, 0, FAR], HB2: [1, 299, 1, 258, 301, 0, FAR] };
+    const ids = (mine) => Object.keys(nodes).filter((n) => nodes[n].hq && (nodes[n].hq === color) === mine), foes = ids(false), goal = foes.find((n) => view.s.stacks?.[n]?.at(-1)?.[0] === color[0]) || foes[0], boats = sea.querySelectorAll('u.boat:not(.winshow)');
+    const [, sx, sy, sw, sh, over, mast] = SHIP[goal], cx = sx + sw / 2, foot = sy + sh, orig = boats[SHIP[goal][0]];
+
+    // layers inside the sea, each as large as the board: under the boats, where the taken ship lies (beneath the bridges when far), the
+    // dark of the storm, and the winner's ships over that, to be seen well
+    const level = (before) => { const el = document.createElement('div'); el.className = 'winshow brine'; sea.insertBefore(el, before); made.push(el); return el; };
+    const deep = level(boats[0].parentNode.querySelector('u')), low = level(over ? null : sea.querySelector('img:not(.lap)')), sky = level(null), deck = level(null), ground = document.createElement('div'); ground.className = 'flow winshow'; view.$('.bl-static').append(ground); made.push(ground); view.fitBoard();
+    // a copy of a boat keeps bobbing exactly as the boat itself does
+    const twin = (u, turned) => { const el = u.cloneNode(); el.style.visibility = ''; if (turned) img(el, `bay2d-${v}-turned`); return el; }, sync = (el, u) => { const a = el.getAnimations()[0], b = u.getAnimations()[0]; if (a && b) a.currentTime = b.currentTime; }, fill = (el) => { Object.assign(el.style, { left: 0, top: 0, width: '100%', height: '100%' }); return el; };
+    for (const n of foes) { // the ships in their new colour, for good; also after a tap
+      const u = boats[SHIP[n][0]], el = twin(u, true); el.classList.add('winshow'); el.style.opacity = 0; u.after(el); sync(el, u); c.after(() => { el.getAnimations().forEach((a) => a.effect?.getKeyframes().some((k) => 'opacity' in k) && a.cancel()); el.style.opacity = 1; u.style.visibility = 'hidden'; });
+      if (n !== goal) run(el, [{ opacity: 0 }, { opacity: 1 }], UP + 450, 400);
+    }
+    view.$(`.stack[data-node="${goal}"]`)?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 200, duration: 350, fill: 'both' }); c.after(() => holder.classList.add(`won-${goal}`));
+    const storm = put(sky, 'dusk', 800, 740, 1700, 2000); storm.style.background = `radial-gradient(circle at ${(cx + 50) / 17}% ${(sy + sh / 2 + 260) / 20}%, #0c1a3c50 0 6%, #0a1430 32%)`; // lighter round the ship that all look at
+    run(storm, [{ opacity: 0 }, { opacity: .5, offset: .1 }, { opacity: .58, offset: RISE / END }, { opacity: .58, offset: GONE / END }, { opacity: 0, offset: (UP + 500) / END }, { opacity: 0 }], 0, END, 'linear');
+
+    // smoke and fire
+    const puff = (kind, x, y, at, s, dx, up, ms = 900) => { const el = put(air, 'puff', x, y, s, s); el.style.backgroundPosition = `${pick(kind === 'fire' ? [0, 33.333] : [66.667, 100])}% 0`;
+      run(el, [{ transform: 'scale(.3)', opacity: 0 }, { opacity: 1, offset: .16 }, { transform: `${pcts(dx, -up, s, s)} scale(1.2) rotate(${rnd(-30, 30).toFixed(0)}deg)`, opacity: 0 }], at, ms, 'cubic-bezier(.15,.6,.5,1)').onfinish = () => el.remove(); };
+    // everything that comes out of the water is cut off at its own waterline; `well` inside is as large as the board again
+    const pit = (host, x, floor, w, round) => { const h = 1100, el = put(host, 'pit', x, floor - h / 2, w, h), well = document.createElement('div'); el.style.borderRadius = `0 0 50% 50% / 0 0 ${round / h * 100}% ${round / h * 100}%`; well.className = 'well';
+      well.style.cssText = `left:${-(x - w / 2) / w * 100}%;top:${-(floor - h) / h * 100}%;width:${W / w * 100}%;height:${W / h * 100}%`; el.append(well); return well; };
+    // a ring of foam; in two halves when something stands in it. frames: [offset, wide, high, opacity]
+    // behind and front: where the far and the near half go. A canvas stands for: one half behind it, the other before it
+    const ring = (behind, front, x, y, w, frames, from, ms) => (behind === front && !front.getContext ? [front] : [behind, front]).forEach((host, i, t) => { const arms = host.getContext && host, el = img(put(arms ? host.parentNode : host, 'froth', x, y, w, w * .42), 'bay2d-foam'); if (arms) arms[i ? 'after' : 'before'](el); if (t[1]) el.style.clipPath = i ? 'inset(49% 0 0 0)' : 'inset(0 0 49% 0)'; run(el, frames.map(([o, a, b, q]) => ({ offset: o, transform: `scale(${a}, ${b})`, opacity: q })), from, ms, 'ease-in-out', 'none').onfinish = () => el.remove(); });
+    const churn = (behind, front, x, floor, w, from, to) => { const y = floor - w * .135, n = Math.round((to - from) / 420), e = 1 - 170 / (to - from), f = [[0, .3, .3, 0]]; for (let i = 1; i <= n; i++) f.push([i / n * e, i % 2 ? 1 : 1.09, i % 2 ? 1.05 : .9, .95]); f.push([1, .6, .5, 0]); ring(behind, front, x, y, w, f, from, to - from); };
+    // a splash: the water shoots up, hangs, breaks up and falls back, and foam spreads where it was
+    const splash = (host, x, y, at, w, flip = 1, ms = 950, arms = null) => {
+      const h = w * 401 / 330, el = put(host, 'splash', x, y + h * .03 - h / 2, w, h), reel = img(document.createElement('div'), 'bay2d-splash'), P = (a, b) => `scale(${a * flip}, ${b})`; el.append(reel);
+      run(el, [{ transform: P(.45, .12), opacity: 0, easing: 'cubic-bezier(.1,.7,.4,1)' }, { opacity: 1, offset: .05 }, { transform: P(.98, 1), opacity: 1, offset: .3, easing: 'cubic-bezier(.45,0,.8,.6)' }, { transform: P(1.12, .62), opacity: 1, offset: .72 }, { transform: P(1.24, .22), opacity: 0 }], at, ms, 'linear', 'none').onfinish = () => el.remove();
+      reel.animate([0, .42, .56, .7, .84].flatMap((o, i, t) => [{ transform: `translateX(-${i * 20}%)`, offset: o }, { transform: `translateX(-${i * 20}%)`, offset: t[i + 1] ?? 1 }]), { delay: at, duration: ms, fill: 'both' });
+      for (let i = 0; i < 8; i++) { const s = rnd(.022, .045) * w, a = rnd(-1, 1), r = a * w * rnd(.4, .8), top = h * rnd(.7, 1.15), d = put(host, 'drop', x + a * w * .15, y - h * .2, s, s * 1.25); run(d, [{ transform: 'none', opacity: 0, easing: 'cubic-bezier(.1,.6,.4,1)' }, { opacity: 1, offset: .12 }, { transform: `${pcts(r * .6, -top + h * .2, s, s * 1.25)}`, opacity: 1, offset: .42, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: `${pcts(r, h * .2, s, s * 1.25)}`, opacity: .9 }], at + rnd(30, 110), ms * rnd(.8, 1), 'linear', 'none').onfinish = () => d.remove(); }
+      ring(arms || host, arms || host, x, y - (arms ? w * .17 : 0), w * 1.25, [[0, .25, .25, 0], [.2, .6, .6, .9], [1, 1.25, 1.15, 0]], at + ms * .12, ms * 1.5);
+    };
+    const bubbles = (from, to, n, spread) => { for (let i = 0; i < n; i++) { const s = rnd(16, 44) * (far ? .8 : 1.1), el = put(low, 'bubble', cx + rnd(-1, 1) * spread, foot - sh * .12 + rnd(-.09, .1) * sh, s, s); run(el, [{ transform: 'scale(.2)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: `translateY(-${rnd(40, 110).toFixed(0)}%) scale(1)`, opacity: 1, offset: .85 }, { transform: 'translateY(-110%) scale(1.35)', opacity: 0 }], from + (to - from) * i / n, rnd(420, 700)).onfinish = () => el.remove(); } };
+
+    // the guns: seen from behind when they fire away from the player, from the front when at the player
+    const guns = ids(true).map((n) => { const [i, x, y, w, h] = SHIP[n], u = boats[i], box = twin(u), gun = document.createElement('div'), side = cx > x + w / 2 ? 1 : -1, [k, r] = far ? [.52, 410 / 360] : [.55, 370 / 360], gw = w * k, gh = gw * r, bot = far ? .84 : .76; deck.append(box); box.style.top = `${y / 16}%`; box.style.height = `${h / 16}%`; box.style.opacity = 1; sync(box, u);
+      img(gun, `bay2d-gun-${far ? 'near' : 'far'}`).className = 'gun'; gun.style.cssText += `left:${50 - k * 50 - side * 4}%;top:${(bot - gh / h) * 100}%;width:${k * 100}%;height:${gh / h * 100}%`; box.append(gun);
+      return { gun, side, shots: [], w, x: x + w * (.5 - side * .04) + side * gw * (far ? .3 : .31), y: y + h * bot - gh * (far ? .86 : .8) }; });
+    // the shots: one falls short, the others hit. A ball is high up, and so large, half way
+    const FLY = 640, shots = [[600, 0], [980, 1], [1360, 1]].concat(guns.length > 1 ? [[1560, 1]] : []), rock = []; let last = 0;
+    shots.forEach(([t, hit], i) => {
+      const g = guns[i % guns.length], tx = hit ? cx + [0, -.16, .18, 0][i] * sw : cx + (cx > 800 ? -1 : 1) * sw * .95, ty = hit ? sy + sh * [0, .62, .56, .7][i] : foot + (far ? 60 : -90), s0 = g.w * .2, s1 = sw * .2, D = far ? 330 : 380; g.shots.push(t); last = t + FLY;
+      const ball = put(air, 'ball', 800, 800, 60, 60), shade = put(ground, 'ballshade', 800, 800, 60, 60), path = [], dark = []; for (let k = 0; k <= 24; k++) { const q = k / 24, e = 4 * q * (1 - q), x = g.x + (tx - g.x) * q, y = g.y + (ty - g.y) * q, s = (s0 + (s1 - s0) * q) / 60; path.push({ transform: `${pcts(x - 800, y - 800 - D * e, 60, 60)} scale(${(s * (1 + .75 * e)).toFixed(3)})`, opacity: 1 }); dark.push({ transform: `${pcts(x - 800, y - 770, 60, 60)} scale(${(s * 1.3).toFixed(3)}, ${(s * .55).toFixed(3)})`, opacity: .45 * Math.min(1, e * 2) }); }
+      run(ball, path, t, FLY, 'linear', 'none').onfinish = () => ball.remove(); run(shade, dark, t, FLY, 'linear', 'none');
+      for (let k = 1; k < 6; k++) { const q = k / 7, e = 4 * q * (1 - q); puff('smoke', g.x + (tx - g.x) * q, g.y + (ty - g.y) * q - D * e, t + FLY * q, 70 + 50 * e, 0, 14, 520); }
+      puff('fire', g.x, g.y, t - 20, g.w * .5, g.side * 26, 26, 340); for (let k = 0; k < 4; k++) puff('smoke', g.x, g.y, t + k * 25, g.w * rnd(.45, .7), g.side * rnd(20, 100), rnd(20, 90), rnd(800, 1200));
+      const T = t + FLY; if (!hit) { splash(ground, tx, ty, T, far ? 170 : 250); return; }
+      rock.push(T); puff('fire', tx, ty, T - 20, sw * .75, 0, 30, 460); puff('fire', tx + sw * .12, ty - 20, T + 50, sw * .5, 20, 60, 480); for (let k = 0; k < 4; k++) puff('smoke', tx + rnd(-40, 40), ty, T + 60 + k * 50, sw * rnd(.4, .65), rnd(-60, 60), rnd(60, 150), 1100);
+    });
+    for (let t = last, i = 0; t < SLAM - 200; t += 170, i++) puff('smoke', cx + (i % 2 ? .16 : -.14) * sw, sy + sh * .5, t, sw * .34, 24, sh * .42, 1100); // it smoulders
+    for (const g of guns) { const tilt = 0, P = (x, y, r) => `scaleX(${g.side}) translate(${x}%, ${y}%) rotate(${r}deg)`, f = [[0, -30, 6, 0, 0], [150, -30, 6, 0, 0], [240, -21, 4, 0, 1], [470, 2, 0, tilt, 1], [530, 0, 0, tilt, 1]]; g.shots.forEach((t) => f.push([t - 60, 2, -1, tilt, 1], [t + 45, -15, 7, tilt - 6, 1], [t + 170, -11, 5, tilt, 1], [t + 300, 0, 0, tilt, 1])); const e = g.shots.at(-1) + 700; f.push([e, 0, 0, tilt, 1], [e + 330, -30, 6, 0, 0], [END, -30, 6, 0, 0]); run(g.gun, f.map(([t, x, y, r, o]) => ({ transform: P(x, y, r), opacity: o, offset: t / END, easing: 'ease-in-out' })), 0, END, 'linear'); }
+
+    // the shadow of something huge glides in beneath the ship, and the water starts to boil
+    const lw = sw * 3.1, lh = lw * .74, lurk = document.createElement('canvas'), dx0 = cx > 800 ? -620 : 620, dy0 = far ? 520 : -520, come = Math.atan2(-dy0 / .66, -dx0), shadow = shade(lurk, lw, lh), SEEN = 1250; let odd = false; lurk.className = 'lurk'; Object.assign(lurk.style, { left: pc(cx - lw / 2), top: pc(foot - sh * .14 - lh / 2), width: pc(lw), height: pc(lh) }); deep.append(lurk);
+    const swim = (t) => { // glides in on a curve, in strokes; opens its arms under the ship; folds them again and sinks out of sight
+      const q0 = Math.min(1, Math.max(0, (t - SEEN) / 1600)), q = 1 - (1 - q0) ** 2.2, bow = Math.sin(q * Math.PI) * 130 * (dx0 > 0 ? 1 : -1), away = S(t, GONE - 150, GONE + 650), drift = Math.sin(t / 520) * 12 * q; lurk.style.opacity = (.86 * S(t, SEEN, SEEN + 450) * (1 - away)).toFixed(3);
+      lurk.style.transform = `${pcts(dx0 * (1 - q) + bow * .5 + drift, dy0 * (1 - q) + bow * .5 + away * 30, lw, lh)} scale(${(.72 + .28 * q - .4 * away).toFixed(3)})`;
+      if (odd = !odd) shadow({ size: sw * 1.22, head: come + .5 * Math.cos(q * Math.PI) * (dx0 * dy0 > 0 ? 1 : -1) * (1 - q) + .1 * Math.sin(t / 600) + S(t, 2700, GONE) * .5, open: S(t, 2250, 3150) * (1 - .75 * away), t }); };
+    bubbles(2050, RISE + 250, 18, sw * .62);
+
+    // how the ship moves: rocked by the hits, seized, dragged under. [time, down in % of its height, turn]
+    const sway = [[0, 0, 0]]; rock.forEach((t, i) => { const m = i % 2 ? -1 : 1; sway.push([t, 0, 0]); [[60, 3, 6], [190, -1, -4.5], [320, 1, 2.6]].forEach(([d, y, r]) => { if (!rock[i + 1] || t + d < rock[i + 1] - 20) sway.push([t + d, y, r * m]); }); }); sway.push([rock.at(-1) + 470, 0, 0]);
+    const M = cx > 700 ? 1 : -1; // the arm that strikes comes up on the side with more room: 1 = the left
+    for (let t = Math.max(RISE, rock.at(-1) + 520), i = 0; t < 3650; t += 240, i++) sway.push([t, i % 2 ? .8 : 0, i % 2 ? 1.6 : -1.6]);
+    sway.push([3700, 0, 0], [3790, 1, -5 * M], [SLAM - 10, 0, 0], [SLAM + 80, 10, 6 * M], [SLAM + 240, 3, -2 * M], [4240, 4, 0], [4330, 6, -6 * M], [4450, 5, 1 * M], [PULL, 5, 0], [PULL + 200, 28, -6 * M], [PULL + 340, 21, 5 * M], [GONE, 114, 15 * M], [END, 114, 15 * M]);
+    const S = (t, a, b) => { const q = Math.max(0, Math.min(1, (t - a) / (b - a))); return q * q * (3 - 2 * q); }, key = (t, f) => { let i = 0; while (i < f.length - 2 && t > f[i + 1][0]) i++; const [a, b] = [f[i], f[i + 1]], q = S(t, a[0], b[0]); return a.slice(1).map((v, j) => v + (b[j + 1] - v) * q); };
+
+    // the arms. `free` = the shape in the picture with a ripple running up it; the others are the shapes it takes. Angles from straight up, u = 0 at the foot, 1 at the tip
+    const J = JOINTS, rest = Object.fromEntries(['reach', 'whip', 'back', 'coil'].map((n) => [n, bones(n)])), F = foot - sh * .02, K = far ? 1.42 : 1.85, sea0 = F - sh * .2, LB = (sea0 - Math.max(-45, sy - sh * (far ? .1 : .42))) / .76, L1 = sw * K, L2 = sw * (far ? 1.36 : 1.8), up = (t, t0) => { const q = Math.min(1, Math.max(0, (t - t0) / 620)); return (1 - q) ** 3 - .05 * Math.sin(q * 3.14); };
+    const lay2 = (name, x, floor, L, m, thick, y, angle, wide) => { const pts = [[x, floor + y]]; let a = x, b = floor + y; for (let i = 1; i <= J; i++) { const w = angle(i / J, rest[name][i]); a += Math.sin(w) * m * L / J; b -= Math.cos(w) * L / J; pts.push([a, b]); } return { name, pts, size: L * thick, floor, side: m, round: [x, wide * .44, wide * .17] }; };
+    // the one that climbs the mast: up the hull, then round and round
+    const mx = sx + sw * mast[0], m1 = sx + sw * mast[2], y0 = sy + sh * mast[1], y1 = sy + sh * .12, way = [[mx + sw * .2 * M, F + 40, true]]; way.push([mx + sw * .21 * M, sy + sh * .84, true]);
+    for (let i = 0; i <= 90; i++) { const q = i / 90, f = q * 2.4 * 6.283, r = sw * (.18 - .1 * q), s = Math.sin(f); way.push([mx + (m1 - mx) * q + M * r * Math.cos(f), y0 + (y1 - y0) * q + r * .34 * s, s > -.02]); }
+    const len = [0]; for (let i = 1; i < way.length; i++) len.push(len[i - 1] + Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1])); const LC = len.at(-1);
+    const coil = (t) => { const head = LC * S(t, 3050, 4150), [dy, tilt] = key(t, sway), a = tilt * Math.PI / 180, ox = cx, oy = sy + sh * .82, pts = []; let i = 0;
+      for (let n = 0; n <= J; n++) { const at = head - LC * (1 - n / J); if (at <= 0) { pts.push([way[0][0], way[0][1] - at, true]); continue; } while (i < len.length - 2 && len[i + 1] < at) i++; const q = (at - len[i]) / (len[i + 1] - len[i] || 1), A = way[i], B = way[i + 1], loose = Math.max(0, n / J - .82) * 90 * (sw / 300), x = A[0] + (B[0] - A[0]) * q + Math.sin(t / 130 + n * .2) * loose - ox, y = A[1] + (B[1] - A[1]) * q - oy; pts.push([ox + x * Math.cos(a) - y * Math.sin(a), oy + x * Math.sin(a) + y * Math.cos(a) + dy / 100 * sh, A[2]]); }
+      return { name: 'coil', pts, size: LC * .88, floor: F, side: 1, round: [way[0][0], sw * .15, sw * .055] }; };
+    const arms = (t) => {
+      const drop = (key(t, sway)[0] - 5) / 100 * sh * (t > PULL ? 1 : 0), sink = Math.max(0, drop);
+      const lean = S(t, 3500, 4200) * .22 + S(t, PULL, GONE) * .3, wind = S(t, 3480, 3720) - S(t, 3740, 3860), hit = S(t, 3730, SLAM), lash = key(t, [[3380, 0], [3700, 1], [3840, 1], [4040, .2], [4240, 1], [9e3, 1]])[0], wind2 = S(t, 3260, 3500) - S(t, 3520, 3640) + .7 * (S(t, 3900, 4060) - S(t, 4080, 4180));
+      const list = { back: [], front: [] };
+      let over; // the one behind sways, leans back, then arches over the sail and clamps down round the mast, before the ship from its bend on
+      if (t > RISE) {
+        const grab = S(t, 3960, 4210), back = S(t, 3660, 3930) * (1 - grab), [dy, tilt] = key(t, sway), A = tilt * Math.PI / 180, ox = cx, oy = sy + sh * .82, UB = .42;
+        const k = lay2('back', cx + M * sw * .2, sea0, LB * (1 + (far ? .3 : 0) * grab), -M, .98, up(t, RISE) * LB * .95 + sink, (u, r) => { const free = r * (u > .6 ? 1 + (u - .6) * .8 * Math.sin(t / 380) : 1) * (1 - .35 * up(t, RISE)) + .36 * u * Math.sin(t / 250 - u * 4) - .55 * back * u, hold = -.16 + (far ? 3.05 * S(u, .3, .72) + 2.3 * S(u, .74, 1) : 3 * S(u, .33, .64) + 2.5 * S(u, .64, .92)) + .05 * u * Math.sin(t / 70); return free + (hold - free) * grab; }, LB * .36);
+        k.pts.forEach((p, i) => { const u = i / J, w = S(u, .4, .7) * grab, x = p[0] - ox, y = p[1] - sink - oy; p[0] += (x * Math.cos(A) - y * Math.sin(A) - x) * w; p[1] += (x * Math.sin(A) + y * Math.cos(A) - y + Math.min(dy, 5) / 100 * sh) * w; p[2] = t > 3960 && u > UB; });
+        list.back.push(k); if (t > 3960) over = { ...k, floor: F, round: null };
+      }
+      if (t > 3050) { const k = coil(t); list.back.push(k); list.front.push(k); }
+      if (over) list.front.push(over);
+      if (t > 2820) list.front.push(lay2('whip', Math.max(110, Math.min(1500, cx + M * sw * .68)), F + sh * .02, L2, M, 1.32, up(t, 2820) * L2 * 1.02 + sink, (u, r) => { const w = .5 * u * Math.sin(t / 175 - u * 5.6), free = r + w + wind2 * .9 * u, grab = -(2 * S(u, .1, .62) + 1.3 * S(u, .66, 1)) + .3 * w; return free + (grab - free) * lash; }, L2 * .22));
+      if (t > 2700) list.front.push(lay2('reach', Math.max(110, Math.min(1500, cx - M * sw * .66)), F + sh * .03, L1, M, .98, up(t, 2700) * L1 * .95 + sink, (u, r) => { const free = r * .9 - .08 + .24 * u * Math.sin(t / 240 - u * 4.4) - .5 * wind * u, grab = -.14 + 2.45 * S(u, .13, .6) + 1.2 * S(u, .7, 1) + .07 * u * Math.sin(t / 62); return free + (grab - free) * hit; }, L1 * .36));
+      return list;
+    };
+
+    // back to front: the arm behind, the ship, the arms before it
+    const flow = view.$('.bl-static .flow').getBoundingClientRect().width / W, px = flow * Math.min(window.devicePixelRatio || 1, 2.5), box = [Math.max(30, cx - sw * 1.45), sy - sh * (far ? .3 : .62)], area = [Math.min(1570, cx + sw * 1.45) - box[0], foot + sh * .1 - box[1]];
+    const canvas = (host) => { const el = document.createElement('canvas'); el.className = 'arms'; Object.assign(el.style, { left: pc(box[0]), top: pc(box[1]), width: pc(area[0]), height: pc(area[1]) }); host.append(el); return el; }, seen = (name) => pics[`bay2d-arm-${name}`];
+    const c1 = canvas(low); churn(c1, c1, cx + M * sw * .2, sea0, LB * .36, RISE - 60, GONE); splash(low, cx + M * sw * .2, sea0, RISE - 30, sw * .62, -1, 950, c1);
+    ring(low, air, cx, foot - sh * .13, sw * 1.55, [[0, .4, .4, 0], [.3, 1, 1, .9], [.55, .92, 1.05, .9], [.93, 1.04, .95, .95], [1, .9, .8, 0]], SLAM - 60, GONE + 220 - SLAM);
+    ring(ground, ground, cx, foot - sh * .17, sw * 1.12, [[0, 1.2, 1.1, 0], [.2, 1.08, 1.08, .95], [.5, .98, 1, .95], [.8, 1.06, 1.04, .95], [1, 1.3, 1.2, 0]], GONE - 260, UP + 560 - GONE); // foam where the ship was
+    const well = pit(low, cx, foot, sw * 1.6, sh * .1), old = put(well, 'hull', cx, sy + sh / 2, sw, sh), fresh = put(well, 'hull', cx, sy + sh / 2, sw, sh), o1 = fill(twin(orig)), o2 = fill(twin(orig, true)); old.append(o1); fresh.append(o2); sync(o1, orig); sync(o2, orig); orig.style.visibility = 'hidden';
+    run(old, sway.map(([t, y, r]) => ({ transform: `translateY(${y}%) rotate(${r}deg)`, opacity: 1, offset: t / END, easing: 'cubic-bezier(.36,0,.64,1)' })), 0, END, 'linear');
+    // the new one shoots up, falls back and settles
+    run(fresh, [[0, 112, 0], [UP, 112, -6, 'cubic-bezier(.12,.7,.35,1)'], [UP + 340, -30, 5, 'cubic-bezier(.55,0,.9,.5)'], [UP + 620, 5, -3, 'ease-in-out'], [UP + 800, -4, 2, 'ease-in-out'], [UP + 1020, 1.5, -1, 'ease-in-out'], [UP + 1260, 0, 0], [END, 0, 0]].map(([t, y, r, e]) => ({ transform: `translateY(${y}%) rotate(${r}deg)`, opacity: 1, offset: t / END, easing: e || 'linear' })), 0, END, 'linear');
+    const c2 = canvas(air), layers = [c1, c2].map((el) => layer(el, [...box, ...area], px, seen)), clock = run(c2, [{ opacity: 1 }, { opacity: 1 }], 0, END, 'linear'); c1.style.opacity = 1; c1.style.visibility = c2.style.visibility = 'hidden'; let awake = false, asleep = false;
+    let frame, was = -1; const names = ['back', 'coil', 'reach', 'whip'], paint = () => {
+      if (!c2.isConnected) return; frame = requestAnimationFrame(paint); const t = clock.currentTime ?? 0; if (t === was) return; was = t; if (t > SEEN && t < GONE + 700) swim(t); else if (t > GONE) lurk.style.opacity = 0;
+      if (t < RISE - 80) { const n = names[Math.floor(t / 90) - 3]; if (n) layers.forEach((l, i) => (i || n === 'back' || n === 'coil') && l?.load(n)); return; } // the pictures go to the graphics chip one by one beforehand
+      if (!awake) { awake = true; c1.style.visibility = c2.style.visibility = ''; }
+      if (t > GONE + 700) return cancelAnimationFrame(frame);
+      if (t > GONE + 60 && asleep) return;
+      const list = t < GONE + 60 ? arms(t) : { back: [], front: [] }; layers[0]?.draw(list.back, false); layers[1]?.draw(list.front, true); if (t > GONE + 60) { asleep = true; c1.style.display = c2.style.visibility = 'hidden'; }
+    }; frame = requestAnimationFrame(paint); c.after(() => { cancelAnimationFrame(frame); layers.forEach((l) => l?.end()); });
+
+    // foam round the arms, and a few big splashes: as the first arms break through, as they strike, as the ship goes, and as the new one comes
+    const xr = Math.max(110, Math.min(1500, cx - M * sw * .66)), xw = Math.max(110, Math.min(1500, cx + M * sw * .68)); churn(c2, c2, xr, F + sh * .03, L1 * .36, 2640, GONE + 190); churn(c2, c2, xw, F + sh * .02, L2 * .22, 2780, GONE + 190); churn(c2, c2, way[0][0], F + sh * .02, sw * .34, 3080, GONE + 190);
+    splash(air, xr, F + sh * .05, 2680, sw * .72, 1, 950, c2); splash(air, xw, F + sh * .04, 2820, sw * .42, -1, 950, c2);
+    splash(air, cx + M * sw * .2, foot + sh * .02, SLAM - 20, sw * .6, -1); splash(air, cx, foot + sh * .03, GONE - 170, sw * 1.05, 1, 1100); burst(GONE - 80);
+    bubbles(GONE + 200, UP + 60, 12, sw * .3);
+    for (const m of [-1, 1]) splash(air, cx + m * sw * .36, foot + sh * .03, UP - 20 + m * 25, sw * (.68 + m * .07), m, 1000); splash(air, cx - sw * .42, foot + sh * .03, UP + 590, sw * .45); splash(air, cx + sw * .42, foot + sh * .03, UP + 610, sw * .4, -1);
+
+    // and it rains gold
+    for (let i = 0; i < 32; i++) { const s = rnd(48, 78) * (far ? .9 : 1.1), el = put(air, 'coin', 800, 800, s, s), x0 = cx, y0 = sy + sh * .5, a = rnd(0, 1) * 2 - 1, x1 = x0 + a * (far ? 520 : 560), top = far ? rnd(-60, 60) : y0 - rnd(420, 900), y1 = far ? rnd(420, 900) : foot + rnd(-60, 40), P = (x, y, f, r) => `${pcts(x - 800, y - 800, s, s)} rotate(${r.toFixed(0)}deg) scaleX(${f})`, r = rnd(-60, 60), fr = [{ transform: P(x0, y0, .4, 0), opacity: 0 }, { opacity: 1, offset: .04 }]; // spins as it flies
+      for (let k = 1; k <= 14; k++) { const q = k / 14, u = q < .32 ? 1 - (1 - q / .32) ** 2 : 1, d = q < .32 ? 0 : ((q - .32) / .68) ** 1.8, y = q < .32 ? y0 + (top - y0) * u : top + (y1 - top) * d, x = x0 + (x1 - x0) * (1 - (1 - q) ** 1.6); fr.push({ transform: P(x, y, Math.cos(k * 1.25 + i).toFixed(2), r * q), opacity: k === 14 ? 0 : 1, offset: q }); }
+      run(el, fr, UP + 230 + rnd(0, 420), rnd(1150, 1500), 'linear', 'none').onfinish = () => el.remove(); }
+    return END;
+  },
   // Winter Wonderland: Santa's sleigh flies in from the winner's side of the screen and drops presents on the other one, the last so big that it
   // hides the whole house. It wobbles, bursts open, and there stands a cabin in the winner's colour, which stays; Santa waves goodbye.
   winter2d(c) {
