@@ -1,0 +1,28 @@
+diff --git a/js/win.js b/js/win.js
+index a9f6666..dfbecd7 100644
+--- a/js/win.js
++++ b/js/win.js
+@@ -129,7 +129,7 @@ const SHOWS = {
+     return END;
+   },
+   // Cemetery: the ground opens round the loser's crypt, a giant zombie hand bursts out behind it, takes it by the roof and drags it
+-  // under; then the ground gives back a crypt in the winner's colour, which stays. The view moves in close meanwhile.
++  // under; then the ground gives back a crypt in the winner's colour, which stays. The winner's view moves in close meanwhile.
+   // The toy that won is left out: it fades as the ground starts to shake.
+   attic2d(c) {
+     const { view, color, flip, air, put, run, burst, made } = c, far = color === view.viewer, k = `${flip ? 'b' : 'r'}${far ? 'f' : 'n'}`, END = 6000;
+@@ -144,11 +144,11 @@ const SHOWS = {
+     run(put(ground, 'dusk', 800, 800, 3200, 3200), [{ opacity: 0 }, { opacity: .62, offset: .11 }, { opacity: .62, offset: .86 }, { opacity: 0 }], 0, END, 'linear');
+     if (far) run(img(put(ground, 'night', 800, -350, 2200, 740), 'night'), [{ opacity: 0 }, { opacity: 1, offset: .11 }, { opacity: 1, offset: .88 }, { opacity: 0 }], 0, END, 'linear');
+ 
+-    // the camera: in close, a jolt when something heavy happens, and out again
++    // the camera, for the winner only (the loser's own crypt is in full view, and the board stays as it is): in close, a jolt when something heavy happens, and out again
+     const holder = view.$('.board-holder'), f = view.$('.bl-static .flow').getBoundingClientRect(), h = holder.getBoundingClientRect(), u = f.width / W, Z = 1.6;
+-    const X = Math.max(h.width + 5 - (f.left - h.left + W * u) * Z, Math.min(-(f.left - h.left) * Z - 5, h.width / 2 - (f.left - h.left + cx * u) * Z)), Y = h.height * (far ? .74 : .88) - (f.top - h.top + base * u) * Z;
++    const X = Math.max(h.width + 5 - (f.left - h.left + W * u) * Z, Math.min(-(f.left - h.left) * Z - 5, h.width / 2 - (f.left - h.left + cx * u) * Z)), Y = h.height * .74 - (f.top - h.top + base * u) * Z;
+     const cam = (t, x = 0, y = 0, e = 'linear') => ({ transform: `translate(${(X + x).toFixed(1)}px, ${(Y + y).toFixed(1)}px) scale(${Z})`, offset: t / END, easing: e }), jolt = (t, a) => [[0, 0], [45, a], [100, -a * .7], [160, a * .45], [230, -a * .2], [300, 0]].map(([d, v]) => cam(t + d, v * .4, v));
+-    holder.style.transformOrigin = '0 0'; c.keep(holder.animate([{ transform: 'none', easing: 'cubic-bezier(.45,0,.25,1)' }, cam(700), ...jolt(OUT, 9), ...jolt(SLAM, 11), ...jolt(GONE - 60, 8), ...jolt(LAND, 9), cam(BACK, 0, 0, 'cubic-bezier(.45,0,.35,1)'), { transform: 'none', offset: 1 - 40 / END }, { transform: 'none' }], { duration: END })); c.after(() => { holder.style.transformOrigin = ''; });
++    if (far) { holder.style.transformOrigin = '0 0'; c.keep(holder.animate([{ transform: 'none', easing: 'cubic-bezier(.45,0,.25,1)' }, cam(700), ...jolt(OUT, 9), ...jolt(SLAM, 11), ...jolt(GONE - 60, 8), ...jolt(LAND, 9), cam(BACK, 0, 0, 'cubic-bezier(.45,0,.35,1)'), { transform: 'none', offset: 1 - 40 / END }, { transform: 'none' }], { duration: END })); c.after(() => { holder.style.transformOrigin = ''; }); }
+ 
+     const goal = Object.keys(view.m.nodes).find((n) => view.m.nodes[n].hq && view.m.nodes[n].hq !== color);
+     view.$(`.stack[data-node="${goal}"]`)?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 150, duration: 350, fill: 'both' }); c.after(() => holder.classList.add(`won-${goal}`));
