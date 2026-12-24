@@ -21,7 +21,7 @@ const art = {}, pics = {};
 export const winReady = (m) => art[m.id] ||= Promise.all((ART[m.id] || []).map((n) => { const im = pics[n] = new Image(); im.src = url(n); return im.decode().catch(() => {}); }));
 export const hasWin = (m) => !!SHOWS[m.id] && !still();
 
-// Returns { done, end }: done settles when the show is over, end() tidies up (also halfway, after a tap).
+// Returns { done, end }: done settles when the show is over, end() tidies up (also halfway).
 export function playWin(view, onBurst) {
   const air = document.createElement('div'), made = [], timers = [], last = [];
   const color = view.s.winner, flip = view.viewer === 'blue';
@@ -278,7 +278,7 @@ const SHOWS = {
     const box = [bx + bw / 2, by_ + bh / 2, bw, bh], holder = view.$('.board-holder'), goal = Object.keys(view.m.nodes).find((n) => view.m.nodes[n].hq && view.m.nodes[n].hq !== color);
     view.$(`.stack[data-node="${goal}"]`)?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 150, duration: 350, fill: 'both' }); c.after(() => holder.classList.add(`won-${goal}`));
 
-    // what stays, also after a tap: the castle in the winner's colour with its two pennants
+    // what stays: the castle in the winner's colour with its two pennants
     const old = [...view.$('.bl-static').querySelectorAll('.wind .pennant')].filter((el, i) => (i > 1) === far), wind = document.createElement('div'); wind.className = `wind${flip ? ' back' : ''}`; wind.style.cssText = 'left:0;top:0;width:100%;height:100%;opacity:1;overflow:visible'; stay.append(wind);
     const last = old.map((el) => run(el, [{ opacity: 1 }, { opacity: 0 }], FALL, 60));
     (far ? [[709, -3, .74], [889, -3, .74]] : [[675, 1249, 1], [926, 1248, 1]]).forEach(([x, y, k], i) => {
@@ -367,7 +367,7 @@ const SHOWS = {
     const deep = level(boats[0].parentNode.querySelector('u')), low = level(over ? null : sea.querySelector('img:not(.lap)')), sky = level(null), deck = level(null), ground = document.createElement('div'); ground.className = 'flow winshow'; view.$('.bl-static').append(ground); made.push(ground); view.fitBoard();
     // a copy of a boat keeps bobbing exactly as the boat itself does
     const twin = (u, turned) => { const el = u.cloneNode(); el.style.visibility = ''; if (turned) img(el, `bay2d-${v}-turned`); return el; }, sync = (el, u) => { const a = el.getAnimations()[0], b = u.getAnimations()[0]; if (a && b) a.currentTime = b.currentTime; }, fill = (el) => { Object.assign(el.style, { left: 0, top: 0, width: '100%', height: '100%' }); return el; };
-    for (const n of foes) { // the ships in their new colour, for good; also after a tap
+    for (const n of foes) { // the ships in their new colour, for good
       const u = boats[SHIP[n][0]], el = twin(u, true); el.classList.add('winshow'); el.style.opacity = 0; u.after(el); sync(el, u); c.after(() => { el.getAnimations().forEach((a) => a.effect?.getKeyframes().some((k) => 'opacity' in k) && a.cancel()); el.style.opacity = 1; u.style.visibility = 'hidden'; });
       if (n !== goal) run(el, [{ opacity: 0 }, { opacity: 1 }], UP + 450, 400);
     }
@@ -497,7 +497,7 @@ const SHOWS = {
     const layer = () => { const el = document.createElement('div'); el.className = 'flow winshow'; view.$('.bl-static').append(el); return el; }, stay = layer(), ground = layer(); made.push(ground); view.fitBoard();
     const [px, py, pw, ph] = far ? [950, -120, 370, 330] : [76, 1190, 420, 404], cabin = img(put(stay, 'cabin', px + pw / 2, py + ph / 2, pw, ph), `cabin-${v}${far ? 'f' : 'n'}`); made.splice(made.indexOf(cabin), 1);
     const kept = run(cabin, [{ opacity: 1 }, { opacity: 1 }], LAND + 250, 1, 'linear', 'forwards'), holder = view.$('.board-holder'), goal = Object.keys(view.m.nodes).find((n) => view.m.nodes[n].hq && view.m.nodes[n].hq !== color);
-    view.$(`.stack[data-node="${goal}"]`)?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 1150, duration: 350, fill: 'both' }); c.after(() => { kept.finish(); holder.classList.add(`won-${goal}`); }); // it stays, also after a tap
+    view.$(`.stack[data-node="${goal}"]`)?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 1150, duration: 350, fill: 'both' }); c.after(() => { kept.finish(); holder.classList.add(`won-${goal}`); }); // it stays
     const night = put(ground, 'dusk', 800, 800, 3200, 3200); run(night, [{ opacity: 0 }, { opacity: .5, offset: .1 }, { opacity: .5, offset: .9 }, { opacity: 0 }], 0, END, 'linear');
     for (const [cls, ms, o] of [['snow', 5200, .95], ['snow small', 8200, .8]]) { const box = put(air, 'snowfall', 800, 700, 2000, 2400), el = document.createElement('div'); el.className = cls; box.append(el); el.animate([{ transform: 'translate(-3%, -25%)' }, { transform: 'none' }], { duration: ms, iterations: Infinity }); run(box, [{ opacity: 0 }, { opacity: o, offset: .12 }, { opacity: o, offset: .9 }, { opacity: 0 }], 0, END, 'linear'); }
 
@@ -565,7 +565,7 @@ const SHOWS = {
     const k2 = `${flip ? 'r' : 'b'}${k[1]}`, n2 = AT[k2], nx = n2[0] + 170 + cx - n2[2], ny = n2[1] + 150 + (k2 === 'bn' ? -14 : base - n2[4]); // the winner's crypt, from the board seen from the other side
     const layer = () => { const el = document.createElement('div'); el.className = 'flow winshow'; view.$('.bl-static').append(el); return el; }, stay = layer(), ground = layer(); made.push(ground); view.fitBoard();
     const kept = [img(put(stay, 'crypt bare', ox + 170, oy + 150, 340, 300), `crypt-${k}`), img(put(stay, 'crypt', nx, ny, 340, 300), `crypt-${k2}`)]; made.splice(made.indexOf(kept[0]), 2);
-    const keep = kept.map((el) => run(el, [{ opacity: 1 }, { opacity: 1 }], BACK, 1, 'linear', 'forwards')); c.after(() => keep.forEach((a) => a.finish())); // it stays, also after a tap
+    const keep = kept.map((el) => run(el, [{ opacity: 1 }, { opacity: 1 }], BACK, 1, 'linear', 'forwards')); c.after(() => keep.forEach((a) => a.finish())); // it stays
     img(put(ground, 'crypt bare', ox + 170, oy + 150, 340, 300), `crypt-${k}`).animate([{ opacity: 1 }, { opacity: 1 }], { duration: END, fill: 'both' });
     run(put(ground, 'dusk', 800, 800, 3200, 3200), [{ opacity: 0 }, { opacity: .62, offset: .11 }, { opacity: .62, offset: .86 }, { opacity: 0 }], 0, END, 'linear');
     if (far) run(img(put(ground, 'night', 800, -350, 2200, 740), 'night'), [{ opacity: 0 }, { opacity: 1, offset: .11 }, { opacity: 1, offset: .88 }, { opacity: 0 }], 0, END, 'linear');

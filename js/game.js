@@ -124,18 +124,19 @@ export class GameView {
     this.render();
   }
 
-  // The board celebrates a win (js/win.js) before the result shows; a tap skips it. Boards without one go straight on.
+  // The board celebrates a win (js/win.js) before the result shows; it always plays to its end. Boards without one go straight on.
   celebrate(wait = 500) {
     if (this.s.phase !== 'over' || this.s.reason === 'resign' || !hasWin(this.m)) return;
-    let skip; const tapped = new Promise((r) => { skip = r; });
-    this.winning = { skip, from: performance.now() };
+    this.winning = true;
     this.winDone = (async () => {
-      const pics = winReady(this.m); await Promise.race([new Promise((r) => { this.winTimer = setTimeout(r, wait); }), tapped]);
-      await Promise.race([pics, tapped, new Promise((r) => setTimeout(r, 2500))]);
-      if (!this.root.isConnected) return;
-      const show = playWin(this, () => this.endSound(true));
-      await Promise.race([show.done, tapped]); show.end();
-      this.winning = null; if (this.root.isConnected) this.render();
+      let show; const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+      try {
+        const pics = winReady(this.m); await pause(wait); await Promise.race([pics, pause(2500)]);
+        if (!this.root.isConnected) return;
+        show = playWin(this, () => this.endSound(true)); await show.done;
+      } catch (e) { console.error(e); } // the result shows all the same
+      show?.end();
+      this.winning = false; if (this.root.isConnected) this.render();
     })();
   }
 
@@ -419,7 +420,7 @@ export class GameView {
         <button class="btn go big" data-act="ready">I'm ${esc(this.o.names[s.current])}</button></div></div>`;
       return;
     }
-    if (this.winning) { if (!layer.querySelector('.win-skip')) layer.innerHTML = '<div class="win-skip" data-act="win-skip"></div>'; return; }
+    if (this.winning) { if (!layer.querySelector('.win-cover')) layer.innerHTML = '<div class="win-cover"></div>'; return; }
     if (s.phase === 'over' && !this.dismissedOver) {
       const won = this.o.mode === 'local' ? null : s.winner === this.viewer;
       const reason = { hq: 'H.Q. captured!', medals: 'Medal objective reached!', stuck: 'A player could not draw or place — most medals wins (ties go against the stuck player).', resign: won === null ? `${esc(this.o.names[E.other(s.winner)])} resigned.` : won ? 'Your opponent resigned.' : 'You resigned.' }[s.reason] || '';
@@ -653,7 +654,6 @@ export class GameView {
       case 'close-sheet': this.$('.sheet-layer').innerHTML = ''; return this.renderOverlay();
       case 'jam-ok': { this.$('.sheet-layer').innerHTML = ''; const f = this.afterJam; this.afterJam = null; return f?.(); }
       case 'ready': this.passScreen = false; this.showRecapFor(this.s); return this.render();
-      case 'win-skip': if (this.winning && performance.now() - this.winning.from > 900) this.winning.skip(); return;
       case 'see-board': this.dismissedOver = true; return this.render();
       case 'exit': return this.o.onExit?.();
       case 'rematch': return this.o.onRematch?.();

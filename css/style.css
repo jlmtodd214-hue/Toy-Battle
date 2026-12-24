@@ -983,7 +983,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 @keyframes cityFlare { 0% { transform: scale(.3); opacity: 0; } 14% { transform: scale(1.15); opacity: 1; } 55% { transform: none; opacity: .85; } 100% { transform: scale(.8); opacity: 0; } }
 @keyframes cityMote { 0% { transform: translateY(60%) scale(.3); opacity: 0; } 30% { transform: translateY(-20%) scale(1); opacity: 1; } 100% { transform: translateY(-260%) scale(.4); opacity: 0; } }
 /* a win (js/win.js): everything here moves by script, so it plays once and leaves */
-.win-skip { position: absolute; inset: 0; }
+.win-cover { position: absolute; inset: 0; }
 .flow.winshow { overflow: visible; }
 .winshow > *, .city .winveil { position: absolute; opacity: 0; will-change: transform, opacity; }
 .city .winveil { inset: -40% -60%; background: #0b1040; }
