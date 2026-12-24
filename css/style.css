@@ -1009,3 +1009,9 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .winshow .banner { overflow: hidden; opacity: 1; }
 .winshow .banner u { inset: 0; position: absolute; background: url(../assets/boards/fort2d-banners.webp) 0 0 / 700% 200% no-repeat; }
 .winshow .rod { border-radius: 99px; background: linear-gradient(#ffe48a, #f2ae2c 45%, #a8650f); box-shadow: 0 2px 3px #0006; }
+.winshow .bit { border-radius: 2px; }
+.flow.pitch.winshow .film { opacity: 0; }
+.flow.pitch.winshow .early u, .flow.pitch.winshow .early b { animation-delay: -.3s; } /* so that a loop ends as the catch begins */
+.flow.pitch.winshow .late u { animation: filmDown 2.8s steps(5) 2.2s both, filmLap 1.12s steps(2) 5s infinite; }
+@keyframes filmLap { from { transform: translateY(-60%); } to { transform: translateY(-100%); } }
+.flow.pitch.winshow .late b { animation: filmAcross .56s steps(8) 2.2s infinite backwards; }
