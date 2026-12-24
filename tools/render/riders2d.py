@@ -80,9 +80,11 @@ def frame(n, P, x, y, p):
 GRAB, LONG, BIG = .85, 2.8, 300
 def prize():
     b = cv2.imread('assets/boards/stadium2d-bits.webp', -1).astype(np.float32); b[..., :3] *= b[..., 3:] / 255; return b[0:44, 400:444].copy(), b[100:180, 300:353].copy()
+# From 1.68 seconds on (the last two rows) the film can go round and round, for the lap of honour: one gust of wind and two waves of the arm.
 def caught(n, P, x, y, t):
-    r = keys(t, (0, 0), (.7, 1.1), (.95, 1.25), (1.45, -.45), (2.1, -.2), (2.8, -.35)); X, Y = wind(n, t / 2.5 % 1, x, y, (30 * r, 10 * r, -4 * r, 8 * r + 2.5 * np.sin(TAU * t / 1.4)))
-    shut = st(GRAB - .03, GRAB + .05, t); go = keys(t, (0, 0), (.2, -.4), (.74, 1), (1, 1), (1.4, .15), (2.8, .15)); pump = 7 * np.sin(TAU * (t - 1.5) / .62) * st(1.45, 1.6, t)
+    r = keys(t, (0, 0), (.7, 1.1), (.95, 1.25), (1.45, -.45), (1.68, -.3), (2.8, -.3)); p = t / 2.5 if t < 1 else .4 + .4 * (t - 1) + .3625 * (t - 1) ** 2 if t < 1.68 else .8396 + (t - 1.68) / 1.12
+    X, Y = wind(n, p % 1, x, y, (30 * r, 10 * r, -4 * r, 8 * r + 2.5 * np.sin(TAU * p)))
+    shut = st(GRAB - .03, GRAB + .05, t); go = keys(t, (0, 0), (.2, -.4), (.74, 1), (1, 1), (1.4, .15), (2.8, .15)); pump = 7 * np.sin(TAU * (t - 1.5) / .56) * st(1.45, 1.6, t)
     if n == 'red':
         o = read(P['base'], X, Y); arm = P['arm']; deg = keys(t, (0, 0), (.22, 10), (.74, -7), (1, -7), (1.45, -27), (2.8, -27)) + pump; ax, ay = turned(X, Y, (588, 296), deg)
     elif t < .16: return read(P['base'], X, Y)
