@@ -1,0 +1,146 @@
+diff --git a/css/style.css b/css/style.css
+index 44e83a3..f7a5983 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -1063,6 +1063,14 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .winshow .limp { clip-path: inset(0 0 30% 0); transform-origin: 50% 90%; }
+ .winshow .spot { border-radius: 50%; background: radial-gradient(closest-side, #4a2408, #4a240800); }
+ .winshow .flare { background: radial-gradient(50% 15% at 50% 15%, #fff 0 40%, rgb(var(--c)) 70%, rgb(var(--c), 0)), linear-gradient(rgb(var(--c), 0) 12%, rgb(var(--c), .9) 18%, rgb(var(--c), 0)) 50% 0 / 34% 100% no-repeat; }
++.winshow .evening { background: linear-gradient(#0c1a3c, #0a1636); }
++.winshow .lamplit { border-radius: 50%; background: radial-gradient(closest-side, #fff0b0d0, #ffc24e90 22%, #ff9a2c3c 55%, #ff8a1c00); }
++.winshow .shineon { border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--c), .7), rgb(var(--c), .25) 50%, rgb(var(--c), 0)); }
++.winshow .blaze { border-radius: 50%; background: radial-gradient(closest-side, #fff 0 52%, #ffe79a 66%, #ffb84090 80%, #ffa02000); }
++.winshow .actor, .winshow .actor div { position: absolute; }
++.winshow .actor .pict { opacity: 1; }
++.winshow .actor { transform-origin: 50% 90%; will-change: transform; }
++.winshow .sparks { pointer-events: none; }
+ .winshow .gun, .winshow .coin { background: 0 0 / 100% 100% no-repeat; }
+ .winshow .gun { position: absolute; opacity: 0; transform-origin: 40% 90%; will-change: transform; }
+ .winshow .hull { transform-origin: 50% 82%; }
+diff --git a/js/win.js b/js/win.js
+index 36c78e4..f918d97 100644
+--- a/js/win.js
++++ b/js/win.js
+@@ -2,6 +2,7 @@
+ // them, is written in board units (1600 x 1600), and moves only opacity and transform. The game view starts it (celebrate).
+ import { lay, templeBeam } from './board.js';
+ import { playShow } from './show.js';
++import { fireworks } from './sparks.js';
+ import { JOINTS, bones, layer, shade } from './kraken.js';
+ 
+ const W = 1600, pc = (v) => `${+(v / W * 100).toFixed(3)}%`, RGB = { red: '255, 62, 70', blue: '44, 128, 255' };
+@@ -12,7 +13,8 @@ const ART = { clouds2d: ['clouds2d-bits', 'clouds2d-bow-r', 'clouds2d-bow-b'], f
+   attic2d: ['attic2d-hand', 'attic2d-hole', 'attic2d-night', 'attic2d-clods', 'attic2d-crypt-rf', 'attic2d-crypt-rn', 'attic2d-crypt-bf', 'attic2d-crypt-bn', 'fort2d-fire', 'clouds2d-bits'],
+   winter2d: ['sleigh-away', 'sleigh-toward', 'present-red', 'present-blue', 'gifts', 'smoke', 'cabin-rf', 'cabin-rn', 'cabin-bf', 'cabin-bn'].map((n) => `winter2d-${n}`).concat('clouds2d-bits'),
+   bay2d: ['arm-reach', 'arm-whip', 'arm-back', 'arm-coil', 'gun-near', 'gun-far', 'r-turned', 'b-turned', 'splash', 'foam'].map((n) => `bay2d-${n}`).concat('fort2d-fire'),
+-  trenches2d: ['back', 'front', 'roll', 'chute', 'heap', 'far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`]).concat('open', 'bare-far', 'bare-near', 'deck', 'puffs', 'shade').map((n) => `trenches2d-w-${n}`).concat('trenches2d-flags') };
++  trenches2d: ['back', 'front', 'roll', 'chute', 'heap', 'far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`]).concat('open', 'bare-far', 'bare-near', 'deck', 'puffs', 'shade').map((n) => `trenches2d-w-${n}`).concat('trenches2d-flags'),
++  hills2d: ['dab', 'cart', 'wheel', 'rockets', 'dragon-r', 'dragon-b', 'doors', 'hide-far', 'hide-near'].map((n) => `hills2d-w-${n}`) };
+ const url = (name) => new URL(`assets/boards/${name}.webp`, document.baseURI).href;
+ const art = {}, pics = {};
+ export const winReady = (m) => art[m.id] ||= Promise.all((ART[m.id] || []).map((n) => { const im = pics[n] = new Image(); im.src = url(n); return im.decode().catch(() => {}); }));
+@@ -68,6 +70,91 @@ const CRACKS = '<svg viewBox="0 0 640 400"><path fill="#54f08a" stroke="#2b1c0c"
+ const BLADES = '<svg viewBox="-50 -50 100 100"><circle r="48" fill="#fff" opacity=".13"/><circle r="44" fill="none" stroke="#fff4d6" stroke-width="7" opacity=".2"/>' + [0, 120, 240].map((a) => `<g transform="rotate(${a})"><path d="M-3 0C-9-16-9-38-3-47Q2-51 6-46C9-34 6-14 3 0Z" fill="#8a5528" stroke="#3c2210" stroke-width="1.6"/><path d="M-6.5-36Q-6-44-3-47Q2-51 6-46Q7.6-41 7-36Z" fill="#f3dfae"/></g>`).join('') + '</svg>';
+ 
+ const SHOWS = {
++  // The Shire: at dusk Dab the gardener pushes a cart of fireworks out from behind the winner's house. The rockets fly, out of the
++  // biggest bursts a dragon of sparks, and it goes down the other house's chimney: the doors and the flag come out in the winner's colour.
++  hills2d(c) {
++    const { view, color, air, put, run, burst, made } = c, far = color === view.viewer, v = color[0], END = 8400, STOP = 1750, LIT = 2250, LAUNCH = 3150, BIRTH = 3750, DIVE = 2700, BOOM = BIRTH + DIVE;
++    const img = (el, name) => { el.style.backgroundImage = `url(${url(`hills2d-w-${name}`)})`; return el; }, by = (x, y, w, h) => `translate(${(x / w * 100).toFixed(2)}%, ${(y / h * 100).toFixed(2)}%)`, sec = (x) => x / END;
++    const inside = (host, cls, l, t, w, h) => { const el = document.createElement('div'); el.className = cls; el.style.cssText = `left:${l}%;top:${t}%;width:${w}%;height:${h}%`; host.append(el); return el; }, cell = (el, name, i, n) => { img(el, name); el.style.backgroundSize = `${n * 100}% 100%`; el.style.backgroundPosition = `${i / (n - 1) * 100}% 0`; return el; };
++    const layer = () => { const el = document.createElement('div'); el.className = 'flow winshow'; view.$('.bl-static').append(el); return el; }, stay = layer(), ground = layer(); made.push(ground); view.fitBoard();
++    const goal = Object.keys(view.m.nodes).find((n) => view.m.nodes[n].hq && view.m.nodes[n].hq !== color), holder = view.$('.board-holder');
++    view.$(`.stack[data-node="${goal}"]`)?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 150, duration: 350, fill: 'both' }); c.after(() => holder.classList.add(`won-${goal}`));
++    const HOT = '255, 214, 120', WHITE = '255, 244, 214', C = v === 'r' ? '255, 74, 60' : '70, 140, 255', C2 = v === 'r' ? '255, 150, 60' : '110, 220, 255', PARTY = [[C, HOT], ['120, 255, 130', WHITE], [HOT, C], ['214, 120, 255', C2], [C2, WHITE], [C, WHITE], ['255, 130, 200', HOT]];
++
++    // what stays: the doors (the far side has a second house) and the flag
++    const last = [], door = (x, y, i, at) => { const el = cell(put(stay, 'pict', x, y, 130, 130), 'doors', i + (v === 'b' ? 1 : 0), 6); made.pop(); last.push(run(el, [{ opacity: 0 }, { opacity: 1 }], at, 1)); };
++    const [dx, dy, dr, chx, chy] = far ? [805, 133, 38, 757, 12] : [803, 1483, 54, 752, 1310]; door(dx, dy, far ? 0 : 2, BOOM + 170); if (far) door(181, 302, 4, BOOM + 620);
++    const banner = view.$('.bl-static').querySelectorAll('.shire .banner')[far ? 1 : 0], cloth = banner?.firstElementChild;
++    if (cloth) { last.push(run(cloth, [{ top: v === 'b' ? 0 : '-100%' }, { top: v === 'b' ? '-100%' : 0 }], BOOM + 520, 1, 'steps(1, end)')); banner.style.transformOrigin = '5% 50%'; run(banner, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)', offset: .3 }, { transform: 'scaleX(0)', offset: .4 }, { transform: 'scale(1.3, 1.2)', offset: .7 }, { transform: 'scaleX(1)' }], BOOM + 320, 620, 'ease-in-out', 'none'); }
++    c.after(() => last.forEach((a) => a.finish()));
++
++    // dusk, with lamplight showing in it, and the light the bursts throw on the grass
++    const night = [{ opacity: 0 }, { opacity: 1, offset: sec(650) }, { opacity: 1, offset: sec(7450) }, { opacity: 0 }], dusk = (k) => night.map((f) => ({ ...f, opacity: f.opacity * k }));
++    run(put(ground, 'evening', 800, 800, 3200, 3200), dusk(.62), 0, END, 'linear');
++    [[704, 1477, 1.3], ...(far ? [] : [[914, 1477, 1.3]]), [733, 122, 1], [878, 122, 1], [343, 460, 1], [470, 460, 1], [1147, 787, 1.1], [1288, 787, 1.1], [101, 299, 1], [257, 285, 1]].forEach(([x, y, k]) => run(put(ground, 'lamplit', x, y, 150 * k, 150 * k), night, 0, END, 'linear'));
++    const shineOn = (x, y, at, size, col, o = .5) => { const el = put(ground, 'shineon', x, y, size, size); el.style.setProperty('--c', col); run(el, [{ opacity: 0 }, { opacity: o, offset: .12 }, { opacity: 0 }], at, 900); };
++
++    // Dab and his cart, coming round the hill. `wings` hides what is still behind it, and the hill's own edge lies over them
++    const home = far, z = home ? 1.06 : .8, D = 216 * z, CT = 236 * z, foot = home ? 1462 : 206, edge = home ? 860 : 846, stopX = home ? 1214 : 1006, startX = edge - 130 * z, low = home ? 74 : -34, host = home ? air : ground, WW = 700, WH = 700;
++    const wings = put(host, 'pit', edge + WW / 2, foot + 40 - WH / 2, WW, WH), at = (el, x, y, w, h) => Object.assign(el.style, { left: `${(x - edge - w / 2) / WW * 100}%`, top: `${(y - foot - 40 + WH - h / 2) / WH * 100}%`, width: `${w / WW * 100}%`, height: `${h / WH * 100}%` });
++    const actor = (x, w, base) => { const el = document.createElement('div'); el.className = 'actor'; wings.append(el); at(el, x, foot - (base / 1024 - .5) * w, w, w); return el; };
++    const cart = actor(stopX, CT, 940), dab = actor(stopX - 130 * z, D, 940), back = startX - stopX, T0 = 450, walk = STOP - T0;
++    const roll = (w) => [...Array(21)].map((_, i) => { const p = i / 20, e = p < .85 ? p * 1.06 : 1 - (1 - p) ** 2 * 4.4; const x = back * (1 - e), hill = Math.max(0, 1 - e * 2.1); return { transform: `${by(x, low * hill * hill + (i % 2 ? -2.5 * z : 0), w, w)} rotate(${i === 20 ? 0 : (i % 2 ? .8 : -.8) - hill * 6}deg)`, offset: p }; });
++    run(cart, roll(CT), T0, walk, 'linear'); [cart, dab].forEach((el) => run(el, [{ opacity: 1 }, { opacity: 1, offset: .94 }, { opacity: 0 }], 0, END, 'linear'));
++    const box = cell(inside(cart, 'pict', 0, 0, 100, 100), 'cart', 0, 4), small = cell(inside(cart, 'pict', 0, 0, 100, 100), 'cart', 1, 4), big = cell(inside(cart, 'pict', 0, 0, 100, 100), 'cart', 2, 4); cart.append(big, small, box);
++    const face = inside(cart, 'pict', (746 - 158) / 10.24, (765 - 158) / 10.24, 30.86, 30.86), wheel = img(inside(face, 'pict', 0, 0, 100, 100), 'wheel'); face.style.transformOrigin = wheel.style.transformOrigin = '50% 50%'; face.style.transform = 'scaleX(.753)'; run(wheel, [{ transform: 'rotate(-740deg)' }, { transform: 'rotate(0)' }], T0, walk, 'cubic-bezier(.3,.3,.6,1)');
++    const pusher = inside(dab, 'actor', 0, 0, 100, 100), legs = [1, 2].map((i) => cell(inside(pusher, 'pict', 0, 0, 100, 100), 'dab', i, 4)), trunk = cell(inside(pusher, 'pict', 0, 0, 100, 100), 'dab', 0, 4), hooray = cell(inside(dab, 'pict', 0, 0, 100, 100), 'dab', 3, 4), TURN = STOP + 230;
++    run(dab, roll(D), T0, walk, 'linear', 'backwards'); legs[0].style.transformOrigin = '40% 63%'; legs[1].style.transformOrigin = '55% 63%';
++    const steps = 6; legs.forEach((el, i) => run(el, [...Array(steps + 1)].map((_, j) => ({ transform: `rotate(${j === steps ? 0 : j % 2 ? (i ? 46 : -44) : 0}deg)`, easing: 'ease-in-out' })), T0, walk, 'linear')); run(trunk, [...Array(13)].map((_, j) => ({ transform: `translateY(${j % 2 ? -2.4 : 0}%)`, easing: 'ease-in-out' })), T0, walk, 'linear');
++    // he sees the fuse, jumps back and cheers
++    const tick = (el, a, b) => run(el, [{ opacity: 1 }, { opacity: 1 }], a, b - a, 'linear', 'none'); tick(pusher, 0, TURN); tick(hooray, TURN, END); pusher.style.opacity = hooray.style.opacity = 0;
++    const hop = (a, ms, x0, x1, h, r = 0) => [[a, x0, 0, 0], [a + ms * .25, x0 + (x1 - x0) * .25, -h * .75, r * .6], [a + ms * .5, (x0 + x1) / 2, -h, r], [a + ms * .75, x0 + (x1 - x0) * .75, -h * .75, r * .6], [a + ms, x1, 0, 0]], AWAY = (home ? -34 : -12) * z;
++    const hops = [...hop(TURN - 60, 380, 0, AWAY, 46 * z, -8), ...[[2900, 1, 26], [3420, -1, 26], [3900, 1, 46], [4900, -1, 30], [5700, 1, 30], [6420, -1, 60], [6860, 1, 60], [7300, -1, 60], [7740, 1, 44]].flatMap(([a, s, h]) => hop(a, 380, AWAY, AWAY, h * z, s * 7))];
++    const H0 = TURN - 60; run(dab, [...hops.map(([t, x, y, r]) => ({ transform: `${by(x, y, D, D)} rotate(${r}deg)`, offset: (t - H0) / (END - H0) })), { transform: by(AWAY, 0, D, D), offset: 1 }], H0, END - H0, 'linear', 'none');
++    run(cart, [...Array(13)].map((_, i) => ({ transform: i === 12 ? 'none' : `${by((i % 2 ? 3 : -3) * z, i % 3 ? 0 : -3 * z, CT, CT)} rotate(${(i % 2 ? 1 : -1) * 1.3}deg)` })), LAUNCH - 560, 600, 'linear', 'none');
++    const HB = home ? [edge + 80, 1440, 160, 300] : [edge + 65, 110, 130, 220], hill = img(put(host, 'pict', ...HB), `hide-${home ? 'near' : 'far'}`), shaded = put(host, 'evening', ...HB), gone = home ? END : STOP - 420, off = (list) => (home ? list : [...list.filter((f) => f.offset === undefined ? 0 : f.offset < sec(gone)), { opacity: list[1].opacity, offset: sec(gone) }, { opacity: 0, offset: sec(gone + 130) }, { opacity: 0 }]);
++    run(hill, off([{ opacity: 1, offset: 0 }, { opacity: 1, offset: sec(650) }, { opacity: 1 }]), 0, END, 'linear', 'none'); shaded.style.maskImage = shaded.style.webkitMaskImage = hill.style.backgroundImage; shaded.style.maskSize = shaded.style.webkitMaskSize = '100% 100%'; run(shaded, off([{ opacity: 0, offset: 0 }, ...dusk(.62).slice(1)]), 0, END, 'linear', 'none');
++    run(put(host, 'lamplit', home ? 914 : 878, home ? 1477 : 122, home ? 190 : 150, home ? 190 : 150), home ? night : off([{ opacity: 0, offset: 0 }, ...night.slice(1)]), 0, END, 'linear', 'none');
++
++    // the sky: all the sparks are drawn on one canvas
++    const sky = put(air, 'sparks', 800, 800, 2000, 2000); sky.remove(); const canvas = document.createElement('canvas'); canvas.className = 'sparks'; canvas.style.cssText = sky.style.cssText; air.append(canvas); const show = fireworks(canvas, [-200, -200, 2000, 2000]);
++    const onCart = (X, Y) => [stopX + (X / 1024 - .5) * CT, foot + (Y - 940) / 1024 * CT];
++    const FUSE = [[950, 620], [930, 540], [900, 470], [850, 462], [800, 500]], fuseAt = (t) => { const p = Math.min(3.999, t / (LIT - STOP + 120) * 4), i = Math.floor(p), f = p - i; return onCart(FUSE[i][0] + (FUSE[i + 1][0] - FUSE[i][0]) * f, FUSE[i][1] + (FUSE[i + 1][1] - FUSE[i][1]) * f); };
++    show.shed(STOP - 120, LIT - STOP + 120, fuseAt, [HOT, WHITE], { every: 9, n: 2, spread: 3, life: [160, 380], size: 7 * z, fall: 120 }); for (let t = STOP - 120; t < LIT; t += 40) { const [x, y] = fuseAt(t - STOP + 120); show.spark(t, x, y, 0, 0, 90, HOT, 26 * z, { fall: 0, tail: 0 }); }
++    // the rockets: [when it bursts, where, size]
++    const [ox, oy] = onCart(560, 420), SPOTS = [[330, 480, .9], [1240, 640, .85], [760, 330, .9], [480, 1010, 1], [1130, 1010, .95], [820, 640, 1], [250, 760, .85]], KIND = ['flower', 'ring', 'crackle', 'star', 'willow', 'flower', 'ring'];
++    const sheetW = 1150;
++    const launch = (from, x, y, t0, ms, h, pic) => { const bigger = pic === 5, w = h * (bigger ? 300 / 420 : 170 / 420), el = img(put(air, 'pict skyrocket', from[0], from[1], w, h), 'rockets'), cw = bigger ? 300 : 170; el.style.backgroundSize = `${sheetW / cw * 100}% 100%`; el.style.backgroundPosition = `${pic * 170 / (sheetW - cw) * 100}% 0`;
++      const mx = from[0] + (x - from[0]) * .35, my = Math.min(from[1], y) - (home ? 120 : 60) * (bigger ? 1.4 : 1), q = (p) => { const e = p < .5 ? 1.5 * p * p + .25 * p : 1 - (1 - p) * (1.15 - .15 * p) , u = Math.max(0, Math.min(1, e)); return [(1 - u) ** 2 * from[0] + 2 * u * (1 - u) * mx + u * u * x, (1 - u) ** 2 * from[1] + 2 * u * (1 - u) * my + u * u * y]; };
++      run(el, [...Array(17)].map((_, i) => { const p = i / 16, [X, Y] = q(p), [A, B] = q(Math.min(1, p + .03)), [A0, B0] = q(Math.max(0, p - .03)); return { transform: `${by(X - from[0], Y - from[1], w, h)} rotate(${(Math.atan2(A - A0, B0 - B) * 180 / Math.PI).toFixed(1)}deg) scale(${(1 + p * (bigger ? .9 : .25)).toFixed(2)})`, opacity: 1 }; }), t0, ms, 'linear', 'none');
++      show.shed(t0, ms, (t) => q(Math.max(0, t / ms - .04)), [HOT, WHITE, '255, 150, 60'], { every: bigger ? 5 : 9, n: 2, spread: bigger ? 9 : 5, size: bigger ? 9 : 6, life: [280, 640] }); };
++    SPOTS.forEach(([x, y, k], i) => { const t0 = LIT + i * 118, ms = 560; launch([ox + (i * 37 % 90 - 45) * z, oy], x, y, t0, ms, 84 * z, [1, 2, 4][i % 3]); show.burst(t0 + ms, x, y, k, ...PARTY[i], KIND[i]); shineOn(x, y + 60, t0 + ms, 900, PARTY[i][0]); });
++    run(small, [{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], LIT, 7 * 118, 'steps(4, end)'); tick(big, 0, LAUNCH); tick(box, 0, END); small.style.opacity = 1; big.style.opacity = 0;
++    for (let i = 0; i < 60; i++) { const [x, y] = onCart(560, 470); show.spark(LIT + i * 15, x, y, (Math.random() - .5) * 420 * z, -Math.random() * 420 * z, 420, i % 2 ? HOT : WHITE, 7 * z, { fall: 700 }); }
++
++    // the biggest one, and the dragon that comes out of it
++    const PTS = far ? [[0, 800, 840, .2], [330, 800, 650, .95], [820, 1130, 440, 1], [1240, 1180, 880, 1.1], [1680, 640, 990, 1.05], [2080, 380, 560, .9], [2420, 590, 180, .6], [DIVE, chx, chy, .1]] : [[0, 800, 760, .2], [330, 800, 570, .95], [820, 450, 390, .95], [1240, 350, 800, 1.05], [1680, 720, 1060, 1.1], [2060, 1120, 800, 1], [2420, 900, 960, .66], [DIVE, chx, chy, .1]];
++    const [bx, by0] = [PTS[0][1], PTS[0][2]]; launch(onCart(700, 330), bx, by0, LAUNCH, BIRTH - LAUNCH, 118 * z, 5); show.burst(BIRTH, bx, by0, 1.5, C, HOT, 'flower'); show.burst(BIRTH + 60, bx, by0, 1.2, C2, WHITE, 'willow'); shineOn(bx, by0, BIRTH, 1900, C, .8);
++    run(put(air, 'flash', bx, by0, 860, 860), [{ transform: 'scale(.1)', opacity: 0 }, { transform: 'scale(.8)', opacity: .8, offset: .2 }, { transform: 'scale(1)', opacity: 0 }], BIRTH - 40, 620);
++    const way = flight(PTS, DIVE, 30), DW = 720, wyrm = put(air, 'film4 wyrm', 0, 0, DW, DW), sheet = img(inside(wyrm, 'pict', 0, 0, 600, 400), `dragon-${v}`);
++    run(wyrm, way.map((p, i) => ({ transform: `${by(p.x, p.y, DW, DW)} rotate(${(i < 2 ? 0 : p.r).toFixed(1)}deg) scale(${p.k.toFixed(3)})`, opacity: 1, offset: Math.min(1, p.t / DIVE) })), BIRTH, DIVE, 'linear', 'none');
++    const loop = sheet.animate([...[...Array(24)].map((_, n) => ({ transform: `translate(${-(n % 6) * 100 / 6}%, ${-Math.floor(n / 6) * 25}%)`, offset: n / 24, easing: 'steps(1, end)' })), { transform: 'none', offset: 1 }], { duration: 760, iterations: Infinity }); c.keep(loop);
++    const where = (t, side = 0) => { const p = way[Math.min(way.length - 1, Math.round(t / 30))], a = p.r * Math.PI / 180, off = side * DW * .4 * p.k, d = DW * (side ? -.08 : .3) * p.k; return [p.x + Math.cos(a) * off - Math.sin(a) * d, p.y + Math.sin(a) * off + Math.cos(a) * d]; };
++    show.shed(BIRTH + 150, DIVE - 200, (t) => where(t + 150), [C, HOT, C2], { every: 9, n: 2, spread: 22, size: 9, life: [500, 1000] }); for (const s of [-1, 1]) show.shed(BIRTH + 300, DIVE - 500, (t) => where(t + 300, s), [C, HOT], { every: 20, spread: 14, size: 7, life: [400, 800] });
++    for (let t = 200; t < DIVE - 200; t += 260) { const [x, y] = where(t); shineOn(x, y, BIRTH + t - 100, 800, C, .42); }
++
++    // down the chimney: the house fills with light, sparks shoot out of the top, and the doors change
++    burst(BOOM); const hz = far ? .8 : 1.15;
++    run(put(air, 'flash', dx, dy - 40 * hz, 760 * hz, 760 * hz), [{ transform: 'scale(.1)', opacity: 0 }, { transform: 'scale(.8)', opacity: 1, offset: .16 }, { transform: 'scale(1)', opacity: 0 }], BOOM - 30, 900); shineOn(dx, dy, BOOM, 1700 * hz, C, .9);
++    run(put(air, 'rays', dx, dy, 1100 * hz, 1100 * hz), [{ transform: 'scale(.15) rotate(0)', opacity: 0 }, { transform: 'scale(.8) rotate(16deg)', opacity: .8, offset: .2 }, { transform: 'scale(1) rotate(44deg)', opacity: 0 }], BOOM + 60, 1500);
++    run(put(air, 'blaze', dx, dy, dr * 2.5, dr * 2.5), [{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .45 }, { opacity: 0 }], BOOM - 20, 900); if (far) { run(put(air, 'blaze', 181, 302, 100, 100), [{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 0 }], BOOM + 480, 620); show.burst(BOOM + 560, 181, 290, .42, C, HOT, 'flower'); }
++    for (let i = 0; i < 170; i++) show.spark(BOOM + i * 6, chx + (Math.random() - .5) * 14 * hz, chy, (Math.random() - .5) * 460 * hz, -(300 + Math.random() * 620) * hz, 700 + Math.random() * 600, [C, HOT, WHITE, C2][i % 4], 8 * hz, { fall: 760 * hz, drag: 1.2 });
++    for (let i = 0; i < 50; i++) show.out(BOOM + 20, dx, dy, i / 50 * 2 * Math.PI, (380 + Math.random() * 420) * hz, 700 + Math.random() * 400, i % 2 ? C : HOT, 9 * hz);
++    [[430, 620, 1.1, 'star'], [1190, 520, 1.1, 'flower'], [800, 860, 1.2, 'ring'], [330, 1080, 1, 'willow'], [1240, 1060, 1, 'crackle'], [800, 420, 1.1, 'flower']].forEach(([x, y, k, kind], i) => { const t = BOOM + 260 + i * 170; show.burst(t, x, y, k, i % 2 ? C2 : C, i % 2 ? C : HOT, kind); shineOn(x, y + 60, t, 1000, C); });
++
++    let frame = 0, was = -1; const clock = run(canvas, [{ opacity: 1 }, { opacity: 1 }], 0, END, 'linear'); const paint = () => { if (!canvas.isConnected) return; frame = requestAnimationFrame(paint); const t = clock.currentTime ?? 0; if (t !== was) show.draw(was = t); }; frame = requestAnimationFrame(paint); c.after(() => cancelAnimationFrame(frame));
++    return END;
++  },
+   // Battlefield: a toy plane in the winner's colour drops three crates on parachutes. Smoke bursts out of them, in it the sandcastle
+   // falls to a heap, and up comes one in the winner's colour, which stays. The plane returns for a barrel roll while the towers fire flares.
+   trenches2d(c) {
+diff --git a/sw.js b/sw.js
+index 07e322a..f78991b 100644
+--- a/sw.js
++++ b/sw.js
+@@ -5,7 +5,7 @@ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the na
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+   'js/app.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/game.js', 'js/net.js', 'js/config.js',
+-  'js/msg.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/pitch.js', 'js/show.js', 'js/win.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js',
++  'js/msg.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/pitch.js', 'js/show.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+   'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/medal.png',
