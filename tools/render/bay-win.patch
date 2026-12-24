@@ -1,5 +1,5 @@
 diff --git a/css/style.css b/css/style.css
-index 0fbc03a..e995682 100644
+index 0fbc03a..ad28f88 100644
 --- a/css/style.css
 +++ b/css/style.css
 @@ -1010,7 +1010,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
@@ -17,7 +17,7 @@ index 0fbc03a..e995682 100644
  .winshow .moon { border-radius: 50%; background: radial-gradient(circle at 38% 40%, #d9cf9a80 0 4.5%, #0000 5%), radial-gradient(circle at 60% 34%, #d9cf9a70 0 3%, #0000 3.5%), radial-gradient(circle at 57% 60%, #d9cf9a80 0 6%, #0000 6.5%), radial-gradient(circle at 42% 63%, #d9cf9a70 0 3%, #0000 3.5%), radial-gradient(closest-side, #fff9d8 0, #fdf0b4 63%, #fff3c070 64.5%, #ffeaa000); }
 +.sea .brine { position: absolute; left: 0; top: 19.6721%; width: 100%; height: 65.5738%; }
 +.flow .sea u.winshow { will-change: auto; }
-+.winshow .gun, .winshow .lurk, .winshow .coin { background: 0 0 / 100% 100% no-repeat; }
++.winshow .gun, .winshow .coin { background: 0 0 / 100% 100% no-repeat; }
 +.winshow .gun { position: absolute; opacity: 0; transform-origin: 40% 90%; will-change: transform; }
 +.winshow .hull { transform-origin: 50% 82%; }
 +.winshow .pit .hull { opacity: 0; will-change: transform; }
@@ -34,14 +34,14 @@ index 0fbc03a..e995682 100644
  .flow.pitch.winshow .early u, .flow.pitch.winshow .early b { animation-delay: -.3s; } /* so that a loop ends as the catch begins */
  .flow.pitch.winshow .turn u { height: 700%; animation: none; }
 diff --git a/js/win.js b/js/win.js
-index dfbecd7..b3f3529 100644
+index dfbecd7..a27f2a2 100644
 --- a/js/win.js
 +++ b/js/win.js
 @@ -2,6 +2,7 @@
  // them, is written in board units (1600 x 1600), and moves only opacity and transform. The game view starts it (celebrate).
  import { lay, templeBeam } from './board.js';
  import { playShow } from './show.js';
-+import { JOINTS, bones, layer } from './kraken.js';
++import { JOINTS, bones, layer, shade } from './kraken.js';
  
  const W = 1600, pc = (v) => `${+(v / W * 100).toFixed(3)}%`, RGB = { red: '255, 62, 70', blue: '44, 128, 255' };
  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -51,7 +51,7 @@ index dfbecd7..b3f3529 100644
    attic2d: ['attic2d-hand', 'attic2d-hole', 'attic2d-night', 'attic2d-clods', 'attic2d-crypt-rf', 'attic2d-crypt-rn', 'attic2d-crypt-bf', 'attic2d-crypt-bn', 'fort2d-fire', 'clouds2d-bits'],
 -  winter2d: ['sleigh-away', 'sleigh-toward', 'present-red', 'present-blue', 'gifts', 'smoke', 'cabin-rf', 'cabin-rn', 'cabin-bf', 'cabin-bn'].map((n) => `winter2d-${n}`).concat('clouds2d-bits') };
 +  winter2d: ['sleigh-away', 'sleigh-toward', 'present-red', 'present-blue', 'gifts', 'smoke', 'cabin-rf', 'cabin-rn', 'cabin-bf', 'cabin-bn'].map((n) => `winter2d-${n}`).concat('clouds2d-bits'),
-+  bay2d: ['arm-reach', 'arm-whip', 'arm-back', 'arm-coil', 'gun-near', 'gun-far', 'r-turned', 'b-turned', 'splash', 'foam', 'lurk'].map((n) => `bay2d-${n}`).concat('fort2d-fire') };
++  bay2d: ['arm-reach', 'arm-whip', 'arm-back', 'arm-coil', 'gun-near', 'gun-far', 'r-turned', 'b-turned', 'splash', 'foam'].map((n) => `bay2d-${n}`).concat('fort2d-fire') };
  const url = (name) => new URL(`assets/boards/${name}.webp`, document.baseURI).href;
 -const art = {};
 -export const winReady = (m) => art[m.id] ||= Promise.all((ART[m.id] || []).map((n) => { const im = new Image(); im.src = url(n); return im.decode().catch(() => {}); }));
@@ -60,7 +60,7 @@ index dfbecd7..b3f3529 100644
  export const hasWin = (m) => !!SHOWS[m.id] && !still();
  
  // Returns { done, end }: done settles when the show is over, end() tidies up (also halfway, after a tap).
-@@ -63,6 +65,132 @@ function flight(pts, end, step = 50) {
+@@ -63,6 +65,137 @@ function flight(pts, end, step = 50) {
  const CRACKS = '<svg viewBox="0 0 640 400"><path fill="#54f08a" stroke="#2b1c0c" stroke-width="7" stroke-linejoin="round" paint-order="stroke" d="M423 224 454 226 494 242 535 227 535 226 496 237 457 215 428 208ZM365 262 414 274 411 300 474 306 474 337 525 337 526 336 477 335 480 302 419 294 425 267 379 252ZM278 260 271 284 276 309 292 333 292 334 282 310 282 286 294 263ZM246 245 220 263 186 285 174 304 150 320 143 348 74 335 74 335 145 350 154 325 180 310 195 293 230 273 258 256ZM211 196 183 188 135 186 107 187 107 187 136 192 183 199 212 212ZM261 142 226 134 226 110 161 119 151 97 168 63 79 82 78 83 165 65 147 101 154 125 218 118 216 143 249 154ZM299 136 331 111 316 93 292 73 291 73 310 94 319 113 283 138ZM361 141 386 117 382 97 430 89 448 73 423 40 477 23 476 23 420 38 442 71 422 85 371 93 373 111 346 135ZM426 186 457 158 500 152 500 152 453 150 418 171Z"/></svg>';
  
  const SHOWS = {
@@ -127,8 +127,11 @@ index dfbecd7..b3f3529 100644
 +    for (const g of guns) { const tilt = 0, P = (x, y, r) => `scaleX(${g.side}) translate(${x}%, ${y}%) rotate(${r}deg)`, f = [[0, -30, 6, 0, 0], [150, -30, 6, 0, 0], [240, -21, 4, 0, 1], [470, 2, 0, tilt, 1], [530, 0, 0, tilt, 1]]; g.shots.forEach((t) => f.push([t - 60, 2, -1, tilt, 1], [t + 45, -15, 7, tilt - 6, 1], [t + 170, -11, 5, tilt, 1], [t + 300, 0, 0, tilt, 1])); const e = g.shots.at(-1) + 700; f.push([e, 0, 0, tilt, 1], [e + 330, -30, 6, 0, 0], [END, -30, 6, 0, 0]); run(g.gun, f.map(([t, x, y, r, o]) => ({ transform: P(x, y, r), opacity: o, offset: t / END, easing: 'ease-in-out' })), 0, END, 'linear'); }
 +
 +    // the shadow of something huge glides in beneath the ship, and the water starts to boil
-+    const lw = sw * 2.5, lh = lw * .625, lurk = img(put(deep, 'lurk', cx, foot - sh * .16, lw, lh), 'bay2d-lurk'), dx0 = cx > 800 ? -620 : 620, dy0 = far ? 520 : -520;
-+    run(lurk, [{ transform: `${pcts(dx0, dy0, lw, lh)} scale(.45) rotate(${far ? 50 : -50}deg)`, opacity: 0, easing: 'cubic-bezier(.3,0,.3,1)' }, { opacity: .85, offset: .12 }, { transform: 'none', opacity: .95, offset: .34 }, { transform: 'scale(1.06) rotate(6deg)', opacity: .95, offset: .9 }, { transform: 'scale(.6) rotate(16deg)', opacity: 0 }], 1700, GONE + 420 - 1700, 'linear', 'none');
++    const lw = sw * 3.1, lh = lw * .74, lurk = document.createElement('canvas'), dx0 = cx > 800 ? -620 : 620, dy0 = far ? 520 : -520, come = Math.atan2(-dy0 / .66, -dx0), shadow = shade(lurk, lw, lh), SEEN = 1250; let odd = false; lurk.className = 'lurk'; Object.assign(lurk.style, { left: pc(cx - lw / 2), top: pc(foot - sh * .14 - lh / 2), width: pc(lw), height: pc(lh) }); deep.append(lurk);
++    const swim = (t) => { // glides in on a curve, in strokes; opens its arms under the ship; folds them again and sinks out of sight
++      const q0 = Math.min(1, Math.max(0, (t - SEEN) / 1600)), q = 1 - (1 - q0) ** 2.2, bow = Math.sin(q * Math.PI) * 130 * (dx0 > 0 ? 1 : -1), away = S(t, GONE - 150, GONE + 650), drift = Math.sin(t / 520) * 12 * q; lurk.style.opacity = (.86 * S(t, SEEN, SEEN + 450) * (1 - away)).toFixed(3);
++      lurk.style.transform = `${pcts(dx0 * (1 - q) + bow * .5 + drift, dy0 * (1 - q) + bow * .5 + away * 30, lw, lh)} scale(${(.72 + .28 * q - .4 * away).toFixed(3)})`;
++      if (odd = !odd) shadow({ size: sw * 1.22, head: come + .5 * Math.cos(q * Math.PI) * (dx0 * dy0 > 0 ? 1 : -1) * (1 - q) + .1 * Math.sin(t / 600) + S(t, 2700, GONE) * .5, open: S(t, 2250, 3150) * (1 - .75 * away), t }); };
 +    bubbles(2050, RISE + 250, 18, sw * .62);
 +
 +    // how the ship moves: rocked by the hits, seized, dragged under. [time, down in % of its height, turn]
@@ -169,12 +172,14 @@ index dfbecd7..b3f3529 100644
 +    run(old, sway.map(([t, y, r]) => ({ transform: `translateY(${y}%) rotate(${r}deg)`, opacity: 1, offset: t / END, easing: 'cubic-bezier(.36,0,.64,1)' })), 0, END, 'linear');
 +    // the new one shoots up, falls back and settles
 +    run(fresh, [[0, 112, 0], [UP, 112, -6, 'cubic-bezier(.12,.7,.35,1)'], [UP + 340, -30, 5, 'cubic-bezier(.55,0,.9,.5)'], [UP + 620, 5, -3, 'ease-in-out'], [UP + 800, -4, 2, 'ease-in-out'], [UP + 1020, 1.5, -1, 'ease-in-out'], [UP + 1260, 0, 0], [END, 0, 0]].map(([t, y, r, e]) => ({ transform: `translateY(${y}%) rotate(${r}deg)`, opacity: 1, offset: t / END, easing: e || 'linear' })), 0, END, 'linear');
-+    const c2 = canvas(air), layers = [c1, c2].map((el) => layer(el, [...box, ...area], px, seen)), clock = run(c2, [{ opacity: 1 }, { opacity: 1 }], 0, END, 'linear'); c1.style.opacity = 1; c1.style.visibility = c2.style.visibility = 'hidden'; let awake = false;
++    const c2 = canvas(air), layers = [c1, c2].map((el) => layer(el, [...box, ...area], px, seen)), clock = run(c2, [{ opacity: 1 }, { opacity: 1 }], 0, END, 'linear'); c1.style.opacity = 1; c1.style.visibility = c2.style.visibility = 'hidden'; let awake = false, asleep = false;
 +    let frame, was = -1; const names = ['back', 'coil', 'reach', 'whip'], paint = () => {
-+      if (!c2.isConnected) return; frame = requestAnimationFrame(paint); const t = clock.currentTime ?? 0; if (t === was) return; was = t;
++      if (!c2.isConnected) return; frame = requestAnimationFrame(paint); const t = clock.currentTime ?? 0; if (t === was) return; was = t; if (t > SEEN && t < GONE + 700) swim(t); else if (t > GONE) lurk.style.opacity = 0;
 +      if (t < RISE - 80) { const n = names[Math.floor(t / 90) - 3]; if (n) layers.forEach((l, i) => (i || n === 'back' || n === 'coil') && l?.load(n)); return; } // the pictures go to the graphics chip one by one beforehand
 +      if (!awake) { awake = true; c1.style.visibility = c2.style.visibility = ''; }
-+      const list = t < GONE + 60 ? arms(t) : { back: [], front: [] }; layers[0]?.draw(list.back, false); layers[1]?.draw(list.front, true); if (t > GONE + 60) { cancelAnimationFrame(frame); c1.style.display = c2.style.visibility = 'hidden'; }
++      if (t > GONE + 700) return cancelAnimationFrame(frame);
++      if (t > GONE + 60 && asleep) return;
++      const list = t < GONE + 60 ? arms(t) : { back: [], front: [] }; layers[0]?.draw(list.back, false); layers[1]?.draw(list.front, true); if (t > GONE + 60) { asleep = true; c1.style.display = c2.style.visibility = 'hidden'; }
 +    }; frame = requestAnimationFrame(paint); c.after(() => { cancelAnimationFrame(frame); layers.forEach((l) => l?.end()); });
 +
 +    // foam round the arms, and a few big splashes: as the first arms break through, as they strike, as the ship goes, and as the new one comes

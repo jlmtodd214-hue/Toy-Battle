@@ -41,3 +41,20 @@ export function layer(canvas, box, px, pics) {
   }, end() { gl.getExtension('WEBGL_lose_context')?.loseContext(); } };
 }
 export const JOINTS = N;
+
+// Its shadow deep under the water, seen from above: a body with eight arms, drawn small and softened by scaling it down and up again.
+// pose: size (length of an arm), head (the way it swims, radians), open (0 = arms trail behind, 1 = spread all round), t (ms)
+export function shade(canvas, w, h, flat = .66) {
+  const X = 168, Y = Math.round(X * h / w), tiny = (k) => { const c = document.createElement('canvas'); c.width = Math.round(X / k); c.height = Math.round(Y / k); return c; }, A = tiny(1), B = tiny(1.6), C = tiny(2.7), a = A.getContext('2d'), b = B.getContext('2d'), c = C.getContext('2d'), o = canvas.getContext('2d'); canvas.width = X; canvas.height = Y;
+  return ({ size, head, open, t }) => {
+    const k = X / w, L = size * k; a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, X, Y); a.setTransform(1, 0, 0, flat, X / 2, Y / 2); a.fillStyle = '#04203f'; a.beginPath();
+    for (let i = 0; i < 8; i++) { // every arm sways in its own time
+      const side = i - 3.5, long = L * (.86 + .14 * Math.sin(i * 2.4)), beat = t / (330 + i * 23) + i * 1.9, P = [], n = 22; let ang = head + Math.PI + side * (.235 + (Math.PI / 4 - .235) * open), x = Math.cos(ang) * L * .1, y = Math.sin(ang) * L * .1;
+      for (let j = 0; j <= n; j++) { const u = j / n, q = ang + (.3 + .5 * open) * u * Math.sin(beat - u * 4.2) + open * (i % 2 ? 1 : -1) * .95 * u * u, r = L * ((.052 + .02 * open) * (1 - u) ** .8 + .012); P.push([x, y, -Math.sin(q) * r, Math.cos(q) * r]); x += Math.cos(q) * long / n; y += Math.sin(q) * long / n; }
+      P.forEach(([px, py, nx, ny], j) => a[j ? 'lineTo' : 'moveTo'](px + nx, py + ny)); P.reverse().forEach(([px, py, nx, ny]) => a.lineTo(px - nx, py - ny)); a.closePath();
+    }
+    a.fill(); const puff = 1 + .07 * Math.sin(t / 260); a.save(); a.rotate(head); a.beginPath(); a.moveTo(-L * .2, 0); a.bezierCurveTo(-L * .2, -L * .2 * puff, L * .1, -L * .27 * puff, L * .52, 0); a.bezierCurveTo(L * .1, L * .27 * puff, -L * .2, L * .2 * puff, -L * .2, 0); a.fill(); a.restore();
+    b.clearRect(0, 0, B.width, B.height); b.drawImage(A, 0, 0, B.width, B.height); c.clearRect(0, 0, C.width, C.height); c.drawImage(B, 0, 0, C.width, C.height);
+    o.clearRect(0, 0, X, Y); o.globalAlpha = .75; o.drawImage(C, 0, 0, X, Y); o.globalAlpha = .6; o.drawImage(B, 0, 0, X, Y);
+  };
+}
