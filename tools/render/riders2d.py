@@ -29,8 +29,8 @@ def lean(n, p):  # upper body forward and down, turn of the head, swing of the l
     if n == 'red2': r = keys(p, (0, 0), (.36, -1), (.5, 1), (.62, 1), (.92, 0), (1, 0)); return 13 * r, 3 * abs(r), 3 * r, -4 * r
     if n == 'blue': r = .5 - .5 * np.cos(TAU * 2 * p); return 30 * r - 4, 24 * r - 3, -5 * r, 9 * r - 3
     r = keys(p, (0, 0), (.13, -.35), (.36, 1), (.72, .9), (.9, 0), (1, 0)); return 32 * r, 11 * r, -4 * r, 9 * r + 2 * np.sin(TAU * p)
-def wind(n, p, x, y):  # for every point: where in the still picture it comes from
-    w = WHO[n]; dx, dy, head, legs = lean(n, p); fast = 1.25 if n == 'blue' else 1; X, Y = x.copy(), y.copy()
+def wind(n, p, x, y, L=None):  # for every point: where in the still picture it comes from
+    w = WHO[n]; dx, dy, head, legs = L or lean(n, p); fast = 1.25 if n == 'blue' else 1; X, Y = x.copy(), y.copy()
     # legs hang from the knees
     k = st(w['knee'] - 40, w['knee'] + 110, y) * st(170, 235, x); lx, ly = turned(x, y, (450, w['knee'] - 10), legs); X += (lx - x) * k; Y += (ly - y) * k
     # the upper body leans over hands that stay on the broom
@@ -75,7 +75,33 @@ def frame(n, P, x, y, p):
         piv, to = (585, 300), (566, 322); deg = keys(p, (0, 80), (.22, 80), (.36, 8), (.5, 15), (.68, 9), (.87, 74)) + 3 * np.sin(TAU * 5 * p) * (.35 < p < .7); go = keys(p, (0, 0), (.26, 0), (.42, 1), (.68, 1), (.82, 0))
         ax, ay = turned(X, Y, piv, deg, (to[0] - piv[0], to[1] - piv[1])); ax = ax - 48 * go * np.clip((ax - 588) / 110, 0, 1); q = read(P['open'], X, Y); return over(over(q, ball), read(P['reach'], ax, ay))
     return o
-def draw(n, p, P):
+# The catch that wins the match (js/win.js): stadium2d-catch-{red,blue}.webp, 40 larger frames over 2.8 seconds that follow on from
+# the first frame of the loops above. The rider reaches out, has the snitch at GRAB seconds and holds it up.
+GRAB, LONG, BIG = .85, 2.8, 300
+def prize():
+    b = cv2.imread('assets/boards/stadium2d-bits.webp', -1).astype(np.float32); b[..., :3] *= b[..., 3:] / 255; return b[0:44, 400:444].copy(), b[100:180, 300:353].copy()
+def caught(n, P, x, y, t):
+    r = keys(t, (0, 0), (.7, 1.1), (.95, 1.25), (1.45, -.45), (2.1, -.2), (2.8, -.35)); X, Y = wind(n, t / 2.5 % 1, x, y, (30 * r, 10 * r, -4 * r, 8 * r + 2.5 * np.sin(TAU * t / 1.4)))
+    shut = st(GRAB - .03, GRAB + .05, t); go = keys(t, (0, 0), (.2, -.4), (.74, 1), (1, 1), (1.4, .15), (2.8, .15)); pump = 7 * np.sin(TAU * (t - 1.5) / .62) * st(1.45, 1.6, t)
+    if n == 'red':
+        o = read(P['base'], X, Y); arm = P['arm']; deg = keys(t, (0, 0), (.22, 10), (.74, -7), (1, -7), (1.45, -27), (2.8, -27)) + pump; ax, ay = turned(X, Y, (588, 296), deg)
+    elif t < .16: return read(P['base'], X, Y)
+    else:
+        o = read(P['open'], X, Y); arm = P['reach']; deg = keys(t, (0, 62), (.16, 62), (.6, 8), (1, 6), (1.45, -13), (2.8, -13)) + pump; up = st(1, 1.45, t); ax, ay = turned(X, Y, (585, 300), deg, (-19 + 14 * up, 22 - 26 * up))
+    ax = ax - 66 * go * np.clip((ax - 580) / 125, 0, 1); hx, hy = ax.copy(), ay.copy(); f = st(690, 735, ax) * shut; ax = ax + f * (ax - 700) * .95; ay = ay + f * (ay - 212) * .45; o = over(o, read(arm, ax, ay))
+    if t < GRAB: return o
+    ball, wing = P['prize']; c = (728, 196); q = 1.5; beat = 14 if int(round(t * N / LONG)) % 2 else 48
+    for side in (1, -1):
+        u, v = (hx - c[0]) * side / q - 9, (hy - c[1]) / q + 9; a = np.deg2rad(beat); u, v = u * np.cos(a) + v * np.sin(a), -u * np.sin(a) + v * np.cos(a); o = over(o, read(wing, u + 12, v + 68))
+    return over(o, read(ball, (hx - c[0]) / q + 22, (hy - c[1]) / q + 22))
+
+def catches(n):
+    P = pieces(n); P['prize'] = prize()
+    if n == 'blue':
+        o = pieces('blue2'); H = min(P['base'].shape[0], o['open'].shape[0]); at = lambda pts: [(400 + a / 3, 230 + b / 3) for a, b in pts]; im = P['base']; pic = np.zeros_like(im); pic[2:H] = o['open'][:H - 2]
+        m = poly(im.shape, at([(398, 404), (445, 375), (525, 305), (616, 250), (660, 280), (790, 330), (960, 240), (1190, 200), (1190, 420), (950, 560), (910, 680), (760, 680), (690, 625), (640, 585), (600, 552), (540, 526), (470, 488), (430, 440)]), .7); P['open'] = im * (1 - m) + pic * m; P['reach'] = o['reach']
+    return P
+def draw(n, p, P, CELL=CELL, frame=frame):
     H, W = P['base'].shape[:2]; M = max(H, W) * 240 / 236 * 1.25; G = CELL * UP; y, x = np.mgrid[0:G, 0:G].astype(np.float32); x, y = (x + .5) / G * M - (M - W) / 2, (y + .5) / G * M - (M - H) / 2
     if n == 'blue2': x = x + BACK
     o = cv2.resize(frame(n, P, x, y, p), (CELL, CELL), interpolation=cv2.INTER_AREA); a = o[..., 3:]; o = np.dstack([o[..., :3] * 255 / np.maximum(a, 1), a]); return (o[:, ::-1] if n[0] == 'b' else o).clip(0, 255).astype(np.uint8)
@@ -84,6 +110,9 @@ if __name__ == '__main__':
     names = ['red', 'red2', 'blue', 'blue2']
     with ThreadPoolExecutor(4) as ex: films = dict(zip(names, ex.map(film, names)))
     for n, f in films.items(): cv2.imwrite(f'assets/boards/stadium2d-ride-{n}.webp', np.vstack([np.hstack(f[r:r + COLS]) for r in range(0, N, COLS)]), [cv2.IMWRITE_WEBP_QUALITY, 82])
+    def catch(n): P = catches(n); return [draw(n, i / N * LONG, P, BIG, caught) for i in range(N)]
+    with ThreadPoolExecutor(2) as ex:
+        for n, f in zip(('red', 'blue'), ex.map(catch, ('red', 'blue'))): cv2.imwrite(f'assets/boards/stadium2d-catch-{n}.webp', np.vstack([np.hstack(f[r:r + COLS]) for r in range(0, N, COLS)]), [cv2.IMWRITE_WEBP_QUALITY, 80])
     if len(sys.argv) > 1:
         on = lambda q: (q[..., :3] * (q[..., 3:] / 255.) + np.float32([110, 190, 110]) * (1 - q[..., 3:] / 255.)).astype(np.uint8)
         cv2.imwrite(sys.argv[1], np.vstack([np.hstack([on(cv2.resize(draw(n, i / N, pieces(n)), None, fx=1.4, fy=1.4)) for i in (0, 13, 17, 20, 23, 28)]) for n in names]))
