@@ -11,7 +11,8 @@ const ART = { clouds2d: ['clouds2d-bits', 'clouds2d-bow-r', 'clouds2d-bow-b'], f
   stadium2d: ['stadium2d-ride-red', 'stadium2d-ride-blue', 'stadium2d-catch2-red', 'stadium2d-catch2-blue', 'stadium2d-turn2-red', 'stadium2d-turn2-blue', 'clouds2d-bits'],
   attic2d: ['attic2d-hand', 'attic2d-hole', 'attic2d-night', 'attic2d-clods', 'attic2d-crypt-rf', 'attic2d-crypt-rn', 'attic2d-crypt-bf', 'attic2d-crypt-bn', 'fort2d-fire', 'clouds2d-bits'],
   winter2d: ['sleigh-away', 'sleigh-toward', 'present-red', 'present-blue', 'gifts', 'smoke', 'cabin-rf', 'cabin-rn', 'cabin-bf', 'cabin-bn'].map((n) => `winter2d-${n}`).concat('clouds2d-bits'),
-  bay2d: ['arm-reach', 'arm-whip', 'arm-back', 'arm-coil', 'gun-near', 'gun-far', 'r-turned', 'b-turned', 'splash', 'foam'].map((n) => `bay2d-${n}`).concat('fort2d-fire') };
+  bay2d: ['arm-reach', 'arm-whip', 'arm-back', 'arm-coil', 'gun-near', 'gun-far', 'r-turned', 'b-turned', 'splash', 'foam'].map((n) => `bay2d-${n}`).concat('fort2d-fire'),
+  trenches2d: ['back', 'front', 'roll', 'chute', 'heap', 'far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`]).concat('open', 'bare-far', 'bare-near', 'deck', 'puffs', 'shade').map((n) => `trenches2d-w-${n}`).concat('trenches2d-flags') };
 const url = (name) => new URL(`assets/boards/${name}.webp`, document.baseURI).href;
 const art = {}, pics = {};
 export const winReady = (m) => art[m.id] ||= Promise.all((ART[m.id] || []).map((n) => { const im = pics[n] = new Image(); im.src = url(n); return im.decode().catch(() => {}); }));
@@ -64,7 +65,93 @@ function flight(pts, end, step = 50) {
 // jagged cracks round the hole, green light showing in them
 const CRACKS = '<svg viewBox="0 0 640 400"><path fill="#54f08a" stroke="#2b1c0c" stroke-width="7" stroke-linejoin="round" paint-order="stroke" d="M423 224 454 226 494 242 535 227 535 226 496 237 457 215 428 208ZM365 262 414 274 411 300 474 306 474 337 525 337 526 336 477 335 480 302 419 294 425 267 379 252ZM278 260 271 284 276 309 292 333 292 334 282 310 282 286 294 263ZM246 245 220 263 186 285 174 304 150 320 143 348 74 335 74 335 145 350 154 325 180 310 195 293 230 273 258 256ZM211 196 183 188 135 186 107 187 107 187 136 192 183 199 212 212ZM261 142 226 134 226 110 161 119 151 97 168 63 79 82 78 83 165 65 147 101 154 125 218 118 216 143 249 154ZM299 136 331 111 316 93 292 73 291 73 310 94 319 113 283 138ZM361 141 386 117 382 97 430 89 448 73 423 40 477 23 476 23 420 38 442 71 422 85 371 93 373 111 346 135ZM426 186 457 158 500 152 500 152 453 150 418 171Z"/></svg>';
 
+const BLADES = '<svg viewBox="-50 -50 100 100"><circle r="48" fill="#fff" opacity=".13"/><circle r="44" fill="none" stroke="#fff4d6" stroke-width="7" opacity=".2"/>' + [0, 120, 240].map((a) => `<g transform="rotate(${a})"><path d="M-3 0C-9-16-9-38-3-47Q2-51 6-46C9-34 6-14 3 0Z" fill="#8a5528" stroke="#3c2210" stroke-width="1.6"/><path d="M-6.5-36Q-6-44-3-47Q2-51 6-46Q7.6-41 7-36Z" fill="#f3dfae"/></g>`).join('') + '</svg>';
+
 const SHOWS = {
+  // Battlefield: a toy plane in the winner's colour drops three crates on parachutes. Smoke bursts out of them, in it the sandcastle
+  // falls to a heap, and up comes one in the winner's colour, which stays. The plane returns for a barrel roll while the towers fire flares.
+  trenches2d(c) {
+    const { view, color, flip, air, put, run, burst, made } = c, far = color === view.viewer, v = color[0], o = v === 'r' ? 'b' : 'r', END = 8300, FALL = 4420, HEAP = 4900, RISE = 5760, BACK = 6430;
+    const img = (el, name) => { el.style.backgroundImage = `url(${url(name.startsWith('trenches') ? name : `trenches2d-w-${name}`)})`; return el; }, rnd = (a, b) => a + Math.random() * (b - a);
+    const by = (x, y, w, h) => `translate(${(x / w * 100).toFixed(2)}%, ${(y / h * 100).toFixed(2)}%)`, inside = (host, cls, l, t, w, h) => { const el = document.createElement('div'); el.className = cls; el.style.cssText = `left:${l}%;top:${t}%;width:${w}%;height:${h}%`; host.append(el); return el; };
+    const layer = () => { const el = document.createElement('div'); el.className = 'flow winshow'; view.$('.bl-static').append(el); return el; }, stay = layer(), ground = layer(); made.push(ground); view.fitBoard();
+    // the castle that was taken: its picture's box on the board, middle, foot, height, size, and the heap's width and foot
+    const K = far ? 'far' : 'near', [bx, by_, bw, bh, cx, foot, tall, z, hw, hf] = far ? [600, -80, 420, 420, 801, 222, 262, 1, 480, 256] : [560, 1200, 500, 440, 801, 1576, 350, 1.35, 640, 1610];
+    const box = [bx + bw / 2, by_ + bh / 2, bw, bh], holder = view.$('.board-holder'), goal = Object.keys(view.m.nodes).find((n) => view.m.nodes[n].hq && view.m.nodes[n].hq !== color);
+    view.$(`.stack[data-node="${goal}"]`)?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 150, duration: 350, fill: 'both' }); c.after(() => holder.classList.add(`won-${goal}`));
+
+    // what stays, also after a tap: the castle in the winner's colour with its two pennants
+    const old = [...view.$('.bl-static').querySelectorAll('.wind .pennant')].filter((el, i) => (i > 1) === far), wind = document.createElement('div'); wind.className = `wind${flip ? ' back' : ''}`; wind.style.cssText = 'left:0;top:0;width:100%;height:100%;opacity:1;overflow:visible'; stay.append(wind);
+    const last = old.map((el) => run(el, [{ opacity: 1 }, { opacity: 0 }], FALL, 60));
+    (far ? [[709, -3, .74], [889, -3, .74]] : [[675, 1249, 1], [926, 1248, 1]]).forEach(([x, y, k], i) => {
+      const pole = put(wind, 'mast', x + 44 * k, y - 44 * k, 110 * k, 100 * k); made.pop(); pole.innerHTML = `<div class="pennant"><u style="top:${v === 'b' ? -100 : 0}%;background-image:url(${url('trenches2d-flags')});animation-delay:${-i * .41}s"></u></div>`;
+      last.push(run(pole, [{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(1.25)', opacity: 1, offset: .5, easing: 'ease-in-out' }, { transform: 'scale(.94)', opacity: 1, offset: .75, easing: 'ease-in-out' }, { transform: 'scale(1)', opacity: 1 }], BACK + 40 + i * 170, 560));
+    });
+    const home = img(put(stay, 'pict', ...box), `${K}-${v}`); made.pop(); last.push(run(home, [{ opacity: 0 }, { opacity: 1 }], BACK, 1)); c.after(() => last.forEach((a) => a.finish()));
+
+    // bare sand, the old castle going down into it, the heap, the new castle coming up
+    const during = (el, a, b) => run(el, [{ opacity: 1 }, { opacity: 1 }], a, b - a, 'linear', 'none');
+    during(img(put(ground, 'pict', ...box), `bare-${K}`), FALL, BACK);
+    const ph = 700, pit = put(ground, 'pit', cx, foot - ph / 2, bw, ph), well = (name) => { const el = inside(pit, 'pict', (bx - cx + bw / 2) / bw * 100, (by_ - foot + ph) / ph * 100, 100, bh / ph * 100); return img(el, name); };
+    const down = well(`${K}-${o}`), up = well(`${K}-${v}`), sway = (t, y, x, r) => ({ transform: `${by(x, y, bw, bh)} rotate(${r}deg)`, offset: t });
+    during(down, FALL, HEAP); run(down, [sway(0, 0, 0, 0), ...[...Array(10)].map((_, i) => sway((i + 1) / 11, tall * ((i + 1) / 11) ** 1.8, (i % 2 ? -5 : 5) * z, (i % 2 ? -1 : 1) * .9 + i * .22)), sway(1, tall * 1.02, 0, 3)], FALL, HEAP - FALL, 'linear');
+    during(up, RISE, BACK + 60); run(up, [{ ...sway(0, tall, 0, 0), easing: 'cubic-bezier(.3,.1,.4,1)' }, { ...sway(.72, -13 * z, 0, 0), easing: 'ease-in-out' }, { ...sway(.88, 4 * z, 0, 0), easing: 'ease-in-out' }, sway(1, 0, 0, 0)], RISE, BACK - RISE, 'linear');
+    const hh = hw * .48, heap = img(put(ground, 'pict heap', cx, hf - hh / 2, hw, hh), `heap-${o}`);
+    run(heap, [{ transform: 'scale(.7, .1)', opacity: 0 }, { transform: 'scale(.85, .4)', opacity: 1, offset: .13 }, { transform: 'scale(1.03, 1.06)', opacity: 1, offset: .3, easing: 'ease-in-out' }, { transform: 'scale(1)', opacity: 1, offset: .38 }, { transform: 'scale(1)', opacity: 1, offset: .62, easing: 'ease-in' }, { transform: 'scale(1.04, .5)', opacity: 1, offset: .84 }, { transform: 'scale(1.06, .15)', opacity: 0 }], FALL + 60, BACK - FALL, 'ease-out');
+    if (far) during(img(put(ground, 'pict', ...box), 'deck'), FALL, BACK + 60);
+
+    // smoke: one of four shapes, in the winner's colour or that of the sand. It swells up, drifts and thins out
+    const smog = (host, x, y, size, at, ms, { sand, dx = 0, dy = -40, top = .95, from = .25, to = 1.3, hold = .5 } = {}) => {
+      const el = put(host, 'smog', x, y, size, size), r = rnd(-40, 40); el.style.backgroundPosition = `${Math.floor(rnd(0, 4)) * 33.3333}% ${sand ? 100 : v === 'r' ? 0 : 50}%`;
+      const a = run(el, [{ transform: `scale(${from}) rotate(${r}deg)`, opacity: 0 }, { transform: `${by(dx * .45, dy * .3, size, size)} scale(${to * .72}) rotate(${r * .8}deg)`, opacity: top, offset: .16, easing: 'linear' }, { transform: `${by(dx * .8, dy * .7, size, size)} scale(${to * .9}) rotate(${r * .3}deg)`, opacity: top, offset: hold, easing: 'ease-in' }, { transform: `${by(dx, dy, size, size)} scale(${to}) rotate(${-r * .2}deg)`, opacity: 0 }], at, ms); a.onfinish = () => el.remove(); return el;
+    };
+
+    // the plane: `craft` flies along the path; the propeller turns before or behind the body
+    const spin = (host, x, y, d, squash) => { const s = inside(host, 'airscrew', x - d / 2, y, d, 0); s.style.height = 'auto'; s.style.aspectRatio = 1; s.style.transform = `translateY(-50%) ${squash}`; const b = inside(s, 'blades', 0, 0, 100, 100); b.innerHTML = BLADES; b.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 310, iterations: Infinity }); };
+    const PATH = far ? [[560, 500, 2080, 1.2], [1150, 660, 1330, 1], [1800, 850, 690, .78], [2500, 800, 120, .6], [3250, 660, -620, .46]] : [[560, 1130, -620, .44], [1300, 900, 40, .58], [2000, 740, 660, .8], [2700, 830, 1420, 1.08], [3350, 1060, 2300, 1.4]];
+    const fly = flight(PATH.map(([t, ...p]) => [t - PATH[0][0], ...p]), PATH[4][0] - PATH[0][0]), T0 = PATH[0][0], T1 = PATH[4][0] - T0, PW = 640, PH = PW * (far ? 864 / 960 : 820 / 960), turn = (r) => (far ? r : ((r - 180) % 360 + 540) % 360 - 180) * .8;
+    const pos = (t) => fly[Math.max(0, Math.min(fly.length - 1, Math.round((t - T0) / 50)))], path = (w, h, f) => fly.map((p) => ({ transform: f(p, w, h), offset: Math.min(1, p.t / T1) }));
+    const shade = img(put(ground, 'pict', 0, 0, PW, PW * .9), 'shade'), high = (p) => 210 * p.k; run(shade, path(PW, PW * .9, (p, w, h) => `${by(p.x + 90 * p.k, p.y + high(p), w, h)} scale(${p.k * .92}, ${p.k * .66 * (far ? 1 : -1)}) rotate(${far ? turn(p.r) : -turn(p.r)}deg)`).map((f) => ({ ...f, opacity: .42 })), T0, T1, 'linear', 'none');
+    for (let t = T0 + 200; t < T0 + 2300; t += 130) { const p = pos(t); if (p.y + high(p) > 60 && p.y < 1650) for (const s of [-1, 1]) smog(ground, p.x + 90 * p.k + s * rnd(60, 190) * p.k, p.y + high(p) + rnd(-20, 40) * p.k, 170 * p.k, t, 900, { sand: 1, dx: s * 120 * p.k, dy: -46 * p.k, top: .8, hold: .3 }); }
+
+    // three crates: the first two come down beside the castle, the last one on it
+    const D = far ? [[1650, 3560, 618, 316], [1830, 3860, 992, 322], [2010, 4180, 801, 160]] : [[1650, 3560, 548, 1572], [1830, 3860, 1058, 1590], [2010, 4180, 801, 1420]], CH = (far ? 236 : 262) * z, CW = CH * 700 / 1200;
+    D.forEach(([at, land, x, y], i) => {
+      const p = pos(at), s0 = far ? p.k * 1.5 : p.k * .95, ms = land - at, way = flight([[0, p.x, p.y + 50 * p.k, s0], [ms * .3, x + (p.x - x) * .42, far ? y - 110 + i * 40 : y - 660 + i * 20, 1 + (s0 - 1) * .5], [ms * .62, x + (i % 2 ? 26 : -26) * z, far ? y - 96 : y - 190 * z, 1], [ms, x, y, 1]], ms, 40);
+      const drop = put(air, 'drop3', x, y - CH / 2, CW, CH); run(drop, way.map((q) => ({ transform: `${by(q.x - x, q.y - y, CW, CH)} scale(${q.k.toFixed(3)})`, opacity: 1, offset: Math.min(1, q.t / ms) })), at, ms, 'linear', 'none');
+      const swing = inside(drop, 'swing', 0, 0, 100, 100), n = 7; run(swing, [...Array(n + 1)].map((_, j) => ({ transform: `rotate(${j === n ? 0 : (j % 2 ? 1 : -1) * (i % 2 ? -1 : 1) * 13 * (1 - j / n) ** .8}deg)`, easing: 'ease-in-out' })), at, ms);
+      const silk = img(inside(swing, 'pict silk', 0, 0, 100, 100), `chute-${v}`), OPEN = [420, 520, 460][i]; run(silk, [{ transform: 'scale(.06, .02)', opacity: 0 }, { transform: 'scale(.22, .8)', opacity: 1, offset: .35 }, { transform: 'scale(1.14, .93)', opacity: 1, offset: .68, easing: 'ease-in-out' }, { transform: 'scale(.95, 1.04)', opacity: 1, offset: .85, easing: 'ease-in-out' }, { transform: 'scale(1)', opacity: 1 }], at + OPEN, 460);
+      img(inside(swing, 'pict load', 0, 0, 100, 100), `chute-${v}`);
+      run(put(ground, 'spot', x + 12 * z, y - 6 * z, 130 * z, 56 * z), [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1)', opacity: .5 }], at + ms * .3, ms * .7, 'ease-in', 'none');
+      // it lands: the silk sinks, the crate springs open, and smoke bursts out
+      const limp = img(put(air, 'pict limp', x, y - CH / 2, CW, CH), `chute-${v}`); run(limp, [{ transform: 'scale(1)', opacity: 1 }, { transform: `${by(26 * z, 30 * z, CW, CH)} scale(1.1, .62) rotate(9deg)`, opacity: 1, offset: .5 }, { transform: `${by(54 * z, 40 * z, CW, CH)} scale(1.16, .2) rotate(16deg)`, opacity: 0 }], land, 520, 'ease-in', 'none');
+      if (i < 2) { const w = 146 * z, open = img(put(air, 'pict', x + w * .01, y - w * .25, w, w * .933), 'open'); run(open, [{ transform: 'scale(.5, .7)', opacity: 1 }, { transform: 'scale(1.16, .92)', opacity: 1, offset: .04, easing: 'ease-in-out' }, { transform: 'scale(1)', opacity: 1, offset: .08 }, { transform: 'scale(1)', opacity: 1, offset: .82 }, { transform: 'scale(.9)', opacity: 0 }], land, BACK + 350 - land, 'ease-out', 'none'); }
+      run(put(air, 'flash', x, y - 40 * z, 330 * z, 330 * z), [{ transform: 'scale(.1)', opacity: 0 }, { transform: 'scale(.8)', opacity: 1, offset: .25 }, { transform: 'scale(1)', opacity: 0 }], land - 30, 420);
+      for (let j = 0; j < 9; j++) { const a = j / 9 * 2 * Math.PI + rnd(0, .5); smog(air, x + Math.cos(a) * 24 * z, y - 34 * z + Math.sin(a) * 16 * z, rnd(120, 170) * z, land + rnd(0, 70), rnd(1250, 1700), { dx: Math.cos(a) * 130 * z, dy: Math.sin(a) * 66 * z - 50 * z, hold: .4 }); }
+    });
+    burst(4180);
+    // the cloud that hides the castle; it opens from the top, so the heap shows for a moment
+    for (let j = 0; j < 24; j++) { const row = Math.floor(j / 5), x = cx + (j % 5 - 2) * hw * .2 + rnd(-34, 34) * z, y = foot + 4 * z - row * tall * .24 + rnd(-24, 24) * z, at = 4190 + (4 - row) * 34 + Math.abs(j % 5 - 2) * 36; smog(air, x, y, rnd(210, 340) * z, at, rnd(980, 1120) + row * -40 + 40, { dx: (x - cx) * .5, dy: -rnd(30, 90) * z, hold: .56, top: 1, to: 1.45 }); }
+    for (let j = 0; j < 22; j++) { const s = j % 2 ? 1 : -1, x = cx + s * rnd(.1, .46) * hw; smog(ground, x, hf - rnd(6, 46) * z, rnd(90, 150) * z, RISE - 60 + j * 24, rnd(620, 900), { sand: 1, dx: s * rnd(30, 90) * z, dy: -rnd(20, 70) * z, hold: .3 }); }
+
+    // over all that, the plane; on its way back it is seen from the side, rolls over once and leaves a trail of smoke
+    const craft = put(air, 'craft', 0, 0, PW, PH); if (far) spin(craft, 50, 15.5, 37, 'scaleY(.36)'); img(inside(craft, 'pict', 0, 0, 100, 100), `${far ? 'back' : 'front'}-${v}`);
+    if (!far) { spin(craft, 50, 80.5, 50, 'scaleY(.74)'); img(inside(craft, 'pict nose', 0, 0, 100, 100), `front-${v}`); }
+    run(craft, path(PW, PH, (p, w, h) => `${by(p.x, p.y, w, h)} rotate(${turn(p.r).toFixed(2)}deg) scale(${p.k.toFixed(3)}, ${(p.k * (1 - Math.min(.12, Math.abs(turn(p.r)) / 260))).toFixed(3)})`).map((f) => ({ ...f, opacity: 1 })), T0, T1, 'linear', 'none');
+    const R0 = 5950, R1 = 2000, SW = 560, lap = flight([[0, -420, 1130, .9], [560, 260, 1010, 1], [1080, 820, 740, 1.06], [1560, 1330, 560, 1], [2000, 2060, 470, .9]], R1), ROLL = [620, 860], tail = (p) => { const a = (p.r - 90) * Math.PI / 180; return [p.x - Math.cos(a) * SW * .4 * p.k, p.y - Math.sin(a) * SW * .4 * p.k]; };
+    lap.forEach((p, i) => { if (p.x < -200 || p.x > 1850) return; for (const h of [0, 25]) { const n = lap[Math.min(i + 1, lap.length - 1)], [x, y] = tail(h ? { x: (p.x + n.x) / 2, y: (p.y + n.y) / 2, r: p.r, k: p.k } : p); smog(air, x + rnd(-8, 8), y + rnd(-8, 8), 118, R0 + p.t + h, 1150, { dx: rnd(-20, 20), dy: rnd(-26, 10), from: .4, to: 1.55, hold: .3, top: .92 }); } });
+    const lapper = put(air, 'craft', 0, 0, SW, SW), film = inside(lapper, 'film4', 0, 0, 100, 100), sheet = img(inside(film, 'pict', 0, 0, 600, 400), `roll-${v}`), cell = (n) => `translate(${-(n % 6) * 100 / 6}%, ${-Math.floor(n / 6) * 25}%)`;
+    run(sheet, [...[...Array(24)].map((_, n) => ({ transform: cell(n), offset: n / 24, easing: 'steps(1, end)' })), { transform: cell(0), offset: 1 }], R0 + ROLL[0], ROLL[1], 'linear');
+    spin(lapper, 86.4, 55.7, 40, 'rotate(10.5deg) scaleX(.387)'); const hub = inside(lapper, 'film4 hub', 0, 0, 100, 100); img(inside(hub, 'pict', 0, 0, 600, 400), `roll-${v}`);
+    run(lapper, lap.map((p) => ({ transform: `${by(p.x, p.y, SW, SW)} rotate(${(p.r - 100.5).toFixed(2)}deg) scale(${p.k.toFixed(3)})`, opacity: 1, offset: p.t / R1 })), R0, R1, 'linear', 'none');
+
+    // the four green towers fire flares
+    ['s1', 's2', 'e', 'h'].map((n) => c.L[n]).sort((a, b) => a[0] - b[0]).forEach(([x, y, k], i) => {
+      const at = 6420 + i * 210, H = 300 * k, tx = x + (800 - x) * .12, hue = put(air, 'flare', x, y - 50, 70 * k, 220 * k); run(hue, [{ transform: 'translateY(0) scale(.4, .3)', opacity: 0 }, { opacity: 1, offset: .15 }, { transform: `${by(tx - x, -H, 70 * k, 220 * k)} scale(1, .8)`, opacity: 1, offset: .92 }, { transform: `${by(tx - x, -H, 70 * k, 220 * k)} scale(.6, .3)`, opacity: 0 }], at, 520, 'cubic-bezier(.2,.6,.5,1)');
+      smog(air, x, y - 40, 90 * k, at - 20, 700, { sand: 1, dy: -20 }); burstOfLight(c, tx, y - 50 - H - 70 * k, at + 500, .42 * k, 14);
+    });
+    return END;
+  },
   // Caribbean Sea: the winner's ship rolls out a cannon and fires on the ship that was taken. The noise wakes the Kraken: four arms, each
   // with a part of its own (kraken.js bends them), seize the ship and drag it under. The sea calms, and up comes a ship in the winner's
   // colour, which stays.

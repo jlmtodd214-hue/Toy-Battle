@@ -1042,6 +1042,27 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .winshow .moon { border-radius: 50%; background: radial-gradient(circle at 38% 40%, #d9cf9a80 0 4.5%, #0000 5%), radial-gradient(circle at 60% 34%, #d9cf9a70 0 3%, #0000 3.5%), radial-gradient(circle at 57% 60%, #d9cf9a80 0 6%, #0000 6.5%), radial-gradient(circle at 42% 63%, #d9cf9a70 0 3%, #0000 3.5%), radial-gradient(closest-side, #fff9d8 0, #fdf0b4 63%, #fff3c070 64.5%, #ffeaa000); }
 .sea .brine { position: absolute; left: 0; top: 19.6721%; width: 100%; height: 65.5738%; }
 .flow .sea u.winshow { will-change: auto; }
+.winshow .pict, .winshow .smog { background: 0 0 / 100% 100% no-repeat; }
+.winshow .smog { background-image: url(../assets/boards/trenches2d-w-puffs.webp); background-size: 400% 300%; }
+.winshow .heap { transform-origin: 50% 96%; }
+.winshow .pit .pict, .winshow .craft div, .winshow .drop3 div, .winshow .film4 div { position: absolute; }
+.winshow .pit .pict { opacity: 0; transform-origin: 50% 90%; will-change: transform; }
+.winshow .mast { position: absolute; transform-origin: 10% 94%; }
+.winshow .mast .pennant { position: absolute; inset: 0; }
+.winshow .craft { transform-origin: 50% 50%; }
+.winshow .blades { will-change: transform; }
+.winshow .blades svg { display: block; width: 100%; height: 100%; }
+.winshow .nose { clip-path: ellipse(6.6% 7.2% at 50% 80.7%); }
+.winshow .film4 { overflow: hidden; }
+.winshow .film4 div { will-change: transform; }
+.winshow .film4.hub { clip-path: ellipse(5% 6.2% at 89.7% 55.2%); }
+.winshow .drop3, .winshow .swing { transform-origin: 50% 85%; }
+.winshow .swing { transform-origin: 50% 18%; }
+.winshow .silk { clip-path: inset(0 0 24.6% 0); transform-origin: 50% 74%; opacity: 0; }
+.winshow .load { clip-path: inset(70.5% 0 0 0); }
+.winshow .limp { clip-path: inset(0 0 30% 0); transform-origin: 50% 90%; }
+.winshow .spot { border-radius: 50%; background: radial-gradient(closest-side, #4a2408, #4a240800); }
+.winshow .flare { background: radial-gradient(50% 15% at 50% 15%, #fff 0 40%, rgb(var(--c)) 70%, rgb(var(--c), 0)), linear-gradient(rgb(var(--c), 0) 12%, rgb(var(--c), .9) 18%, rgb(var(--c), 0)) 50% 0 / 34% 100% no-repeat; }
 .winshow .gun, .winshow .coin { background: 0 0 / 100% 100% no-repeat; }
 .winshow .gun { position: absolute; opacity: 0; transform-origin: 40% 90%; will-change: transform; }
 .winshow .hull { transform-origin: 50% 82%; }
