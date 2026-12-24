@@ -1071,6 +1071,11 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .winshow .actor .pict { opacity: 1; }
 .winshow .actor { transform-origin: 50% 90%; will-change: transform; }
 .winshow .sparks { pointer-events: none; }
+.winshow .orb { border-radius: 50%; background: radial-gradient(closest-side, #fff 0 34%, rgb(var(--c)) 52%, rgb(var(--c), .35) 72%, rgb(var(--c), 0)); }
+.winshow .beamline { transform-origin: 0 50%; }
+.winshow .shot { position: absolute; inset: 0; opacity: 0; transform-origin: 0 50%; will-change: transform; }
+.winshow .heat { background: linear-gradient(#d8ffd8, #8dff9a); mask-size: 100% 100%; -webkit-mask-size: 100% 100%; }
+.winshow .shard { will-change: transform; }
 .winshow .gun, .winshow .coin { background: 0 0 / 100% 100% no-repeat; }
 .winshow .gun { position: absolute; opacity: 0; transform-origin: 40% 90%; will-change: transform; }
 .winshow .hull { transform-origin: 50% 82%; }

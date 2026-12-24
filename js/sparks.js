@@ -21,8 +21,8 @@ export function fireworks(canvas, [bx, by, bw, bh]) {
     burst(at, x, y, size, c, c2, kind = any(Object.keys(KINDS))) { KINDS[kind](at, x, y, size, c, c2); spark(at - 20, x, y, 0, 0, 340, c, 230 * size, { fall: 0, tail: 0 }); },
     // sparks shed on the way: where(t) gives [x, y] for t from 0 to ms
     shed(at, ms, where, c, { every = 14, n = 1, spread = 14, life = [420, 800], size = 6, fall = 190 } = {}) { for (let t = 0; t < ms; t += every) for (let i = 0; i < n; i++) { const [x, y] = where(t); spark(at + t, x + rnd(-spread, spread), y + rnd(-spread, spread), rnd(-70, 70), rnd(-60, 60), rnd(...life), Array.isArray(c) ? any(c) : c, size * rnd(.7, 1.2), { drag: 2, fall, tail: .05 }); } },
-    draw(t) {
-      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); g.setTransform(k, 0, 0, k, -bx * k, -by * k); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    draw(t, more) {
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); g.setTransform(k, 0, 0, k, -bx * k, -by * k); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; more?.(g, t, lit);
       for (const s of all) {
         const u = t - s.at; if (u < 0 || u > s.life) continue; const p = u / s.life, a = Math.min(1, (1 - p) * 1.7) * (p > .55 ? .72 + .28 * Math.sin(u / 23 + s.x + s.vx) : 1), [x, y] = spot(s, u / 1000), d = s.size * (s.tail ? 1 - p * .45 : 1 - p * .6);
         if (s.tail) { const [q, w] = spot(s, u / 1000 - s.tail); g.globalAlpha = a * .6; g.strokeStyle = `rgb(${s.c})`; g.lineWidth = d * .62; g.beginPath(); g.moveTo(q, w); g.lineTo(x, y); g.stroke(); }
