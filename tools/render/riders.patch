@@ -1,8 +1,8 @@
 diff --git a/css/style.css b/css/style.css
-index 4fbd6c0..27779dc 100644
+index 4fbd6c0..cf9388d 100644
 --- a/css/style.css
 +++ b/css/style.css
-@@ -932,10 +932,23 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+@@ -932,10 +932,25 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
  @keyframes snitchWingL { from { transform: scaleX(-1) rotate(-4deg); } to { transform: scaleX(-1) rotate(58deg); } }
  .bl-air { pointer-events: none; }
  .flow.pitch .shade { opacity: .3; background: radial-gradient(closest-side, #123c08, #123c0800); animation: none; }
@@ -18,6 +18,8 @@ index 4fbd6c0..27779dc 100644
 +.flow.pitch .blue .film b { background-image: url(../assets/boards/stadium2d-ride-blue.webp); }
 +.flow.pitch .red.two .film b { background-image: url(../assets/boards/stadium2d-ride-red2.webp); }
 +.flow.pitch .blue.two .film b { background-image: url(../assets/boards/stadium2d-ride-blue2.webp); }
++/* drawn further back in its cell: BACK / (834 * 240 / 236) of the rider's box */
++.flow.pitch .blue.two .film { left: -23.35%; right: -1.65%; }
 +@keyframes filmDown { to { transform: translateY(-100%); } }
 +@keyframes filmAcross { to { transform: translateX(-100%); } }
 +/* the iron ball that the second red rider bats away */

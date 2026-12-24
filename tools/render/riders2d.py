@@ -19,7 +19,8 @@ def turned(x, y, piv, deg, by=(0, 0)):  # where a piece turned about piv, then m
     r = np.deg2rad(deg); u, v = x - by[0] - piv[0], y - by[1] - piv[1]; return u * np.cos(r) + v * np.sin(r) + piv[0], -u * np.sin(r) + v * np.cos(r) + piv[1]
 read = lambda im, x, y: cv2.remap(im, x.astype(np.float32), y.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
 over = lambda a, b: b + a * (1 - b[..., 3:] / 255)  # b on top of a
-TOSS = [(0, .17, .3, .42, .56, .7, .8, .88, 1), (0, 0, 190, 292, 300, 268, 150, 0, 0), (0, 0, -165, -190, -150, -172, -96, 0, 0)]  # when, how far ahead, how high
+TOSS = [(0, .15, .25, .37, .5, .64, .75, .82, .89, 1), (0, 0, 175, 372, 396, 376, 262, 120, 0, 0), (0, 0, -185, -222, -186, -206, -172, -84, 0, 0)]  # when, how far ahead, how high
+BACK = 92  # blue2 sits this much further back in the cell, to leave room for the ball (.blue.two .film in css makes up for it)
 # measures of each picture: scarf root x and lowest y, cape root x, the gap between cape and broom, knees, hips, neck
 WHO = dict(red=dict(sx=345, sy=290, cx=300, gap=534, knee=610, hip=440, neck=(470, 240)), red2=dict(sx=375, sy=290, cx=305, gap=595, knee=668, hip=500, neck=(470, 300)),
            blue=dict(sx=400, sy=280, cx=292, gap=559, knee=615, hip=445, neck=(455, 240)), blue2=dict(sx=400, sy=272, cx=292, gap=551, knee=607, hip=437, neck=(455, 232)))
@@ -71,11 +72,12 @@ def frame(n, P, x, y, p):
         # off it goes, ahead of the rider, who leans after it with an arm out and gets it back
         bx, by = (float(PchipInterpolator(TOSS[0], TOSS[k])(p)) for k in (1, 2)); f = min(1, np.hypot(bx, by) / 60); a, b = turned(X + (x - X) * f, Y + (y - Y) * f, P['C'], 360 * st(.16, .88, p), (bx, by)); ball = read(P['ball'], a, b)
         if not .2 < p < .87: return over(over(o, ball), read(P['front'], X, Y))
-        piv, to = (585, 300), (566, 322); deg = keys(p, (0, 80), (.2, 80), (.31, 6), (.5, 14), (.7, 8), (.87, 74)) + 3 * np.sin(TAU * 5 * p) * (.35 < p < .7); go = keys(p, (0, 0), (.24, 0), (.4, 1), (.7, 1), (.84, 0))
+        piv, to = (585, 300), (566, 322); deg = keys(p, (0, 80), (.22, 80), (.36, 8), (.5, 15), (.68, 9), (.87, 74)) + 3 * np.sin(TAU * 5 * p) * (.35 < p < .7); go = keys(p, (0, 0), (.26, 0), (.42, 1), (.68, 1), (.82, 0))
         ax, ay = turned(X, Y, piv, deg, (to[0] - piv[0], to[1] - piv[1])); ax = ax - 48 * go * np.clip((ax - 588) / 110, 0, 1); q = read(P['open'], X, Y); return over(over(q, ball), read(P['reach'], ax, ay))
     return o
 def draw(n, p, P):
     H, W = P['base'].shape[:2]; M = max(H, W) * 240 / 236 * 1.25; G = CELL * UP; y, x = np.mgrid[0:G, 0:G].astype(np.float32); x, y = (x + .5) / G * M - (M - W) / 2, (y + .5) / G * M - (M - H) / 2
+    if n == 'blue2': x = x + BACK
     o = cv2.resize(frame(n, P, x, y, p), (CELL, CELL), interpolation=cv2.INTER_AREA); a = o[..., 3:]; o = np.dstack([o[..., :3] * 255 / np.maximum(a, 1), a]); return (o[:, ::-1] if n[0] == 'b' else o).clip(0, 255).astype(np.uint8)
 def film(n): P = pieces(n); return [draw(n, i / N, P) for i in range(N)]
 if __name__ == '__main__':
