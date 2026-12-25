@@ -1,5 +1,5 @@
 diff --git a/css/style.css b/css/style.css
-index bda3fe1..b052763 100644
+index bda3fe1..e9b8ef2 100644
 --- a/css/style.css
 +++ b/css/style.css
 @@ -837,6 +837,40 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
@@ -11,7 +11,7 @@ index bda3fe1..b052763 100644
 +.wet .net1 { opacity: .95; animation: seaDrift 78s linear infinite; }
 +.wet .net2 { opacity: .34; animation: seaCross 60s linear infinite; }
 +.wet .jet { overflow: hidden; transform-origin: 0 50%; }
-+.wet .jet em { animation: jetRun 9s linear infinite; }
++.wet .jet em { animation: jetRun 16s linear infinite; }
 +@keyframes jetRun { from { transform: translateX(var(--by)); } to { transform: none; } }
 +.flow .wet u, .flow .wet .ball u { inset: 0; animation: none; }
 +.flow .wet .palm0, .flow .wet .palm1 { inset: auto; animation: palmSway 6s ease-in-out infinite; }
@@ -44,7 +44,7 @@ index bda3fe1..b052763 100644
  .wind { overflow: hidden; }
  .wind u, .wind b, .wind div, .wind img { position: absolute; }
 diff --git a/js/board.js b/js/board.js
-index 350f644..0d365ca 100644
+index 350f644..f0b8509 100644
 --- a/js/board.js
 +++ b/js/board.js
 @@ -9,6 +9,7 @@ import { LAYOUT } from './layout.js';
@@ -68,7 +68,7 @@ index 350f644..0d365ca 100644
 +  const box = (x, y, a, b) => `left:${by(x - x0, w)};top:${by(y - y0, h)};width:${by(a, w)};height:${by(b, h)}`;
 +  const net = (k) => `<em class="net${k}" style="width:${by(w + T, w)};height:${by(h + T, h)};--x:${by(-T, w + T)};--y:${by(-T, h + T)};background-image:url(${img('web')});background-size:${by(T, w + T)} ${by(T, h + T)}"></em>`;
 +  const [sw, sh] = POOL.sheet, [jw, jh] = POOL.jet, cut = ([, , , a, b, u, v]) => `background:url(${img('float')}) ${by(u, sw - a)} ${by(v, sh - b)} / ${by(sw, a)} ${by(sh, b)}`;
-+  const jets = POOL.runs.map(([x, y, len, deg], i) => `<div class="jet" style="${box(x, y, len, jh)};transform:translateY(-50%) rotate(${deg}deg)"><em style="width:${by(len + jw, len)};--by:${by(-jw, len + jw)};background-image:url(${img('jet')});background-size:${by(jw, len + jw)} 100%;animation-delay:${-(i * 3.7) % 9}s"></em></div>`).join('');
++  const jets = POOL.runs.map(([x, y, len, deg], i) => `<div class="jet" style="${box(x, y, len, jh)};transform:translateY(-50%) rotate(${deg}deg)"><em style="width:${by(len + jw, len)};--by:${by(-jw, len + jw)};background-image:url(${img('jet')});background-size:${by(jw, len + jw)} 100%;animation-delay:${-(i * 3.7) % 16}s"></em></div>`).join('');
 +  const parts = (kind) => POOL.parts.filter((p) => p[0].startsWith(kind));
 +  const float = (p, i) => { const [k, x, y, a, b] = p; return `<div class="${k} n${i}" style="${box(x, y, a, b)}"><div class="ripple"><s></s><s></s></div><u style="${cut(p)}"></u></div>`; };
 +  const palm = (p, i) => `<u class="${p[0]}" style="${box(...p.slice(1, 5))};${cut(p)};transform-origin:${p[7]}% ${p[8]}%;animation-duration:${(5.4 + i * .43).toFixed(2)}s;animation-delay:${(-i * 1.9).toFixed(1)}s"></u>`;
