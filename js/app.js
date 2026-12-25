@@ -378,12 +378,11 @@ function playMsg(g, { invite = false, send = invite, celebrate = false } = {}) {
       const drawn = s.players[g.myColor].rack.filter((id) => { const i = before.indexOf(id); if (i >= 0) { before.splice(i, 1); return false; } return true; });
       g.state = s; Msg.save(g);
       const drewThisTurn = s.log.some((e) => e.kind === 'draw' && e.color === g.myColor && e.turn === s.turn - 1 && e.n > 0);
-      if (drewThisTurn && drawn.length && s.phase !== 'over') {
-        v.toast(`You drew: ${drawn.map((id) => TROOPS[E.typeOf(id)].name).join(', ')}`);
-        clearTimeout(v.sendTimer);
-        v.sendTimer = setTimeout(() => { if (v === view) sendSheet(v, g); }, 2000);
-      } else if (s.phase === 'over') v.afterResult(() => { if (v === view) sendSheet(v, g); });
-      else sendSheet(v, g);
+      if (s.phase === 'over') { v.afterResult(() => { if (v === view) sendSheet(v, g); }); return; }
+      const showDrawn = drewThisTurn && drawn.length;
+      if (showDrawn) v.toast(`You drew: ${drawn.map((id) => TROOPS[E.typeOf(id)].name).join(', ')}`);
+      clearTimeout(v.sendTimer);
+      v.sendTimer = setTimeout(() => { if (v === view) sendSheet(v, g); }, showDrawn ? 2000 : 600); // otherwise just long enough to see the toy land
     },
     onExit: () => msgHome(),
     onMenu: (v) => gameMenu(v, {
