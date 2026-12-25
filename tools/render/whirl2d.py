@@ -16,3 +16,7 @@ white = np.clip((o[..., 2] - 120) / 100, 0, 1) * np.clip(o[..., 3] / 255, 0, 1) 
 for n in ('splash', 'foam'):
     p = cv2.imread(f'assets/boards/bay2d-{n}.webp', -1).astype(np.float32); g = p[..., :3].mean(2) / 255; ramp = lambda c: np.interp(g, [0, .3, .55, .8, 1], c)
     a = p[..., 3] * (1 if n == 'splash' else 1.25); cv2.imwrite(f'assets/boards/pool2d-w-{n if n == "splash" else "ring"}.webp', np.dstack([ramp([190, 225, 250, 255, 255]), ramp([90, 165, 222, 246, 255]), ramp([0, 20, 120, 226, 255]), a]).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 86, ])
+# the submarine and its torpedo (both supplied)
+for n, w in (('submarine', 460), ('torpedo', 320)):
+    p = cv2.imread(f'tools/render/pool/{n}.webp', -1).astype(np.float32); p = np.dstack([p[..., :3] * p[..., 3:] / 255, p[..., 3]]); p = cv2.resize(p, (w, round(w * p.shape[0] / p.shape[1])), interpolation=cv2.INTER_AREA); a = p[..., 3:]
+    p = np.dstack([p[..., :3] / np.maximum(a, 1) * 255, a]); cv2.imwrite(f'assets/boards/pool2d-w-{n}.webp', p.clip(0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 90]); print(n, p.shape)
