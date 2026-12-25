@@ -30,9 +30,13 @@ LEAVES = [([(-2,330),(20,326),(50,326),(78,340),(97,372),(70,366),(45,358),(20,3
 JOINTS = [282, 371, 465, 559, 658, 755, 847, 935], [135, 242, 350, 450, 659, 759, 875, 994]
 RAFTS = [(295,180), (829,180), (195,1210), (920,1210)]
 to = lambda p: np.float32([[x * K + X0, y * K + Y0 + TOP] for x, y in p])
+FIELD = {}
 def stretch(i):
-    """The picture with its bases moved, at the board's scale; its edges stay straight."""
-    h, w = i.shape[:2]; yy, xx = np.mgrid[:h, :w].astype(np.float32); free = np.dstack([wide(xx), long(yy)]).astype(np.float32); want = free.copy(); held = np.zeros((h, w), bool)
+    """The picture (or a mask drawn on it) with its bases moved, at the board's scale; its edges stay straight."""
+    if not FIELD: FIELD["at"] = field(*i.shape[:2])
+    return np.clip(cv2.remap(i.astype(np.float32), *FIELD["at"], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0, 255)
+def field(h, w):
+    yy, xx = np.mgrid[:h, :w].astype(np.float32); free = np.dstack([wide(xx), long(yy)]).astype(np.float32); want = free.copy(); held = np.zeros((h, w), bool)
     def hold(m, d): want[m] = d; held[m] = True
     for e in PATHS:
         a, b = e.split('-'); p, q = np.float32(AT[a]), np.float32(AT[b]); u = q - p; n = np.hypot(*u); u /= n; s = (xx - p[0]) * u[0] + (yy - p[1]) * u[1]; side = np.abs((yy - p[1]) * u[0] - (xx - p[0]) * u[1])
@@ -58,7 +62,7 @@ def stretch(i):
     v = cv2.resize(v, (w, h), interpolation=cv2.INTER_CUBIC); near = cv2.GaussianBlur(np.where(held[..., None], want - free, v), (0, 0), 2.); d = free + near
     ny, nx = np.mgrid[:int((B - T) * K), :int((R - L) * K)].astype(np.float32); nx = nx / K + L; ny = ny / K + T; ox, oy = nx.copy(), ny.copy()
     for _ in range(25): g = cv2.remap(d, ox, oy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); ox, oy = nx - g[..., 0], ny - g[..., 1]
-    return np.clip(cv2.remap(i.astype(np.float32), ox, oy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0, 255)
+    return ox, oy
 def spline(p, n=24):
     p = np.array(p, float); o = []
     for i in range(len(p)):
@@ -84,7 +88,7 @@ def over(o, rgb, a, shadow=0., at=(9, 14), soft=9):
     o[:] = o * (1 - a[..., None]) + rgb * a[..., None]
 def cut(i, poly, grow=1.):
     m = np.zeros(i.shape[:2], np.uint8); cv2.fillPoly(m, [np.int32(poly)], 255, cv2.LINE_AA); return cv2.GaussianBlur(m, (0, 0), grow).astype(np.float32) / 255
-def palm(o, leaf, x, y, size, seed, n=11):
+def palm(o, leaf, x, y, size, seed, n=11, rings=(0, 1, 2)):
     """A palm's crown seen from above: the picture's own leaves, laid around x, y (picture places)."""
     rng = np.random.default_rng(seed); c = to([(x, y)])[0]; turn = rng.uniform(0, 360); r = int(size * 1.2 + 40)  # (drawn in a window of its own)
     x0, y0 = (max(0, int(v) - r) for v in c); o = o[y0:int(c[1]) + r, x0:int(c[0]) + r]; c = c - (x0, y0); box = o.shape[1::-1]
@@ -94,8 +98,16 @@ def palm(o, leaf, x, y, size, seed, n=11):
             b = np.arctan2(tip[1] - foot[1], tip[0] - foot[0]); ca, sa = np.cos(A), np.sin(A); cb, sb = np.cos(-b), np.sin(-b)
             R = np.array([[ca, -sa], [sa, ca]]) @ np.diag([1, f]) @ np.array([[cb, -sb], [sb, cb]]) * z; R[1] *= .86; t = c - R @ foot; M = np.float32(np.c_[R, t])
             g = cv2.warpAffine(rgb, M, box, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); al = np.clip(cv2.warpAffine(a, M, box, flags=cv2.INTER_LINEAR), 0, 1)
-            over(o, np.clip(g * lit * rng.uniform(.94, 1.05), 0, 255), al, .38, (7, 11), 6)
-def ground(i):
+            shade = rng.uniform(.94, 1.05)
+            if ring in rings: over(o, np.clip(g * lit * shade, 0, 255), al, .38, (7, 11), 6)
+def leaves(i):
+    f = i.astype(np.float32)
+    leaf = []; hsv = cv2.cvtColor(i, cv2.COLOR_BGR2HSV); green = cv2.GaussianBlur(((hsv[..., 0] > 28) & (hsv[..., 0] < 80) & (hsv[..., 1] > 90)).astype(np.float32), (0, 0), .8)
+    for poly, foot, tip in LEAVES:  # their edges take the leaf's own green, not the water's blue
+        m = (cut(i, poly, .5) * green > .9).astype(np.float32); m = cv2.erode(m, np.ones((3, 3))); near = cv2.GaussianBlur(f * m[..., None], (0, 0), 2.5) / np.maximum(cv2.GaussianBlur(m, (0, 0), 2.5), 1e-3)[..., None]
+        leaf.append((f * m[..., None] + near * (1 - m[..., None]), np.clip(cv2.GaussianBlur(cv2.dilate(m, np.ones((3, 3))), (0, 0), .7), 0, 1), np.float32(foot), np.float32(tip)))
+    return leaf
+def ground(i, skip=(), hide=None):
     rng = np.random.default_rng(7); f = i.astype(np.float32); yy, xx = np.mgrid[:H, :W].astype(np.float32); rim = to(mv(spline(RIM)))
     pool = np.zeros((H, W), np.uint8); cv2.fillPoly(pool, [np.int32(rim * 16)], 255, cv2.LINE_AA, 4)
     # patio: broad sandstone slabs, each a little different
@@ -117,14 +129,13 @@ def ground(i):
     # the picture, its last column of water carried on to the rim
     M = np.float32([[1, 0, L * K + X0], [0, 1, T * K + Y0 + TOP]]); pic = cv2.warpAffine(stretch(i), M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     out = np.clip((xx - (R * K + X0)) / 26, 0, 1); deep = cv2.GaussianBlur(pic, (1, 0), sigmaX=.1, sigmaY=5) * (1 - out[..., None] * np.float32([.12, .22, .3])); a = (pool / 255.)[..., None]; o = o * (1 - a) + deep * a
-    leaf = []; hsv = cv2.cvtColor(i, cv2.COLOR_BGR2HSV); green = cv2.GaussianBlur(((hsv[..., 0] > 28) & (hsv[..., 0] < 80) & (hsv[..., 1] > 90)).astype(np.float32), (0, 0), .8)
-    for poly, foot, tip in LEAVES:  # their edges take the leaf's own green, not the water's blue
-        m = (cut(i, poly, .5) * green > .9).astype(np.float32); m = cv2.erode(m, np.ones((3, 3))); near = cv2.GaussianBlur(f * m[..., None], (0, 0), 2.5) / np.maximum(cv2.GaussianBlur(m, (0, 0), 2.5), 1e-3)[..., None]
-        leaf.append((f * m[..., None] + near * (1 - m[..., None]), np.clip(cv2.GaussianBlur(cv2.dilate(m, np.ones((3, 3))), (0, 0), .7), 0, 1), np.float32(foot), np.float32(tip)))
+    leaf = leaves(i)
     for x, y, z, k in ((-34,172,92,21),(12,-22,80,23),(1015,-34,85,24),(1150,72,105,22),(-22,352,118,1),(-30,1392,150,2),(1140,1205,120,3),(1092,1432,150,4),(200,-40,120,5),(1105,-36,135,6),(-60,-190,190,7),(1150,-215,200,8),(560,-330,150,17),
                        (-190,560,150,25),(-185,960,160,26),(1290,420,150,27),(1310,860,160,28),(-215,130,150,29),(1300,40,140,30),(-200,1330,150,31),(1310,1290,150,32),(-215,-330,170,33),(1330,-390,170,34),
-                       (-110,1640,190,9),(1230,1700,200,10),(-120,1930,200,11),(1225,1980,190,12),(330,2050,170,18),(800,2080,170,19)): x, y = mv([(x, min(y, 1409))])[0][0], y + long(np.clip(y, 0, 1409)); palm(o, leaf, x, y, z, k)
-    inside = np.minimum(np.minimum(xx - L * K - X0, R * K + X0 - 1 - xx), np.minimum(yy - y1, y2 - 1 - yy)); a = np.clip(inside / 7, 0, 1)[..., None]; a = a * a * (3 - 2 * a); o = o * (1 - a) + pic * a
+                       (-110,1640,190,9),(1230,1700,200,10),(-120,1930,200,11),(1225,1980,190,12),(330,2050,170,18),(800,2080,170,19)): x, y = mv([(x, min(y, 1409))])[0][0], y + long(np.clip(y, 0, 1409)); k in skip or palm(o, leaf, x, y, z, k)
+    inside = np.minimum(np.minimum(xx - L * K - X0, R * K + X0 - 1 - xx), np.minimum(yy - y1, y2 - 1 - yy)); a = np.clip(inside / 7, 0, 1)[..., None]; a = a * a * (3 - 2 * a)
+    if hide is not None: a = a * (1 - np.clip(cv2.warpAffine(stretch(hide * 255.), M, (W, H)) / 255, 0, 1) * (1 - pool / 255.))[..., None]  # (behind the picture's own leaves: rim stones)
+    o = o * (1 - a) + pic * a
     # the parasol, whole again: its cut-off side is the other side turned over, its crown is rounded off above
     dome = [(57,-3),(95,3),(124,18),(141,38),(149,60),(147,78),(136,99),(126,102),(113,110),(100,114),(80,117),(57,118)]; flip = np.float32([[-K, 0, (114 + wide(0)) * K + X0], [0, K, (long(100)) * K + Y0 + TOP]])
     side = cv2.warpAffine(f, flip, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); ramp = np.clip((L * K + X0 + 24 - xx) / 20, 0, 1); a = cv2.warpAffine(cut(i, dome, .7), flip, (W, H))
@@ -142,11 +153,14 @@ def ground(i):
     put(ball(78.5, 545, 40.5), 60, 1660, 1.15); put(ball(1051, 524.5, 42.5), 1085, 1690, 1.1, True); put(ball(78.5, 545, 40.5), 960, 1990, 1.2, True)
     return np.clip(o * 1.35 - cv2.GaussianBlur(o, (0, 0), 1.2) * .35, 0, 255).astype(np.uint8)
 def save(n, i): cv2.imwrite(f'assets/boards/pool2d-{n}.webp', i, [cv2.IMWRITE_WEBP_QUALITY, 86])
-def view(v):
-    i = cv2.imread('tools/render/pool/board.webp'); m = np.zeros(i.shape[:2], np.uint8); m[:12, 838:942] = 255; i = cv2.inpaint(i, m, 4, cv2.INPAINT_TELEA)  # (a yellow sliver at the top)
+def sign(i):
     # the near raft's sign goes up onto its front edge, clear of the chest; the same spot by the other raft fills its old place
     o = i.astype(np.float32); up = 34; a = cut(i, [(870,1295),(978,1295),(971,1340),(877,1340)], .6); old = cut(i, [(862,1287),(986,1287),(980,1348),(868,1348)], 2.5)[..., None]; a = np.roll(a, -up, 0)[..., None]
     i = (o * (1 - old) + np.roll(o, 726, 1) * old); i = (i * (1 - a) + np.roll(o, -up, 0) * a).astype(np.uint8)
+    return i
+def view(v):
+    i = cv2.imread('tools/render/pool/board.webp'); m = np.zeros(i.shape[:2], np.uint8); m[:12, 838:942] = 255; i = cv2.inpaint(i, m, 4, cv2.INPAINT_TELEA)  # (a yellow sliver at the top)
+    i = sign(i)
     g = ground(i if v == 'r' else swap(i)); save(v, g[TOP:TOP + 1600])
     a = np.clip(np.arange(BOT + LAP) / LAP, 0, 1)[:, None] * np.ones((1, W)) * 255; save(v + '-bot', np.dstack([g[TOP + 1600 - LAP:], a]).astype(np.uint8))
     a = np.clip(np.arange(TOP + LAP)[::-1] / LAP, 0, 1)[:, None] * np.ones((1, W)) * 255; save(v + '-top', np.dstack([g[:TOP + LAP], a]).astype(np.uint8))
