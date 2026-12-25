@@ -17,7 +17,7 @@ export const W = 1600, H = 1600;
 // discs and badges of the standing toys, in the same rich paint as the cards
 const PAINT = { red: { main: '#dc2a30', dark: '#8a1319', light: '#ff8a80' }, blue: { main: '#1f68dc', dark: '#123a80', light: '#7db4ff' } };
 const EXT = { bot: 1000, top: 500, lap: 40 }; // ground strips beyond the image (tools/render/boards.js renderBoardExt)
-const WIDE = { pool: 1.5 }; // keep in step with tools/render/boards.js
+const WIDE = { pool: 1.5, pool2d: 1.25 }; // keep in step with tools/render (boards.js, pool2d.py)
 const BASE = 128, HQ = 176;
 
 export const SPECIAL_ICON = {
@@ -442,6 +442,7 @@ export function contentBox(m, flip) {
     y0 = Math.min(y0, y - (hq ? 150 : 200) * sx); y1 = Math.max(y1, y + (hq ? 105 : 85) * sy);
   }
   if (m.room) { x0 = Math.min(x0, m.room[0]); x1 = Math.max(x1, m.room[1]); }
+  if (m.tall) [y0, y1] = m.tall;
   return { x0, x1, y0, y1 };
 }
 

@@ -410,6 +410,8 @@ M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'stadium'))), id: '
 
 // The City of Clouds'; toys stand at the temples' doors.
 M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'clouds'))), id: 'clouds2d', art: 3, flat: true, tilted: true, hidden: true });
+// The Kiddie Pool's; its duck signs are part of the picture. tall = the part always in view, top to bottom.
+M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'pool'))), id: 'pool2d', art: '', flat: true, tilted: true, painted: true, tall: [0, 1682], room: [60, 1540], hidden: true });
 
 // A map can give its special bases a themed name (same effect).
 export const specialName = (m, type) => m?.specialNames?.[type] || SPECIALS[type]?.name;
