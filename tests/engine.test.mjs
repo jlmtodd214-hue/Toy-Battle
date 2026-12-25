@@ -85,6 +85,8 @@ test('plane cannot jump onto a force field, and effects do not trigger there', (
 
 test('restricted bases and HQ', () => {
   const s = bare('pool', { red: ['r1a', 'r3a', 'r0a'] });
+  assert.ok(!E.canPlaceType(s, 'red', 1, 'j')); // no path from either H.Q.
+  s.stacks.m = ['r2a'];
   assert.ok(!E.canPlaceType(s, 'red', 3, 'j'));
   assert.ok(E.canPlaceType(s, 'red', 1, 'j'));
   assert.ok(E.canPlaceType(s, 'red', 0, 'j'));

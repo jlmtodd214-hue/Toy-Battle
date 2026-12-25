@@ -220,7 +220,7 @@ M.push({
 
 // 7. Kiddie Pool (placement restrictions) ---------------------------------------
 M.push({
-  id: 'pool', name: 'Kiddie Pool', theme: 'pool', objective: 6,
+  id: 'pool', name: 'Kiddie Pool', theme: 'pool', objective: 6, art: '2',
   blurb: 'Float Rings and one H.Q. per side only accept certain strengths.',
   nodes: {
     HB1: { x: 130, y: 130, hq: 'blue', allow: [6, 7] }, HB2: { x: 870, y: 130, hq: 'blue' },
@@ -234,9 +234,9 @@ M.push({
     HR1: { x: 130, y: 1470, hq: 'red' }, HR2: { x: 870, y: 1470, hq: 'red', allow: [6, 7] },
   },
   edges: [
-    ['a', 'c'], ['a', 'd'], ['a', 'HB2'], ['HB1', 'b'], ['HB1', 'c'], ['b', 'c'], ['HB2', 'd'], ['c', 'd'],
+    ['a', 'c'], ['a', 'd'], ['a', 'HB2'], ['HB1', 'c'], ['b', 'c'], ['c', 'd'],
     ['b', 'e'], ['b', 'f'], ['c', 'f'], ['d', 'g'], ['g', 'f'], ['e', 'h'],
-    ['m', 'k'], ['m', 'j'], ['m', 'HR1'], ['HR2', 'l'], ['HR2', 'k'], ['l', 'k'], ['HR1', 'j'], ['k', 'j'],
+    ['m', 'k'], ['m', 'j'], ['m', 'HR1'], ['HR2', 'k'], ['l', 'k'], ['k', 'j'],
     ['l', 'i'], ['l', 'f'], ['k', 'f'], ['j', 'h'], ['h', 'f'], ['i', 'g'],
   ],
   regions: [
