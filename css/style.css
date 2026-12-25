@@ -425,6 +425,8 @@ img.troop-art { width: 100%; height: 100%; object-fit: contain; display: block; 
 .turn-sign-big.red b { --hi: #f4696c; --mid: #d8353c; --lo: #a81d27; --ink: #6d0d16; }
 .turn-sign-big.blue b { --hi: #5ea6f5; --mid: #2f74d0; --lo: #1b4f9f; --ink: #0e2f68; }
 .turn-sign-big b::after { content: ''; position: absolute; inset: -20% auto -20% 0; width: 34%; background: linear-gradient(90deg, #fff0, #ffffff59 50%, #fff0); transform: translateX(-130%) skewX(-18deg); will-change: transform; animation: signShine .9s .85s cubic-bezier(.45, .05, .35, 1) both; }
+.turn-sign-big.quick { animation-duration: 1.5s; } /* against the bot turns come round fast */
+.turn-sign-big.quick b::after { animation-duration: .75s; animation-delay: .6s; }
 @keyframes signIn {
   0% { opacity: 0; transform: translateY(26px) scale(.88); animation-timing-function: cubic-bezier(.16, .8, .3, 1); }
   20% { opacity: 1; transform: none; animation-timing-function: linear; }

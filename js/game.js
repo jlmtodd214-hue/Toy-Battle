@@ -270,7 +270,7 @@ export class GameView {
     const mineNow = this.myTurn && !s.pending;
     if (mineNow && !this.wasMine) {
       const tb = this.$('.turn-banner'), sign = document.createElement('div');
-      sign.className = `turn-sign-big ${me}`; sign.innerHTML = '<b>Your turn!</b>';
+      sign.className = `turn-sign-big ${me}${this.o.mode === 'bot' ? ' quick' : ''}`; sign.innerHTML = '<b>Your turn!</b>';
       sign.addEventListener('animationend', (ev) => { if (ev.target === sign && ev.animationName === 'signIn') sign.remove(); });
       tb.replaceChildren(sign);
     }
