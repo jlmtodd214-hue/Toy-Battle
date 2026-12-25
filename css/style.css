@@ -784,6 +784,10 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .flow .launch { inset: 0; animation: launchBreath 13s ease-in-out infinite; }
 .flow .launch q { position: absolute; animation: launchR 7.5s linear infinite; }
 .flow .launch .l { animation-name: launchL; }
+.flow .ship { background-size: 200% 200%; animation: shipGlass 3.4s ease-in-out infinite; }
+.flow .ship.core { animation: shipCore 2.6s ease-in-out infinite; }
+@keyframes shipGlass { 0%, 100% { opacity: .78; } 50% { opacity: 1; } }
+@keyframes shipCore { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 @keyframes flowDeep { 0%, 100% { opacity: .5; } 50% { opacity: 0; } }
 @keyframes flowSwell { 0%, 100% { opacity: .06; } 50% { opacity: .8; } }
 @keyframes launchBreath { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
