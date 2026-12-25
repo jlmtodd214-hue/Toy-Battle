@@ -1,6 +1,6 @@
 // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
 // phones then fetch the new files in the background and switch over (see the end of js/app.js).
-const VERSION = 'tt-v297';
+const VERSION = 'tt-v298';
 const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
@@ -8,7 +8,7 @@ const SHELL = [
   'js/msg.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js',
   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
-  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/medal.png',
+  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/coin.webp',
   'icons/toybox-192.png', 'icons/toybox-512.png', 'icons/toybox-180.png',
 ];
 const LINKED = /\/(challenge|result)\.html$/; // the same page as index.html, with another preview in Messages

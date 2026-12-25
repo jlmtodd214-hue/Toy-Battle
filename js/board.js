@@ -414,7 +414,7 @@ export function renderDynamic(s, m, opts = {}) {
     const taken = s.taken[i];
     for (const [x, y, k] of L.medals[i]) {
       if (taken) out += `<ellipse cx="${x}" cy="${y}" rx="${17 * k}" ry="${12 * k}" fill="none" stroke="${TEAM[taken].main}" stroke-width="${4 * k}" stroke-dasharray="${6 * k} ${5 * k}"/>`;
-      else out += `<image class="medal" href="assets/medal.png" x="${x - 26 * k}" y="${y - 30 * k}" width="${52 * k}" height="${52 * k}"/>`;
+      else out += `<image class="medal" href="assets/coin.webp" x="${x - 26 * k}" y="${y - 30 * k}" width="${52 * k}" height="${52 * k}"/>`;
     }
   });
   out += '</g>';
