@@ -266,8 +266,9 @@ export function renderPool(m, flip) {
   const parts = (kind) => POOL.parts.filter((p) => p[0].startsWith(kind));
   const float = (p, i) => { const [k, x, y, a, b] = p; return `<div class="${k} n${i}" style="${box(x, y, a, b)}"><div class="ripple"><s></s><s></s></div><u style="${cut(p)}"></u></div>`; };
   const palm = (p, i) => `<u class="${p[0]}" style="${box(...p.slice(1, 5))};${cut(p)};transform-origin:${p[7]}% ${p[8]}%;animation-duration:${(5.4 + i * .43).toFixed(2)}s;animation-delay:${(-i * 1.9).toFixed(1)}s"></u>`;
-  const sub = parts('sub')[0], dive = [[800, 'go'], [428, 'back']].map(([y, c]) => `<div class="dive ${c}" style="${box(-60, y, sub[3], sub[4])}"><u style="${cut(sub)}"></u></div>`).join('');
-  const ready = `onload="const l=(n)=>{const s=new Image;s.src='assets/boards/pool2d-'+n+'.webp';return s.decode()};Promise.all([this.decode().catch(()=>{}),l('float'),l('jet'),l('water')]).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
+  const puffs = [[2, 40, 15, 0], [5, 52, 9, -1.1], [1, 47, 11, -2.1], [6, 36, 8, -3], [3, 56, 12, -3.7]].map(([x, y, s, d]) => `<i style="left:${x}%;top:${y}%;width:${s * .9}%;height:${s}%;animation-delay:${d}s"></i>`).join('');
+  const dive = [[800, 'go'], [428, 'back']].map(([y, c]) => `<div class="dive ${c}" style="${box(-60, y, 380, 340)}">${puffs}<u><q style="background-image:url(${img('deep')})"></q></u></div>`).join('');
+  const ready = `onload="const l=(n)=>{const s=new Image;s.src='assets/boards/pool2d-'+n+'.webp';return s.decode()};Promise.all([this.decode().catch(()=>{}),l('float'),l('deep'),l('jet'),l('water')]).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
   return `<div class="flow" aria-hidden="true"><div class="river sea wet" style="left:${by(x0, W)};top:${by(y0, W)};width:${by(w, W)};height:${by(h, W)};background:url(${img('water')}) 0 0 / 100% 100%">${dive}${net(1)}${net(2)}${jets}<img ${ready} src="${img(`${flip ? 'b' : 'r'}-land`)}" alt="">${parts('ball').map(float).join('')}${parts('duck').map(float).join('')}${parts('palm0').map(palm).join('')}${parts('palm1').map(palm).join('')}</div></div>`;
 }
 

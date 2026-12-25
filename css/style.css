@@ -867,9 +867,15 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 /* the submarine: one way, a rest, and back lower down */
 .wet .dive { opacity: 0; animation: diveGo 64s linear infinite; }
 .wet .dive.back { animation-name: diveBack; }
+/* seen through the water: 16 frames of a gentle ripple, and bubbles that stay behind (tools/render/deepsub.py) */
+.wet .dive u { overflow: hidden; }
+.flow .wet .dive q { position: absolute; left: 0; top: 0; width: 400%; height: 400%; opacity: 1; background: 0 0 / 100% 100% no-repeat; animation: deepRipple 2s step-end infinite; }
+@keyframes deepRipple { 0% { transform: translate(0%, 0%); } 6.25% { transform: translate(-25%, 0%); } 12.5% { transform: translate(-50%, 0%); } 18.75% { transform: translate(-75%, 0%); } 25% { transform: translate(0%, -25%); } 31.25% { transform: translate(-25%, -25%); } 37.5% { transform: translate(-50%, -25%); } 43.75% { transform: translate(-75%, -25%); } 50% { transform: translate(0%, -50%); } 56.25% { transform: translate(-25%, -50%); } 62.5% { transform: translate(-50%, -50%); } 68.75% { transform: translate(-75%, -50%); } 75% { transform: translate(0%, -75%); } 81.25% { transform: translate(-25%, -75%); } 87.5% { transform: translate(-50%, -75%); } 93.75% { transform: translate(-75%, -75%); } }
+.flow .wet .dive i { position: absolute; border-radius: 50%; opacity: 0; background: radial-gradient(circle at 36% 32%, #f4ffff 0 14%, #c9f6ff80 26%, #a5ebff38 62%, #dcfbffb0 88%, #dcfbff00); animation: deepBubble 4.6s linear infinite; }
+@keyframes deepBubble { 0% { opacity: 0; transform: scale(.4); } 12% { opacity: .85; } 60% { opacity: .7; } 100% { opacity: 0; transform: translate(-520%, -420%) scale(1.25); } }
 .flow .wet .dive u { animation: diveNod 5s ease-in-out infinite; }
-@keyframes diveGo { 0%, 6% { opacity: 0; transform: none; } 9% { opacity: .93; } 31% { opacity: .93; } 34%, 100% { opacity: 0; transform: translateX(500%); } }
-@keyframes diveBack { 0%, 56% { opacity: 0; transform: translateX(500%) scaleX(-1); } 59% { opacity: .93; } 81% { opacity: .93; } 84%, 100% { opacity: 0; transform: scaleX(-1); } }
+@keyframes diveGo { 0%, 6% { opacity: 0; transform: none; } 9% { opacity: 1; } 31% { opacity: 1; } 34%, 100% { opacity: 0; transform: translateX(500%); } }
+@keyframes diveBack { 0%, 56% { opacity: 0; transform: translateX(500%) scaleX(-1); } 59% { opacity: 1; } 81% { opacity: 1; } 84%, 100% { opacity: 0; transform: scaleX(-1); } }
 @keyframes diveNod { 0%, 100% { transform: translateY(-4%) rotate(-1.5deg); } 50% { transform: translateY(4%) rotate(1.5deg); } }
 /* wind (renderWind): veils of sand, leaning plants, pennants (24 frames in a strip) and a rare tumbleweed */
 .wind { overflow: hidden; }
