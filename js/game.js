@@ -266,12 +266,13 @@ export class GameView {
     this.$('.rack-meter').setAttribute('aria-label', `${P[me].rack.length} of 8 Troops in your chest`);
     patch(this.$('.rack-meter'), [[0, 1, 2, 3], [4, 5, 6, 7]].map((g) => `<div class="rm-bar ${me}">${g.map(pip).join('')}</div>`).join(''));
 
-    // big "your turn" banner when the turn comes to you
+    // the "Your turn!" sign when the turn comes to you (not against the bot: you have just watched it move)
     const mineNow = this.myTurn && !s.pending;
-    if (mineNow && !this.wasMine && s.phase !== 'over') {
-      const tb = this.$('.turn-banner');
-      tb.innerHTML = `<div class="tb-inner ${me}">YOUR TURN!</div>`;
-      tb.classList.remove('show'); void tb.offsetWidth; tb.classList.add('show');
+    if (mineNow && !this.wasMine && this.o.mode !== 'bot') {
+      const tb = this.$('.turn-banner'), sign = document.createElement('div');
+      sign.className = `turn-sign-big ${me}`; sign.innerHTML = '<b>Your turn!</b>';
+      sign.addEventListener('animationend', (ev) => { if (ev.target === sign && ev.animationName === 'signIn') sign.remove(); });
+      tb.replaceChildren(sign);
     }
     this.wasMine = mineNow;
 
