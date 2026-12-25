@@ -14,7 +14,7 @@ W, H = 1600 + 2 * SIDE, TOP + 1600 + BOT
 X0 = 105 + SIDE  # (on the canvas)
 # where the middle of each ring and raft's seat is in the picture, and where it goes
 AT = dict(HB1=(295,170), a=(559,180), HB2=(829,170), b=(274,349), c=(553,354), d=(836,344), e=(258,528), g=(851,519), f=(553,612), h=(245,714), i=(878,706), j=(221,930), k=(552,926), l=(888,926), m=(549,1189), HR1=(195,1202), HR2=(921,1202))
-GO = dict(HB1=246, a=557, HB2=866, b=231, c=556, d=879, e=200, g=901, f=556, h=186, i=932, j=156, k=556, l=954, m=555, HR1=120, HR2=990)
+GO = dict(HB1=246, a=557, HB2=866, b=213, c=556, d=888, e=200, g=906, f=556, h=185, i=932, j=158, k=556, l=954, m=555, HR1=120, HR2=990)
 PATHS = 'a-c a-d a-HB2 HB1-c b-c c-d b-e b-f c-f d-g g-f e-h m-k m-j m-HR1 HR2-k l-k k-j l-i l-f k-f j-h h-f i-g'.split()
 wide = lambda x: (x - 556) * .11      # how far everything else moves
 long = lambda y: -28 + (y - 180) * .087
