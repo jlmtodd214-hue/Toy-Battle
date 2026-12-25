@@ -100,10 +100,10 @@ const SWELL = [[121, 1090, 120, 250, '255,70,90', 5.6], [1288, 726, 120, 200, '7
 const PADS = [[254, 1440, 1, 6], [1211, 193, .62, 4]];
 const launchSmoke = () => PADS.map(([x, y, k, N], j) => `<div class="launch" style="animation-delay:${-j * 5}s">${Array.from({ length: N }, (_, i) => {
   const w = 150 * k, T = 7.5; return `<q class="${i % 2 ? 'r' : 'l'}" style="left:${pc100(x - w / 2)};top:${pc100(y - w / 2)};width:${pc100(w)};height:${pc100(w)};background-image:url(assets/boards/winter2d-smoke.webp);background-position:${(i % 3) * 50}% 0;--d:${70 + (i * 37) % 50}%;--u:${-6 - (i * 23) % 26}%;animation-duration:${T}s;animation-delay:${(-T * i / N - j * 2).toFixed(2)}s"></q>`; }).join('')}</div>`).join('');
-// Blue light on the two parked ships (tools/render/ships2d.py), in one's cockpit and the other's vents and front edge: it
+// Blue light on the two parked ships (tools/render/ships2d.py), in one's cockpit and along the other's front edge: it
 // breathes, and a brighter light inside it swells in a rhythm of its own.
 const shipLights = () => [[60, 620], [1380, 700]].map(([x, y], j) => [0, 1].map((i) =>
-  `<u class="ship${i ? ' core' : ''}" style="left:${pc100(x)};top:${pc100(y)};width:${pc100(230)};height:${pc100(190)};background-image:url(assets/boards/rocket2d-ships.webp);background-position:${i * 100}% ${j * 100}%;animation-delay:${-j * 2.3 - i}s"></u>`).join('')).join('')
+  `<u class="ship${i ? ' core' : ''}" style="left:${pc100(x)};top:${pc100(y)};width:${pc100(230)};height:${pc100(190)};background-image:url(assets/boards/rocket2d-ships2.webp);background-position:${i * 100}% ${j * 100}%;animation-delay:${-j * 2.3 - i}s"></u>`).join('')).join('')
   + `<b style="left:${pc100(1393)};top:${pc100(857)};width:${pc100(99)};height:${pc100(17)};transform:translateY(-50%) rotate(8deg)"><i style="--w:34%;--t:66%;animation-duration:2.6s"></i></b>`; // a spark along the front edge, as on the paths
 export function renderFlow(m) {
   const F = FLOW[m.id]; if (!F) return '';
