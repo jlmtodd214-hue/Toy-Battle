@@ -20,9 +20,13 @@ const setAppHeight = () => {
   // Installed on iPhone: the app is full screen, but the reported height leaves out the status bar.
   if (navigator.standalone) {
     const portrait = window.matchMedia('(orientation: portrait)').matches;
-    h = Math.max(h, portrait ? screen.height : screen.width);
+    const { width, height } = window.screen; // (`screen` alone is this file's own function)
+    h = Math.max(h, (portrait ? height : width) || 0);
   }
   document.documentElement.style.setProperty('--app-h', `${h}px`);
+  // when that is taller than the reported window, the page itself must not slide up by the difference
+  document.documentElement.style.overflow = h > window.innerHeight ? 'hidden' : '';
+  window.scrollTo(0, 0);
 };
 setAppHeight();
 window.addEventListener('resize', setAppHeight);
@@ -34,6 +38,7 @@ let profile = null;
 
 function cleanup() {
   view?.destroy?.(); view = null;
+  if (navigator.standalone) window.scrollTo(0, 0);
   unsub.forEach((u) => { try { u(); } catch { /* ignore */ } });
   unsub = [];
 }
