@@ -13,6 +13,7 @@ const ART = { clouds2d: ['clouds2d-bits', 'clouds2d-bow-r', 'clouds2d-bow-b'], f
   attic2d: ['attic2d-hand', 'attic2d-hole', 'attic2d-night', 'attic2d-clods', 'attic2d-crypt-rf', 'attic2d-crypt-rn', 'attic2d-crypt-bf', 'attic2d-crypt-bn', 'fort2d-fire', 'clouds2d-bits'],
   winter2d: ['sleigh-away', 'sleigh-toward', 'present-red', 'present-blue', 'gifts', 'smoke', 'cabin-rf', 'cabin-rn', 'cabin-bf', 'cabin-bn'].map((n) => `winter2d-${n}`).concat('clouds2d-bits'),
   bay2d: ['arm-reach', 'arm-whip', 'arm-back', 'arm-coil', 'gun-near', 'gun-far', 'r-turned', 'b-turned', 'splash', 'foam'].map((n) => `bay2d-${n}`).concat('fort2d-fire'),
+  pool2d: ['pool2d-w-outer', 'pool2d-w-mid', 'pool2d-w-core', 'pool2d-w-foam', 'pool2d-w-splash', 'pool2d-w-ring', 'pool2d-w-bare', 'pool2d-w-rafts', 'pool2d-w-submarine', 'pool2d-w-torpedo'],
   trenches2d: ['back', 'front', 'roll', 'chute', 'heap', 'far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`]).concat('open', 'bare-far', 'bare-near', 'deck', 'puffs', 'shade').map((n) => `trenches2d-w-${n}`).concat('trenches2d-flags'),
   hills2d: ['dab', 'cart', 'wheel', 'rockets', 'dragon-r', 'dragon-b', 'doors', 'hide-far', 'hide-near'].map((n) => `hills2d-w-${n}`),
   rocket2d: ['beam', 'flash', 'ball', 'burnout', 'flames', 'smoke', 'turn', 'glow-near', 'glow-far'].concat(...['r', 'b'].map((v) => ['bits', 'ship-near', 'ship-far', 'clean-near', 'clean-far', 'hole-near', 'hole-far'].map((n) => `${n}-${v}`))).map((n) => `rocket2d-w-${n}`) };
@@ -33,7 +34,7 @@ export function playWin(view, onBurst) {
   const put = (host, cls, x, y, w, h) => { const el = document.createElement('div'); el.className = cls; el.style.cssText = `left:${pc(x - w / 2)};top:${pc(y - h / 2)};width:${pc(w)};height:${pc(h)}`; host.append(el); if (host !== air) made.push(el); return el; };
   // every movement is set out at the start, `at` ms into the show; nothing shows before its turn or after it
   const run = (el, frames, at, ms, easing = 'ease-out', fill = 'both') => { const a = el.animate(frames, { delay: at, duration: ms, easing, fill }); if (/^(spark|bit|ring|flash|rays)/.test(el.className)) a.onfinish = () => el.remove(); return a; }; // spent sparks and paper are cleared away
-  const ms = SHOWS[view.m.id]({ view, m: view.m, flip, color, air, put, run, made, after: (f) => last.push(f), keep: (a) => last.push(() => a.cancel()), L: lay(view.m, flip).nodes, burst: (at) => timers.push(setTimeout(onBurst, at)) });
+  const ms = SHOWS[view.m.id]({ view, m: view.m, flip, color, air, put, run, made, after: (f) => last.push(f), keep: (a) => last.push(() => a.cancel()), L: lay(view.m, flip).nodes, wait: (at, f) => timers.push(setTimeout(f, at)), burst: (at) => timers.push(setTimeout(onBurst, at)) });
   const done = new Promise((r) => timers.push(setTimeout(r, ms)));
   return { done, end() { timers.forEach(clearTimeout); calm.classList.remove('calm'); air.remove(); made.forEach((el) => el.remove()); last.forEach((f) => f()); } };
 }
@@ -71,6 +72,137 @@ const CRACKS = '<svg viewBox="0 0 640 400"><path fill="#54f08a" stroke="#2b1c0c"
 const BLADES = '<svg viewBox="-50 -50 100 100"><circle r="48" fill="#fff" opacity=".13"/><circle r="44" fill="none" stroke="#fff4d6" stroke-width="7" opacity=".2"/>' + [0, 120, 240].map((a) => `<g transform="rotate(${a})"><path d="M-3 0C-9-16-9-38-3-47Q2-51 6-46C9-34 6-14 3 0Z" fill="#8a5528" stroke="#3c2210" stroke-width="1.6"/><path d="M-6.5-36Q-6-44-3-47Q2-51 6-46Q7.6-41 7-36Z" fill="#f3dfae"/></g>`).join('') + '</svg>';
 
 const SHOWS = {
+  // Kiddie Pool: a whirlpool opens in the middle, beneath the rings. It drags the loser's toys off them, round and round and down,
+  // one after another; it closes with a gulp and the pool is calm again. The winner's toys stay where they are.
+  pool2d(c) {
+    const { view, color, put, run, burst, made } = c, X = 800, Y = 935, SQ = .78, D = 1250, holder = view.$('.board-holder'), wet = view.$('.bl-static .wet'), rnd = (a, b) => a + Math.random() * (b - a);
+    const img = (el, name) => { el.style.backgroundImage = `url(${url(name)})`; return el; }, pcts = (x, y, w, h) => `translate(${(x / w * 100).toFixed(2)}%, ${(y / h * 100).toFixed(2)}%)`, smooth = (t) => (t = Math.min(1, Math.max(0, t)), t * t * (3 - 2 * t));
+    const lost = [...view.$('.bl-dyn').querySelectorAll('.stack[data-node]')].map((el) => ({ el, n: el.dataset.node })).filter(({ n }) => view.s.stacks[n]?.at(-1)?.[0] !== color[0]).map((t) => { const [x, y, k] = c.L[t.n]; return { ...t, x, y, k, dx: x - X, dy: (y - Y) / SQ }; }).map((t) => ({ ...t, r: Math.hypot(t.dx, t.dy), a: Math.atan2(t.dy, t.dx) })).sort((a, b) => a.r - b.r);
+    const OPEN = 1500, FIRST = 3500, GAP = lost.length > 1 ? Math.min(420, 2300 / (lost.length - 1)) : 0, LAST = FIRST + GAP * Math.max(0, lost.length - 1), SHUT = LAST + 150, POP = SHUT + 620, CALM = POP + 1450, T0 = POP + 1000, HIT = [T0 + 2550, T0 + 3500], END = T0 + 5500;
+
+    // the water: under the rings, over the splash paths; ground: over the rings, under the toys that stay
+    const layer = (host, cls, before) => { const el = document.createElement('div'); el.className = cls; host.insertBefore(el, before || null); made.push(el); return el; };
+    const low = layer(wet, 'winshow basin', wet.querySelector(':scope > img')), ground = layer(view.$('.bl-static'), 'flow winshow'); view.fitBoard();
+    const tilt = put(low, 'whirl', X, Y, D, D), OUT = SHUT + 750, at = (t) => t / OUT;
+    run(tilt, [{ transform: `scale(.04, ${.04 * SQ})`, opacity: 0, easing: 'cubic-bezier(.2,.5,.4,1)' }, { opacity: 1, offset: at(260) }, { transform: `scale(1, ${SQ})`, opacity: 1, offset: at(OPEN), easing: 'linear' }, { transform: `scale(1.04, ${1.04 * SQ})`, opacity: 1, offset: at(SHUT), easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: `scale(.05, ${.05 * SQ})`, opacity: 1, offset: .97 }, { transform: `scale(.02, ${.02 * SQ})`, opacity: 0 }], 0, OUT, 'linear');
+    // each part turns at its own speed and lies deeper than the one round it: it starts slowly, then keeps its pace
+    const turn = (el, deg, down) => { const up = 1300, v = deg / 1000, f = []; for (let i = 0; i <= 13; i++) { const t = i * 100; f.push({ offset: t / OUT, transform: `translateY(${down}%) rotate(${(v * t * t / up / 2).toFixed(2)}deg)` }); } f.push({ offset: 1, transform: `translateY(${down}%) rotate(${(v * (OUT - up / 2)).toFixed(1)}deg)` }); run(el, f, 0, OUT, 'linear'); };
+    const disc = (name, size) => { const el = document.createElement('div'); el.className = 'disc'; el.style.inset = `${(1 - size) * 50}%`; tilt.append(el); return name ? img(el, `pool2d-w-${name}`) : el; };
+    turn(disc('outer', 1), 62, 0); turn(disc('mid', .64), 118, 1.6);
+    // foam that is drawn in: three copies, one after another, shrink towards the hole as they turn
+    const PULL = 2400; for (let i = 0; i < 3; i++) { const el = disc('foam', 1); el.animate([{ transform: 'rotate(0deg) scale(1.12)', opacity: 0 }, { transform: 'rotate(62deg) scale(.95)', opacity: .7, offset: .25 }, { transform: 'rotate(165deg) scale(.66)', opacity: .6, offset: .6 }, { transform: 'rotate(330deg) scale(.3)', opacity: 0 }].map((f) => ({ ...f, transform: f.transform.replace(/rotate\((\d+)deg\)/, (_, d) => `rotate(${+d + i * 130}deg)`) })), { delay: -i * PULL / 3, duration: PULL, iterations: Infinity }); }
+    turn(disc('core', .36), 235, 9); const pit = disc('', .3); pit.classList.add('deep'); pit.style.transform = 'translateY(10%)'; pit.style.opacity = 1;
+    // bubbles that ride in on the water
+    const ride = (r0, a0, from, ms, turns, step = 60) => { const f = []; for (let t = 0; t <= ms; t += step) { const s = t / ms, R1 = Math.min(r0, 500), r = (r0 + (R1 - r0) * smooth(s / .38)) * (1 - Math.max(0, (s - .12) / .88) ** 1.75), a = a0 + 2 * Math.PI * turns * s ** 1.9; f.push({ s, r, a, x: X + r * Math.cos(a), y: Y + r * Math.sin(a) * SQ + 34 * (1 - smooth(r / 260)) }); } return f; };
+    for (let i = 0; i < 26; i++) { const s = rnd(16, 38), r0 = rnd(330, 560), a = rnd(0, 6.28), from = 700 + i * (SHUT - 2300) / 26, el = put(low, 'bubble', X, Y, s, s); run(el, ride(r0, a, 0, 2000, 1.3, 100).map((p) => ({ offset: p.s, transform: `${pcts(p.x - X, p.y - Y, s, s)} scale(${.45 + .55 * smooth(p.r / 300)})`, opacity: Math.min(1, p.s * 6) * smooth(p.r / 120) })), from, 2000, 'linear', 'none').onfinish = () => el.remove(); }
+
+    // the loser's toys: a copy of each slides into the water, up to its ankles, and rides round
+    view.$('.bl-dyn').querySelectorAll('.medals').forEach((g) => c.keep(g.animate([{ opacity: 1 }, { opacity: 0, offset: .08 }, { opacity: 0, offset: .9 }, { opacity: 1 }], { duration: END, fill: 'both' })));
+    // how far each goes round is chosen so that no two bunch up on the way
+    const gone = lost.map((t, i) => { const down = FIRST + GAP * i, go = Math.max(350, down - 3300 - Math.min(500, t.r * .4)); return { go, ms: down - go }; }), ways = [];
+    lost.forEach((t, i) => { let best; const { go, ms } = gone[i];
+      for (let turns = 1.4; turns < 2.45; turns += .07) {
+        const path = ride(t.r, t.a, go, ms, turns, 50), near = Math.min(...ways.flatMap((o, j) => path.map((p, q) => { const u = o[Math.round((go + q * 50 - gone[j].go) / 50)]; return !u || p.r < 110 || u.r < 110 ? 999 : Math.hypot(p.x - u.x, p.y - u.y); })), 170) - Math.abs(turns - 1.85) * 12;
+        if (!best || near > best.near) best = { near, turns, path };
+      }
+      ways.push(best.path); t.turns = best.turns; });
+    lost.forEach(({ el, x, y, k, r, a, turns: rounds }, i) => {
+      const w = 260 * k, h = 216 * k, foot = 18 * k, { go, ms } = gone[i], down = go + ms, box = put(ground, 'rider', x, y + foot - h / 2, w, h), wave = (cls) => { const f = document.createElement('div'); f.className = `froth ${cls}`; f.style.cssText = `left:12%;width:76%;top:${100 - 76 * .42 * w / h / 2 - 3}%;height:${76 * .42 * w / h}%`; img(f, 'pool2d-w-ring'); return f; };
+      const clip = document.createElement('div'), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), toy = el.querySelector('.token').cloneNode(true); clip.className = 'dip'; toy.classList.remove('fresh'); toy.querySelectorAll('.flip').forEach((f) => f.classList.remove('flip'));
+      svg.setAttribute('viewBox', `${-w / 2} ${foot - h} ${w} ${h}`); svg.append(toy); clip.append(svg); const back = wave('b'), front = wave('f'); box.append(back, clip, front);
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { delay: go - 60, duration: 60, fill: 'both' });
+      const path = ride(r, a, go, ms, rounds, 50), turns = path.at(-1); if (turns.s < 1) path.push({ ...turns, s: 1, r: 0, x: X, y: Y + 34 });
+      const small = (p) => .42 + .58 * smooth((p.r + 40) / 330);
+      run(box, path.map((p) => ({ offset: p.s, transform: `${pcts(p.x - x, p.y - y, w, h)} scale(${small(p).toFixed(3)})`, opacity: 1 })), go, ms, 'linear'); box.animate([{ visibility: 'hidden' }, { visibility: 'visible' }], { delay: go - 60, duration: 1, fill: 'both' });
+      // it dips in as it leaves its ring, rocks on the way and goes under at the end
+      run(svg, path.map((p) => { const t = p.s * ms, dip = .13 * smooth((t - 60) / 320) + 1.0 * smooth((p.s - .9) / .1), rock = Math.sin(t / 210 + i) * 7 * smooth(t / 500) + 9 * Math.sin(p.a) * smooth(t / 700) + 55 * smooth((p.s - .8) / .2); return { offset: p.s, transform: `translateY(${(dip * 100).toFixed(1)}%) rotate(${rock.toFixed(1)}deg)`, opacity: 1 }; }), go, ms, 'linear');
+      for (const f of [back, front]) run(f, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: .95, transform: 'scale(1.05)', offset: .1 }, { opacity: .95, transform: 'scale(.95)', offset: .5 }, { opacity: .95, transform: 'scale(1.05)', offset: .9 }, { opacity: 0, transform: 'scale(1.7)' }], go + 60, ms - 60, 'linear');
+      box.animate([{ opacity: 1 }, { opacity: 0 }], { delay: down - 10, duration: 30, fill: 'forwards' });
+      for (let j = 0; j < 5; j++) { const s = rnd(18, 40), b = put(ground, 'bubble', X + rnd(-60, 60), Y + 30 + rnd(-25, 25), s, s); run(b, [{ transform: 'scale(.2)', opacity: 0 }, { opacity: 1, offset: .25 }, { transform: `translateY(-${rnd(120, 260).toFixed(0)}%) scale(1.1)`, opacity: 0 }], down - 60 + j * 55, rnd(420, 700), 'ease-out', 'none').onfinish = () => b.remove(); }
+    });
+    c.after(() => holder.classList.add(color === 'red' ? 'sunk-b' : 'sunk-r'));
+    wet.querySelectorAll('.dive').forEach((el) => { el.style.visibility = 'hidden'; c.after(() => { el.style.visibility = ''; }); }); // the submarine keeps away
+    // the duck and the beach balls are carried a little way round, and drift back
+    wet.querySelectorAll('.duck, .ball').forEach((el, i) => { const far = el.offsetLeft + el.offsetWidth / 2 > wet.offsetWidth / 2, u = wet.offsetWidth / 2000, q = far ? [[10, 60], [-8, 130], [14, 70]] : [[-14, -50], [8, -95], [-10, -50]], p = ([a, b]) => `${(a * u).toFixed(1)}px ${(b * u * (el.matches('.duck') ? .6 : 1)).toFixed(1)}px`;
+      c.keep(el.animate([{ translate: '0px 0px' }, { translate: p(q[0]), offset: .28 }, { translate: p(q[1]), offset: .62 }, { translate: p(q[2]), offset: .82 }, { translate: '0px 0px' }], { duration: CALM, easing: 'ease-in-out', fill: 'both' })); });
+
+    // the gulp: the water shuts, a column shoots up and falls back, and rings run out over the calm pool
+    const gulp = (x, y, w, t, ms) => { const h = w * 401 / 330, el = put(ground, 'splash', x, y + h * .03 - h / 2, w, h), reel = img(document.createElement('div'), 'pool2d-w-splash'); el.append(reel);
+      run(el, [{ transform: 'scale(.4, .1)', opacity: 0, easing: 'cubic-bezier(.1,.7,.4,1)' }, { opacity: 1, offset: .05 }, { transform: 'scale(.98, 1)', opacity: 1, offset: .32, easing: 'cubic-bezier(.45,0,.8,.6)' }, { transform: 'scale(1.12, .6)', opacity: 1, offset: .72 }, { transform: 'scale(1.24, .2)', opacity: 0 }], t, ms, 'linear', 'none');
+      reel.animate([0, .42, .56, .7, .84].flatMap((o, i, q) => [{ transform: `translateX(-${i * 20}%)`, offset: o }, { transform: `translateX(-${i * 20}%)`, offset: q[i + 1] ?? 1 }]), { delay: t, duration: ms, fill: 'both' }); };
+    gulp(X, Y + 40, 430, POP, 1000);
+    for (let i = 0; i < 12; i++) { const s = rnd(16, 32), a = rnd(-1, 1), d = put(ground, 'drop pooldrop', X + a * 50, Y - 40, s, s * 1.25), P = (x, y) => pcts(x, y, s, s * 1.25); run(d, [{ transform: 'none', opacity: 0, easing: 'cubic-bezier(.1,.6,.4,1)' }, { opacity: 1, offset: .1 }, { transform: P(a * 170, -rnd(260, 460)), opacity: 1, offset: .42, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: P(a * 290, rnd(20, 90)), opacity: .9 }], POP + rnd(20, 110), rnd(800, 1000), 'linear', 'none').onfinish = () => d.remove(); }
+    for (const [t, w, q] of [[POP + 60, 700, .95], [POP + 260, 1050, .7], [POP + 480, 1400, .5]]) { const el = img(put(low, 'froth', X, Y + 20, w, w * .42 / .54 * SQ * .7), 'pool2d-w-ring'); run(el, [{ transform: 'scale(.15)', opacity: 0 }, { opacity: q, offset: .2 }, { transform: 'scale(1.15)', opacity: 0 }], t, 1250, 'cubic-bezier(.15,.6,.5,1)', 'none'); }
+
+    // Then the submarine comes up where the hole was. It looks round, and sends a torpedo at each of the loser's rafts: they burst,
+    // the pieces go down, and rafts in the winner's colour come up in their place (and stay). A toy that stands on one is thrown
+    // into the air and lands on the new one. The one that was taken goes last.
+    const SWAP = T0 + 1000, land = wet.querySelector(':scope > img'), bare = new Image(); bare.src = url('pool2d-w-bare'); bare.alt = ''; bare.style.opacity = 0; land.after(bare); // the board without its four rafts
+    const raftAt = (x, y, blue, host) => { const el = document.createElement('div'); el.className = 'raft'; el.style.cssText = `left:${(x - 215 + 200) / 20}%;top:${(y - 180 + 280) / 22.4}%;width:21.5%;height:${360 / 22.4}%;opacity:0;background-position:${((y < 800 ? 0 : 2) + (x > 800 ? 1 : 0)) / 3 * 100}% ${blue ? 100 : 0}%`; img(el, 'pool2d-w-rafts'); if (host) host.after(el); return el; };
+    const show = (el, from, to) => el.animate([{ opacity: from }, { opacity: to }], { delay: SWAP, duration: 60, fill: 'both' }), hq = Object.keys(c.m.nodes).filter((n) => c.m.nodes[n].hq), foes = hq.filter((n) => c.m.nodes[n].hq !== color).sort((p, q) => (view.s.stacks[p]?.length ? 1 : 0) - (view.s.stacks[q]?.length ? 1 : 0));
+    show(bare, 0, 1); land.animate([{ opacity: 1 }, { opacity: 0 }], { delay: SWAP + 80, duration: 40, fill: 'both' });
+    const rafts = Object.fromEntries(hq.map((n) => { const el = raftAt(...c.L[n].slice(0, 2), c.m.nodes[n].hq === 'blue', bare); show(el, 0, 1); return [n, el]; }));
+
+    // the submarine: cut off at the waterline, with foam round it
+    const SW = 390, SH = SW * 319 / 460, BOT = 1012, BH = SH * .84, side = (n) => (c.L[n][0] < X ? -1 : 1), s0 = side(foes[0]), s1 = side(foes[1] || foes[0]), DIVE = HIT[1] + 350;
+    const sub = put(ground, 'subm', X, BOT - BH / 2, SW, BH), el3 = (cls, host) => { const el = document.createElement('div'); el.className = cls; host.append(el); return el; };
+    const surf = (cls) => { const f = el3(`froth ${cls}`, sub); f.style.cssText = `left:-9%;width:118%;top:${100 - 118 * .3 * SW / BH / 2 - 4}%;height:${118 * .3 * SW / BH}%`; img(f, 'pool2d-w-ring'); run(f, [{ opacity: 0, transform: 'scale(.3)' }, { opacity: .95, transform: 'scale(1.1)', offset: .12 }, ...[.3, .48, .66, .84].map((o, i) => ({ opacity: .9, transform: `scale(${i % 2 ? 1.05 : .96})`, offset: o })), { opacity: 0, transform: 'scale(1.25)' }], T0 + 60, DIVE + 900 - T0, 'ease-in-out', 'none'); };
+    surf('b'); const dip = el3('dip', sub), rise = el3('rise', dip), face = el3('rise', rise), nod = el3('rise', face); surf('f'); for (const el of [rise, face, nod]) el.style.height = `${SH / BH * 100}%`; face.style.height = nod.style.height = '100%';
+    const hull = img(el3('hullpic', nod), 'pool2d-w-submarine'), peri = img(el3('peri', nod), 'pool2d-w-submarine'); hull.style.clipPath = 'inset(18.4% 0 0 0)'; peri.style.clipPath = 'inset(0 0 81.2% 0)';
+    run(sub, [{ opacity: 1 }, { opacity: 1 }], T0, DIVE + 900 - T0, 'linear', 'none');
+    const SPAN = DIVE + 800 - T0, o = (t) => (t - T0) / SPAN;
+    run(rise, [{ transform: 'translateY(105%)', opacity: 1, easing: 'cubic-bezier(.15,.7,.3,1)' }, { transform: 'translateY(-7%)', opacity: 1, offset: o(T0 + 620), easing: 'ease-in-out' }, { transform: 'translateY(2%)', opacity: 1, offset: o(T0 + 950), easing: 'ease-in-out' }, { transform: 'translateY(-1%)', opacity: 1, offset: o(T0 + 1500), easing: 'ease-in-out' }, { transform: 'translateY(2%)', opacity: 1, offset: o(T0 + 2300), easing: 'ease-in-out' }, { transform: 'translateY(-1.5%)', opacity: 1, offset: o(DIVE), easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: 'translateY(106%)', opacity: 1 }], T0, SPAN, 'linear');
+    run(face, [{ transform: `scaleX(${s0})`, opacity: 1 }, { transform: `scaleX(${s1})`, opacity: 1 }], T0 + 1850, 300, 'ease-in-out');
+    // a kick back with each shot, and the nose goes down first when it dives
+    const FIRE = [HIT[0] - 1050, HIT[1] - 1050]; run(nod, [{ transform: 'rotate(-7deg)', opacity: 1, offset: 0 }, { transform: 'rotate(1.5deg)', opacity: 1, offset: o(T0 + 800) }, { transform: 'none', opacity: 1, offset: o(FIRE[0]) }, { transform: 'translateX(-6%) rotate(-3deg)', opacity: 1, offset: o(FIRE[0] + 110) }, { transform: 'none', opacity: 1, offset: o(FIRE[0] + 420) }, { transform: 'none', opacity: 1, offset: o(FIRE[1]) }, { transform: 'translateX(-6%) rotate(-3deg)', opacity: 1, offset: o(FIRE[1] + 110) }, { transform: 'none', opacity: 1, offset: o(FIRE[1] + 420) }, { transform: 'none', opacity: 1, offset: o(DIVE) }, { transform: 'rotate(14deg)', opacity: 1, offset: 1 }], T0, SPAN, 'ease-in-out');
+    run(peri, [{ transform: 'scaleX(1)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: .12 }, { transform: 'scaleX(-1)', opacity: 1, offset: .36 }, { transform: 'scaleX(-1)', opacity: 1, offset: .66 }, { transform: 'scaleX(1)', opacity: 1, offset: .92 }, { transform: 'scaleX(1)', opacity: 1 }], T0 + 560, 950, 'ease-in-out');
+    gulp(X, BOT - 10, 400, T0, 900); const fizz = (x, y, t, n, spread) => { for (let j = 0; j < n; j++) { const z = rnd(16, 40), b = put(ground, 'bubble', x + rnd(-spread, spread), y + rnd(-24, 24), z, z); run(b, [{ transform: 'scale(.2)', opacity: 0 }, { opacity: 1, offset: .25 }, { transform: `translateY(-${rnd(80, 200).toFixed(0)}%) scale(1.1)`, opacity: 0 }], t + j * 45, rnd(420, 760), 'ease-out', 'none').onfinish = () => b.remove(); } }; fizz(X, BOT - 6, DIVE + 420, 14, 130);
+
+    foes.forEach((n, i) => {
+      const [tx, ty, k] = c.L[n], hit = HIT[i], dir = side(n), from = [X + dir * SW * .47, BOT - BH + SH * .68], bend = [from[0] + dir * 210, from[1] + (ty < Y ? -30 : 60)], q = (t) => [0, 1].map((j) => (1 - t) ** 2 * from[j] + 2 * t * (1 - t) * bend[j] + t * t * [tx - dir * 20, ty + 20][j]), TW = 205, TH = TW * 132 / 320, f = [];
+      // the torpedo runs below the rings, faster and faster, and leaves a trail of foam and bubbles
+      const fish = img(put(low, 'fish', from[0], from[1], TW, TH), 'pool2d-w-torpedo'), way = (t) => .35 * t + .65 * t * t; let turn0;
+      for (let j = 0; j <= 24; j++) { const t = way(j / 24), p = q(t), e = q(t + .01); let g = Math.atan2(e[1] - p[1], e[0] - p[0]) * 180 / Math.PI; if (turn0 !== undefined) { while (g - turn0 > 180) g -= 360; while (g - turn0 < -180) g += 360; } turn0 = g; const z = (.55 + .45 * smooth(j / 5)) * (ty < Y ? 1 - .22 * t : 1 + .1 * t); f.push({ offset: j / 24, transform: `${pcts(p[0] - from[0], p[1] - from[1], TW, TH)} rotate(${(g + Math.sin(j * 1.1) * 2.5).toFixed(1)}deg) scale(${z.toFixed(3)})`, opacity: j ? 1 : 0 }); }
+      run(fish, f, FIRE[i], hit - FIRE[i], 'linear', 'none');
+      for (let j = 1; j < 22; j++) { const p = q(way(j / 22)), z = rnd(84, 124), w = put(low, 'trail', p[0], p[1], z, z * .8), at = FIRE[i] + (hit - FIRE[i]) * j / 22 + 60; low.insertBefore(w, fish); run(w, [{ transform: 'scale(.35)', opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: .7, offset: .55 }, { transform: 'scale(1.25)', opacity: 0 }], at, 1250, 'ease-out', 'none').onfinish = () => w.remove();
+        if (j % 2) { const s = rnd(14, 28), d = put(low, 'bubble', p[0] + rnd(-26, 26), p[1] + rnd(-20, 20), s, s); run(d, [{ transform: 'scale(.3)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'translateY(-120%) scale(1.1)', opacity: 0 }], at, rnd(600, 1000), 'ease-out', 'none').onfinish = () => d.remove(); } }
+      gulp(from[0], from[1] + 22, 150, FIRE[i] - 40, 520);
+
+      // the raft swells and bursts into pieces, which fly up, fall and sink
+      const old = rafts[n], NEW = hit + 720;
+      old.animate([{ transform: 'none' }, { transform: 'rotate(-3deg) scale(1.03)', offset: .3 }, { transform: 'rotate(3deg) scale(1.06)', offset: .6 }, { transform: 'scale(1.2)' }], { delay: hit - 130, duration: 200, fill: 'both' }); old.animate([{ opacity: 1 }, { opacity: 0 }], { delay: hit + 60, duration: 30, fill: 'forwards' });
+      gulp(tx, ty + 30 * k, 370 * k, hit + 40, 950);
+      const N = 9, turn = rnd(0, 40); for (let j = 0; j < N; j++) {
+        const a0 = (j * 360 / N + turn) * Math.PI / 180, a1 = ((j + 1) * 360 / N + turn) * Math.PI / 180, am = (a0 + a1) / 2, P = (g, u) => `${(50 + Math.cos(g) * 34 * u).toFixed(1)}% ${(50 + Math.sin(g) * 34 * u / .78).toFixed(1)}%`, piece = put(ground, 'piece', tx, ty, 430, 360);
+        piece.style.backgroundPosition = old.style.backgroundPosition; img(piece, 'pool2d-w-rafts'); piece.style.clipPath = `polygon(${P(am + .5, .22)}, ${P(a0, .62)}, ${P(a0 + .1, 1.3)}, ${P(am, 1.4)}, ${P(a1, 1.3)}, ${P(a1 - .16, .6)})`; piece.style.transformOrigin = P(am, .8);
+        const R = rnd(130, 250) * k, dx = Math.cos(am) * R, dy = Math.sin(am) * R * .7, up = rnd(120, 260) * k, spin = rnd(120, 330) * (Math.cos(am) < 0 ? -1 : 1), T = (x, y, g, z) => `${pcts(x, y, 430, 360)} rotate(${g.toFixed(0)}deg) scale(${z})`;
+        run(piece, [{ transform: T(0, 0, 0, 1.12), opacity: 1, easing: 'cubic-bezier(.1,.65,.4,1)' }, { transform: T(dx * .6, dy * .5 - up, spin * .55, 1.12), opacity: 1, offset: .38, easing: 'cubic-bezier(.55,0,.9,.6)' }, { transform: T(dx, dy + 20, spin, .85), opacity: 1, offset: .72, easing: 'ease-out' }, { transform: T(dx * 1.08, dy + 42, spin * 1.06, .6), opacity: 0 }], hit + 60, rnd(1150, 1450), 'linear', 'none').onfinish = () => piece.remove();
+      }
+      const flash = put(ground, 'flash', tx, ty - 20, 520 * k, 520 * k); flash.style.setProperty('--c', '255, 214, 96'); run(flash, [{ transform: 'scale(.15)', opacity: 0 }, { transform: 'scale(.8)', opacity: 1, offset: .2 }, { transform: 'scale(1)', opacity: 0 }], hit + 20, 420);
+      fizz(tx, ty + 10, hit + 420, 8, 90 * k);
+
+      // the new raft shoots up from below, in the winner's colour
+      const fresh = raftAt(tx, ty, color === 'blue', old), ring = put(ground, 'ring', tx, ty, 560 * k, 440 * k);
+      const come = fresh.animate([{ transform: 'translateY(9%) scale(.25)', opacity: 0, easing: 'cubic-bezier(.2,.7,.3,1)' }, { opacity: 1, offset: .12 }, { transform: 'translateY(-5%) scale(1.16)', opacity: 1, offset: .4, easing: 'ease-in-out' }, { transform: 'translateY(2%) scale(.94)', opacity: 1, offset: .64, easing: 'ease-in-out' }, { transform: 'translateY(-.6%) scale(1.03)', opacity: 1, offset: .83, easing: 'ease-in-out' }, { transform: 'none', opacity: 1 }], { delay: NEW, duration: 760, fill: 'both' });
+      gulp(tx, ty + 40 * k, 330 * k, NEW - 40, 700); run(ring, [{ transform: 'scale(.3)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'scale(1.1)', opacity: 0 }], NEW + 80, 900, 'cubic-bezier(.15,.6,.4,1)');
+      c.after(() => { come.cancel(); fresh.style.opacity = 1; old.remove(); });
+
+      // whoever stands on it
+      const who = view.$(`.bl-dyn .stack[data-node="${n}"]`); if (!who) return;
+      const LANDS = NEW + 430, w = 340 * k, h = 300 * k, fly = put(ground, 'thrown', tx, ty + 50 * k - h / 2, w, h), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), copy = who.cloneNode(true); copy.removeAttribute('transform'); copy.removeAttribute('data-node'); copy.querySelectorAll(':scope > path, :scope > ellipse').forEach((e) => e.remove()); copy.querySelectorAll('.flip').forEach((e) => e.classList.remove('flip')); copy.querySelectorAll('.fresh').forEach((e) => e.classList.remove('fresh'));
+      svg.setAttribute('viewBox', `${-w / 2} ${50 * k - h} ${w} ${h}`); svg.append(copy); fly.append(svg);
+      c.keep(who.animate([{ opacity: 0 }, { opacity: 0 }], { delay: hit + 40, duration: LANDS + 330 - hit - 40, fill: 'none' }));
+      const up = (ty < 400 ? 150 : 380) * k / h * 100, J = LANDS + 330 - hit - 40, z = (t) => (t - hit - 40) / J, mid = (hit + LANDS) / 2;
+      run(fly, [{ transform: 'none', opacity: 1, easing: 'cubic-bezier(.15,.6,.45,1)' }, { transform: `translateY(-${up}%) rotate(${dir * 190}deg)`, opacity: 1, offset: z(mid), easing: 'cubic-bezier(.55,0,.85,.4)' }, { transform: `translateY(0) rotate(${dir * 360}deg)`, opacity: 1, offset: z(LANDS), easing: 'ease-out' }, { transform: `translateY(3%) rotate(${dir * 360}deg) scale(1.1, .86)`, opacity: 1, offset: z(LANDS + 90), easing: 'ease-in-out' }, { transform: `translateY(-3%) rotate(${dir * 360}deg) scale(.97, 1.05)`, opacity: 1, offset: z(LANDS + 210), easing: 'ease-in-out' }, { transform: `rotate(${dir * 360}deg)`, opacity: 1 }], hit + 40, J, 'linear', 'none');
+    });
+    c.after(() => { bare.style.opacity = 1; land.style.opacity = 0; });
+    // what comes later is left out of the picture until just before its turn, to spare the phone
+    const later = {}; for (const el of [...low.children, ...ground.children, ...wet.querySelectorAll(':scope > .raft, :scope > img:not(:first-of-type)')]) { const from = Math.min(...el.getAnimations().map((a) => a.effect.getTiming().delay)), slot = Math.floor((from - 200) / 250); if (slot > 1 && slot < 1e3) { el.classList.add('later'); (later[slot] ||= []).push(el); } }
+    for (const slot in later) c.wait(slot * 250, () => later[slot].forEach((el) => el.classList.remove('later')));
+    burst(HIT[1] + 760);
+    return END;
+  },
+
   // The Death Star: six beams come out of the dish of the moon in the sky, as a cone, and meet in one point in front of it, which
   // grows blinding; from there one great beam strikes the loser's rocket, which is blown to pieces all over the board. A hole in
   // its pad is all that is left.

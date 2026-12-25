@@ -1122,6 +1122,31 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .winshow .ball { border-radius: 50%; background: radial-gradient(circle at 34% 28%, #c9d3e4 0 7%, #5b6476 20%, #2a2f3b 48%, #0d0f16 88%); }
 .winshow .ballshade { border-radius: 50%; background: radial-gradient(closest-side, #02133a 40%, #02133a00); }
 .winshow .coin { background-image: url(../assets/medal.png); }
+/* the whirlpool on the Kiddie Pool */
+.wet .basin { left: 10%; top: 12.5%; width: 80%; height: 71.4286%; }
+.winshow .whirl .disc { position: absolute; background: 0 0 / 100% 100% no-repeat; will-change: transform; }
+.winshow .whirl .deep { border-radius: 50%; background: radial-gradient(closest-side, #021238 0 26%, #03205cc0 48%, #05389060 74%, #05389000); }
+.winshow .rider div { position: absolute; }
+.winshow .rider .dip { inset: 0; overflow: hidden; border-radius: 0 0 50% 50% / 0 0 11% 11%; }
+.winshow .rider svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: none; transform-origin: 50% 88%; will-change: transform; }
+.winshow .rider .b { clip-path: inset(0 0 50% 0); }
+.winshow .rider .f { clip-path: inset(50% 0 0 0); }
+.winshow .pooldrop { background: radial-gradient(circle at 36% 40%, #fff 0 12%, #a5efff 34%, #18b4ee 80%); }
+.winshow .later, .wet > .later { display: none; }
+.wet .raft { background: 0 0 / 400% 200% no-repeat; will-change: transform; transform-origin: 50% 55%; }
+.winshow .piece { background: 0 0 / 400% 200% no-repeat; }
+.winshow .fish { background: 0 0 / 100% 100% no-repeat; }
+.winshow .trail { border-radius: 50%; background: radial-gradient(closest-side, #fff 0, #e4fbffd8 40%, #bdf3ff70 70%, #bdf3ff00); }
+.winshow .subm div { position: absolute; }
+.winshow .subm .dip { inset: 0; overflow: hidden; border-radius: 0 0 50% 50% / 0 0 14% 14%; }
+.winshow .subm .rise { left: 0; top: 0; width: 100%; will-change: transform; transform-origin: 50% 70%; }
+.winshow .subm .hullpic, .winshow .subm .peri { inset: 0; background: 0 0 / 100% 100% no-repeat; }
+.winshow .subm .peri { transform-origin: 56.8% 50%; will-change: transform; }
+.winshow .subm .b { clip-path: inset(0 0 50% 0); }
+.winshow .subm .f { clip-path: inset(50% 0 0 0); }
+.winshow .thrown { transform-origin: 50% 62%; }
+.winshow .thrown > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: none; }
+.sunk-r .stack[data-side="r"], .sunk-b .stack[data-side="b"] { visibility: hidden; }
 .flow.pitch.winshow .film { opacity: 0; }
 .flow.pitch.winshow .early u, .flow.pitch.winshow .early b { animation-delay: -.3s; } /* so that a loop ends as the catch begins */
 .flow.pitch.winshow .turn u { height: 700%; animation: none; }

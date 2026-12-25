@@ -374,7 +374,7 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
         : `<text y="9" text-anchor="middle" font-size="26" font-weight="900" fill="#fff" stroke="${c.dark}" stroke-width="1.5" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`}
     </g>`;
   const count = depth > 1 ? `<g transform="translate(${cx * k} ${cy * k}) scale(${k})">${C(0, 0, 16, '#222', 'r')}<text y="6.5" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="Nunito, sans-serif">×${depth}</text></g>` : '';
-  return `<g class="stack" data-node="${nodeId}" transform="translate(${x} ${y})">
+  return `<g class="stack" data-node="${nodeId}" data-side="${color[0]}" transform="translate(${x} ${y})">
     <path d="${oval(6 * sx, sh, X, Y)}${oval(0, 0, rx, ry)}" fill-rule="evenodd" fill="url(#tok-shade)"/>
     ${discs}
     ${!drawn ? toy + badge + count : mine ? count + toy + badge : badge + toy + count}
