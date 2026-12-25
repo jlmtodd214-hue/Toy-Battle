@@ -345,6 +345,7 @@ export function flatCardImg(id) {
 const stand = (y, sy) => [y + 18, sy * .74];
 
 // A troop stands on its base as a 3D figure, in a ring of its team's colour; covered troops show as disc edges below it.
+const beatOf = (nodeId) => [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0); // so the toys do not all move in step
 const EDGE = 8; // how near a badge may come to the board's side
 function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   const st = s.stacks[nodeId];
@@ -365,7 +366,7 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   const mine = color === (opts.flip ? 'blue' : 'red'), drawn = LOOKS[slot(t).look].frames;
   const [ox, by, px, cy] = drawn ? LOOKS[slot(t).look].badges[mine ? 'back' : 'front'] : [-66, -140, 64, -134];
   const bx = drawn ? Math.max(ox, (EDGE - x) / k + 23) : ox, cx = drawn ? Math.min(px, (W - EDGE - x) / k - 17) : px;
-  const toy = `<g class="token">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0), mine)}</g>`;
+  const toy = `<g class="token">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, beatOf(nodeId), mine)}</g>`;
   const badge = `<g transform="translate(${bx * k} ${by * k}) scale(${k})">
       ${C(0, 0, 21, c.main)}<circle r="21" fill="none" stroke="#fff" stroke-width="3.5"/>
       ${t === 0 ? `<path d="${DUCK_PATH}" transform="translate(-12 -14) scale(1)" fill="#fff" stroke="${c.dark}" stroke-width="1.6" stroke-linejoin="round"/>`
@@ -435,7 +436,7 @@ export function renderDynamic(s, m, opts = {}) {
     let [x, y, sx, sy] = L.nodes[opts.ghost.node]; if (opts.above) [y, sy] = stand(y, sy);
     const t = typeOf(opts.ghost.id), color = ownerOf(opts.ghost.id), c = PAINT[color];
     out += `<g class="ghost-token" transform="translate(${x} ${y})"><ellipse rx="${56 * sx}" ry="${56 * sy}" fill="${c.main}" stroke="#fff" stroke-width="5"/>
-      <g class="bob t${t}"><image href="${src(t, color)}" x="${-110 * sx}" y="${-186 * sx}" width="${220 * sx}" height="${220 * sx}"/></g></g>`;
+      ${troopSpriteSVG(t, color, -110 * sx, -186 * sx, 220 * sx, beatOf(opts.ghost.node), color === (opts.flip ? 'blue' : 'red'))}</g>`; // just as it will stand there
   }
   // tap targets: base footprint plus the space a standing figure occupies, nearest on top. A tower (foot = how far it
   // reaches down) is tappable all over; its toy may stand in front of an H.Q., so marked bases go above the others there
