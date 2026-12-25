@@ -1,0 +1,48 @@
+diff --git a/js/board.js b/js/board.js
+index 4ea794f..433ccc1 100644
+--- a/js/board.js
++++ b/js/board.js
+@@ -357,12 +357,10 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
+   // it, and the shadow has a hole where it lies.
+   const n = Math.min(depth, 4), rx = 56 * sx, ry = 56 * sy, X = 62 * sx + 6, Y = 60 * sy + 6, sh = (10 + (n - 1) * 9) * sy;
+   const oval = (cx, cy, a, b) => `M${cx - a} ${cy}a${a} ${b} 0 1 0 ${2 * a} 0a${a} ${b} 0 1 0 ${-2 * a} 0Z`;
++  // The ring is a picture (tools/render/rings.py); covered toys keep theirs, stacked underneath, the lowest drawn first.
++  const RX = 63 * sx, RY = 63 * sy;
+   let discs = '';
+-  for (let i = n - 1; i >= 1; i--) {
+-    const y0 = (i - 1) * 9 * sy, y1 = i * 9 * sy;
+-    discs += `<path d="M${-rx} ${y1}A${rx} ${ry} 0 0 0 ${rx} ${y1}V${y0}A${rx} ${ry} 0 0 1 ${-rx} ${y0}Z" fill="${PAINT[ownerOf(st[depth - 1 - i])].dark}" stroke="#0008" stroke-width="2"/>`;
+-  }
+-  discs += `<ellipse rx="${rx}" ry="${ry}" fill="none" stroke="${c.main}" stroke-width="8"/>`;
++  for (let i = n - 1; i >= 0; i--) discs += `<image class="team-ring" href="assets/ring-${ownerOf(st[depth - 1 - i])[0]}.webp" x="${-RX}" y="${i * 9 * sy - RY}" width="${2 * RX}" height="${2 * RY}" preserveAspectRatio="none"/>`;
+   const fresh = opts.fresh?.has(nodeId) ? ' fresh' : '';
+   // The badges stand further out round a drawn toy, just clear of it (looks.js), but never past the board's edge.
+   const mine = color === (opts.flip ? 'blue' : 'red'), drawn = LOOKS[slot(t).look].frames;
+diff --git a/js/game.js b/js/game.js
+index 4b2da75..4491009 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -63,8 +63,8 @@ export class GameView {
+     window.addEventListener('pointerdown', this._stir = () => this.stir(), true);
+     this.showRecapFor(this.s, true);
+     this.render();
+-    // have every portrait ready before a message needs it
+-    this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => cardArtSrc(t, c))).filter(Boolean)
++    // have every portrait ready before a message needs it, and both rings before a toy lands
++    this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => cardArtSrc(t, c))).concat('assets/ring-r.webp', 'assets/ring-b.webp').filter(Boolean)
+       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; });
+     this.stopSprites = playSprites(this.$('.bl-dyn'));
+     this.warmTimer = setTimeout(() => this.warm(), 2500);
+diff --git a/sw.js b/sw.js
+index 47e1f68..1aa62c5 100644
+--- a/sw.js
++++ b/sw.js
+@@ -8,7 +8,7 @@ const SHELL = [
+   'js/msg.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+-  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/coin.webp',
++  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp',
+   'icons/toybox-192.png', 'icons/toybox-512.png', 'icons/toybox-180.png',
+ ];
+ const LINKED = /\/(challenge|result)\.html$/; // the same page as index.html, with another preview in Messages
