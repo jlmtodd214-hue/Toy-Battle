@@ -1,0 +1,39 @@
+diff --git a/css/style.css b/css/style.css
+index dc0dadb..feeb859 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -784,6 +784,10 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .flow .launch { inset: 0; animation: launchBreath 13s ease-in-out infinite; }
+ .flow .launch q { position: absolute; animation: launchR 7.5s linear infinite; }
+ .flow .launch .l { animation-name: launchL; }
++.flow .ship { background-size: 200% 200%; animation: shipGlass 5s ease-in-out infinite; }
++.flow .ship.core { animation: shipCore 3.7s ease-in-out infinite; }
++@keyframes shipGlass { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
++@keyframes shipCore { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+ @keyframes flowDeep { 0%, 100% { opacity: .5; } 50% { opacity: 0; } }
+ @keyframes flowSwell { 0%, 100% { opacity: .06; } 50% { opacity: .8; } }
+ @keyframes launchBreath { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
+diff --git a/js/board.js b/js/board.js
+index 77de637..a546bd3 100644
+--- a/js/board.js
++++ b/js/board.js
+@@ -100,6 +100,10 @@ const SWELL = [[121, 1090, 120, 250, '255,70,90', 5.6], [1288, 726, 120, 200, '7
+ const PADS = [[254, 1440, 1, 6], [1211, 193, .62, 4]];
+ const launchSmoke = () => PADS.map(([x, y, k, N], j) => `<div class="launch" style="animation-delay:${-j * 5}s">${Array.from({ length: N }, (_, i) => {
+   const w = 150 * k, T = 7.5; return `<q class="${i % 2 ? 'r' : 'l'}" style="left:${pc100(x - w / 2)};top:${pc100(y - w / 2)};width:${pc100(w)};height:${pc100(w)};background-image:url(assets/boards/winter2d-smoke.webp);background-position:${(i % 3) * 50}% 0;--d:${70 + (i * 37) % 50}%;--u:${-6 - (i * 23) % 26}%;animation-duration:${T}s;animation-delay:${(-T * i / N - j * 2).toFixed(2)}s"></q>`; }).join('')}</div>`).join('');
++// Blue light on the two parked ships (tools/render/ships2d.py), in one's cockpit and the other's vents and front edge: it
++// breathes, and a brighter light inside it swells in a rhythm of its own.
++const shipLights = () => [[60, 620], [1380, 700]].map(([x, y], j) => [0, 1].map((i) =>
++  `<u class="ship${i ? ' core' : ''}" style="left:${pc100(x)};top:${pc100(y)};width:${pc100(230)};height:${pc100(190)};background-image:url(assets/boards/rocket2d-ships.webp);background-position:${i * 100}% ${j * 100}%;animation-delay:${-j * 2.3 - i}s"></u>`).join('')).join('');
+ export function renderFlow(m) {
+   const F = FLOW[m.id]; if (!F) return '';
+   const pc = (v) => `${+(v / (W / 100)).toFixed(3)}%`, img = (n) => `assets/boards/${m.id}-${n}.webp`;
+@@ -110,7 +114,7 @@ export function renderFlow(m) {
+   const [sw, sh] = F.sheet, swell = m.id === 'rocket2d' ? SWELL : [];
+   const lights = F.lights.map(([x, y, w, h, u, v, kind, sec, delay]) => { const i = swell.findIndex((q) => q[0] === x && q[1] === y); return i < 0 ? [x, y, w, h, u, v, kind, sec, delay] : [x, y, w, h, u, v, 'deep', swell[i][5], -i * 1.9]; }).map(([x, y, w, h, u, v, kind, sec, delay]) => `<u class="${kind}" style="left:${pc(x)};top:${pc(y)};width:${pc(w)};height:${pc(h)};background-position:${(u / (sw - w) * 100).toFixed(3)}% ${(v / (sh - h) * 100).toFixed(3)}%;background-size:${(sw / w * 100).toFixed(2)}% ${(sh / h * 100).toFixed(2)}%;animation-duration:${sec}s;animation-delay:${(-sec * 2 + delay).toFixed(2)}s"></u>`).join('');
+   const halos = swell.map(([x, y, w, h, rgb, sec], i) => { const l = F.lights.find((q) => q[0] === x && q[1] === y); return `<s class="swell" style="left:${pc(x + l[2] / 2 - w / 2)};top:${pc(y + l[3] / 2 - h / 2)};width:${pc(w)};height:${pc(h)};--c:${rgb};animation-duration:${sec}s;animation-delay:${(-sec * 2 - i * 1.9).toFixed(2)}s"></s>`; }).join('');
+-  return `<div class="flow" aria-hidden="true" style="--sheet:url(${new URL(img('lights'), document.baseURI).href})"><img src="${img('flow')}" alt="">${lights}${halos}${runs}${m.id === 'rocket2d' ? launchSmoke() : ''}</div>`;
++  return `<div class="flow" aria-hidden="true" style="--sheet:url(${new URL(img('lights'), document.baseURI).href})"><img src="${img('flow')}" alt="">${lights}${halos}${runs}${m.id === 'rocket2d' ? launchSmoke() + shipLights() : ''}</div>`;
+ }
+ 
+ // Cosy light on a 2D board (js/glow.js): every lamp breathes at its own slow pace, the Christmas bulbs twinkle in three
