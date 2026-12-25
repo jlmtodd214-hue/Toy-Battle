@@ -1,0 +1,64 @@
+diff --git a/css/style.css b/css/style.css
+index 4d3333e..51ea3b0 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -416,13 +416,22 @@ img.troop-art { width: 100%; height: 100%; object-fit: contain; display: block;
+ .rm-label small { font-size: 12px; color: #fff9; }
+ 
+ /* turn banner */
+-.turn-banner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 15; }
+-.turn-banner .tb-inner { opacity: 0; font-family: 'Lilita One'; font-size: 52px; color: #fff; letter-spacing: 1px; padding: 10px 34px; border-radius: 16px; transform: scale(2);
+-  text-shadow: 0 4px 0 #0008, 0 0 18px #fff8; -webkit-text-stroke: 2px #0b1024; }
+-.turn-banner .tb-inner.red { background: linear-gradient(90deg, #d23c4100, #d23c41ee 20%, #d23c41ee 80%, #d23c4100); }
+-.turn-banner .tb-inner.blue { background: linear-gradient(90deg, #2f6fc600, #2f6fc6ee 20%, #2f6fc6ee 80%, #2f6fc600); }
+-.turn-banner.show .tb-inner { animation: slam 1.5s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+-@keyframes slam { 0% { opacity: 0; transform: scale(2.4); } 18% { opacity: 1; transform: scale(1); } 75% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.9) translateY(-20px); } }
++/* a wooden sign with an enamel plate in your colour: it floats in over the middle of the board, a shine crosses it, and it drifts off */
++.turn-banner { position: absolute; inset: var(--top-h, 60px) 0 var(--tray-h, 196px); display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 15; }
++.turn-sign-big { position: relative; opacity: 0; border: solid #0000; border-width: 23px 14px; border-image: url(../assets/ui/menu-frame.webp) 100 185 / 29px 54px stretch; border-radius: 24px;
++  box-shadow: 0 12px 26px -4px #000a; will-change: transform, opacity; animation: signIn 2.1s .3s linear both; }
++.turn-sign-big b { position: relative; display: block; overflow: hidden; margin: -1px; padding: 10px 32px 12px; border-radius: 10px; white-space: nowrap; font: 400 clamp(30px, 10vw, 42px)/1 'Lilita One', sans-serif; letter-spacing: .5px;
++  color: #fff6dc; text-shadow: 0 2px 0 var(--ink), 0 3px 6px #0007; background: radial-gradient(90% 120% at 50% 0, var(--hi), var(--mid) 60%, var(--lo)); box-shadow: inset 0 3px 7px #0007, inset 0 -2px 0 #fff2; }
++.turn-sign-big.red b { --hi: #f4696c; --mid: #d8353c; --lo: #a81d27; --ink: #6d0d16; }
++.turn-sign-big.blue b { --hi: #5ea6f5; --mid: #2f74d0; --lo: #1b4f9f; --ink: #0e2f68; }
++.turn-sign-big b::after { content: ''; position: absolute; inset: -20% auto -20% 0; width: 34%; background: linear-gradient(90deg, #fff0, #ffffff59 50%, #fff0); transform: translateX(-130%) skewX(-18deg); will-change: transform; animation: signShine .9s .85s cubic-bezier(.45, .05, .35, 1) both; }
++@keyframes signIn {
++  0% { opacity: 0; transform: translateY(26px) scale(.88); animation-timing-function: cubic-bezier(.16, .8, .3, 1); }
++  20% { opacity: 1; transform: none; animation-timing-function: linear; }
++  80% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.5, 0, .8, .4); }
++  100% { opacity: 0; transform: translateY(-18px) scale(.97); }
++}
++@keyframes signShine { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(330%) skewX(-18deg); } }
+ 
+ /* board figure + rings */
+ svg .stack .bob { transform-origin: 50% 100%; }
+@@ -453,7 +462,6 @@ body { background: var(--bg); }
+ .game .rm-bar i { height: 16px; }
+ .game .hud-me { margin-bottom: 8px; }
+ .game .board-wrap { bottom: var(--tray-h, 196px); }
+-.turn-banner .tb-inner { white-space: nowrap; font-size: clamp(30px, 11vw, 52px); }
+ /* short screens (iPhone SE / mini): compact tray so the board keeps most of the screen */
+ @media (max-height: 760px) {
+   .game .hand-area { padding: 6px 8px calc(8px + var(--safe-b)); }
+diff --git a/js/game.js b/js/game.js
+index 5ad6a02..016f8ec 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -266,12 +266,13 @@ export class GameView {
+     this.$('.rack-meter').setAttribute('aria-label', `${P[me].rack.length} of 8 Troops in your chest`);
+     patch(this.$('.rack-meter'), [[0, 1, 2, 3], [4, 5, 6, 7]].map((g) => `<div class="rm-bar ${me}">${g.map(pip).join('')}</div>`).join(''));
+ 
+-    // big "your turn" banner when the turn comes to you
++    // the "Your turn!" sign when the turn comes to you
+     const mineNow = this.myTurn && !s.pending;
+     if (mineNow && !this.wasMine && s.phase !== 'over') {
+-      const tb = this.$('.turn-banner');
+-      tb.innerHTML = `<div class="tb-inner ${me}">YOUR TURN!</div>`;
+-      tb.classList.remove('show'); void tb.offsetWidth; tb.classList.add('show');
++      const tb = this.$('.turn-banner'), sign = document.createElement('div');
++      sign.className = `turn-sign-big ${me}`; sign.innerHTML = '<b>Your turn!</b>';
++      sign.addEventListener('animationend', (ev) => { if (ev.target === sign && ev.animationName === 'signIn') sign.remove(); });
++      tb.replaceChildren(sign);
+     }
+     this.wasMine = mineNow;
+ 
