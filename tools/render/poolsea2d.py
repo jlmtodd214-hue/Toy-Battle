@@ -21,10 +21,11 @@ def fill(shape, poly): m = np.zeros(shape, np.uint8); cv2.fillPoly(m, [np.int32(
 def canvas(a, back=0.):  # something in the picture's own places -> on the canvas, moved as the picture was
     return cv2.warpAffine(stretch(a), np.float32([[1, 0, L * K + X0], [0, 1, T * K + Y0 + TOP]]), (W, H), flags=cv2.INTER_LINEAR, borderValue=back)
 def rounded(x, y, a, b, r): return [(x + sx * (a - r) + r * np.cos(t), y + sy * (b - r) + r * np.sin(t)) for sx, sy, t0 in ((1, 1, 0), (-1, 1, 1), (-1, -1, 2), (1, -1, 3)) for t in np.linspace(t0, t0 + 1, 12) * np.pi / 2]
-def rings(i):
+def rings(i, only=lambda n: True):
     """The rafts and rings with their signs, as a mask on the picture, and each one's half width and height."""
     hsv = cv2.cvtColor(i, cv2.COLOR_BGR2HSV); m = np.zeros(i.shape[:2], np.float32); size = {}
     for n, (x, y) in AT.items():
+        if not only(n): continue
         if len(n) > 1: size[n] = (91, 72) if n[:2] == 'HB' else (109, 96); q = ell(x, 180 if n[:2] == 'HB' else 1212, *size[n])
         elif n in 'defij': a, b = 66 + (y - 344) * .018, 56 + (y - 344) * .02; size[n] = (a, b); q = rounded(x + {'d':0,'e':0,'f':0,'i':0,'j':0}[n], y + 2, a, b, 30)
         else: size[n] = (57 + (y - 180) * .0159, 45 + (y - 180) * .0185); q = ell(x, y + 1, *size[n])
@@ -63,7 +64,23 @@ def plain(i, solid):
     ok = ((busy == 0) & (inner > 40)).astype(np.float32); ok[P.cv2.cvtColor(i, cv2.COLOR_BGR2HSV)[..., 0] < 85] = 0; num, den = 0, 1e-4
     for s in (14, 40, 110): k = {14: 1, 40: .06, 110: .004}[s]; num = num + k * np.dstack([blur(dark[..., c] * ok, s) for c in range(3)]); den = den + k * blur(ok, s)[..., None]
     return num / den, inner
-def board(v):
+def land(name, g, pool, keep, solid):
+    d = cv2.distanceTransform((pool > 127).astype(np.uint8), cv2.DIST_L2, 5); yy = np.mgrid[:H, :W][0]; lip = np.interp(yy[:, 0], [430, 560, 640], [66, 60, 46]).astype(np.float32)[:, None]  # the tiled wall shows more at the far end
+    edge = np.clip((lip - d) / 16, 0, 1); edge = edge * edge * (3 - 2 * edge); al = np.maximum(keep, edge)
+    only = np.clip(canvas(solid * 255.) / 255, 0, 1); sh = blur(cv2.warpAffine(only, np.float32([[1, 0, 5], [0, 1, 13]]), (W, H)), 9) * .42 * (1 - al); a = al + sh; col = (g * al[..., None] + np.float32([150, 78, 0]) * sh[..., None]) / np.maximum(a, 1e-3)[..., None]
+    land = np.dstack([col, a * 255])[R1:R2]; land[land[..., 3] < 3] = 0; k = .85; pm = np.dstack([land[..., :3] * land[..., 3:] / 255, land[..., 3]]); pm = cv2.resize(pm, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); pm[..., :3] /= np.maximum(pm[..., 3:], 1) / 255
+    cv2.imwrite(f'assets/boards/pool2d-{name}.webp', pm.clip(0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 82])
+HQ = {'HB1': 0, 'HB2': 1, 'HR1': 2, 'HR2': 3}; BOX = {0: (175, 140), 1: (175, 140), 2: (215, 180), 3: (215, 180)}
+def cut_rafts(v, i0, g, pool, still, solid):
+    """For the win: the board without its four rafts (the same for both players), and each raft with its shadow."""
+    hq = rings(i0, lambda n: n in HQ)[0]; out = []
+    if v == 'r': rest = np.clip(solid - hq, 0, 1); land('w-bare', g, pool, np.clip(canvas(np.clip(still - hq, 0, 1) * 255.) / 255, 0, 1), rest)
+    for n, k in HQ.items():
+        al = np.clip(canvas(rings(i0, lambda q: q == n)[0] * 255.) / 255, 0, 1); x, y = [int(round(t)) for t in P.to([TO[n]])[0]]; w, h = BOX[k]
+        sh = blur(cv2.warpAffine(al, np.float32([[1, 0, 5], [0, 1, 13]]), (W, H)), 9) * .42 * (1 - al); a = al + sh; col = (g * al[..., None] + np.float32([150, 78, 0]) * sh[..., None]) / np.maximum(a, 1e-3)[..., None]
+        out.append((k, (x - P.SIDE, y - TOP), np.dstack([col, a * 255])[y - h:y + h, x - w:x + w]))
+    return out
+def board(v, rafts=False):
     i0 = cv2.imread('tools/render/pool/board.webp'); m = np.zeros(i0.shape[:2], np.uint8); m[:12, 838:942] = 255; i0 = cv2.inpaint(i0, m, 4, cv2.INPAINT_TELEA); i0 = P.sign(i0); i = i0 if v == 'r' else P.swap(i0)
     solid, size = rings(i0); hsv = cv2.cvtColor(i0, cv2.COLOR_BGR2HSV); leaf = np.zeros(m.shape, np.float32)
     for q in FROND.values(): leaf = np.maximum(leaf, fill(m.shape, q) * ((hsv[..., 0] > 27) & (hsv[..., 0] < 84) & (hsv[..., 1] > 70)))
@@ -72,11 +89,8 @@ def board(v):
     # what keeps still, over the water: rafts and rings, the foot of the chair and the ladder, the marker cones
     still = np.maximum.reduce([solid, blur(fill(m.shape, [(0,0),(150,0),(153,190),(146,222),(112,234),(60,250),(0,250)]), 4), blur(fill(m.shape, [(1000,24),(1119,20),(1119,230),(1050,222),(1036,205),(998,166)]), 4), blur(fill(m.shape, ell(197, 243, 13, 24)), 1.2), blur(fill(m.shape, ell(172, 466, 14, 24)), 1.2)])
     g = P.ground(bare, skip=SWAY, hide=np.clip(gone, 0, 1)).astype(np.float32); keep = np.clip(canvas(still * 255.) / 255, 0, 1); rim = P.to(P.mv(P.spline(P.RIM))); pool = np.zeros((H, W), np.uint8); cv2.fillPoly(pool, [np.int32(rim * 16)], 255, cv2.LINE_AA, 4)
-    d = cv2.distanceTransform((pool > 127).astype(np.uint8), cv2.DIST_L2, 5); yy = np.mgrid[:H, :W][0]; lip = np.interp(yy[:, 0], [430, 560, 640], [66, 60, 46]).astype(np.float32)[:, None]  # the tiled wall shows more at the far end
-    edge = np.clip((lip - d) / 16, 0, 1); edge = edge * edge * (3 - 2 * edge); al = np.maximum(keep, edge)
-    only = np.clip(canvas(solid * 255.) / 255, 0, 1); sh = blur(cv2.warpAffine(only, np.float32([[1, 0, 5], [0, 1, 13]]), (W, H)), 9) * .42 * (1 - al); a = al + sh; col = (g * al[..., None] + np.float32([150, 78, 0]) * sh[..., None]) / np.maximum(a, 1e-3)[..., None]
-    land = np.dstack([col, a * 255])[R1:R2]; land[land[..., 3] < 3] = 0; k = .85; pm = np.dstack([land[..., :3] * land[..., 3:] / 255, land[..., 3]]); pm = cv2.resize(pm, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); pm[..., :3] /= np.maximum(pm[..., 3:], 1) / 255
-    cv2.imwrite(f'assets/boards/pool2d-{v}-land.webp', pm.clip(0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 82])
+    if rafts: return cut_rafts(v, i0, g, pool, still, solid)
+    land(f'{v}-land', g, pool, keep, solid)
     if v == 'b': return
     base = canvas(water.astype(np.float32)); base = np.where((pool > 0)[..., None], base, 0); w = (pool > 0).astype(np.float32); r = (P.R * K + X0); w[:, int(r) - 2:] = 0
     base = np.dstack([blur(base[..., c] * w, 30) / np.maximum(blur(w, 30), 1e-3) for c in range(3)]); far = blur(w, 30) < .02; base[far] = np.median(base[w > 0], 0)
@@ -114,5 +128,11 @@ def board(v):
         p2, q2 = p + u * off(a), q - u * off(b); runs.append([round(float(t), 1) for t in (*p2, np.hypot(*(q2 - p2)), np.degrees(np.arctan2(u[1], u[0])))])
     jw, jh = jet(i0)
     open('js/pool.js', 'w').write('// The moving water on the Kiddie Pool\'s 2D board, made by tools/render/poolsea2d.py.\n// runs: each splash path: x, y, length, angle. jet: the size of its picture. parts: kind, x, y, width, height, place on the sheet, and what a palm sways about (%).\nexport const POOL = ' + json.dumps({'jet': [jw, jh], 'sheet': [aw, Y + line], 'runs': runs, 'parts': out}, separators=(',', ':')) + ';\n')
-if __name__ == '__main__':
+if __name__ == '__main__' and 'rafts' in sys.argv:  # python3 tools/render/poolsea2d.py rafts: pool2d-w-bare.webp and pool2d-w-rafts.webp (red above, blue below)
+    with Pool(2) as pool: q = {v: pool.apply_async(board, (v, True)) for v in 'rb'}; q = {v: t.get() for v, t in q.items()}
+    sheet = np.zeros((720, 1720, 4), np.float32)
+    for v in 'rb':
+        for k, at, p in q[v]: row = int((v == 'r') == (k < 2)); h, w = p.shape[:2]; sheet[row * 360 + 180 - h // 2:row * 360 + 180 + h // 2, k * 430 + 215 - w // 2:k * 430 + 215 + w // 2] = p; v == 'r' and print(k, at)
+    sheet[sheet[..., 3] < 2] = 0; cv2.imwrite('assets/boards/pool2d-w-rafts.webp', sheet.clip(0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88])
+elif __name__ == '__main__':
     with Pool(3) as pool: q = [pool.apply_async(net)] + [pool.apply_async(board, (v,)) for v in 'rb']; [t.get() for t in q]
