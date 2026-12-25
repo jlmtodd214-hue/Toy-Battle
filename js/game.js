@@ -63,8 +63,8 @@ export class GameView {
     window.addEventListener('pointerdown', this._stir = () => this.stir(), true);
     this.showRecapFor(this.s, true);
     this.render();
-    // have every portrait ready before a message needs it
-    this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => cardArtSrc(t, c))).filter(Boolean)
+    // have every portrait ready before a message needs it, and both rings before a toy lands
+    this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => cardArtSrc(t, c))).concat('assets/ring-r.webp', 'assets/ring-b.webp').filter(Boolean)
       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; });
     this.stopSprites = playSprites(this.$('.bl-dyn'));
     this.warmTimer = setTimeout(() => this.warm(), 2500);
@@ -122,6 +122,22 @@ export class GameView {
     if (s.current !== prev.current || s.phase === 'over') { this.sel = null; this.ghost = null; this.pushFrom = null; }
     if (animate && s.phase === 'over' && prev.phase !== 'over') this.celebrate();
     this.render();
+  }
+
+  // A toy that arrives drops in, and its ring gives softly under it (as does any ring it lands on). Played on the
+  // elements themselves, so drawing the board again straight after does not cut it short.
+  land(nodes) {
+    if (!nodes.size || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const soft = 'ease-in-out';
+    for (const n of nodes) {
+      const st = this.$(`.bl-dyn .stack[data-node="${n}"]`), rings = [...(st?.querySelectorAll('.team-ring') || [])], top = rings.pop();
+      if (!top) continue;
+      // the toy touches down at 240 ms, and everything gives from there
+      const toy = st.querySelector('.token'); toy.animate([{ opacity: 0 }, { opacity: 1 }], 110);
+      toy.animate([{ transform: 'translateY(-75px) scale(1.3)', easing: 'cubic-bezier(.5, .1, .9, .7)' }, { offset: .4, transform: 'none', easing: 'ease-out' }, { offset: .57, transform: 'translateY(3px) scale(1.05, .93)', easing: soft }, { offset: .8, transform: 'scale(.985, 1.02)', easing: soft }, { transform: 'none' }], 600);
+      top.animate([{ transform: 'scale(.75)', opacity: 0 }, { offset: .3, transform: 'none', opacity: 1 }, { offset: .47, transform: 'scale(1.14, .86)' }, { offset: .66, transform: 'scale(.95, 1.06)' }, { offset: .84, transform: 'scale(1.025, .975)' }, { transform: 'none', opacity: 1 }], { duration: 800, easing: soft });
+      rings.forEach((r) => r.animate([{ transform: 'none' }, { offset: .28, transform: 'scale(1.07, .93)' }, { offset: .65, transform: 'scale(.98, 1.02)' }, { transform: 'none' }], { duration: 560, delay: 240, easing: soft }));
+    }
   }
 
   // The board celebrates a win (js/win.js) before the result shows; it always plays to its end. Boards without one go straight on.
@@ -195,10 +211,10 @@ export class GameView {
       this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}-blur.webp`, document.baseURI).href})`);
     }
     patch(this.$('.bl-dyn'), renderDynamic(s, m, {
-      flip, highlight, ghost: this.ghost, fresh: this.fresh, recent: this.recent,
+      flip, highlight, ghost: this.ghost, recent: this.recent,
     }));
     drawSprites(this.$('.bl-dyn'));
-    this.fresh = new Set();
+    this.land(this.fresh); this.fresh = new Set();
 
     // top HUD (opponent)
     const P = s.players;

@@ -301,7 +301,7 @@ svg .bob.t3, .troop-art.t3.idle { animation: stomp 2.2s ease-in-out infinite; }
 .part-light2 { animation: flicker 1.1s steps(2) infinite .55s; }
 .visor { animation: visor 3s ease-in-out infinite; }
 .part-spring { transform-box: fill-box; transform-origin: 50% 100%; }
-.token.fresh { transform-box: fill-box; transform-origin: center; animation: drop .55s cubic-bezier(.2, 1.4, .4, 1); }
+.token, .team-ring { transform-box: view-box; transform-origin: 0 0; } /* about the middle of the base, as a toy lands (land in js/game.js) */
 @keyframes bob { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-4%) scaleY(1.03); } }
 @keyframes boing { 0%, 100% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(-9%) scale(.95, 1.08); } 60% { transform: translateY(0) scale(1.06, .94); } }
 @keyframes fly { 0%, 100% { transform: translate(0, 0) rotate(-3deg); } 50% { transform: translate(3%, -7%) rotate(4deg); } }
@@ -313,7 +313,6 @@ svg .bob.t3, .troop-art.t3.idle { animation: stomp 2.2s ease-in-out infinite; }
 @keyframes spinkey { to { transform: rotate(360deg); } }
 @keyframes flicker { 50% { opacity: .3; } }
 @keyframes visor { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(2px); } }
-@keyframes drop { 0% { transform: translateY(-60px) scale(1.5); opacity: 0; } 60% { transform: translateY(6px) scale(.95); opacity: 1; } }
 @keyframes ready { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 @keyframes wiggle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 @keyframes pulse { 50% { box-shadow: 0 0 0 4px #ffd34d55; } }

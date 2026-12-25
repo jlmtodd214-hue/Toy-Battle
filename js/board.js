@@ -357,18 +357,15 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   // it, and the shadow has a hole where it lies.
   const n = Math.min(depth, 4), rx = 56 * sx, ry = 56 * sy, X = 62 * sx + 6, Y = 60 * sy + 6, sh = (10 + (n - 1) * 9) * sy;
   const oval = (cx, cy, a, b) => `M${cx - a} ${cy}a${a} ${b} 0 1 0 ${2 * a} 0a${a} ${b} 0 1 0 ${-2 * a} 0Z`;
+  // The ring is a picture (tools/render/rings.py); covered toys keep theirs, stacked underneath, the lowest drawn first.
+  const RX = 63 * sx, RY = 63 * sy;
   let discs = '';
-  for (let i = n - 1; i >= 1; i--) {
-    const y0 = (i - 1) * 9 * sy, y1 = i * 9 * sy;
-    discs += `<path d="M${-rx} ${y1}A${rx} ${ry} 0 0 0 ${rx} ${y1}V${y0}A${rx} ${ry} 0 0 1 ${-rx} ${y0}Z" fill="${PAINT[ownerOf(st[depth - 1 - i])].dark}" stroke="#0008" stroke-width="2"/>`;
-  }
-  discs += `<ellipse rx="${rx}" ry="${ry}" fill="none" stroke="${c.main}" stroke-width="8"/>`;
-  const fresh = opts.fresh?.has(nodeId) ? ' fresh' : '';
+  for (let i = n - 1; i >= 0; i--) discs += `<image class="team-ring" href="assets/ring-${ownerOf(st[depth - 1 - i])[0]}.webp" x="${-RX}" y="${i * 9 * sy - RY}" width="${2 * RX}" height="${2 * RY}" preserveAspectRatio="none"/>`;
   // The badges stand further out round a drawn toy, just clear of it (looks.js), but never past the board's edge.
   const mine = color === (opts.flip ? 'blue' : 'red'), drawn = LOOKS[slot(t).look].frames;
   const [ox, by, px, cy] = drawn ? LOOKS[slot(t).look].badges[mine ? 'back' : 'front'] : [-66, -140, 64, -134];
   const bx = drawn ? Math.max(ox, (EDGE - x) / k + 23) : ox, cx = drawn ? Math.min(px, (W - EDGE - x) / k - 17) : px;
-  const toy = `<g class="token${fresh}">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0), mine)}</g>`;
+  const toy = `<g class="token">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0), mine)}</g>`;
   const badge = `<g transform="translate(${bx * k} ${by * k}) scale(${k})">
       ${C(0, 0, 21, c.main)}<circle r="21" fill="none" stroke="#fff" stroke-width="3.5"/>
       ${t === 0 ? `<path d="${DUCK_PATH}" transform="translate(-12 -14) scale(1)" fill="#fff" stroke="${c.dark}" stroke-width="1.6" stroke-linejoin="round"/>`
