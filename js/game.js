@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { hasWin, playWin, winReady } from './win.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
-import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
+import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
 import { playShow } from './show.js';
 import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
@@ -189,7 +189,7 @@ export class GameView {
     const highlight = this.highlights();
     const key = m.id + flip;
     if (this.staticKey !== key) {
-      this.$('.bl-static').innerHTML = renderStatic(m, { flip }) + renderFlow(m) + renderGlow(m, flip) + renderRiver(m, flip) + renderSea(m, flip) + renderWind(m, flip) + renderShire(m, flip) + renderYard(m, flip) + renderPitch(m, flip) + renderCity(m, flip); this.staticKey = key;
+      this.$('.bl-static').innerHTML = renderStatic(m, { flip }) + renderFlow(m) + renderGlow(m, flip) + renderRiver(m, flip) + renderSea(m, flip) + renderPool(m, flip) + renderWind(m, flip) + renderShire(m, flip) + renderYard(m, flip) + renderPitch(m, flip) + renderCity(m, flip); this.staticKey = key;
       this.$('.bl-air').innerHTML = renderRiders(m);
       this.stopShow?.(); this.stopShow = m.id === 'stadium2d' ? playShow(this.root) : null;
       this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}-blur.webp`, document.baseURI).href})`);

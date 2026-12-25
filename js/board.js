@@ -9,6 +9,7 @@ import { LAYOUT } from './layout.js';
 import { FLOW } from './flow.js';
 import { GLOW } from './glow.js';
 import { PITCH } from './pitch.js';
+import { POOL } from './pool.js';
 import { PLANTS } from './wind.js';
 import { FLAT_LAYOUT } from './layout-flat.js';
 
@@ -250,6 +251,24 @@ export function renderSea(m, flip) {
   const bob = (top) => at.map(([over, boat, x, y, bw, bh, sx, sy, foot], i) => over !== top ? '' : `<u class="${boat ? 'boat' : 'buoy'}" style="left:${by(x, W)};top:${by(y - Q.y, Q.h)};width:${by(bw, W)};height:${by(bh, Q.h)};background:url(${sprite}) ${by(sx, sw - bw)} ${by(sy, sh - bh)} / ${by(sw, bw)} ${by(sh, bh)};transform-origin:50% ${foot - (boat ? 12 : 6)}%;animation-duration:${(boat ? 7 : 4.6) + i * .37}s;animation-delay:${-i * 1.9}s"></u>`).join('');
   const ready = `onload="const s=new Image;s.src='${sprite}';Promise.all([this.decode().catch(()=>{}),s.decode()]).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
   return `<div class="flow" aria-hidden="true"><div class="river sea" style="left:0;top:${by(Q.y, W)};width:100%;height:${by(Q.h, W)};background:linear-gradient(${Q[v]})">${net(1)}${net(2)}${pic('lap1', 'lap')}${pic('lap2', 'lap l2')}${bob(0)}<img ${ready} src="${img(`${v}-land`)}" alt="">${bob(1)}</div></div>`;
+}
+
+// The Kiddie Pool (tools/render/poolsea2d.py): two nets of sunlight drift over plain water, foam runs along the splash
+// paths, now and then a toy submarine passes below, and the duck, the beach balls and the palms move on top. The rafts and
+// rings keep still: they are part of the cut-out (land) that lies over the water and the ends of the paths.
+export function renderPool(m, flip) {
+  if (m.id !== 'pool2d') return '';
+  const x0 = -200, y0 = -280, w = 2000, h = 2240, T = 800, img = (n) => `assets/boards/pool2d-${n}.webp`, by = (a, b) => `${+(a / b * 100).toFixed(3)}%`;
+  const box = (x, y, a, b) => `left:${by(x - x0, w)};top:${by(y - y0, h)};width:${by(a, w)};height:${by(b, h)}`;
+  const net = (k) => `<em class="net${k}" style="width:${by(w + T, w)};height:${by(h + T, h)};--x:${by(-T, w + T)};--y:${by(-T, h + T)};background-image:url(${img('web')});background-size:${by(T, w + T)} ${by(T, h + T)}"></em>`;
+  const [sw, sh] = POOL.sheet, [jw, jh] = POOL.jet, cut = ([, , , a, b, u, v]) => `background:url(${img('float')}) ${by(u, sw - a)} ${by(v, sh - b)} / ${by(sw, a)} ${by(sh, b)}`;
+  const jets = POOL.runs.map(([x, y, len, deg], i) => `<div class="jet" style="${box(x, y, len, jh)};transform:translateY(-50%) rotate(${deg}deg)"><em style="width:${by(len + jw, len)};--by:${by(-jw, len + jw)};background-image:url(${img('jet')});background-size:${by(jw, len + jw)} 100%;animation-delay:${-(i * 3.7) % 16}s"></em></div>`).join('');
+  const parts = (kind) => POOL.parts.filter((p) => p[0].startsWith(kind));
+  const float = (p, i) => { const [k, x, y, a, b] = p; return `<div class="${k} n${i}" style="${box(x, y, a, b)}"><div class="ripple"><s></s><s></s></div><u style="${cut(p)}"></u></div>`; };
+  const palm = (p, i) => `<u class="${p[0]}" style="${box(...p.slice(1, 5))};${cut(p)};transform-origin:${p[7]}% ${p[8]}%;animation-duration:${(5.4 + i * .43).toFixed(2)}s;animation-delay:${(-i * 1.9).toFixed(1)}s"></u>`;
+  const sub = parts('sub')[0], dive = [[800, 'go'], [428, 'back']].map(([y, c]) => `<div class="dive ${c}" style="${box(-60, y, sub[3], sub[4])}"><u style="${cut(sub)}"></u></div>`).join('');
+  const ready = `onload="const l=(n)=>{const s=new Image;s.src='assets/boards/pool2d-'+n+'.webp';return s.decode()};Promise.all([this.decode().catch(()=>{}),l('float'),l('jet'),l('water')]).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
+  return `<div class="flow" aria-hidden="true"><div class="river sea wet" style="left:${by(x0, W)};top:${by(y0, W)};width:${by(w, W)};height:${by(h, W)};background:url(${img('water')}) 0 0 / 100% 100%">${dive}${net(1)}${net(2)}${jets}<img ${ready} src="${img(`${flip ? 'b' : 'r'}-land`)}" alt="">${parts('ball').map(float).join('')}${parts('duck').map(float).join('')}${parts('palm0').map(palm).join('')}${parts('palm1').map(palm).join('')}</div></div>`;
 }
 
 // Wind over a 2D board (tools/render/wind2d.py): now and then a veil of sand blows past behind the towers, the plants lean,
