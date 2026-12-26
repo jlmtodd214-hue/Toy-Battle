@@ -1,0 +1,484 @@
+diff --git a/README.md b/README.md
+index 630bc52..9c3ea4a 100644
+--- a/README.md
++++ b/README.md
+@@ -10,7 +10,7 @@ The rules follow a classic territory-and-stacking design. Characters, names, art
+ - Each player has 24 Troops: 3 copies each of strengths 1–7, plus the ★ joker. 4 are removed unseen at setup. The first player starts with 3 on their rack, the other with 4.
+ - On your turn, do **one** thing:
+   - **Draw 2** Troops (your rack holds at most 8).
+-  - **Place 1 Troop.** Its effect applies first, then the special base's effect.
++  - **Place 1 Troop.** On a special base, you choose which goes first: its effect or the base's.
+ - **Where you can place:**
+   - an empty base;
+   - a base with your own Troop on top;
+diff --git a/css/style.css b/css/style.css
+index d00ef5a..f38bfad 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -721,6 +721,13 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .msg-x svg { display: block; width: 100%; height: 100%; }
+ .msg-x::before { content: ''; position: absolute; inset: -9px; }
+ .msg.confirm .msg-btns { margin-top: 6px; }
++/* choosing which of two abilities goes first: the message in two halves, each a button */
++.which { animation: msgIn .26s cubic-bezier(.22, .8, .36, 1); }
++.which > b { display: block; width: max-content; margin: 0 auto 7px; padding: 4px 14px 5px; border-radius: 12px; font: 400 15px/1.15 'Lilita One', sans-serif; color: #ffd66b; text-shadow: 0 1.5px 0 #0008; background: #2a0f02; box-shadow: 0 0 0 1.5px #c47f1c, 0 4px 10px #0009; }
++.which > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
++.msg.half { width: 100%; min-height: 76px; padding: 8px 8px 8px 74px; text-align: left; cursor: pointer; animation: none; }
++.msg.half h4 { margin-top: 2px; }
++.msg.half:active { transform: translateY(2px) scale(.98); filter: brightness(1.15); }
+ /* pop-up notes over the board, in the same dress */
+ .game .toast { background: linear-gradient(#4a210c, #260f04) padding-box, linear-gradient(#ffe38a, #a8651a) border-box; border: 1.5px solid #0000; color: #f6e6c8; border-radius: 14px; box-shadow: 0 0 0 1.5px #2a0f02, 0 5px 12px #0009; }
+ .game .toast.gold { background: linear-gradient(#ffe489, #f0ae2e 55%, #d98f1f); color: #552a02; }
+diff --git a/js/bot-mind.js b/js/bot-mind.js
+index 90c2e69..f47969e 100644
+--- a/js/bot-mind.js
++++ b/js/bot-mind.js
+@@ -1,5 +1,5 @@
+ // The bot's thinking: a look-ahead search over possible hidden cards (information-set Monte Carlo tree search).
+-import { dealer, mapInfo, pop, DRAW, SKIP, USE, PLACE, NODE, REVIVE, PICK, SNIPE, PUSH, K } from './bot-sim.js';
++import { dealer, mapInfo, pop, DRAW, SKIP, USE, TROOP1ST, BASE1ST, PLACE, NODE, REVIVE, PICK, SNIPE, PUSH, K } from './bot-sim.js';
+ 
+ const low = (x) => 31 - Math.clz32(x & -x);
+ 
+@@ -57,7 +57,7 @@ export function glance(x, mv) {
+     const a = mv[j]; let v = 0;
+     if (a === DRAW) { const n = x.rn(c); v = n <= 1 ? 5 : n <= 2 ? 3.5 : n <= 4 ? 2 : .5; if (danger) v -= 8; }
+     else if (a === SKIP) v = -4;
+-    else if (a === USE || a === SNIPE) v = 3;
++    else if (a === USE || a === SNIPE || a === TROOP1ST) v = 3; else if (a === BASE1ST) v = 2.6;
+     else if (a >= PUSH) {
+       const i = (a - PUSH) >> 5, d = (a - PUSH) & 31, l = x.st[i], b = 1 << i, e = 1 << d; let own2 = own & ~e, foe2 = foe & ~b | e; if (l.u && l.u.c >> 3 === c) own2 |= b; else if (l.u) foe2 |= b;
+       v = lose(i, own2, foe2) + .15 * (l.c & 7) - (own & e ? 3 : 0) + (foe & e ? 1 : 0); if (own2 & b) v += gain(i, own2);
+@@ -144,6 +144,7 @@ export function toAction(s, a) {
+   if (a === DRAW) return { type: 'draw' };
+   if (a === SKIP) return { type: 'choose', skip: true };
+   if (a === USE) return { type: 'choose', use: true };
++  if (a === TROOP1ST || a === BASE1ST) return { type: 'choose', first: a === BASE1ST ? 'base' : 'troop' };
+   if (a >= PUSH) return { type: 'choose', node: M.ids[(a - PUSH) >> 5], dest: M.ids[(a - PUSH) & 31] };
+   if (a === SNIPE) { const f = free(O); return { type: 'choose', index: f[Math.floor(Math.random() * f.length)].i }; }
+   if (a >= PICK) return { type: 'choose', index: O.rack.findIndex((id) => +id[1] === a - PICK) };
+diff --git a/js/bot-sim.js b/js/bot-sim.js
+index 8c46e2c..5bdc5ad 100644
+--- a/js/bot-sim.js
++++ b/js/bot-sim.js
+@@ -3,9 +3,9 @@
+ // tests/engine.test.mjs checks that this always agrees with engine.js.
+ import { MAPS } from './maps.js';
+ 
+-export const DRAW = 0, SKIP = 1, USE = 2, PLACE = 100, NODE = 500, REVIVE = 600, PICK = 620, SNIPE = 640, PUSH = 1000;
++export const DRAW = 0, SKIP = 1, USE = 2, TROOP1ST = 3, BASE1ST = 4, PLACE = 100, NODE = 500, REVIVE = 600, PICK = 620, SNIPE = 640, PUSH = 1000;
+ const RACK = 8, FIRES = 0b1101110; // strengths with an ability when placed: 1 2 3 5 6
+-const KINDS = ['', 'draw', 'extra', 'smash', 'steal', 'retreat', 'push', 'revive', 'pick', 'snipe'];
++const KINDS = ['', 'draw', 'extra', 'smash', 'steal', 'retreat', 'push', 'revive', 'pick', 'snipe', 'order'];
+ export const K = Object.fromEntries(KINDS.map((k, i) => [k, i]));
+ 
+ const compiled = {};
+@@ -72,6 +72,7 @@ export class Sim {
+       case K.push: for (let b = this.foesBy(this.pn); b; b &= b - 1) { const i = low(b); for (let d = this.M.adj[i] & ~this.M.hqs; d; d &= d - 1) out.push(PUSH + i * 32 + low(d)); } break;
+       case K.revive: for (let t = 0; t < 8; t++) if (this.dis[c * 8 + t]) out.push(REVIVE + t); break;
+       case K.pick: for (let t = 0; t < 8; t++) if (this.rack[(1 - c) * 8 + t]) out.push(PICK + t); break;
++      case K.order: out.push(TROOP1ST, BASE1ST); return out;
+       case K.snipe: out.push(SNIPE); return out; // must be used; which hidden card it pins is luck
+     }
+     out.push(SKIP);
+@@ -110,33 +111,48 @@ export class Sim {
+     if (sp !== 'shield' && (FIRES >> t & 1)) this.tq.unshift({ t, i, l: this.st[i] });
+     if (sp && sp !== 'shield' && sp !== 'restrict') this.bq.push({ t: sp, i, l: this.st[i] });
+   }
++  // which kind of choice an ability would bring now (0: nothing it can do), as troopEffect and baseEffect in engine.js
++  troopKind(e) {
++    const c = this.cur; if (this.st[e.i] !== e.l) return 0;
++    if (e.t === 1 || e.t === 6) return this.drawable(c, 1) ? K.draw : 0;
++    if (e.t === 2) return this.canPlace(c) ? K.extra : 0;
++    if (e.t === 3) return this.foesBy(e.i) ? K.smash : 0;
++    return this.rn(1 - c) ? K.steal : 0;
++  }
++  back(c) { for (let t = 0; t < 8; t++) if (this.dis[c * 8 + t]) return true; return false; }
++  baseKind(e) { // -1: a mystery tower
++    const c = this.cur, o = 1 - c, room = this.rn(c) < RACK; if (this.st[e.i] !== e.l) return 0;
++    switch (e.t) {
++      case 'retreat': return room && (this.own(c) & ~(1 << e.i)) ? K.retreat : 0;
++      case 'draw': return this.drawable(c, 1) ? K.draw : 0;
++      case 'push': for (let b = this.foesBy(e.i); b; b &= b - 1) if (this.M.adj[low(b)] & ~this.M.hqs) return K.push; return 0;
++      case 'revive': return room && this.back(c) ? K.revive : 0;
++      case 'snipe': return this.rn(o) > (o ? this.ln1 : this.ln0) ? K.snipe : 0;
++      case 'mystery': return -1;
++    }
++    return 0;
++  }
++  startBase(e) {
++    const c = this.cur, o = 1 - c, k = this.baseKind(e); this.pn = e.i; if (k === K.draw) this.pc = 1;
++    if (k >= 0) { this.pk = k; return; }
++    const opts = ['jam']; if (this.rn(c) < RACK && this.back(c)) opts.push('revive'); if (this.rn(o)) opts.push('pick');
++    const a = opts[Math.floor(Math.random() * opts.length)]; if (a === 'jam') this.jam |= 1 << o; else this.pk = K[a];
++  }
++  baseFirst(k) { const [e] = this.bq.splice(k, 1); this.startBase(e); }
+   advance() {
+     while (!this.pk && this.win < 0) {
+-      const c = this.cur, o = 1 - c; let e;
+       if (this.tq.length) {
+-        e = this.tq.shift(); if (this.st[e.i] !== e.l) continue;
+-        this.pn = e.i;
+-        if (e.t === 1 || e.t === 6) { this.pc = e.t === 1 ? 2 : 1; if (this.drawable(c, this.pc)) this.pk = K.draw; }
+-        else if (e.t === 2) { if (this.canPlace(c)) this.pk = K.extra; }
+-        else if (e.t === 3) { if (this.foesBy(e.i)) this.pk = K.smash; }
+-        else if (this.rn(o)) this.pk = K.steal;
+-        if (this.pk && (this.jam >> c & 1)) { this.pk = 0; this.jam &= ~(1 << c); }
+-      } else if (this.bq.length) {
+-        e = this.bq.shift(); if (this.st[e.i] !== e.l) continue;
+-        this.pn = e.i; const room = this.rn(c) < RACK;
+-        let back = false; for (let t = 0; t < 8; t++) if (this.dis[c * 8 + t]) back = true;
+-        switch (e.t) {
+-          case 'retreat': if (room && (this.own(c) & ~(1 << e.i))) this.pk = K.retreat; break;
+-          case 'draw': this.pc = 1; if (this.drawable(c, 1)) this.pk = K.draw; break;
+-          case 'push': for (let b = this.foesBy(e.i); b; b &= b - 1) if (this.M.adj[low(b)] & ~this.M.hqs) { this.pk = K.push; break; } break;
+-          case 'revive': if (room && back) this.pk = K.revive; break;
+-          case 'snipe': if (this.rn(o) > (o ? this.ln1 : this.ln0)) this.pk = K.snipe; break;
+-          case 'mystery': {
+-            const opts = ['jam']; if (room && back) opts.push('revive'); if (this.rn(o)) opts.push('pick');
+-            const a = opts[Math.floor(Math.random() * opts.length)]; if (a === 'jam') this.jam |= 1 << o; else this.pk = K[a]; break;
+-          }
++        const e = this.tq[0], c = this.cur, T = this.troopKind(e);
++        if (!e.asked && !(this.jam >> c & 1) && this.st[e.i] === e.l) {
++          const k = this.bq.findIndex((b) => b.l === e.l), B = k < 0 ? 0 : this.baseKind(this.bq[k]);
++          if (B && !T) { this.baseFirst(k); continue; }
++          if (B && !(T === K.draw && B === K.draw)) { this.pk = K.order; this.pn = e.i; return; }
+         }
+-      } else { this.endTurn(); return; }
++        this.tq.shift(); this.pn = e.i; this.pk = T;
++        if (T === K.draw) this.pc = this.drawable(c, e.t === 1 ? 2 : 1);
++        if (T && (this.jam >> c & 1)) { this.pk = 0; this.jam &= ~(1 << c); }
++      } else if (this.bq.length) this.startBase(this.bq.shift());
++      else { this.endTurn(); return; }
+     }
+   }
+   endTurn() {
+@@ -150,6 +166,8 @@ export class Sim {
+     if (a === DRAW) { this.drawInto(c, 2); this.endTurn(); return this; }
+     this.pk = 0;
+     if (a === SKIP) { /* nothing */ }
++    else if (a === TROOP1ST) this.tq[0] = { ...this.tq[0], asked: true };
++    else if (a === BASE1ST) this.baseFirst(this.bq.findIndex((b) => b.l === this.tq[0].l));
+     else if (a === USE) {
+       if (pk === K.draw) this.drawInto(c, this.pc); else { const t = this.anyCard(o); this.lose(o, t); this.dis[o * 8 + t]++; }
+     } else if (a >= PUSH) {
+@@ -180,7 +198,7 @@ export function toSim(s) {
+   x.taken = Object.keys(s.taken).reduce((b, i) => b | (1 << +i), 0); x.cur = s.current === 'red' ? 0 : 1; x.win = s.winner ? (s.winner === 'red' ? 0 : 1) : -1;
+   const pd = s.pending; x.pk = pd ? K[pd.kind] : 0; x.pn = pd ? M.at[pd.node] : 0; x.pc = pd?.n || 0;
+   const link = (e) => { const i = M.at[e.node], st = s.stacks[e.node] || []; return st[st.length - 1] === e.id ? x.st[i] : 0; };
+-  x.tq = s.queue.troop.map((e) => ({ t: e.t, i: M.at[e.node], l: link(e) })); x.bq = s.queue.base.map((e) => ({ t: e.special, i: M.at[e.node], l: link(e) }));
++  x.tq = s.queue.troop.map((e) => ({ t: e.t, i: M.at[e.node], l: link(e), asked: e.asked })); x.bq = s.queue.base.map((e) => ({ t: e.special, i: M.at[e.node], l: link(e) }));
+   return x;
+ }
+ 
+diff --git a/js/bot.js b/js/bot.js
+index bcbaeea..3839550 100644
+--- a/js/bot.js
++++ b/js/bot.js
+@@ -8,7 +8,7 @@ const LEVELS = { expert: { budgetMs: 1100 }, normal: { budgetMs: 1100, maxSims:
+ // Any legal move, should thinking ever fail (the game must not get stuck).
+ function anyMove(s) {
+   const pd = s.pending;
+-  if (pd) return pd.kind === 'draw' || pd.kind === 'steal' ? { type: 'choose', use: true } : pd.mandatory ? { type: 'choose', index: E.lockedSlots(s, E.other(s.current)).indexOf(false) } : { type: 'choose', skip: true };
++  if (pd) return pd.kind === 'draw' || pd.kind === 'steal' ? { type: 'choose', use: true } : pd.kind === 'order' ? { type: 'choose', first: 'troop' } : pd.mandatory ? { type: 'choose', index: E.lockedSlots(s, E.other(s.current)).indexOf(false) } : { type: 'choose', skip: true };
+   if (E.canDraw(s, s.current)) return { type: 'draw' };
+   for (const id of E.placeableRack(s, s.current)) { const [node] = E.legalNodesForType(s, s.current, E.typeOf(id)); if (node) return { type: 'place', id, node }; }
+   return null;
+diff --git a/js/engine.js b/js/engine.js
+index 2882caf..017ee81 100644
+--- a/js/engine.js
++++ b/js/engine.js
+@@ -207,29 +207,28 @@ export function pushDestinations(s, from) {
+   return m.adj[from].filter((n) => !m.nodes[n].hq);
+ }
+ 
+-function startTroopEffect(s, e) {
++// What a character's ability would ask its player now, or null when there is nothing it can do.
++function troopEffect(s, e) {
+   const c = s.current;
+-  if (topOf(s, e.node) !== e.id) return; // no longer visible
++  if (topOf(s, e.node) !== e.id) return null; // no longer visible
+   switch (e.t) {
+     case 1: case 6: {
+       const n = drawableCount(s, c, e.t === 1 ? 2 : 1);
+-      if (n) s.pending = { kind: 'draw', n, src: e.t, node: e.node };
+-      break;
+-    }
+-    case 2: {
+-      if (anyPlacement(s, c)) s.pending = { kind: 'extra', src: 2, node: e.node };
+-      break;
++      return n ? { kind: 'draw', n, src: e.t, node: e.node } : null;
+     }
++    case 2: return anyPlacement(s, c) ? { kind: 'extra', src: 2, node: e.node } : null;
+     case 3: {
+       const targets = enemyNeighbors(s, c, e.node);
+-      if (targets.length) s.pending = { kind: 'smash', src: 3, node: e.node, targets };
+-      break;
+-    }
+-    case 5: {
+-      if (s.players[other(c)].rack.length) s.pending = { kind: 'steal', src: 5, node: e.node };
+-      break;
++      return targets.length ? { kind: 'smash', src: 3, node: e.node, targets } : null;
+     }
++    case 5: return s.players[other(c)].rack.length ? { kind: 'steal', src: 5, node: e.node } : null;
+   }
++  return null;
++}
++
++function startTroopEffect(s, e) {
++  const c = s.current;
++  s.pending = troopEffect(s, e);
+   // A jinx (from a mystery tower) cancels the next character ability this player would get.
+   if (s.pending && s.players[c].jam) {
+     s.pending = null;
+@@ -238,63 +237,70 @@ function startTroopEffect(s, e) {
+   }
+ }
+ 
+-function startBaseEffect(s, e) {
+-  const c = s.current;
+-  const m = mapOf(s);
+-  if (topOf(s, e.node) !== e.id) return;
+-  const p = s.players[c];
+-  switch (e.special) {
++// The same for a special base (a mystery tower always does something, but what is luck: see startBaseEffect).
++function baseEffect(s, e) {
++  const c = s.current, p = s.players[c], opp = s.players[other(c)], src = e.special, node = e.node;
++  if (topOf(s, node) !== e.id) return null;
++  switch (src) {
+     case 'retreat': {
+-      if (p.rack.length >= RACK_MAX) break;
++      if (p.rack.length >= RACK_MAX) return null;
+       const targets = Object.keys(s.stacks).filter((n) => {
+         const t = topOf(s, n);
+-        return n !== e.node && t && ownerOf(t) === c;
++        return n !== node && t && ownerOf(t) === c;
+       });
+-      if (targets.length) s.pending = { kind: 'retreat', src: 'retreat', node: e.node, targets };
+-      break;
+-    }
+-    case 'draw': {
+-      if (drawableCount(s, c, 1)) s.pending = { kind: 'draw', n: 1, src: 'draw', node: e.node };
+-      break;
++      return targets.length ? { kind: 'retreat', src, node, targets } : null;
+     }
++    case 'draw': return drawableCount(s, c, 1) ? { kind: 'draw', n: 1, src, node } : null;
+     case 'push': {
+-      const targets = enemyNeighbors(s, c, e.node).filter((n) => pushDestinations(s, n).length);
+-      if (targets.length) s.pending = { kind: 'push', src: 'push', node: e.node, targets };
+-      break;
++      const targets = enemyNeighbors(s, c, node).filter((n) => pushDestinations(s, n).length);
++      return targets.length ? { kind: 'push', src, node, targets } : null;
+     }
+     case 'revive': {
+-      if (p.rack.length >= RACK_MAX) break;
++      if (p.rack.length >= RACK_MAX) return null;
+       const targets = [...new Set(s.discard.filter((id) => ownerOf(id) === c))];
+-      if (targets.length) s.pending = { kind: 'revive', src: 'revive', node: e.node, targets };
+-      break;
+-    }
+-    case 'mystery': {
+-      // 1 of 3 random abilities (only ones that can do something right now)
+-      const opp = s.players[other(c)];
+-      const mine = [...new Set(s.discard.filter((id) => ownerOf(id) === c))];
+-      const options = [];
+-      if (p.rack.length < RACK_MAX && mine.length) options.push('revive');
+-      if (opp.rack.length) options.push('pick');
+-      options.push('jam');
+-      const ability = options[Math.floor(rand(s) * options.length)];
+-      log(s, { kind: 'mystery', color: c, ability });
+-      if (ability === 'revive') s.pending = { kind: 'revive', src: 'mystery', ability, node: e.node, targets: mine };
+-      else if (ability === 'pick') s.pending = { kind: 'pick', src: 'mystery', ability, node: e.node, cards: [...opp.rack] };
+-      else { opp.jam = true; log(s, { kind: 'jam', color: c }); }
+-      break;
+-    }
+-    case 'snipe': {
+-      const opp = s.players[other(c)];
+-      if (opp.rack.length > opp.locked.length) s.pending = { kind: 'snipe', src: 'snipe', node: e.node, mandatory: true };
+-      break;
++      return targets.length ? { kind: 'revive', src, node, targets } : null;
+     }
++    case 'snipe': return opp.rack.length > opp.locked.length ? { kind: 'snipe', src, node, mandatory: true } : null;
++    case 'mystery': return { kind: 'mystery' };
+   }
+-  void m;
++  return null;
++}
++
++function startBaseEffect(s, e) {
++  const c = s.current, p = s.players[c], pd = baseEffect(s, e);
++  if (pd?.kind !== 'mystery') { s.pending = pd; return; }
++  // 1 of 3 random abilities (only ones that can do something right now)
++  const opp = s.players[other(c)];
++  const mine = [...new Set(s.discard.filter((id) => ownerOf(id) === c))];
++  const options = [];
++  if (p.rack.length < RACK_MAX && mine.length) options.push('revive');
++  if (opp.rack.length) options.push('pick');
++  options.push('jam');
++  const ability = options[Math.floor(rand(s) * options.length)];
++  log(s, { kind: 'mystery', color: c, ability });
++  if (ability === 'revive') s.pending = { kind: 'revive', src: 'mystery', ability, node: e.node, targets: mine };
++  else if (ability === 'pick') s.pending = { kind: 'pick', src: 'mystery', ability, node: e.node, cards: [...opp.rack] };
++  else { opp.jam = true; log(s, { kind: 'jam', color: c }); }
++}
++
++// A character with an ability on a special base: its player says which of the two goes first. When only the base can do
++// something now it goes first by itself, as it may give the character something to do. (Drawing twice needs no order.)
++function chooseOrder(s) {
++  const e = s.queue.troop[0], b = baseOf(s, e);
++  if (!b || e.asked || s.players[s.current].jam) return false;
++  const B = baseEffect(s, b); if (!B) return false;
++  const T = troopEffect(s, e);
++  if (!T) { if (topOf(s, e.node) === e.id) baseFirst(s, b); else return false; }
++  else if (T.kind === 'draw' && B.kind === 'draw') return false;
++  else s.pending = { kind: 'order', src: e.t, special: b.special, node: e.node, mandatory: true };
++  return true;
+ }
++const baseOf = (s, e) => s.queue.base.find((x) => x.node === e.node && x.id === e.id);
++function baseFirst(s, b) { s.queue.base.splice(s.queue.base.indexOf(b), 1); startBaseEffect(s, b); }
+ 
+ function advance(s) {
+   while (!s.pending && s.phase !== 'over') {
+-    if (s.queue.troop.length) { startTroopEffect(s, s.queue.troop.shift()); continue; }
++    if (s.queue.troop.length) { if (!chooseOrder(s)) startTroopEffect(s, s.queue.troop.shift()); continue; }
+     if (s.queue.base.length) { startBaseEffect(s, s.queue.base.shift()); continue; }
+     endTurn(s);
+     return;
+@@ -318,7 +324,7 @@ function endTurn(s) {
+ // ---------------------------------------------------------------- public API
+ // action: { type: 'draw' }
+ //       | { type: 'place', id, node }
+-//       | { type: 'choose', skip?, use?, node?, dest?, id?, index? }
++//       | { type: 'choose', skip?, use?, first?: 'troop' | 'base', node?, dest?, id?, index? }
+ export function apply(state, action) {
+   const s = clone(state);
+   if (s.phase === 'over') throw new Error('Game is over');
+@@ -355,6 +361,12 @@ export function apply(state, action) {
+       return s;
+     }
+     switch (pd.kind) {
++      case 'order': {
++        if (action.first === 'base') baseFirst(s, baseOf(s, s.queue.troop[0]));
++        else if (action.first === 'troop') s.queue.troop[0].asked = true;
++        else throw new Error('Choose which goes first');
++        break;
++      }
+       case 'draw': {
+         const n = drawInto(s, c, pd.n);
+         log(s, { kind: 'draw', color: c, n, src: pd.src });
+diff --git a/js/game.js b/js/game.js
+index 7c51180..8a1e2dd 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -13,6 +13,8 @@ const HAND_SHOWN = 4, CARD_STEP = 203; // cards shown in full; card spacing in c
+ const ICON_BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21M9 5V3H15V5M5 6L6.5 21H17.5L19 6M10 10V17M14 10V17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const ICON_MENU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H20M4 12H20M4 18H20" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
+ const ICON_REPLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 9.2A7.6 7.6 0 1 1 4.6 14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M3.2 3.6L4.4 10.6L11 8.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
++// each ability in two or three words, for choosing which goes first
++const DOES = { 1: 'Draw 2', 2: 'Place 1 more', 3: 'Smash 1', 5: 'Blast 1', 6: 'Draw 1', retreat: 'Bring 1 back', draw: 'Draw 1', push: 'Push 1 away', revive: 'Revive 1', snipe: 'Pin a card', mystery: 'Random ability' };
+ const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
+ import { sfx } from './sfx.js';
+ 
+@@ -457,6 +459,10 @@ export class GameView {
+       const pic = typeof pd.src === 'number' ? face(pd.src, this.viewer) : icon(pd.src);
+       const ask = (title, text, btns = '', skip = true) => panel('effect', pic, src, title, text, btns + (skip && !pd.mandatory ? btn('skip', 'Skip', 'quiet') : ''));
+       switch (pd.kind) {
++        case 'order': { // two halves: tap the ability that goes first
++          const half = (first, pic, name, does) => `<button class="msg half" data-act="first" data-first="${first}">${pic}<div class="msg-txt"><small>${name}</small><h4>${does}</h4></div></button>`;
++          html = `<div class="which"><b>Which goes first?</b><div>${half('troop', face(pd.src, this.viewer), TROOPS[pd.src].name, DOES[pd.src])}${half('base', icon(pd.special), specialName(this.m, pd.special), DOES[pd.special])}</div></div>`; break;
++        }
+         case 'draw': html = ask(`Draw ${pd.n} Troop${pd.n > 1 ? 's' : ''}?`, 'From your reserve.', btn('use', 'Draw', 'go')); break;
+         case 'steal': html = ask('Blast a Troop?', "Discards 1 random Troop from your opponent's rack.", btn('use', 'Blast!', 'go')); break;
+         case 'extra': html = ask('Place 1 extra Troop', 'Pick a card, then a base.'); break;
+@@ -716,6 +722,11 @@ export class GameView {
+       case 'cancel': this.ghost = null; return this.render();
+       case 'skip': return this.act({ type: 'choose', skip: true });
+       case 'use': return this.act({ type: 'choose', use: true });
++      case 'first': { // tapping a half that needs nothing more to be chosen uses it at once
++        const { first } = el.dataset; sfx('tap'); this.act({ type: 'choose', first });
++        const now = this.s.pending, src = first === 'troop' ? 'number' : 'string';
++        return now?.kind && ['draw', 'steal'].includes(now.kind) && typeof now.src === src && now.src !== 'mystery' ? this.act({ type: 'choose', use: true }) : undefined;
++      }
+       case 'push-back': this.pushFrom = null; return this.render();
+       case 'replay': { const t = lastTurn(this.s); return t && this.playTurn(t, () => { this.wasMine = true; }); } // no second "Your turn!"
+       case 'dismiss-recap': this.recap = null; this.recent = new Set(); return this.render();
+diff --git a/js/troops.js b/js/troops.js
+index 5594e85..784c67e 100644
+--- a/js/troops.js
++++ b/js/troops.js
+@@ -11,7 +11,7 @@ export const TEAM = {
+ const EFFECTS = {
+   0: 'No effect. As a joker, {n} may be placed on top of any enemy Troop, and any enemy Troop may cover it.',
+   1: 'You may draw 2 Troops from your reserve and place them on your rack. (Only 1 if you already have 7.)',
+-  2: 'You may place 1 extra Troop on the Terrain and apply its effect. (Troop effects resolve first, then special base effects.)',
++  2: 'You may place 1 extra Troop on the Terrain and apply its effect. (On a special base, you choose which of the two goes first.)',
+   3: 'You may choose 1 visible enemy Troop adjacent to {n} (one path away) and discard it face up.',
+   4: 'You may ignore the connection rule and place {n} on any base. (To land on the enemy H.Q., which is not a base, {n} must be connected.)',
+   5: "You may take, at random, 1 Troop from your opponent's rack and discard it face up.",
+diff --git a/sw.js b/sw.js
+index 192c7b7..61f8219 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v312';
++const VERSION = 'tt-v313';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+diff --git a/tests/engine.test.mjs b/tests/engine.test.mjs
+index 7e12e96..487ec66 100644
+--- a/tests/engine.test.mjs
++++ b/tests/engine.test.mjs
+@@ -115,6 +115,7 @@ test('drummer extra placement resolves troop effects before base effects', () =>
+   let s = bare('clouds', { red: ['r2a', 'r6a'] });
+   s.stacks.L4 = ['r1a'];
+   s = E.apply(s, { type: 'place', id: 'r2a', node: 'S4' });
++  s = E.apply(s, { type: 'choose', first: 'troop' });
+   assert.equal(s.pending.kind, 'extra');
+   s = E.apply(s, { type: 'choose', id: 'r6a', node: 'L3' });
+   assert.equal(s.pending.kind, 'draw');
+@@ -134,10 +135,26 @@ test('bricks smashes an adjacent enemy', () => {
+   assert.deepEqual(s.discard, ['b2a']);
+ });
+ 
++test('a character with an ability on a special base: its player chooses which goes first', () => {
++  const start = () => { const s = bare('trenches', { red: ['r5a', 'r1a'], blue: ['b7a', 'b6a'] }); s.stacks.k = ['r3a']; s.stacks.i = ['r7a']; return E.apply(s, { type: 'place', id: 'r5a', node: 's2' }); };
++  const s = start(); assert.equal(s.pending.kind, 'order'); assert.equal(s.pending.special, 'snipe');
++  assert.throws(() => E.apply(s, { type: 'choose', skip: true })); assert.throws(() => E.apply(s, { type: 'choose', use: true }));
++  let t = E.apply(s, { type: 'choose', first: 'troop' }); assert.equal(t.pending.kind, 'steal');
++  t = E.apply(t, { type: 'choose', use: true }); assert.equal(t.pending.kind, 'snipe');
++  let b = E.apply(s, { type: 'choose', first: 'base' }); assert.equal(b.pending.kind, 'snipe');
++  b = E.apply(b, { type: 'choose', index: 0 }); assert.equal(b.pending.kind, 'steal', 'and then the character');
++  b = E.apply(b, { type: 'choose', use: true }); assert.equal(b.current, 'blue');
++  // nothing to smash yet: the base goes first by itself, without asking
++  const m = MAPS.lava, spot = Object.keys(m.nodes).find((n) => m.nodes[n].special === 'push'); assert.ok(spot);
++  let q = bare('lava', { red: ['r3a'] }); for (const n of m.adj[spot]) if (!m.nodes[n].hq) q.stacks[n] = ['r7a']; for (const h of m.hqs.red) for (const n of m.adj[h]) if (!m.nodes[n].hq && n !== spot) q.stacks[n] = ['r7b'];
++  q = E.apply(q, { type: 'place', id: 'r3a', node: spot }); assert.equal(q.current, 'blue');
++});
++
+ test('magnet steals from rack, lookout pins a troop', () => {
+   let s = bare('trenches', { red: ['r5a', 'r1a'], blue: ['b7a', 'b6a'] });
+   s.stacks.k = ['r3a']; s.stacks.i = ['r7a'];
+   s = E.apply(s, { type: 'place', id: 'r5a', node: 's2' });
++  s = E.apply(s, { type: 'choose', first: 'troop' });
+   assert.equal(s.pending.kind, 'steal');
+   s = E.apply(s, { type: 'choose', use: true });
+   assert.equal(s.players.blue.rack.length, 1);
+@@ -155,6 +172,7 @@ test('fort tower retreat and ghost trunk revive and volcano push', () => {
+   let s = bare('fort', { red: ['r6a'] });
+   s.stacks.L4 = ['r1a']; s.stacks.M3 = ['r1b']; s.stacks.L2 = ['r2b'];
+   s = E.apply(s, { type: 'place', id: 'r6a', node: 'L1' });
++  s = E.apply(s, { type: 'choose', first: 'troop' });
+   s = E.apply(s, { type: 'choose', skip: true }); // teddy draw
+   assert.equal(s.pending.kind, 'retreat');
+   s = E.apply(s, { type: 'choose', node: 'L2' });
+@@ -369,6 +387,7 @@ test('the last turn can be undone and played again, on every map and through a l
+       const c = s.current, pd = s.pending, acts = [];
+       if (!pd) { before = s; if (E.canDraw(s, c)) acts.push({ type: 'draw' }); for (const id of E.placeableRack(s, c)) for (const node of E.legalNodesForType(s, c, E.typeOf(id))) acts.push({ type: 'place', id, node }, { type: 'place', id, node }); }
+       else {
++        if (pd.kind === 'order') acts.push({ first: 'troop' }, { first: 'base' });
+         if (pd.kind === 'draw' || pd.kind === 'steal') acts.push({ use: true });
+         if (pd.kind === 'extra') for (const id of E.placeableRack(s, c)) for (const node of E.legalNodesForType(s, c, E.typeOf(id))) acts.push({ id, node });
+         if (pd.kind === 'smash' || pd.kind === 'retreat') for (const node of pd.targets) acts.push({ node });
