@@ -1129,6 +1129,11 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .flow .sea u.winshow { will-change: auto; }
 .winshow .pict, .winshow .smog { background: 0 0 / 100% 100% no-repeat; }
 .winshow .smog { background-image: url(../assets/boards/trenches2d-w-puffs.webp); background-size: 400% 300%; }
+.winshow .thrown, .winshow .lavasplash { background-repeat: no-repeat; }
+.winshow .lavasplash, .winshow .fall { transform-origin: 50% 88%; }
+.winshow .jet { transform-origin: 50% 96%; }
+.winshow .lavafilm { overflow: hidden; }
+.winshow .lavafilm div { position: absolute; will-change: transform; background-repeat: no-repeat; }
 .winshow .heap { transform-origin: 50% 96%; }
 .winshow .pit .pict, .winshow .craft div, .winshow .drop3 div, .winshow .film4 div { position: absolute; }
 .winshow .pit .pict { opacity: 0; transform-origin: 50% 90%; will-change: transform; }
