@@ -1,8 +1,8 @@
 diff --git a/css/style.css b/css/style.css
-index 17c9f72..fce5fa6 100644
+index 17c9f72..9e9f869 100644
 --- a/css/style.css
 +++ b/css/style.css
-@@ -60,26 +60,59 @@ h1, h2, h3, h4 { text-wrap: balance; }
+@@ -60,26 +60,57 @@ h1, h2, h3, h4 { text-wrap: balance; }
  .icon-btn:active { transform: translateY(1px); }
  .chip { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; max-width: 45%; min-height: 34px; background: #2a0f02aa; color: #ffe3b0; border: 0; border-radius: 99px; padding: 4px 13px; font: 800 14px Nunito, sans-serif; box-shadow: inset 0 2px 3px #000a, 0 1px 0 #ffbf7a77; }
  
@@ -65,26 +65,33 @@ index 17c9f72..fce5fa6 100644
 -.resume i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* read out, not shown */
 +.pair > .resume { flex: none; flex-direction: column; gap: 3px; padding: 6px 16px; font-size: 16px; border-radius: 18px; }
 +.resume .ico { width: 21px; height: 21px; }
-+/* the kinds of game: a glass tray over the scenery, each kind in its own colour, with a piece of glass on the chosen one */
-+.is-msg { --c: 46, 155, 255; --pale: #a9dbff; } .is-online { --c: 32, 190, 160; --pale: #a5f3e0; } .is-bot { --c: 255, 138, 22; --pale: #ffd592; } .is-local { --c: 178, 84, 255; --pale: #e3c2ff; }
++/* the kinds of game: a clear glass tray over the scenery, with a piece of glass on the chosen one; the colour is in the pictures */
 +.home > .hm-tabs { position: relative; z-index: 6; display: flex; height: 84px; margin: 0 14px calc(max(var(--safe-b), 10px) + 4px); padding: 7px; border-radius: 28px; touch-action: none; cursor: pointer;
-+  background: linear-gradient(#ffffff2e, #ffffff08 45%), linear-gradient(100deg, #1277d6a6, #a83c5fa6 50%, #7a2fc4a6), #1a0a2866; -webkit-backdrop-filter: blur(9px) saturate(1.7); backdrop-filter: blur(9px) saturate(1.7);
++  background: linear-gradient(#ffffff38, #ffffff0a 45%, #ffffff14), #1d120c80; -webkit-backdrop-filter: blur(9px) saturate(1.5); backdrop-filter: blur(9px) saturate(1.5);
 +  box-shadow: 0 0 0 2px #e9b04a, 0 0 0 3.5px #2a0f02, inset 0 2px 1px #ffffff80, inset 0 -10px 18px -8px #0006, inset 0 0 12px #0004, 0 9px 18px #0008; }
-+.hm-tab { position: relative; z-index: 2; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 0; border: 0; background: none; color: #fff; font: 400 16px/1 'Lilita One', sans-serif; letter-spacing: .2px; text-shadow: 0 1.5px 2px #0009; cursor: pointer; }
-+.hm-tab .ico { width: 31px; height: 31px; color: color-mix(in srgb, #fff calc(var(--near, 0) * 100%), var(--pale)); filter: drop-shadow(0 2px 2px #0007); transform: scale(calc(1 + .2 * var(--near, 0))) translateY(calc(-1px * var(--near, 0))); }
-+.hm-glass { position: absolute; z-index: 1; left: 7px; top: 7px; bottom: 7px; width: calc((100% - 14px) / var(--n)); border-radius: 22px; will-change: transform; box-shadow: 0 5px 12px #0007; }
-+.hm-glass i { position: absolute; inset: 0; border-radius: inherit; opacity: 0; background: radial-gradient(90% 60% at 50% 108%, #ffffff8c, #fff0), linear-gradient(rgba(var(--c), .62), rgba(var(--c), .95)); box-shadow: 0 0 16px rgba(var(--c), .75); }
-+.hm-glass::before { content: ''; position: absolute; z-index: 1; left: 7%; right: 7%; top: 3px; height: 40%; border-radius: 18px 18px 50% 50% / 18px 18px 60% 60%; background: linear-gradient(#ffffffb0, #ffffff12); }
++.hm-tab { position: relative; z-index: 2; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; border: 0; background: none; color: #fff; font: 400 16px/1 'Lilita One', sans-serif; letter-spacing: .2px; text-shadow: 0 1.5px 2px #0009; cursor: pointer; }
++.hm-tab .ico { width: 42px; height: 40px; filter: drop-shadow(0 2px 2px #0007); transform: translateY(calc(-1px * var(--near, 0))) scale(calc(.92 + .16 * var(--near, 0))); }
++.hm-glass { position: absolute; z-index: 1; left: 7px; top: 7px; bottom: 7px; width: calc((100% - 14px) / var(--n)); border-radius: 22px; will-change: transform; background: radial-gradient(90% 60% at 50% 108%, #ffffff80, #fff0), linear-gradient(#ffffff4d, #ffffff2b); box-shadow: 0 5px 12px #0007; }
++.hm-glass::before { content: ''; position: absolute; z-index: 1; left: 7%; right: 7%; top: 3px; height: 40%; border-radius: 18px 18px 50% 50% / 18px 18px 60% 60%; background: linear-gradient(#ffffff80, #ffffff0a); }
 +.hm-glass::after { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px #ffffff8c, inset 0 2px 2px #fffffff0, inset 0 -2px 3px #ffffff80, inset 5px 0 8px -5px #ffffffb0, inset -5px 0 8px -5px #ffffffb0; }
-+.hm-badge { position: absolute; left: calc(50% + 11px); top: 3px; min-width: 22px; height: 22px; padding: 0 4px; border: 2px solid #fff; border-radius: 11px; background: #e5333b; color: #fff; font: 800 12px/18px Nunito, sans-serif; text-shadow: none; }
++.hm-badge { position: absolute; left: calc(50% + 14px); top: 0; min-width: 22px; height: 22px; padding: 0 4px; border: 2px solid #fff; border-radius: 11px; background: #e5333b; color: #fff; font: 800 12px/18px Nunito, sans-serif; text-shadow: none; }
 +.map-card.now { box-shadow: 0 0 0 3px #ffd34d, 0 0 16px #ffc34d99, 0 6px 12px #0009; }
  
  /* top rim: stays put while the screen scrolls */
  .topbar { position: sticky; z-index: 5; top: calc(-12px - var(--safe-t)); display: flex; align-items: center; gap: 12px; height: calc(74px + var(--safe-t)); margin: calc(-12px - var(--safe-t)) -16px 12px; padding: var(--safe-t) 20px 12px; }
 diff --git a/js/app.js b/js/app.js
-index f5c29f2..d8003d9 100644
+index f5c29f2..4a6578c 100644
 --- a/js/app.js
 +++ b/js/app.js
+@@ -10,7 +10,7 @@ import * as Net from './net.js';
+ import * as Msg from './msg.js';
+ import * as Names from './names.js';
+ import * as Abil from './abilities.js';
+-import { icon } from './icons.js';
++import { icon, modeIcon } from './icons.js';
+ import { sfx, isMuted, setMuted } from './sfx.js';
+ 
+ const app = document.getElementById('app');
 @@ -87,28 +87,87 @@ let updateReady = false;
  const useUpdate = () => { if (updateReady && app.querySelector('.title-art')) location.reload(); };
  function home() {
@@ -93,7 +100,7 @@ index f5c29f2..d8003d9 100644
 -  const bot = store.get('tt.bot');
 -  const local = store.get('tt.local');
 +  const online = !!Net.getConfig(), saved = { bot: store.get('tt.bot'), local: store.get('tt.local') }, choices = ['random', ...MAP_LIST.map((m) => m.id)];
-+  const modes = [['msg', 'chat', 'Message'], ...(online ? [['online', 'globe', 'Online']] : []), ['bot', 'bot', 'vs Bot'], ['local', 'pass', 'Pass &amp; Play']];
++  const modes = [['msg', 'Message'], ...(online ? [['online', 'Online']] : []), ['bot', 'vs Bot'], ['local', 'Pass &amp; Play']];
 +  const waiting = Object.values(Msg.all()), turns = waiting.filter((g) => g.state.phase !== 'over' && g.state.current === g.myColor).length;
 +  let mode = modes.some(([m]) => m === store.get('tt.mode')) ? store.get('tt.mode') : 'msg', at = Math.max(0, choices.indexOf(store.get('tt.map') || 'fort2d'));
    const el = screen(`
@@ -123,7 +130,7 @@ index f5c29f2..d8003d9 100644
 -  void el;
 +    <div class="hm-name" aria-live="polite"></div>
 +    <div class="hm-play"></div>
-+    <nav class="hm-tabs" style="--n:${modes.length}"><div class="hm-glass" aria-hidden="true">${modes.map(([m]) => `<i class="is-${m}"></i>`).join('')}</div>${modes.map(([m, ic, name]) => `<button class="hm-tab is-${m}" data-mode="${m}">${icon(ic)}<span>${name}</span>${m === 'msg' && turns ? `<b class="hm-badge" aria-label="${turns} waiting for your move">${turns}</b>` : ''}</button>`).join('')}</nav>`, 'home');
++    <nav class="hm-tabs" style="--n:${modes.length}"><div class="hm-glass" aria-hidden="true"></div>${modes.map(([m, name]) => `<button class="hm-tab" data-mode="${m}">${modeIcon(m)}<span>${name}</span>${m === 'msg' && turns ? `<b class="hm-badge" aria-label="${turns} waiting for your move">${turns}</b>` : ''}</button>`).join('')}</nav>`, 'home');
 +  const strip = el.querySelector('.hm-strip'), slides = [...strip.children], backs = [...el.querySelector('.hm-bg').children];
 +  const named = () => {
 +    const m = MAPS[choices[at]];
@@ -150,7 +157,7 @@ index f5c29f2..d8003d9 100644
 +  const lay = () => {
 +    const fast = Math.min(.16, Math.abs(gv) * .022);
 +    glass.style.transform = `translateX(${gx * 100}%) scale(${big + fast}, ${big - fast * .7})`;
-+    tabs.forEach((t, i) => { const near = Math.max(0, 1 - Math.abs(i - gx)); glass.children[i].style.opacity = near; t.style.setProperty('--near', near.toFixed(3)); });
++    tabs.forEach((t, i) => t.style.setProperty('--near', Math.max(0, 1 - Math.abs(i - gx)).toFixed(3)));
 +  };
 +  const slide = (now) => { // a spring; the glass swells while it is held
 +    let left = Math.min(.05, (now - then) / 1000); then = now;
@@ -257,6 +264,50 @@ index f5c29f2..d8003d9 100644
    else if (to === 'local-resume') playLocal(store.get('tt.local'));
    else if (to === 'rules') rules();
    else if (to === 'settings') settings();
+diff --git a/js/bot-sim.js b/js/bot-sim.js
+index 5bdc5ad..1800e56 100644
+--- a/js/bot-sim.js
++++ b/js/bot-sim.js
+@@ -197,7 +197,8 @@ export function toSim(s) {
+   [x.m0, x.m1] = P.map((p) => p.medals); x.jam = (P[0].jam ? 1 : 0) | (P[1].jam ? 2 : 0);
+   x.taken = Object.keys(s.taken).reduce((b, i) => b | (1 << +i), 0); x.cur = s.current === 'red' ? 0 : 1; x.win = s.winner ? (s.winner === 'red' ? 0 : 1) : -1;
+   const pd = s.pending; x.pk = pd ? K[pd.kind] : 0; x.pn = pd ? M.at[pd.node] : 0; x.pc = pd?.n || 0;
+-  const link = (e) => { const i = M.at[e.node], st = s.stacks[e.node] || []; return st[st.length - 1] === e.id ? x.st[i] : 0; };
++  // (also under another Troop: when that one leaves, the ability counts again)
++  const link = (e) => { const st = s.stacks[e.node] || [], k = st.indexOf(e.id); let l = x.st[M.at[e.node]]; if (k < 0) return 0; for (let n = st.length - 1; n > k; n--) l = l.u; return l; };
+   x.tq = s.queue.troop.map((e) => ({ t: e.t, i: M.at[e.node], l: link(e), asked: e.asked })); x.bq = s.queue.base.map((e) => ({ t: e.special, i: M.at[e.node], l: link(e) }));
+   return x;
+ }
+diff --git a/js/icons.js b/js/icons.js
+index 55a1b6b..f9efbad 100644
+--- a/js/icons.js
++++ b/js/icons.js
+@@ -22,3 +22,25 @@ const P = {
+   pencil: '<path d="M3 17v4h4L18 10l-4-4zM15.500 4.500l4 4 1.500-1.500a1.500 1.500 0 0 0 0-2L19 3a1.500 1.500 0 0 0-2 0z"/>',
+ };
+ export const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${P[name]}</svg>`;
++
++// The kinds of game on the home screen, in full colour.
++const G = (id, a, b) => `<linearGradient id="hm${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
++const MODE = {
++  msg: `<defs>${G('m1', '#8dfb7c', '#12b53c')}${G('m2', '#ffffff', '#cfe6ff')}</defs>
++    <path d="M33 17c6.500.6 11 4.700 11 10 0 3-1.500 5.600-3.900 7.400l1.300 5.800-6-3.200c-7.500 1.300-14.400-3-14.400-9.500z" fill="url(#hmm2)" stroke="#17406e" stroke-width="2.200"/>
++    <path d="M20 5C10.600 5 3.500 10.900 3.500 18.200c0 4.300 2.400 8 6.200 10.400L8 36l8-4.700c1.300.2 2.600.3 4 .3 9.400 0 16.500-6 16.500-13.400S29.400 5 20 5z" fill="url(#hmm1)" stroke="#0a5220" stroke-width="2.200"/>
++    <path d="M7.500 15.500C9 10.800 14 7.800 20 7.800s11 3 12.500 7.700C29 12.800 25 11.900 20 11.900s-9 .9-12.500 3.600z" fill="#fff" opacity=".6"/>
++    <g fill="#fff" stroke="#0a5220" stroke-width="1"><circle cx="12.500" cy="19.500" r="2.500"/><circle cx="20" cy="19.500" r="2.500"/><circle cx="27.500" cy="19.500" r="2.500"/></g>`,
++  bot: `<defs>${G('b1', '#ffd45c', '#f58a12')}${G('b2', '#ff7a6b', '#cf1f2c')}${G('b3', '#24476e', '#0b1b33')}</defs>
++    <path d="M24 5v8" stroke="#5b2a06" stroke-width="5"/><path d="M24 5v8" stroke="#dfe7ef" stroke-width="2"/><circle cx="24" cy="5.500" r="3.700" fill="url(#hmb2)" stroke="#5b0d10" stroke-width="1.800"/>
++    <rect x="2.500" y="20" width="9" height="13" rx="3.500" fill="url(#hmb2)" stroke="#5b0d10" stroke-width="2"/><rect x="36.500" y="20" width="9" height="13" rx="3.500" fill="url(#hmb2)" stroke="#5b0d10" stroke-width="2"/>
++    <rect x="7.500" y="11.500" width="33" height="31" rx="9" fill="url(#hmb1)" stroke="#5b2a06" stroke-width="2.200"/><path d="M12 17c1-2.300 2.700-3 5-3h14c2.300 0 4 .7 5 3-3-1-7-1.200-12-1.200S15 16 12 17z" fill="#fff" opacity=".75"/>
++    <rect x="12" y="19" width="24" height="12.500" rx="5.500" fill="url(#hmb3)" stroke="#5b2a06" stroke-width="1.600"/><circle cx="18.500" cy="25.200" r="3.500" fill="#3fe6ff"/><circle cx="29.500" cy="25.200" r="3.500" fill="#3fe6ff"/><circle cx="17.500" cy="24" r="1.200" fill="#fff"/><circle cx="28.500" cy="24" r="1.200" fill="#fff"/>
++    <rect x="16.500" y="34.500" width="15" height="4" rx="2" fill="#fff" stroke="#5b2a06" stroke-width="1.400"/><path d="M21.500 34.500v4M26.500 34.500v4" stroke="#5b2a06" stroke-width="1.300"/>`,
++  local: `<defs>${G('p1', '#6cc0ff', '#1765e0')}${G('p2', '#ff8a7a', '#d81f33')}${G('p3', '#e9fbff', '#9fdcff')}${G('p4', '#fff3e6', '#ffc79a')}</defs>
++    <g transform="rotate(-9 14 24)"><rect x="4.500" y="7" width="18" height="32" rx="4.500" fill="url(#hmp1)" stroke="#0b2c6b" stroke-width="2.200"/><rect x="7.500" y="11.500" width="12" height="20.500" rx="1.500" fill="url(#hmp3)"/><path d="M7.500 25l12-10v-2a1.500 1.500 0 0 0-1.500-1.500H9a1.500 1.500 0 0 0-1.500 1.500z" fill="#fff" opacity=".7"/><circle cx="13.500" cy="35.300" r="1.600" fill="#fff"/></g>
++    <g transform="rotate(9 34 24)"><rect x="25.500" y="9" width="18" height="32" rx="4.500" fill="url(#hmp2)" stroke="#6b0b1c" stroke-width="2.200"/><rect x="28.500" y="13.500" width="12" height="20.500" rx="1.500" fill="url(#hmp4)"/><path d="M28.500 27l12-10v-2a1.500 1.500 0 0 0-1.500-1.500h-9a1.500 1.500 0 0 0-1.500 1.500z" fill="#fff" opacity=".7"/><circle cx="34.500" cy="37.300" r="1.600" fill="#fff"/></g>`,
++  online: `<defs>${G('o1', '#7be3ff', '#1a78e6')}${G('o2', '#a4f27a', '#22a83c')}</defs>
++    <circle cx="24" cy="24" r="19" fill="url(#hmo1)" stroke="#0b2c6b" stroke-width="2.200"/><path d="M12 13c4-3.500 9-4 12-3 1 3-3 4-3 7s-5 3-6 6-6 1-8-1c.5-3.500 2.500-7 5-9zM28 21c4-2 9-1 12 2 0 7-4 12-8 14-3-2-2-6-4-8s-3-6 0-8zM16 31c3 0 5 3 4 8-3-1-6-3-7-5 0-2 1-3 3-3z" fill="url(#hmo2)" stroke="#0f5a24" stroke-width="1.200"/><path d="M10 17C13 10 19 7.500 25 8" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" opacity=".7"/>`,
++};
++export const modeIcon = (mode) => `<svg class="ico" viewBox="0 0 48 46" aria-hidden="true">${MODE[mode]}</svg>`;
 diff --git a/sw.js b/sw.js
 index f3d14c1..35a9860 100644
 --- a/sw.js
