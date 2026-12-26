@@ -1,20 +1,19 @@
 diff --git a/css/style.css b/css/style.css
-index 4ac79e3..5bfcc05 100644
+index 4ac79e3..d00ef5a 100644
 --- a/css/style.css
 +++ b/css/style.css
-@@ -712,6 +712,10 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+@@ -712,6 +712,9 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
    background: linear-gradient(#ffe489, #f3b332 55%, #d98f1f); box-shadow: 0 0 0 1.5px #2a0f02, inset 0 1.5px 0 #fff6cf, inset 0 -3px 0 #a7630f80, 0 3px 5px #0008; }
  .msg-btn.go { color: #fff; text-shadow: 0 1.5px 0 #0b4d1c; background: linear-gradient(#7de070, #35b14a 55%, #228a38); box-shadow: 0 0 0 1.5px #0d3516, inset 0 1.5px 0 #d6ffc9, inset 0 -3px 0 #0f5a2280, 0 3px 5px #0008; }
  .msg-btn.quiet { height: 26px; font-size: 13.5px; color: #f3d9ae; background: #ffffff17; box-shadow: inset 0 0 0 1.5px #f3d9ae55; }
-+.msg.recap .msg-btns { flex-direction: row; gap: 6px; }
-+.msg-btn.again { min-width: 50px; padding: 0 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-+.msg-btn.again svg { width: 19px; height: 19px; }
-+.msg-btn.again small { margin-top: 1px; font: 400 9.5px/1 'Lilita One', sans-serif; letter-spacing: .02em; text-transform: none; color: inherit; }
++.msg-btn.again { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 9px 0 7px; }
++.msg-btn.again svg { width: 13px; height: 13px; }
++.msg-btn.again + .msg-btn { height: 33px; }
  .msg-btn:active { transform: translateY(2px) scale(.97); }
  .msg-btn::before { content: ''; position: absolute; inset: -3px -8px; } /* bigger tap area */
  .msg-x { position: absolute; right: -5px; top: -11px; width: 28px; height: 28px; padding: 6px; border: 0; border-radius: 50%; color: #fff; background: linear-gradient(#e8565b, #b3242b); box-shadow: 0 0 0 2px #f2b63c, 0 0 0 3.5px #2a0f02, 0 2px 5px #000a; cursor: pointer; }
 diff --git a/js/game.js b/js/game.js
-index 2ca1291..4572f7d 100644
+index 2ca1291..7c51180 100644
 --- a/js/game.js
 +++ b/js/game.js
 @@ -2,8 +2,9 @@
@@ -169,7 +168,7 @@ index 2ca1291..4572f7d 100644
 +    else if (this.recap && !this.ghost) {
        const { color, lines, id } = this.recap;
 -      html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), btn('dismiss-recap', 'OK'));
-+      html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), (this.recap.again ? `<button class="msg-btn again" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}<small>Replay</small></button>` : '') + btn('dismiss-recap', 'OK'));
++      html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), (this.recap.again ? `<button class="msg-btn quiet again" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : '') + btn('dismiss-recap', 'OK'));
      } else if (this.ghost) {
        const t = E.typeOf(this.ghost.id);
        html = panel('confirm', face(t, this.viewer), '', `Deploy ${TROOPS[t].name}?`, TROOPS[t].brief, btn('confirm', 'Deploy', 'go'), 'cancel');
