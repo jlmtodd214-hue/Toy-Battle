@@ -372,7 +372,7 @@ function gameMenu(v, { resign, send = null }) {
       <button class="btn" data-act="rules-sheet">${icon('book')}Quick rules</button>
       <button class="btn" data-act="toggle-sound">${isMuted() ? `${icon('mute')}Sound off` : `${icon('sound')}Sound on`}</button>
       ${v.s.phase !== 'over' ? `<button class="btn danger" data-act="resign">${icon('flag')}Resign</button>` : ''}
-      <button class="btn" data-act="exit">${icon('home')}Leave game</button>
+      <button class="btn" data-act="exit">${icon('home')}Return to menu</button>
     </div>`);
   const layer = v.root.querySelector('.sheet-layer');
   layer.onclick = (ev) => {
@@ -456,7 +456,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false } = {}) {
       clearTimeout(v.sendTimer);
       v.sendTimer = setTimeout(() => { if (v === view) sendSheet(v, g); }, showDrawn ? 2000 : blastedIn(s, s.turn - 1) ? BLAST + 250 : s.log.some((e) => e.kind === 'region' && e.turn === s.turn - 1) ? 1400 : 600); // otherwise just long enough to see the toy land (or the coins, or a card blasted)
     },
-    onExit: () => msgHome(),
+    onExit: () => { lastMode = 'msg'; home(); },
     onMenu: (v) => gameMenu(v, {
       resign: () => { g.state = forfeit(v.s, g.myColor); Msg.save(g); v.setState(g.state); sendSheet(v, g); },
       send: g.state.current !== g.myColor || g.state.phase === 'over' ? () => sendSheet(v, g) : null,
@@ -713,7 +713,7 @@ async function openOnline(id) {
         onCommit: async (s, v) => {
           try { await Net.submitTurn(game, s); } catch (e) { toast(e.message); v.setState(JSON.parse(game.stateJson), { animate: false }); }
         },
-        onExit: () => lobby(),
+        onExit: () => home(),
         onMenu: (v) => gameMenu(v, { resign: () => Net.resign(game).catch((e) => toast(e.message)) }),
       });
     } else {
