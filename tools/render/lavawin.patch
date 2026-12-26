@@ -15,26 +15,26 @@ index 384bae6..4ac79e3 100644
  .winshow .pit .pict, .winshow .craft div, .winshow .drop3 div, .winshow .film4 div { position: absolute; }
  .winshow .pit .pict { opacity: 0; transform-origin: 50% 90%; will-change: transform; }
 diff --git a/js/win.js b/js/win.js
-index e8b276a..eec020c 100644
+index e8b276a..640e973 100644
 --- a/js/win.js
 +++ b/js/win.js
 @@ -15,6 +15,7 @@ const ART = { clouds2d: ['clouds2d-bits', 'clouds2d-bow-r', 'clouds2d-bow-b'], f
    bay2d: ['arm-reach', 'arm-whip', 'arm-back', 'arm-coil', 'gun-near', 'gun-far', 'r-turned', 'b-turned', 'splash', 'foam'].map((n) => `bay2d-${n}`).concat('fort2d-fire'),
    pool2d: ['pool2d-w-outer', 'pool2d-w-mid', 'pool2d-w-core', 'pool2d-w-foam', 'pool2d-w-splash', 'pool2d-w-ring', 'pool2d-w-bare', 'pool2d-w-rafts', 'pool2d-w-submarine', 'pool2d-w-torpedo'],
    trenches2d: ['back', 'front', 'roll', 'chute', 'heap', 'far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`]).concat('open', 'bare-far', 'bare-near', 'deck', 'puffs', 'shade').map((n) => `trenches2d-w-${n}`).concat('trenches2d-flags'),
-+  lava2d: ['far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`, `bare-${n}`]).concat(['r', 'b'].flatMap((v) => [`fall1-${v}`, `fall2-${v}`, `fall3-${v}`, `bits-${v}`]), 'erupt', 'rim', 'drops', 'boulders', 'splash', 'smoke', 'crust').map((n) => `lava2d-w-${n}`).concat('clouds2d-bits'),
++  lava2d: ['far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`, `bare-${n}`]).concat(['r', 'b'].flatMap((v) => [`fall1-${v}`, `fall2-${v}`, `fall3-${v}`, `bits-${v}`]), 'erupt', 'rim', 'drops', 'boulders', 'splash', 'smoke', 'pool', 'lip').map((n) => `lava2d-w-${n}`).concat('clouds2d-bits'),
    hills2d: ['dab', 'cart', 'wheel', 'rockets', 'dragon-r', 'dragon-b', 'doors', 'hide-far', 'hide-near'].map((n) => `hills2d-w-${n}`),
    rocket2d: ['beam', 'flash', 'ball', 'burnout', 'flames', 'smoke', 'turn', 'glow-near', 'glow-far'].concat(...['r', 'b'].map((v) => ['bits', 'ship-near', 'ship-far', 'clean-near', 'clean-far', 'hole-near', 'hole-far'].map((n) => `${n}-${v}`))).map((n) => `rocket2d-w-${n}`) };
  const url = (name) => new URL(`assets/boards/${name}.webp`, document.baseURI).href;
-@@ -621,6 +622,93 @@ const SHOWS = {
+@@ -621,6 +622,96 @@ const SHOWS = {
        run(el, fr, UP + 230 + rnd(0, 420), rnd(1150, 1500), 'linear', 'none').onfinish = () => el.remove(); }
      return END;
    },
 +  // Volcanic Jungle: the ground rumbles and the volcano bursts. Lava and boulders fly up and come down on the loser's temple: it cracks, the biggest
-+  // boulder knocks it down, and it melts away. The lava cools to rock, which bursts as the winner's temple comes up.
++  // boulder knocks it down into a pool of lava, where it melts away. Up out of the pool comes the winner's.
 +  lava2d(c) {
 +    const { view, color, air, put, run, burst, made } = c, far = color === view.viewer, v = color[0], o = v === 'r' ? 'b' : 'r', K = far ? 'far' : 'near', z = far ? .92 : 1;
-+    const BLOW = 800, HIT = 2330, TILT = 3560, LOW = 4430, CRUST = 5150, RISE = 5850, UP = 6550, END = 8300, VX = 1156, VY = 965;
++    const BLOW = 800, HIT = 2330, TILT = 3560, LOW = 4430, CRUST = 5150, RISE = 5950, UP = 6650, END = 8400, VX = 1156, VY = 965;
 +    const [bx, by_, w, h] = far ? [1050, 0, 330, 280] : [140, 1336, 330, 300], cx = far ? 1213 : 303, cy = far ? 252 : 1580, box = [bx + w / 2, by_ + h / 2, w, h], rnd = (a, b) => a + Math.random() * (b - a);
 +    const img = (el, name, cells = 1, n = 0) => { el.style.backgroundImage = `url(${url(/2d/.test(name) ? name : `lava2d-w-${name}`)})`; el.style.backgroundSize = `${cells * 100}% 100%`; el.style.backgroundPosition = `${cells > 1 ? n / (cells - 1) * 100 : 0}% 0`; return el; };
 +    const by = (x, y, w, h = w) => `translate(${(x / w * 100).toFixed(2)}%, ${(y / h * 100).toFixed(2)}%)`, inside = (host, cls, l, t, w, h) => { const el = document.createElement('div'); el.className = cls; el.style.cssText = `left:${l}%;top:${t}%;width:${w}%;height:${h}%`; host.append(el); return el; };
@@ -49,7 +49,7 @@ index e8b276a..eec020c 100644
 +
 +    // the whole board trembles, and jolts at each blow
 +    const tremble = (at, ms, a, grow) => { const n = Math.round(ms / 45), f = [...Array(n + 1)].map((_, i) => { const k = i === n ? 0 : a * (grow ? i / n : (1 - i / n) ** 1.4); return { transform: `translate(${((i % 2 ? 1 : -1) * k).toFixed(2)}px, ${(Math.sin(i * 2.3) * k * .8).toFixed(2)}px)` }; }); c.keep(holder.animate(f, { delay: at, duration: ms, composite: 'add' })); };
-+    tremble(60, BLOW - 60, 2.4, true); tremble(BLOW, 1100, 5); tremble(CRUST + 250, RISE - CRUST - 250, 2.2, true); tremble(RISE, 600, 3.5);
++    tremble(60, BLOW - 60, 2.4, true); tremble(BLOW, 1100, 5); tremble(RISE - 420, 420, 2.2, true); tremble(RISE, 600, 3.5);
 +
 +    // smoke, drops, stones and splashes; `host` is the layer they are on
 +    const smoke = (host, x, y, s, at, ms, dx, dy, top = .95, to = 1.25) => { const r = rnd(-8, 8), m = Math.random() < .5 ? -1 : 1, el = img(put(host, 'pict', x, y, s, s * .733), 'smoke'), q = (k, g, t) => `${by(dx * k, dy * k, s, s * .733)} scale(${(g * m).toFixed(2)}, ${g}) rotate(${t}deg)`; gone(el)(run(el, [{ transform: q(0, .25, r), opacity: 0 }, { transform: q(.4, .75 * to, r * .6), opacity: top, offset: .2, easing: 'linear' }, { transform: q(.75, .92 * to, 0), opacity: top * .85, offset: .6, easing: 'ease-in' }, { transform: q(1, to, -r), opacity: 0 }], at, ms, 'ease-out', 'none')); };
@@ -93,23 +93,26 @@ index e8b276a..eec020c 100644
 +    // the temple: cracked by the first boulder, knocked down by the last, and gone into the lava: three pictures, each sinking into the next
 +    const bare = img(put(ground, 'pict', ...box), `bare-${K}`); ground.prepend(bare); during(bare, HIT + 60, UP);
 +    const FW = 375 * z, FH = 400 * z, FY = far ? 158 : 1512, pic = (n) => { const el = film(put(ground, 'fall', cx - (far ? 0 : 1), FY, FW, FH), `fall${n}-${o}`, HIT, 6, 1, 85); return el; }, q = (x, y, r = 0, sx = 1, sy = 1) => `${by(x, y, FW, FH)} rotate(${r}deg) scale(${sx}, ${sy})`;
-+    run(put(ground, 'glowfire', cx, cy - 20, 760 * z, 420 * z), [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1)', opacity: .8, offset: .1 }, { transform: 'scale(.94)', opacity: .6, offset: .5 }, { transform: 'scale(1)', opacity: .7, offset: .85 }, { transform: 'scale(.8)', opacity: 0 }], HIT, UP + 300 - HIT, 'ease-in-out', 'none');
++    run(put(ground, 'glowfire', cx, cy - 20, 640 * z, 340 * z), [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1)', opacity: .45, offset: .1 }, { transform: 'scale(.94)', opacity: .6, offset: .5 }, { transform: 'scale(1)', opacity: .45, offset: .85 }, { transform: 'scale(.8)', opacity: 0 }], HIT, UP + 300 - HIT, 'ease-in-out', 'none');
 +    const [f3, f2, f1] = [pic(3), pic(2), pic(1)];
 +    const on = TILT + 130 - HIT, jolt = [{ transform: q(0, 0), opacity: 0, offset: 0 }, { transform: q(0, 6, 0, 1.02, .965), opacity: 1, offset: 90 / on }]; [HIT, ...shots.map((t) => t[1]).filter((t) => t > HIT && t < TILT)].forEach((t, i) => { const a = shots.find((e) => e[1] === t)[5] ? 1 : .45, d = i % 2 ? 1 : -1; if (i) jolt.push({ transform: q(0, 0), opacity: 1, offset: (t - HIT - 5) / on }, { transform: q(4 * a * d, 7 * a, .7 * a * d, 1 + .025 * a, 1 - .045 * a), opacity: 1, offset: (t - HIT + 45) / on }); jolt.push({ transform: q(-2 * a * d, -2 * a, 0, 1, 1 + .012 * a), opacity: 1, offset: (t - HIT + 118) / on }); });
 +    gone(f1)(run(f1, [...jolt, { transform: q(0, 0), opacity: 1, offset: (TILT - HIT - 5) / on }, { transform: q(5, 26, 2, 1.05, .82), opacity: 1, offset: (TILT - HIT + 60) / on }, { transform: q(8, 40, 3, 1.06, .74), opacity: 0 }], HIT, on, 'linear', 'none'));
 +    gone(f2)(run(f2, [{ transform: q(0, 0, 0, 1.03, 1.05), opacity: 0 }, { transform: q(0, 8, -.6, 1.05, .9), opacity: 1, offset: .08, easing: 'ease-out' }, { transform: q(0, -3, 0, .99, 1.03), opacity: 1, offset: .2, easing: 'ease-in-out' }, { transform: q(0, 0), opacity: 1, offset: .3, easing: 'ease-in-out' }, { transform: q(3, 5, .8, 1.01, .97), opacity: 1, offset: .6, easing: 'ease-in' }, { transform: q(7, 16, 1.8, 1.02, .89), opacity: 1, offset: .86, easing: 'ease-in' }, { transform: q(10, 34, 3, 1.03, .76), opacity: 0 }], TILT + 30, LOW + 160 - TILT, 'linear', 'none'));
-+    gone(f3)(run(f3, [{ transform: q(0, -16, -2, .99, 1.06), opacity: 0 }, { transform: q(0, -4, -.6), opacity: 1, offset: .2, easing: 'ease-out' }, { transform: q(0, 0), opacity: 1, offset: .4, easing: 'ease-in-out' }, { transform: q(2, 6, 1, 1.01, .95), opacity: 1, offset: .75, easing: 'ease-in' }, { transform: q(2, 30, 2, 1, .74), opacity: 0 }], LOW - 60, CRUST + 260 - LOW + 60, 'linear', 'none'));
++    gone(f3)(run(f3, [{ transform: q(0, -16, -2, .99, 1.06), opacity: 0 }, { transform: q(0, -4, -.6), opacity: 1, offset: .2, easing: 'ease-out' }, { transform: q(0, 0), opacity: 1, offset: .4, easing: 'ease-in-out' }, { transform: q(2, 6, 1, 1.01, .95), opacity: 1, offset: .75, easing: 'ease-in' }, { transform: q(3, 14, 3, .97, .6), opacity: 1, offset: .92 }, { transform: q(3, 16, 4, .94, .42), opacity: 0 }], LOW - 60, CRUST + 260 - LOW + 60, 'linear', 'none'));
 +    for (const [t, s] of [[TILT + 60, 1], [LOW, .9]]) { splash(ground, cx - 110 * z, cy + 40 * z, 250 * z * s, t - 130, 0, 760); splash(ground, cx + 110 * z, cy + 48 * z, 230 * z * s, t - 40, 1, 760); splash(ground, cx, cy + 70 * z, 260 * z * s, t + 30, 0, 700); spray(air, cx, cy, t - 60, 12, .85); smoke(ground, cx - 130 * z, cy - 90, 190 * z, t - 60, 1500, -90, -160, .75); smoke(ground, cx + 130 * z, cy - 90, 190 * z, t + 80, 1500, 90, -170, .75); }
 +    for (let i = 0; i < 8; i++) spray(ground, cx + rnd(-140, 140) * z, cy + rnd(10, 60) * z, TILT + 300 + i * 170, 2, .55, .8);
 +
-+    // it cools to black rock; that swells, bursts, and the winner's temple comes up through it. A tall box cut off along the near edge holds the temple
-+    const PW = 430 * z, PH = 180 * z, foot = cy + 62 * z, py = foot - PH * .44, rock = img(put(ground, 'pict', cx, py, PW, PH), 'crust'), SET = CRUST - 80; run(rock, [{ transform: 'scale(.55, .5)', opacity: 0 }, { transform: 'scale(1.02)', opacity: 1, offset: .16, easing: 'ease-in-out' }, { transform: 'scale(1)', opacity: 1, offset: .3 }, { transform: 'scale(1.03, 1.08)', opacity: 1, offset: .44 }, { transform: 'scale(1)', opacity: 1, offset: .5 }, { transform: 'scale(1.05, 1.14)', opacity: 1, offset: .58 }, { transform: 'scale(1.04)', opacity: 1, offset: .88, easing: 'ease-in' }, { transform: 'scale(.8, .5)', opacity: 0 }], SET, UP + 420 - SET, 'ease-out', 'none');
-+    [-120, 10, 130].forEach((x, i) => smoke(ground, cx + x * z, cy - 20, 170 * z, CRUST - 40 + i * 70, 1000, x * .3, -120, .75));
-+    const CH = 700, cut = put(ground, 'pit basin2', cx, foot - CH / 2, PW * .8, CH), CW = PW * .8; cut.style.borderRadius = `0 0 50% 50% / 0 0 ${(62 * z / CH * 100).toFixed(1)}% ${(62 * z / CH * 100).toFixed(1)}%`;
++    // the pool it goes down in opens as the last boulder strikes, and closes when the winner's temple has come up out of it. A tall box, cut off along
++    // the pool's near edge, holds that temple
++    const PW = 460 * z, PH = PW * 672 / 1498, py = cy - (far ? 6 : 34), foot = py + PH * .33, SPAN = UP + 480 - TILT, o_ = (t) => (t - TILT) / SPAN, open = [{ transform: 'scale(.35, .2)', opacity: 0, easing: 'cubic-bezier(.15,.7,.3,1)' }, { transform: 'scale(.7, .6)', opacity: 1, offset: o_(TILT + 110) }, { transform: 'scale(1.05, 1.07)', opacity: 1, offset: o_(TILT + 330), easing: 'ease-in-out' }, { transform: 'scale(1)', opacity: 1, offset: o_(TILT + 520) }, { transform: 'scale(1)', opacity: 1, offset: o_(RISE - 60) }, { transform: 'scale(1.04, 1.07)', opacity: 1, offset: o_(RISE + 90), easing: 'ease-in-out' }, { transform: 'scale(1)', opacity: 1, offset: o_(RISE + 330) }, { transform: 'scale(1)', opacity: 1, offset: o_(UP + 60), easing: 'ease-in' }, { transform: 'scale(.72, .5)', opacity: 0 }];
++    const lake = film(put(ground, 'pict', cx, py, PW, PH), 'pool', TILT, 8, 1, 95); ground.insertBefore(lake, f3); run(lake, open, TILT, SPAN, 'linear', 'none');
++    const CH = 700, CW = PW * .8, bow = PH * .33, cut = put(ground, 'pit basin2', cx, foot - CH / 2, CW, CH); cut.style.borderRadius = `0 0 50% 50% / 0 0 ${(bow / CH * 100).toFixed(1)}% ${(bow / CH * 100).toFixed(1)}%`;
 +    const riser = img(inside(cut, 'pict', (bx - cx + CW / 2) / CW * 100, (by_ - foot + CH) / CH * 100, w / CW * 100, h / CH * 100), `${K}-${v}`); run(riser, [{ transform: by(0, 320, w, h), opacity: 1, easing: 'cubic-bezier(.2,.6,.35,1)' }, { transform: by(0, -14, w, h), opacity: 1, offset: .74, easing: 'ease-in-out' }, { transform: by(0, 4, w, h), opacity: 1, offset: .89, easing: 'ease-in-out' }, { transform: 'none', opacity: 1 }], RISE, UP - RISE, 'linear', 'none');
-+    during(img(put(ground, 'pict', ...box), `${K}-${v}`), UP, END);
-+    splash(ground, cx - 120 * z, foot, 240 * z, RISE - 20, 0, 720); splash(ground, cx + 120 * z, foot, 240 * z, RISE + 60, 1, 720); splash(air, cx, foot + 34 * z, 380 * z, RISE - 20, 0, 620); spray(air, cx, cy, RISE, 16, 1);
-+    for (let i = 0; i < 11; i++) { const a = (i + .5) / 5.5 - 1; toss(air, 'boulders', 3, i % 3, cx + a * 120 * z, foot - 40, rnd(48, 92) * z, RISE + rnd(0, 60), a * 520, -rnd(420, 820), rnd(850, 1100), { spin: a * 520, cool: .7 }); }
++    during(img(put(ground, 'pict', ...box), `${K}-${v}`), UP, END); run(img(put(ground, 'pict', cx, py, PW, PH), 'lip'), open, TILT, SPAN, 'linear', 'none');
++    // it bubbles while it is empty, and splashes as the new one breaks through
++    for (let i = 0; i < 9; i++) { const x = cx + [-90, 60, -20, 110, -60, 30, -120, 84, 0][i] * z, y = py + [-10, 14, -26, 0, 24, -14, 8, -22, 20][i] * z, t = LOW + 250 + i * 140; splash(ground, x, y, rnd(56, 84) * z, t, i % 2, 460); spray(ground, x, y - 6, t, 2, .42, .8); }
++    splash(ground, cx - 110 * z, foot - 6, 230 * z, RISE - 20, 0, 720); splash(ground, cx + 110 * z, foot - 6, 230 * z, RISE + 60, 1, 720); splash(air, cx, foot + 10 * z, 360 * z, RISE - 20, 0, 620); spray(air, cx, cy, RISE, 20, 1); spray(air, cx, cy - 20, RISE + 200, 10, .8);
++    for (const [x, t] of [[-150, 0], [150, 70]]) smoke(ground, cx + x * z, cy - 30, 170 * z, UP + t, 1100, x * .4, -110, .6);
 +
 +    burstOfLight(c, cx, cy - (far ? 120 : 160), UP - 90, far ? .75 : .9, 26);
 +    const tint = color === 'blue' ? ['#2f7dff', '#8fc0ff', '#ffc93c', '#fff'] : ['#f2323f', '#ff8f8f', '#ffc93c', '#fff'];

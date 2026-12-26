@@ -1,11 +1,12 @@
-"""The pictures for the Volcanic Jungle's win, from three supplied ones (lavawin/*.webp, on green) and the board:
+"""The pictures for the Volcanic Jungle's win, from four supplied ones (lavawin/*.webp, on green) and the board:
   python3 tools/render/lavawin2d.py <the board's picture> [folder where the two boards are kept between runs]
   lava2d-w-{far,near}-{r,b}.webp  each temple in both colours, cut out (boxes: BOX)   lava2d-w-bare-{far,near}.webp  the jungle where it stood
   Reels, in which the painted lava flows (cells side by side, for ever round):
   lava2d-w-erupt.webp  the fountain
   lava2d-w-fall{1,2,3}-{r,b}.webp  the temple as it goes under
   lava2d-w-rim.webp  the crater's near edge, which stands before the fountain, and its shade (box: RIM)
-  Pieces: lava2d-w-drops.webp (rocks, then drops), -boulders, -splash, -smoke, -crust.webp, and -bits-{r,b}.webp, blocks off the temple"""
+  lava2d-w-pool.webp  the pool where the temple stood (flows)    lava2d-w-lip.webp  its near edge, which stands before what is in it
+  Pieces: lava2d-w-drops.webp (rocks, then drops), -boulders, -splash, -smoke.webp, and -bits-{r,b}.webp, blocks off the temple"""
 import os, sys, cv2, numpy as np
 from multiprocessing import Pool
 sys.path.insert(0, 'tools/render')
@@ -84,6 +85,14 @@ def rim():
     f = b.astype(np.float32); rock = ((f[..., 2] < 196) | (f[..., 1] > f[..., 2] * .8)).astype(np.uint8) & m; rock = cv2.morphologyEx(cv2.morphologyEx(rock, cv2.MORPH_OPEN, np.ones((5, 5))), cv2.MORPH_CLOSE, np.ones((9, 9))); a = blur(rock.astype(np.float32), 1.2)
     yy, xx = np.mgrid[:h * k, :w * k].astype(np.float32); a = a * np.clip((h * k - 4 - yy) / 60, 0, 1) * np.clip((xx - 10) / 60, 0, 1) * np.clip((w * k - 24 - xx) / 24, 0, 1)
     save('rim', np.concatenate([np.dstack([f, a * 255]), np.dstack([np.full_like(f, (57, 25, 12)), a * 255])], 1), 92)
+def pool():
+    i, a, solid = cutout('pool'); l, P = parts(solid); a = only(a, l, P[0][1]); i, a = i[176:848, 20:1518], a[176:848, 20:1518]; h, w = a.shape; yy, xx = np.mgrid[:h, :w].astype(np.float32); X, Y = (xx - 750) / 625, (yy - 330) / 262; d = np.hypot(X, Y)
+    m = molten(i, .8, .8); turn = np.clip(1.15 - d, 0, 1); save('pool', reel(i, a, m, -Y * 70 * turn + 14 * np.sin(yy / 60), X * 44 * turn + 10 * np.sin(xx / 80), .36, 8), 84)
+    rock = cv2.morphologyEx(((i.max(2) < 172) & (a > .5)).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((7, 7))); n, L = cv2.connectedComponents(rock); out = d > 1; keep = np.zeros_like(rock)
+    for k in range(1, n):
+        q = L == k
+        if (q & out & (yy > 330)).sum() > .3 * q.sum(): keep |= q.astype(np.uint8)
+    near = np.maximum(blur((out & (yy > 330)).astype(np.float32), 1.5), blur(cv2.dilate(keep, np.ones((5, 5))).astype(np.float32), 1.2)) * np.clip((yy - 300) / 50, 0, 1); save('lip', pick(i, a * near, .5), 88)
 def pieces():
     i, a, solid = cutout('pieces'); l, P = parts(solid, 300); mid = lambda p: (p[2][0] + p[2][2] / 2, p[2][1] + p[2][3] / 2)
     def grab(x, y, W, H, k): return pick(i[y:y + H, x:x + W], a[y:y + H, x:x + W], k)
@@ -92,7 +101,7 @@ def pieces():
         N = max(W, H) + 8; c = np.zeros((N, N, 4), np.float32); X, Y = (N - W) // 2, (N - H) // 2; c[Y:Y + H, X:X + W] = np.dstack([i, only(a, l, k) * 255])[y:y + H, x:x + W]; c = pick(c[..., :3], c[..., 3] / 255, 240 / N)[:240, :240]; cells.append(c)
     save('boulders', np.concatenate(cells, 1), 90)
     cells = [cv2.resize(np.dstack([i, a * 255])[375:700, x:x + 520], (416, 260), interpolation=cv2.INTER_AREA) for x in (14, 508)]; save('splash', np.concatenate(cells, 1), 90)
-    save('smoke', grab(1020, 366, 500, 366, .8), 88); save('crust', grab(425, 715, 695, 290, .9), 90)
+    save('smoke', grab(1020, 366, 500, 366, .8), 88)
 def job(n):
     if isinstance(n, tuple): return globals()[n[0]](n[1])
     if n != 'temples': return globals()[n]()
@@ -100,4 +109,4 @@ def job(n):
     for v in 'rb': f = f'{keep}/g_{v}.npy'; g[v] = np.load(f) if keep and os.path.exists(f) else J.ground(sys.argv[1], v)
     temples(g)
 if __name__ == '__main__':
-    with Pool(4) as p: p.map(job, ('erupt', 'rim', 'temples', 'pieces', ('fall', 0), ('fall', 1), ('fall', 2)), 1)
+    with Pool(4) as p: p.map(job, ('erupt', 'rim', 'pool', 'temples', 'pieces', ('fall', 0), ('fall', 1), ('fall', 2)), 1)
