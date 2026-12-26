@@ -197,7 +197,8 @@ export function toSim(s) {
   [x.m0, x.m1] = P.map((p) => p.medals); x.jam = (P[0].jam ? 1 : 0) | (P[1].jam ? 2 : 0);
   x.taken = Object.keys(s.taken).reduce((b, i) => b | (1 << +i), 0); x.cur = s.current === 'red' ? 0 : 1; x.win = s.winner ? (s.winner === 'red' ? 0 : 1) : -1;
   const pd = s.pending; x.pk = pd ? K[pd.kind] : 0; x.pn = pd ? M.at[pd.node] : 0; x.pc = pd?.n || 0;
-  const link = (e) => { const i = M.at[e.node], st = s.stacks[e.node] || []; return st[st.length - 1] === e.id ? x.st[i] : 0; };
+  // (also under another Troop: when that one leaves, the ability counts again)
+  const link = (e) => { const st = s.stacks[e.node] || [], k = st.indexOf(e.id); let l = x.st[M.at[e.node]]; if (k < 0) return 0; for (let n = st.length - 1; n > k; n--) l = l.u; return l; };
   x.tq = s.queue.troop.map((e) => ({ t: e.t, i: M.at[e.node], l: link(e), asked: e.asked })); x.bq = s.queue.base.map((e) => ({ t: e.special, i: M.at[e.node], l: link(e) }));
   return x;
 }

@@ -10,7 +10,7 @@ import * as Net from './net.js';
 import * as Msg from './msg.js';
 import * as Names from './names.js';
 import * as Abil from './abilities.js';
-import { icon } from './icons.js';
+import { icon, modeIcon } from './icons.js';
 import { sfx, isMuted, setMuted } from './sfx.js';
 
 const app = document.getElementById('app');
@@ -85,30 +85,90 @@ const backBtn = (to = 'home') => `<button class="icon-btn" data-nav="${to}" aria
 // --------------------------------------------------------------- home
 let updateReady = false;
 const useUpdate = () => { if (updateReady && app.querySelector('.title-art')) location.reload(); };
+let lastMode = 'msg'; // the kind of game chosen on the home screen: Message whenever the app is opened
 function home() {
   if (updateReady) return location.reload();
-  const online = !!Net.getConfig();
-  const bot = store.get('tt.bot');
-  const local = store.get('tt.local');
+  const online = !!Net.getConfig(), saved = { bot: store.get('tt.bot'), local: store.get('tt.local') }, choices = ['random', ...MAP_LIST.map((m) => m.id)];
+  const modes = [['bot', 'vs Bot'], ['msg', 'Message'], ...(online ? [['online', 'Online']] : []), ['local', 'Pass &amp; Play']];
+  const waiting = Object.values(Msg.all()), turns = waiting.filter((g) => g.state.phase !== 'over' && g.state.current === g.myColor).length;
+  let mode = modes.some(([m]) => m === lastMode) ? lastMode : 'msg', at = Math.max(0, choices.indexOf(store.get('tt.map') || 'fort2d'));
   const el = screen(`
-    <div class="title-art">
-      <h1 class="logo">Toybox <span>Tactics</span></h1>
-      <div class="title-chars">${[[1, 'red'], [3, 'blue'], [7, 'red'], [5, 'red'], [4, 'red'], [0, 'blue'], [6, 'red'], [2, 'blue']].map(([t, c], i) => `<img class="tc tc${i}" src="${cardArtSrc(t, c) || lookSrc(Looks.slot(t).look, c)}" alt="">`).join('')}</div>
-      <div class="title-front"></div>
+    <div class="hm-bg" aria-hidden="true">${choices.map(() => '<i></i>').join('')}</div>
+    <header class="topbar"><button class="icon-btn" data-nav="rules" aria-label="How to play">${icon('book')}</button><h1 class="logo title-art">Toybox <span>Tactics</span></h1><button class="icon-btn gear" data-nav="settings" aria-label="Settings">${icon('gear')}</button></header>
+    <div class="hm-stage">
+      <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-board"><div class="hm-pic ${id === 'random' ? 'random' : ''}">${id === 'random' ? RANDOM_PIC : renderPreview(MAPS[id])}</div><i class="hm-frame"></i><i class="hm-dim"></i></div></div>`).join('')}</div>
+      <button class="hm-change">Tap to change map</button>
+      <button class="icon-btn hm-arrow prev" data-step="-1" aria-label="Previous map">${icon('back')}</button><button class="icon-btn hm-arrow next" data-step="1" aria-label="Next map">${icon('back')}</button>
     </div>
-    <div class="menu">
-      <button class="btn go big" data-nav="msg">${icon('chat')}Play by Message</button>
-      ${online ? `<button class="btn big" data-nav="online">${icon('globe')}Play Online</button>` : ''}
-      <div class="pair"><button class="btn big" data-nav="bot">${icon('bot')}Play vs Bot</button>
-        ${bot && bot.state.phase !== 'over' ? `<button class="btn go resume" data-nav="bot-resume">${icon('play')}<span>Resume<i> bot game</i></span></button>` : ''}</div>
-      <div class="pair"><button class="btn big" data-nav="local">${icon('pass')}Pass &amp; Play</button>
-        ${local && local.state.phase !== 'over' ? `<button class="btn go resume" data-nav="local-resume">${icon('play')}<span>Resume<i> pass &amp; play</i></span></button>` : ''}</div>
-      <div class="row">
-        <button class="btn ghosty" data-nav="rules">${icon('book')}How to play</button>
-        <button class="btn ghosty" data-nav="settings">${icon('gear')}Settings</button>
-      </div>
-    </div>`, 'home');
-  void el;
+    <div class="hm-name" aria-live="polite"></div>
+    <div class="hm-play"></div>
+    <nav class="hm-tabs" style="--n:${modes.length}"><div class="hm-glass" aria-hidden="true"></div>${modes.map(([m, name]) => `<button class="hm-tab" data-mode="${m}">${modeIcon(m)}<span>${name}</span>${m === 'msg' && turns ? `<b class="hm-badge" aria-label="${turns} waiting for your move">${turns}</b>` : ''}</button>`).join('')}</nav>`, 'home');
+  const strip = el.querySelector('.hm-strip'), slides = [...strip.children], backs = [...el.querySelector('.hm-bg').children];
+  const named = () => {
+    const m = MAPS[choices[at]];
+    el.querySelector('.hm-name').innerHTML = m ? `<h2>${esc(m.name)}</h2><p><i class="medal-ico"></i>${m.objective} to win</p>` : '<h2>Random</h2><p>Surprise me</p>';
+    el.querySelector('.prev').disabled = !at; el.querySelector('.next').disabled = at === choices.length - 1;
+  };
+  // the map in the middle wears the frame; those beside it are smaller and in the shade
+  const step = () => slides[1].offsetLeft - slides[0].offsetLeft;
+  const settle = () => {
+    const pos = strip.scrollLeft / step(), near = Math.max(0, Math.min(choices.length - 1, Math.round(pos)));
+    // behind it all the country around that map (tools/render/homeback.py; its colours until it is there), which melts into the next as you swipe
+    const low = Math.max(0, Math.floor(pos + .001)); backs.forEach((x, i) => { if (i && Math.abs(i - pos) < 1.6 && !x.style.backgroundImage) x.style.backgroundImage = `url(assets/boards/${choices[i]}-home.webp), url(assets/boards/${choices[i]}-r-blur.webp)`; const o = i === low ? 1 : i === low + 1 ? Math.max(0, pos - low) : 0; x.style.opacity = o; x.style.visibility = o ? '' : 'hidden'; });
+    slides.forEach((sl, i) => {
+      const d = Math.max(-1, Math.min(1, i - pos)), far = Math.abs(d), off = Math.abs(i - pos) > 2.5; sl.style.visibility = off ? 'hidden' : ''; if (off) return;
+      const im = sl.querySelectorAll('img'); im.forEach((x) => { x.loading = 'eager'; });
+      sl.style.transform = `translateX(${-9 * d}%) scale(${1 - .18 * far})`; const [, frame, dim] = sl.firstChild.children; dim.style.opacity = .5 * far; frame.style.opacity = Math.max(0, 1 - 1.5 * far);
+    });
+    if (near !== at) { at = near; store.set('tt.map', choices[at]); named(); }
+  };
+  const go = (i, smooth = true) => strip.scrollTo({ left: Math.max(0, Math.min(choices.length - 1, i)) * step(), behavior: smooth && !calm() ? 'smooth' : 'instant' });
+  // the kinds of game: a piece of glass that slides to the one chosen, or goes along under your finger
+  const bar = el.querySelector('.hm-tabs'), glass = bar.firstChild, tabs = [...bar.querySelectorAll('.hm-tab')], last = modes.length - 1;
+  let gx = modes.findIndex(([m]) => m === mode), gv = 0, aim = gx, grab = null, big = 1, running = 0, then = 0, dragged = false;
+  const lay = () => {
+    const fast = Math.min(.16, Math.abs(gv) * .022);
+    glass.style.transform = `translateX(${gx * 100}%) scale(${big + fast}, ${big - fast * .7})`;
+    tabs.forEach((t, i) => t.style.setProperty('--near', Math.max(0, 1 - Math.abs(i - gx)).toFixed(3)));
+  };
+  const slide = (now) => { // a spring; the glass swells while it is held
+    let left = Math.min(.05, (now - then) / 1000); then = now;
+    for (; left > 0; left -= .008) { const h = Math.min(.008, left); gv += ((aim - gx) * (grab ? 900 : 260) - gv * (grab ? 55 : 23)) * h; gx += gv * h; big += ((grab ? 1.07 : 1) - big) * h * 16; }
+    const still = !grab && Math.abs(aim - gx) < .002 && Math.abs(gv) < .02 && Math.abs(big - 1) < .002; if (still) { gx = aim; gv = 0; big = 1; }
+    lay(); running = still || !bar.isConnected ? 0 : requestAnimationFrame(slide);
+  };
+  const glide = () => { if (calm()) { gx = aim; gv = 0; big = 1; lay(); } else if (!running) { then = performance.now(); running = requestAnimationFrame(slide); } };
+  const choose = (i) => { aim = i; if (modes[i][0] !== mode) { sfx('tap'); mode = lastMode = modes[i][0]; draw(); } glide(); };
+  bar.addEventListener('pointerdown', (ev) => { dragged = false; grab = { id: ev.pointerId, x: ev.clientX, on: false }; });
+  bar.addEventListener('pointermove', (ev) => {
+    if (grab?.id !== ev.pointerId) return;
+    if (!grab.on && Math.abs(ev.clientX - grab.x) < 7) return;
+    if (!grab.on) { grab.on = dragged = true; bar.setPointerCapture(ev.pointerId); }
+    const box = bar.getBoundingClientRect(); aim = Math.max(-.06, Math.min(last + .06, (ev.clientX - box.x - 7) / (box.width - 14) * modes.length - .5)); glide();
+  });
+  const drop = (ev) => { if (grab?.id !== ev.pointerId) return; const { on } = grab; grab = null; if (on) choose(Math.max(0, Math.min(last, Math.round(aim)))); };
+  bar.addEventListener('pointerup', drop); bar.addEventListener('pointercancel', drop);
+  const draw = () => {
+    el.querySelectorAll('.hm-tab').forEach((t) => { const on = t.dataset.mode === mode; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); });
+    const open = saved[mode] && saved[mode].state.phase !== 'over';
+    el.querySelector('.hm-play').innerHTML = `
+      <div class="hm-opt">${mode === 'bot' ? levelHTML() : mode === 'msg' ? (waiting.length ? `<button class="btn small ${turns ? '' : 'ghosty'}" data-nav="msg">${turns ? `Your move in ${turns} game${turns > 1 ? 's' : ''}` : 'Your games'}</button>` : 'Take turns with a friend over iMessage') : mode === 'local' ? 'Two players on one phone' : 'Play live with a code'}</div>
+      <div class="pair"><button class="btn go big" data-act="start">${mode === 'msg' ? `${icon('chat')}Send Challenge` : mode === 'online' ? 'Go Online' : 'Battle!'}</button>
+        ${open ? `<button class="btn big resume" data-nav="${mode}-resume">${icon('play')}<span>Resume</span></button>` : ''}</div>`;
+  };
+  named(); draw(); lay(); go(at, false); settle();
+  strip.addEventListener('scroll', settle, { passive: true });
+  const fit = new ResizeObserver(() => { const keep = at, b = strip.parentNode.getBoundingClientRect(); el.style.setProperty('--cy', `${b.top - el.getBoundingClientRect().top + b.height / 2}px`); go(keep, false); settle(); }); fit.observe(strip); unsub.push(() => fit.disconnect());
+  el.addEventListener('click', (ev) => {
+    const hit = (sel) => ev.target.closest(sel), tab = hit('.hm-tab'), arrow = hit('.hm-arrow'), slide = hit('.hm-slide');
+    if (tab) { if (!dragged || !ev.detail) choose(tabs.indexOf(tab)); dragged = false; } else if (arrow) { sfx('tap'); go(at + +arrow.dataset.step); } else if (slide && +slide.dataset.i !== at) go(+slide.dataset.i);
+    else if (slide || hit('.hm-change')) { sfx('tap'); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('[data-act=bot-level] b')) setLevel(ev);
+    else if (hit('[data-act=start]')) {
+      sfx('tap'); if (mode === 'online') { lobby(); return; }
+      const id = choices[at] === 'random' ? anyMap() : choices[at];
+      if (mode === 'bot') startBot(id, botLevel()); else if (mode === 'local') setupLocal(id); else newMsgGame(id, 'home');
+    }
+  });
 }
 
 // GitHub key form, shared by the screens that save for everyone.
@@ -166,24 +226,34 @@ function boardNames(back) {
 // Bot strength, remembered on this device: 'expert' (default) or 'normal'.
 const botLevel = () => { try { return localStorage.getItem('tt.botlevel') || 'expert'; } catch { return 'expert'; } };
 
-function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick = false } = {}) {
-  const reopen = () => mapPicker(title, onPick, { allowRandom, back, levelPick });
+const levelHTML = () => `<div class="level-pick">Bot strength <span class="mode-toggle" data-act="bot-level">${[['normal', 'Normal'], ['expert', 'Expert']].map(([l, n]) => `<b class="${botLevel() === l ? 'on' : ''}" data-l="${l}">${n}</b>`).join('')}</span></div>`;
+const setLevel = (ev) => {
+  const lv = ev.target.closest('[data-act=bot-level] b'); if (!lv) return false;
+  try { localStorage.setItem('tt.botlevel', lv.dataset.l); } catch { /* storage unavailable */ }
+  lv.parentElement.querySelectorAll('b').forEach((b) => { b.className = b === lv ? 'on' : ''; }); sfx('tap'); return true;
+};
+const anyMap = () => MAP_LIST[Math.floor(Math.random() * MAP_LIST.length)].id;
+const RANDOM_PIC = `${MAP_LIST.slice(0, 4).map((m) => renderPreview(m)).join('')}<div class="dice"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="13" fill="#d8232c" stroke="#2a0f02" stroke-width="3"/><rect x="10" y="9" width="44" height="42" rx="10" fill="#f0474d"/><g fill="#fff6e0"><circle cx="20" cy="20" r="5"/><circle cx="44" cy="20" r="5"/><circle cx="32" cy="31" r="5"/><circle cx="20" cy="42" r="5"/><circle cx="44" cy="42" r="5"/></g></svg></div>`;
+
+// keepRandom: hand 'random' on instead of drawing a map now. now: the map chosen so far
+function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick = false, keepRandom = false, now = null } = {}) {
+  const reopen = () => mapPicker(title, onPick, { allowRandom, back, levelPick, keepRandom, now });
   const el = screen(`
     <header class="topbar">${backBtn(back)}<h2>${title}</h2><button class="icon-btn gear" data-act="board-names" aria-label="Board names">${icon('pencil')}</button></header>
-    ${levelPick ? `<div class="level-pick">Bot strength <span class="mode-toggle" data-act="bot-level"><b class="${botLevel() === 'normal' ? 'on' : ''}" data-l="normal">Normal</b><b class="${botLevel() === 'expert' ? 'on' : ''}" data-l="expert">Expert</b></span></div>` : ''}
+    ${levelPick ? levelHTML() : ''}
     <div class="map-grid">
-      ${allowRandom ? `<button class="map-card random" data-map="random"><div class="mp-prev">${MAP_LIST.slice(0, 4).map((m) => renderPreview(m)).join('')}<div class="dice"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="13" fill="#d8232c" stroke="#2a0f02" stroke-width="3"/><rect x="10" y="9" width="44" height="42" rx="10" fill="#f0474d"/><g fill="#fff6e0"><circle cx="20" cy="20" r="5"/><circle cx="44" cy="20" r="5"/><circle cx="32" cy="31" r="5"/><circle cx="20" cy="42" r="5"/><circle cx="44" cy="42" r="5"/></g></svg></div></div><div class="mp-name">Random</div><div class="mp-blurb">Surprise me</div></button>` : ''}
+      ${allowRandom ? `<button class="map-card random" data-map="random"><div class="mp-prev">${RANDOM_PIC}</div><div class="mp-name">Random</div><div class="mp-blurb">Surprise me</div></button>` : ''}
       ${MAP_LIST.map((m) => `<button class="map-card" data-map="${m.id}"><div class="mp-prev">${renderPreview(m)}</div>
         <div class="mp-name">${esc(m.name)}</div><div class="mp-blurb">${m.blurb}</div><div class="mp-obj"><i class="medal-ico"></i>${m.objective} to win</div></button>`).join('')}
     </div>`, 'maps');
+  const cur = el.querySelector(`[data-map="${now}"]`); if (cur) { cur.classList.add('now'); cur.scrollIntoView({ block: 'center' }); }
   el.addEventListener('click', (ev) => {
     if (ev.target.closest('[data-act=board-names]')) { sfx('tap'); boardNames(reopen); return; }
-    const lv = ev.target.closest('[data-act=bot-level] b');
-    if (lv) { try { localStorage.setItem('tt.botlevel', lv.dataset.l); } catch { /* storage unavailable */ } lv.parentElement.querySelectorAll('b').forEach((b) => { b.className = b === lv ? 'on' : ''; }); sfx('tap'); return; }
+    if (setLevel(ev)) return;
     const b = ev.target.closest('[data-map]');
     if (!b) return;
     let id = b.dataset.map;
-    if (id === 'random') id = MAP_LIST[Math.floor(Math.random() * MAP_LIST.length)].id;
+    if (id === 'random' && !keepRandom) id = anyMap();
     sfx('tap');
     onPick(id);
   });
@@ -346,9 +416,9 @@ function msgHome() {
   });
 }
 
-function newMsgGame(mapId) {
+function newMsgGame(mapId, back = 'msg') {
   const el = screen(`
-    <header class="topbar">${backBtn('msg')}<h2>${esc(MAPS[mapId].name)}</h2></header>
+    <header class="topbar">${backBtn(back)}<h2>${esc(MAPS[mapId].name)}</h2></header>
     <form class="form">
       <label>Your name<input name="name" maxlength="16" autocomplete="nickname" value="${esc(myName())}" required></label>
       <p class="note">Colors and who goes first are picked at random. If your friend goes first, you'll send the invite right away.</p>
@@ -851,9 +921,7 @@ app.addEventListener('click', (ev) => {
   if (to === 'home') home();
   else if (to === 'online') lobby();
   else if (to === 'msg') msgHome();
-  else if (to === 'bot') mapPicker('Play vs Bot', (id) => startBot(id, botLevel()), { levelPick: true });
   else if (to === 'bot-resume') playBot(store.get('tt.bot'));
-  else if (to === 'local') mapPicker('Pass & Play', (id) => setupLocal(id));
   else if (to === 'local-resume') playLocal(store.get('tt.local'));
   else if (to === 'rules') rules();
   else if (to === 'settings') settings();
