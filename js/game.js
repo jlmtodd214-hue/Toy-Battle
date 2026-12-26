@@ -65,7 +65,10 @@ export class GameView {
     }, true);
     window.addEventListener('resize', this._resize = () => this.fitBoard());
     window.addEventListener('pointerdown', this._stir = () => this.stir(), true);
-    if (opts.celebrate) this.celebrate(900); // a friend's winning move, opened from its link
+    // a friend's winning move, opened from its link: the board as it was, then the move being made, then the celebration
+    const lost = opts.celebrate && !calm() && this.s.winner !== this.viewer && lastTurn(this.s);
+    if (lost) { if (hasWin(this.m)) winReady(this.m); this.playTurn(lost, () => this.celebrate(this.s.reason === 'medals' ? 400 : 0), { wait: 1000, sealed: true }); } // (the last coins land first)
+    else if (opts.celebrate) this.celebrate(900);
     this.showRecapFor(this.s, true);
     this.render();
     // have every portrait ready before a message needs it, and both rings before a toy lands
@@ -148,15 +151,16 @@ export class GameView {
   // Plays a turn again (js/replay.js): the board as it was, then each thing that was done. The message about it waits, so nothing of the
   // board is covered; what cannot be seen there is told in a short note. A tap on the board goes to the end. The game itself
   // (this.s) stays as it is; `shown` is what the board draws meanwhile.
-  async playTurn({ start, steps }, then) {
-    const run = this.replay = {}, on = () => this.replay === run && this.root.isConnected, pause = (ms) => new Promise((r) => { setTimeout(r, ms); run.skip = r; });
+  // `sealed`: shown to its end, whatever is tapped.
+  async playTurn({ start, steps }, then, { wait = 600, sealed = false } = {}) {
+    const run = this.replay = { sealed }, on = () => this.replay === run && this.root.isConnected, pause = (ms) => new Promise((r) => { setTimeout(r, ms); run.skip = r; });
     const clear = () => { for (const el of this.$('.toast-layer').children) el.animate([{ opacity: 1 }, { opacity: 0 }], 180).onfinish = () => el.remove(); }; // one note at a time
     run.end = () => { clear(); this.stopReplay(); then?.(); this.render(); };
     this.sel = null; this.ghost = null; this.pushFrom = null; this.shown = start; this.render();
     const toys = [...new Set(steps.flatMap(({ events }) => events.filter((e) => e.kind === 'place' || e.kind === 'push').map((e) => e.id)))];
     const urls = [...this.root.querySelectorAll('.bl-static image')].map((im) => im.getAttribute('href')).concat(toys.map((id) => (E.ownerOf(id) === this.viewer ? backSheetSrc : sheetSrc)(E.typeOf(id), E.ownerOf(id))));
     const pics = Promise.all([...new Set(urls)].map((src) => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); }));
-    await pause(600); await Promise.race([pics, pause(2500)]);
+    await pause(wait); await Promise.race([pics, pause(2500)]);
     let at = null;
     for (const [i, { events, after }] of steps.entries()) {
       if (!on()) return;
@@ -485,8 +489,8 @@ export class GameView {
         <button class="btn go big" data-act="ready">I'm ${esc(this.o.names[s.current])}</button></div></div>`;
       return;
     }
-    if (this.shown) { if (!layer.querySelector('.sheet')) layer.innerHTML = ''; return; } // the result waits for the move
-    if (this.winning) { if (!layer.querySelector('.win-cover')) layer.innerHTML = '<div class="win-cover"></div>'; return; }
+    if (this.shown && !this.replay?.sealed) { if (!layer.querySelector('.sheet')) layer.innerHTML = ''; return; } // the result waits for the move
+    if (this.shown || this.winning) { if (!layer.querySelector('.win-cover')) layer.innerHTML = '<div class="win-cover"></div>'; return; }
     if (s.phase === 'over' && !this.dismissedOver) {
       const won = this.o.mode === 'local' ? null : s.winner === this.viewer, tally = this.o.tally?.();
       const reason = { hq: 'H.Q. captured!', medals: 'Medal objective reached!', stuck: 'A player could not draw or place — most medals wins (ties go against the stuck player).', resign: won === null ? `${esc(this.o.names[E.other(s.winner)])} resigned.` : won ? 'Your opponent resigned.' : 'You resigned.' }[s.reason] || '';
