@@ -67,7 +67,7 @@ export class GameView {
     window.addEventListener('pointerdown', this._stir = () => this.stir(), true);
     // a friend's winning move, opened from its link: the board as it was, then the move being made, then the celebration
     const lost = opts.celebrate && !calm() && this.s.winner !== this.viewer && lastTurn(this.s);
-    if (lost) { if (hasWin(this.m)) winReady(this.m); this.playTurn(lost, () => this.celebrate(this.s.reason === 'medals' ? 400 : 0), { wait: 1000, sealed: true }); } // (the last coins land first)
+    if (lost) { if (hasWin(this.m)) winReady(this.m); this.playTurn(lost, () => this.celebrate(this.s.reason === 'medals' ? 400 : 0), { wait: 2000, sealed: true }); } // (the last coins land first)
     else if (opts.celebrate) this.celebrate(900);
     this.showRecapFor(this.s, true);
     this.render();
