@@ -5,7 +5,7 @@ import { MAPS, SPECIALS, specialName } from './maps.js';
 import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
 import { playShow } from './show.js';
 import { lastTurn } from './replay.js';
-import { between, change } from './moves.js';
+import { between, change, calm } from './moves.js';
 import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
@@ -86,7 +86,7 @@ export class GameView {
   }
 
   get viewer() { return this.o.mode === 'local' ? this.s.current : this.o.myColor; }
-  get myTurn() { return this.s.phase !== 'over' && this.s.current === this.viewer && !this.busy && !this.passScreen && !this.shown; }
+  get myTurn() { return this.s.phase !== 'over' && this.s.current === this.viewer && !this.busy && !this.passScreen && !this.shown && !this.counting; }
 
   shell() {
     return `
@@ -162,7 +162,7 @@ export class GameView {
       if (!on()) return;
       const e = events[0], was = this.shown;
       clear();
-      for (const x of events) if (x.kind !== 'place') this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
+      for (const x of events) if (x.kind !== 'place' && (x.kind !== 'region' || calm())) this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
       change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
       if (e.kind === 'place') { at = e.node; sfx('place'); }
       if (['push', 'smash', 'retreat'].includes(e.kind)) sfx('tap');
@@ -532,7 +532,7 @@ export class GameView {
     this.sel = null; this.ghost = null; this.pushFrom = null; this.recap = null; this.recent = new Set();
     const newRegions = next.log.slice(prev.log.length).filter((e) => e.kind === 'region' && e.color === this.viewer);
     if (action.type === 'place' || action.id) sfx('place');
-    if (newRegions.length) { sfx('medal'); this.toast(`+${newRegions.reduce((a, e) => a + e.medals, 0)} medals!`, 'gold'); }
+    if (newRegions.length) { sfx('medal'); if (calm()) this.toast(`+${newRegions.reduce((a, e) => a + e.medals, 0)} medals!`, 'gold'); } // otherwise the coins tell it (js/moves.js)
     const lines = next.log.slice(prev.log.length).filter((e) => ['smash', 'steal', 'push', 'revive', 'retreat', 'mystery', 'pick', 'jam', 'jammed'].includes(e.kind));
     for (const e of lines) this.toast(describeEvent(e, this.viewer, this.o.names));
     this.setState(next);
@@ -548,8 +548,9 @@ export class GameView {
     const jam = lines.find((e) => e.kind === 'jam' && e.color === prev.current);
     if (jam && next.phase !== 'over') {
       this.afterJam = finish;
-      this.$('.sheet-layer').innerHTML = `<div class="sheet-bg"></div><div class="sheet"><h3>You got ${esc(abilityName('jam'))}!</h3>
-        <p>Your opponent's next character ability won't work.</p><button class="btn go big" data-act="jam-ok">OK</button></div>`;
+      const told = () => { if (this.afterJam) this.$('.sheet-layer').innerHTML = `<div class="sheet-bg"></div><div class="sheet"><h3>You got ${esc(abilityName('jam'))}!</h3>
+        <p>Your opponent's next character ability won't work.</p><button class="btn go big" data-act="jam-ok">OK</button></div>`; };
+      setTimeout(told, this.coinsDone - performance.now()); // any coins won land first
       return;
     }
     finish();
@@ -666,7 +667,7 @@ export class GameView {
     window.removeEventListener('pointerdown', this._stir, true); clearTimeout(this.restTimer);
     clearTimeout(this.botTimer);
     clearTimeout(this.tapTimer);
-    clearTimeout(this.warmTimer);
+    clearTimeout(this.warmTimer); clearTimeout(this.countTimer);
     this.stopSprites?.(); this.stopShow?.(); this.stopReplay();
   }
 

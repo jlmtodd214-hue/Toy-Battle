@@ -734,6 +734,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .fx-layer { position: absolute; inset: 0; z-index: 14; }
 .coin-fly { position: absolute; will-change: transform; }
 .coin-fly img { display: block; width: 100%; height: 100%; will-change: transform; filter: drop-shadow(0 2px 2px #0007); }
+.coin-gain { position: absolute; font: 400 22px/1 'Lilita One', sans-serif; color: #ffe27a; -webkit-text-stroke: 4px #3a1400; paint-order: stroke fill; text-shadow: 0 2px 3px #000a; }
 .lid-coins i.coming, .rim-coins i.coming { background: radial-gradient(circle at 50% 65%, #6b2e08, #2a0f02 75%); box-shadow: inset 0 2px 3px #000d, 0 1px 0 #ffbf7a77; }
 .deal { position: absolute; z-index: 1; will-change: transform; }
 .game .chest .deal .card-back { width: 100%; height: 100%; box-sizing: border-box; border-radius: 12px; border: 3px solid #0b1024; box-shadow: inset 0 2px 0 #fff6, 3px 5px 9px #1a0004cc; }
