@@ -1,4 +1,4 @@
-# Mock-up of the maps as little models for the home screen (not used by the game yet). Copy to an empty folder; run cut.py, poly.py, dio.py there, then home.cjs.
+# Shared helpers and the first try. The mock-up of the maps as little models for the home screen (not used by the game yet): copy all to an empty folder and run cut.py, poly.py, dio.py, poly2.py, bg.py, m3.py, then home3.cjs with the game served on port 8765.
 import numpy as np,cv2,sys
 from PIL import Image,ImageFilter
 A='/home/user/Toy-Battle/assets/';W,HH=1400,1400
