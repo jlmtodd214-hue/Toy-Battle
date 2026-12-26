@@ -318,6 +318,29 @@ test('game links hold only letters and digits, survive extra text behind them, a
   for (const { url, good, cut } of linkResults) { assert.match(url, /\/move\.html#g=9[A-Za-z0-9]+$/); assert.deepEqual([good, cut], [Array(8).fill(true), Array(3).fill(false)]); }
 });
 
+// games won against each friend: two phones, results that never get opened, lost storage, games from before the count
+test('both phones keep the same count of games won, whatever goes missing', () => {
+  const phone = () => { const d = {}; return { getItem: (k) => d[k] ?? null, setItem: (k, v) => { d[k] = v; }, wipe: () => Object.keys(d).forEach((k) => delete d[k]) }; };
+  const ann = phone(), bob = phone(), on = (p, f) => { globalThis.localStorage = p; return f(); };
+  const copy = (id, my, winner, names = { red: 'Ann', blue: 'Bob' }) => ({ id, myColor: my, names, state: { phase: winner ? 'over' : 'play', winner } });
+  // Ann finishes (or plays) a game as red and sends it; Bob opens it, unless it is lost
+  const send = (id, winner, { lost, names } = {}) => {
+    const w = on(ann, () => { const g = copy(id, 'red', winner, names); Msg.save(g); return Msg.linkTally(g); });
+    if (!lost) on(bob, () => { const g = copy(id, 'blue', winner, names); Msg.save(g); Msg.catchUp(g, w); Msg.save(g); Msg.catchUp(g, w); });
+  };
+  const same = (red, blue) => { for (const [p, c] of [[ann, 'red'], [bob, 'blue']]) assert.deepEqual(on(p, () => Msg.tally(copy('x', c))), red + blue ? { red, blue } : null); };
+  same(0, 0); send('a', 'red'); same(1, 0); send('b', 'blue'); same(1, 1);
+  send('c', 'red', { lost: true }); send('d', null); same(2, 1); // the next game's link brings it
+  send('c', 'red'); same(2, 1); // opened late: not counted twice
+  bob.wipe(); send('e', 'blue'); same(2, 2);
+  send('f', 'red', { lost: true, names: { red: 'Ann', blue: 'Cat' } }); same(2, 2); // somebody else
+  send('g', 'red', { lost: true, names: { red: 'Ann', blue: 'Friend' } }); same(2, 2); // no name yet
+  const old = phone(); old.setItem('tt.msg.games', JSON.stringify({ p: { ...copy('p', 'red', 'red'), updated: 1 }, q: { ...copy('q', 'red', 'blue'), updated: 2 }, r: { ...copy('r', 'red'), updated: 3 } }));
+  assert.deepEqual(on(old, () => Msg.tally(copy('x', 'red'))), { red: 1, blue: 1 });
+  // the other way round in the next game: the colors swap, the count follows the player
+  assert.deepEqual(on(ann, () => Msg.tally(copy('y', 'blue', null, { red: 'Bob', blue: 'Ann' }))), { blue: 2, red: 2 });
+});
+
 test('every Quidditch show has both riders and the snitch, and opens differently from the last', () => {
   for (let i = 0, last = ''; i < 300; i++) {
     const r = makeRound(Math.random, last), a = r[0], first = `${a.kind} ${a.red || a.blue} ${a.riders.red ?? a.riders.blue}`;

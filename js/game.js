@@ -439,12 +439,13 @@ export class GameView {
     }
     if (this.winning) { if (!layer.querySelector('.win-cover')) layer.innerHTML = '<div class="win-cover"></div>'; return; }
     if (s.phase === 'over' && !this.dismissedOver) {
-      const won = this.o.mode === 'local' ? null : s.winner === this.viewer;
+      const won = this.o.mode === 'local' ? null : s.winner === this.viewer, tally = this.o.tally?.();
       const reason = { hq: 'H.Q. captured!', medals: 'Medal objective reached!', stuck: 'A player could not draw or place — most medals wins (ties go against the stuck player).', resign: won === null ? `${esc(this.o.names[E.other(s.winner)])} resigned.` : won ? 'Your opponent resigned.' : 'You resigned.' }[s.reason] || '';
       layer.innerHTML = `<div class="overlay over"><div class="panel ${s.winner}">
         <div class="trophy">${cardArtSrc(7, s.winner) ? `<img src="${cardArtSrc(7, s.winner)}" alt="">` : troopArt(7, s.winner)}</div>
         <h2>${won === null ? `${esc(this.o.names[s.winner])} wins!` : won ? 'Victory!' : 'Defeat'}</h2>
         <p>${reason}</p><div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${esc(this.o.names[c])}</small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
+        ${tally ? `<div class="tally"><small>Games won</small>${['red', 'blue'].map((c) => `<b class="${c}${c === s.winner ? ' up' : ''}">${tally[c]}</b>`).join('')}</div>` : ''}
         <div class="row"><button class="btn ghosty" data-act="see-board">See board</button>
         ${this.o.onRematch ? '<button class="btn go" data-act="rematch">Rematch</button>' : ''}
         <button class="btn" data-act="exit">Home</button></div></div></div>`;

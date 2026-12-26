@@ -40,7 +40,7 @@ function slim(state) {
 // "9", its length (three base-36 digits), then the data with - _ Q written as Q0 Q1 Q2.
 // `page` picks what the link shows in Messages: 'move.html', 'challenged.html' or 'over.html' (see tools/pages.py).
 export async function linkFor(game, fromColor, page = 'move.html') {
-  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: slim(game.state) };
+  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: slim(game.state), w: linkTally(game) };
   const data = (await encode(env)).replace(/[-_Q]/g, (c) => `Q${'-_Q'.indexOf(c)}`);
   return `${new URL(`./${page}`, location.href.split(/[?#]/)[0])}#g=9${data.length.toString(36).padStart(3, '0')}${data}`;
 }
@@ -80,12 +80,51 @@ export function save(game) {
   const games = all();
   games[game.id] = { ...game, updated: Date.now() };
   try { localStorage.setItem(KEY, JSON.stringify(games)); } catch { /* storage full or blocked */ }
+  if (game.state.phase === 'over') count(game);
 }
 export function remove(id) {
   const games = all();
   delete games[id];
   try { localStorage.setItem(KEY, JSON.stringify(games)); } catch { /* ignore */ }
 }
+// ---------------------------------------------------------------- games won against each friend
+// { "<friend's name>": { me, them, ids: [games counted], last: [id, 'me' | 'them'] } }. Every link carries the sender's
+// tally too, so a phone that never opened a result, or lost its saved games, catches up with the next link.
+const WINS = 'tt.msg.wins';
+const rival = (g) => { const n = (g.names[g.myColor === 'red' ? 'blue' : 'red'] || '').trim().toLowerCase(); return n === 'friend' ? '' : n; }; // 'Friend' = no name yet
+const add = (r, id, who) => { if (!r.ids.includes(id)) { r.ids.push(id); r[who]++; r.last = [id, who]; } };
+function change(g, fn) {
+  const key = rival(g); if (!key) return;
+  let wins; try { wins = JSON.parse(localStorage.getItem(WINS)); } catch { /* start again */ }
+  const put = (k, f) => f(Object.hasOwn(wins, k) ? wins[k] : (wins[k] = { me: 0, them: 0, ids: [] }));
+  if (!wins) { // the first time: count the finished games already on this phone
+    wins = {};
+    for (const o of Object.values(all()).sort((a, b) => a.updated - b.updated)) if (o.state.phase === 'over' && rival(o)) put(rival(o), (r) => add(r, o.id, o.state.winner === o.myColor ? 'me' : 'them'));
+  }
+  put(key, fn);
+  try { localStorage.setItem(WINS, JSON.stringify(wins)); } catch { /* storage full or blocked */ }
+  return wins[key];
+}
+const count = (g) => change(g, (r) => add(r, g.id, g.state.winner === g.myColor ? 'me' : 'them'));
+// Games won by each color's player in this game, or null when they have not finished one yet.
+export function tally(g) {
+  const r = change(g, () => {});
+  return r && r.me + r.them ? { [g.myColor]: r.me, [g.myColor === 'red' ? 'blue' : 'red']: r.them } : null;
+}
+export function linkTally(g) {
+  const t = tally(g); if (!t) return undefined;
+  const { last } = change(g, () => {}), who = last && (last[1] === 'me') === (g.myColor === 'red') ? 'red' : 'blue';
+  return last ? { ...t, last: [last[0], who] } : t;
+}
+export function catchUp(g, w) {
+  if (!w) return;
+  const op = g.myColor === 'red' ? 'blue' : 'red';
+  change(g, (r) => {
+    if (w.last) add(r, w.last[0], w.last[1] === g.myColor ? 'me' : 'them');
+    r.me = Math.max(r.me, w[g.myColor] || 0); r.them = Math.max(r.them, w[op] || 0);
+  });
+}
+
 export const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
 // How far along a copy of the game is (links are always sent at the end of a turn).

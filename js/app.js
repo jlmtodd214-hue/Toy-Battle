@@ -371,7 +371,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false } = {}) {
   cleanup();
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, mode: 'msg', myColor: g.myColor, celebrate,
+    state: g.state, names: g.names, mode: 'msg', myColor: g.myColor, celebrate, tally: () => Msg.tally(g),
     onCommit: (s, v) => {
       // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
       const before = [...g.state.players[g.myColor].rack];
@@ -443,7 +443,7 @@ async function openFromLink(code) {
     const celebrate = s.phase === 'over' && local.state.phase !== 'over'; // only the first time it is opened
     local.state = s;
     local.names = { ...env.n, [local.myColor]: local.names[local.myColor] };
-    Msg.save(local);
+    Msg.save(local); Msg.catchUp(local, env.w);
     return playMsg(local, { celebrate });
   }
   // First time this phone sees the game: ask who is playing here.
@@ -468,7 +468,7 @@ async function openFromLink(code) {
       names[mover] = name; store.set('tt.myname', name);
     }
     const g = { id: env.id, myColor, names, state: s };
-    Msg.save(g);
+    Msg.save(g); Msg.catchUp(g, env.w);
     playMsg(g, { celebrate: s.phase === 'over' && !watch });
   });
 }
