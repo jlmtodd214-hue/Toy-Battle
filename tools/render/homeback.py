@@ -1,6 +1,6 @@
 # The home screen's backdrops: the country around each board, made of the scenery painted above (-top), beside and below
 # (-bot) it. The board itself hides the middle, so where the pieces meet is never seen. 430 units wide, 800 high; the
-# middle of the tilted board comes at 283 (js/app.js: --cy).
+# middle of the framed map comes at 283 (js/app.js: --cy).
 import sys
 import numpy as np
 from PIL import Image, ImageFilter
