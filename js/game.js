@@ -64,11 +64,9 @@ export class GameView {
     }, true);
     window.addEventListener('resize', this._resize = () => this.fitBoard());
     window.addEventListener('pointerdown', this._stir = () => this.stir(), true);
-    // a friend's move, opened from its link: it is seen being made, then told (and after a winning one the board celebrates)
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, see = opts.mode === 'msg' && !calm && (opts.celebrate || (this.s.phase !== 'over' && this.s.current === opts.myColor)) && lastTurn(this.s);
-    this.showRecapFor(this.s, true, !!see);
-    if (see) this.playTurn(see, () => { if (opts.celebrate) this.celebrate(0); });
-    else { if (opts.celebrate) this.celebrate(900); this.render(); }
+    if (opts.celebrate) this.celebrate(900); // a friend's winning move, opened from its link
+    this.showRecapFor(this.s, true);
+    this.render();
     // have every portrait ready before a message needs it, and both rings before a toy lands
     this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => cardArtSrc(t, c))).concat('assets/ring-r.webp', 'assets/ring-b.webp').filter(Boolean)
       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; });
@@ -181,7 +179,7 @@ export class GameView {
       }
       if (e.kind === 'draw') { sfx('draw'); if (e.src === 'draw' && at) this.beam(at); }
       if (events.some((x) => x.kind === 'region')) sfx('medal');
-      await pause(i < steps.length - 1 ? 1350 : this.s.phase === 'over' ? 750 : e.kind === 'place' ? 1000 : 1300);
+      await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : 1300);
     }
     if (!on()) return;
     run.end();
@@ -227,7 +225,7 @@ export class GameView {
     return out;
   }
 
-  showRecapFor(s, initial = false, seen = false) { // seen: the move is about to be played, beams and all
+  showRecapFor(s, initial = false) {
     const viewer = this.viewer;
     if (s.phase === 'over' && initial) return;
     // last finished turn of the opponent
@@ -237,7 +235,7 @@ export class GameView {
     const evs = s.log.filter((e) => e.turn === last.turn && e.color === last.color && !['end', 'skip', 'start'].includes(e.kind));
     if (!evs.length) return;
     let at = null, n = 0; // the temples the opponent used, one after another
-    for (const e of evs) { if (e.kind === 'place') at = e.node; else if (!seen && e.kind === 'draw' && e.src === 'draw' && at) this.beam(at, (initial ? 1400 : 700) + 900 * n++); }
+    for (const e of evs) { if (e.kind === 'place') at = e.node; else if (e.kind === 'draw' && e.src === 'draw' && at) this.beam(at, (initial ? 1400 : 700) + 900 * n++); }
     this.recent = new Set(evs.flatMap((e) => [e.node, e.dest].filter(Boolean)));
     const name = esc(this.o.names[last.color]) + ' ';
     const lines = evs.map((e) => describeEvent(e, viewer, this.o.names)).filter(Boolean)
