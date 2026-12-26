@@ -15,18 +15,18 @@ index 384bae6..4ac79e3 100644
  .winshow .pit .pict, .winshow .craft div, .winshow .drop3 div, .winshow .film4 div { position: absolute; }
  .winshow .pit .pict { opacity: 0; transform-origin: 50% 90%; will-change: transform; }
 diff --git a/js/win.js b/js/win.js
-index e8b276a..30a7cf4 100644
+index e8b276a..eec020c 100644
 --- a/js/win.js
 +++ b/js/win.js
 @@ -15,6 +15,7 @@ const ART = { clouds2d: ['clouds2d-bits', 'clouds2d-bow-r', 'clouds2d-bow-b'], f
    bay2d: ['arm-reach', 'arm-whip', 'arm-back', 'arm-coil', 'gun-near', 'gun-far', 'r-turned', 'b-turned', 'splash', 'foam'].map((n) => `bay2d-${n}`).concat('fort2d-fire'),
    pool2d: ['pool2d-w-outer', 'pool2d-w-mid', 'pool2d-w-core', 'pool2d-w-foam', 'pool2d-w-splash', 'pool2d-w-ring', 'pool2d-w-bare', 'pool2d-w-rafts', 'pool2d-w-submarine', 'pool2d-w-torpedo'],
    trenches2d: ['back', 'front', 'roll', 'chute', 'heap', 'far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`]).concat('open', 'bare-far', 'bare-near', 'deck', 'puffs', 'shade').map((n) => `trenches2d-w-${n}`).concat('trenches2d-flags'),
-+  lava2d: ['far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`, `bare-${n}`]).concat(['r', 'b'].flatMap((v) => [`fall1-${v}`, `fall2-${v}`, `fall3-${v}`, `bits-${v}`]), 'erupt', 'drops', 'boulders', 'splash', 'smoke', 'crust').map((n) => `lava2d-w-${n}`).concat('clouds2d-bits'),
++  lava2d: ['far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`, `bare-${n}`]).concat(['r', 'b'].flatMap((v) => [`fall1-${v}`, `fall2-${v}`, `fall3-${v}`, `bits-${v}`]), 'erupt', 'rim', 'drops', 'boulders', 'splash', 'smoke', 'crust').map((n) => `lava2d-w-${n}`).concat('clouds2d-bits'),
    hills2d: ['dab', 'cart', 'wheel', 'rockets', 'dragon-r', 'dragon-b', 'doors', 'hide-far', 'hide-near'].map((n) => `hills2d-w-${n}`),
    rocket2d: ['beam', 'flash', 'ball', 'burnout', 'flames', 'smoke', 'turn', 'glow-near', 'glow-far'].concat(...['r', 'b'].map((v) => ['bits', 'ship-near', 'ship-far', 'clean-near', 'clean-far', 'hole-near', 'hole-far'].map((n) => `${n}-${v}`))).map((n) => `rocket2d-w-${n}`) };
  const url = (name) => new URL(`assets/boards/${name}.webp`, document.baseURI).href;
-@@ -621,6 +622,90 @@ const SHOWS = {
+@@ -621,6 +622,93 @@ const SHOWS = {
        run(el, fr, UP + 230 + rnd(0, 420), rnd(1150, 1500), 'linear', 'none').onfinish = () => el.remove(); }
      return END;
    },
@@ -34,7 +34,7 @@ index e8b276a..30a7cf4 100644
 +  // boulder knocks it down, and it melts away. The lava cools to rock, which bursts as the winner's temple comes up.
 +  lava2d(c) {
 +    const { view, color, air, put, run, burst, made } = c, far = color === view.viewer, v = color[0], o = v === 'r' ? 'b' : 'r', K = far ? 'far' : 'near', z = far ? .92 : 1;
-+    const BLOW = 800, HIT = 2330, TILT = 3560, LOW = 4430, CRUST = 5150, RISE = 5850, UP = 6550, END = 8300, VX = 1160, VY = 965;
++    const BLOW = 800, HIT = 2330, TILT = 3560, LOW = 4430, CRUST = 5150, RISE = 5850, UP = 6550, END = 8300, VX = 1156, VY = 965;
 +    const [bx, by_, w, h] = far ? [1050, 0, 330, 280] : [140, 1336, 330, 300], cx = far ? 1213 : 303, cy = far ? 252 : 1580, box = [bx + w / 2, by_ + h / 2, w, h], rnd = (a, b) => a + Math.random() * (b - a);
 +    const img = (el, name, cells = 1, n = 0) => { el.style.backgroundImage = `url(${url(/2d/.test(name) ? name : `lava2d-w-${name}`)})`; el.style.backgroundSize = `${cells * 100}% 100%`; el.style.backgroundPosition = `${cells > 1 ? n / (cells - 1) * 100 : 0}% 0`; return el; };
 +    const by = (x, y, w, h = w) => `translate(${(x / w * 100).toFixed(2)}%, ${(y / h * 100).toFixed(2)}%)`, inside = (host, cls, l, t, w, h) => { const el = document.createElement('div'); el.className = cls; el.style.cssText = `left:${l}%;top:${t}%;width:${w}%;height:${h}%`; host.append(el); return el; };
@@ -59,14 +59,17 @@ index e8b276a..30a7cf4 100644
 +
 +    // the light goes down a little; the crater glows, smokes and spits, and bursts
 +    run(put(ground, 'dusk', 800, 800, 3200, 3200), [{ opacity: 0 }, { opacity: .38, offset: .1 }, { opacity: .38, offset: .7 }, { opacity: 0, offset: .85 }, { opacity: 0 }], 0, END, 'linear');
-+    run(put(ground, 'glowfire', VX, VY - 10, 700, 520), [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(.7)', opacity: .8, offset: .16 }, { transform: 'scale(1.15)', opacity: 1, offset: .22 }, { transform: 'scale(1)', opacity: .8, offset: .7 }, { transform: 'scale(.5)', opacity: 0 }], 60, 4300, 'ease-in-out');
-+    [[140, 150, -30], [330, 180, 40], [540, 210, -10]].forEach(([at, s, dx], i) => { smoke(air, VX, VY - 40, s, at, 1200, dx, -210, .9); splash(air, VX + [-14, 18, 0][i], VY + 6, 130 + i * 50, at + 30, i % 2, 420); spray(air, VX, VY - 20, at + 40, 5, .6); });
++    run(put(ground, 'glowfire', VX, VY - 70, 400, 260), [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(.7)', opacity: .5, offset: .16 }, { transform: 'scale(1.15)', opacity: .6, offset: .22 }, { transform: 'scale(1)', opacity: .45, offset: .7 }, { transform: 'scale(.5)', opacity: 0 }], 60, 4300, 'ease-in-out');
++    [[140, 150, -30], [330, 180, 40], [540, 210, -10]].forEach(([at, s, dx], i) => { smoke(air, VX, VY - 40, s, at, 1200, dx, -210, .9); splash(air, VX + [-10, 12, 0][i], VY + 22, 130 + i * 34, at + 30, i % 2, 420); spray(air, VX, VY - 20, at + 40, 5, .6); });
 +    for (const [dx, dy, s, at] of [[-190, -560, 300, 160], [170, -590, 330, 330], [-60, -700, 340, 640], [210, -640, 300, 1150], [-210, -620, 320, 1500], [30, -720, 340, 2000]]) smoke(ground, VX + dx * .3, VY - 380, s, BLOW + at, 2300, dx * .8, dy * .42);
-+    const EW = 470, EH = 626, STOP = 3900, jet = film(put(air, 'jet', VX, VY + 22 - EH / 2, EW, EH), 'erupt', BLOW, 8, 1, 65), js = [{ transform: 'scale(.3, .04)', opacity: 1, easing: 'cubic-bezier(.15,.7,.3,1)' }, { transform: 'scale(.94, 1.13)', opacity: 1, offset: .075, easing: 'ease-in-out' }, { transform: 'scale(1.05, .94)', opacity: 1, offset: .14 }];
++    const EW = 520, EH = 618, STOP = 3900, jet = film(put(air, 'jet', VX - 6, VY + 48 - EH / 2, EW, EH), 'erupt', BLOW, 8, 1, 65), js = [{ transform: 'scale(.3, .04)', opacity: 1, easing: 'cubic-bezier(.15,.7,.3,1)' }, { transform: 'scale(.94, 1.13)', opacity: 1, offset: .075, easing: 'ease-in-out' }, { transform: 'scale(1.05, .94)', opacity: 1, offset: .14 }];
 +    for (let t = .22, i = 0; t < .84; t += .085, i++) js.push({ transform: `scale(${i % 2 ? 1.03 : .97}, ${i % 2 ? .95 : 1.05})`, opacity: 1, offset: +t.toFixed(3), easing: 'ease-in-out' });
 +    gone(jet)(run(jet, [...js, { transform: 'scale(1.03, .9)', opacity: 1, offset: .87, easing: 'ease-in' }, { transform: 'scale(.85, .08)', opacity: 1, offset: .985 }, { transform: 'scale(.8, .03)', opacity: 0 }], BLOW, STOP - BLOW, 'linear', 'none'));
 +    spray(air, VX, VY - 260, BLOW + 40, 20, 1.05); for (let i = 0; i < 7; i++) spray(air, VX, VY - 330, BLOW + 330 + i * 300, 4, .85);
-+    splash(air, VX, VY + 40, 520, BLOW - 20, 0, 700); smoke(air, VX, VY - 90, 330, STOP - 260, 1500, 20, -220, .85);
++    // the crater's near edge stands before all that comes out of it, dimmed like the board, lit from within
++    const edge = (n) => { const el = img(put(air, 'pict', 1130, 985, 280, 190), 'rim', 2, n); el.style.zIndex = 1; return el; }; during(edge(0), 0, STOP + 1200); run(edge(1), [{ opacity: 0 }, { opacity: .38, offset: .1 }, { opacity: .38, offset: .7 }, { opacity: 0, offset: .85 }, { opacity: 0 }], 0, END, 'linear', 'none');
++    const heat = put(air, 'glowfire', VX, VY - 14, 330, 170); heat.style.zIndex = 1; run(heat, [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(.8)', opacity: .35, offset: .18 }, { transform: 'scale(1.15)', opacity: .6, offset: .25 }, { transform: 'scale(1)', opacity: .42, offset: .5 }, { transform: 'scale(1.08)', opacity: .5, offset: .75 }, { transform: 'scale(.6)', opacity: 0 }], 60, STOP + 500, 'ease-in-out');
++    for (let i = 0; i < 8; i++) splash(air, VX + [-16, 14, 0][i % 3], VY + 34, 210 + (i ? 0 : 50), BLOW - 20 + i * 360, i % 2, 560); smoke(air, VX, VY - 90, 330, STOP - 260, 1500, 20, -220, .85);
 +
 +    // what the volcano throws at the temple: blobs of lava and boulders, up out of the fountain, over the top, and down; each comes nearer to us as it
 +    // flies and trails drops and smoke. [leaves at, lands at, where (from the temple's middle), size, boulder or not]

@@ -4,6 +4,7 @@
   Reels, in which the painted lava flows (cells side by side, for ever round):
   lava2d-w-erupt.webp  the fountain
   lava2d-w-fall{1,2,3}-{r,b}.webp  the temple as it goes under
+  lava2d-w-rim.webp  the crater's near edge, which stands before the fountain, and its shade (box: RIM)
   Pieces: lava2d-w-drops.webp (rocks, then drops), -boulders, -splash, -smoke, -crust.webp, and -bits-{r,b}.webp, blocks off the temple"""
 import os, sys, cv2, numpy as np
 from multiprocessing import Pool
@@ -55,8 +56,10 @@ def reel(i, a, m, vx, vy, k, N=8, wob=None):
         out.append(pick(q.clip(0, 255), b.clip(0, 1), k))
     return np.concatenate(out, 1)
 def erupt():
-    i, a, solid = cutout('eruption'); l, P = parts(solid); a0 = only(a, l, P[0][1]); h, w = a.shape; yy, xx = np.mgrid[:h, :w].astype(np.float32); base = np.clip((yy - 1130) / 170, 0, 1); u = (xx - 555) / 420
-    save('erupt', reel(i, a0, molten(i, .8, .8), u * 34 * (1 - base) + u * 60 * base, -92 * (1 - base) + 16 * base, .36, 8, lambda x, y, t: (5 * np.sin(y / 74 + t) * np.clip((1330 - y) / 500, 0, 1), 6 * np.sin(x / 90 + y / 130 + t) * np.clip((1330 - y) / 500, 0, 1))), 84)
+    i, a, solid = cutout('eruption'); l, P = parts(solid); a0 = only(a, l, P[0][1]); h, w = a.shape; yy, xx = np.mgrid[:h, :w].astype(np.float32)
+    # it comes out of the crater: narrower and narrower towards its foot, and without its puddle
+    t = np.clip((yy - 820) / 440, 0, 1); t = t * t * (3 - 2 * t); sx = 556 + (xx - 556) / (1 - .56 * t); I, A = (cv2.remap(q, sx, yy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT) for q in (i, a0 * (1 - np.clip((yy - 1240) / 44, 0, 1)))); I, A = I[:1290], A[:1290].clip(0, 1); y1, x1 = yy[:1290], xx[:1290]
+    save('erupt', reel(I, A, molten(I, .8, .8), (x1 - 556) / 420 * 34, np.full_like(y1, -92), .36, 8, lambda x, y, t: (5 * np.sin(y / 74 + t) * np.clip((1180 - y) / 500, 0, 1), 6 * np.sin(x / 90 + y / 130 + t) * np.clip((1180 - y) / 500, 0, 1))), 84)
     # what flies loose: six rocks, then six drops, each in the middle of a square
     dark = lambda k: np.median(i[l == k].max(1)); rest = [p for p in P[1:] if p[0] > 330]; rocks, drops = [p for p in rest if dark(p[1]) < 150][:8], [p for p in rest if dark(p[1]) >= 200]; rocks = [p for p in rocks if p[2][2] < 150][:6]; cells = []
     for _, k, (x, y, W, H) in rocks + drops[:6]:
@@ -74,6 +77,13 @@ def fall(n):
                 e = ((P.min(0) + P.max(0)) / 2).astype(int); R = 78; cells.append(cv2.resize(np.pad(g, ((R, R), (R, R), (0, 0)))[e[1]:e[1] + 2 * R, e[0]:e[0] + 2 * R], (112, 112), interpolation=cv2.INTER_AREA))
             save(f'bits-{v}', np.concatenate(cells, 1), 90)
     for v, q in (('b', i), ('r', red)): save(f'fall{n + 1}-{v}', reel(q, a, m, u * 80 * pool, 34 * (1 - pool) + 20 * pool, .56 / k, 6), 84)
+RIM = (990, 890, 280, 190)  # the crater's near edge, on the board
+def rim():
+    x, y, w, h = RIM; k = 2; b = cv2.imread('assets/boards/lava2d-b.webp')[y:y + h, x:x + w]; b = cv2.resize(b, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC); m = np.zeros(b.shape[:2], np.uint8)
+    for P in ([(1062,1070),(1085,1040),(1098,1003),(1120,982),(1138,966),(1160,962),(1181,966),(1184,961),(1200,957),(1217,963),(1200,938),(1206,908),(1226,922),(1242,942),(1254,990),(1258,1070)], [(996,1003),(1026,958),(1050,952),(1052,930),(1078,901),(1096,900),(1128,922),(1127,942),(1102,985),(1086,1010),(1060,1038),(1010,1072)]): cv2.fillPoly(m, [((np.float32(P) - (x, y)) * k).astype(np.int32)], 1)
+    f = b.astype(np.float32); rock = ((f[..., 2] < 196) | (f[..., 1] > f[..., 2] * .8)).astype(np.uint8) & m; rock = cv2.morphologyEx(cv2.morphologyEx(rock, cv2.MORPH_OPEN, np.ones((5, 5))), cv2.MORPH_CLOSE, np.ones((9, 9))); a = blur(rock.astype(np.float32), 1.2)
+    yy, xx = np.mgrid[:h * k, :w * k].astype(np.float32); a = a * np.clip((h * k - 4 - yy) / 60, 0, 1) * np.clip((xx - 10) / 60, 0, 1) * np.clip((w * k - 24 - xx) / 24, 0, 1)
+    save('rim', np.concatenate([np.dstack([f, a * 255]), np.dstack([np.full_like(f, (57, 25, 12)), a * 255])], 1), 92)
 def pieces():
     i, a, solid = cutout('pieces'); l, P = parts(solid, 300); mid = lambda p: (p[2][0] + p[2][2] / 2, p[2][1] + p[2][3] / 2)
     def grab(x, y, W, H, k): return pick(i[y:y + H, x:x + W], a[y:y + H, x:x + W], k)
@@ -90,4 +100,4 @@ def job(n):
     for v in 'rb': f = f'{keep}/g_{v}.npy'; g[v] = np.load(f) if keep and os.path.exists(f) else J.ground(sys.argv[1], v)
     temples(g)
 if __name__ == '__main__':
-    with Pool(4) as p: p.map(job, ('erupt', 'temples', 'pieces', ('fall', 0), ('fall', 1), ('fall', 2)), 1)
+    with Pool(4) as p: p.map(job, ('erupt', 'rim', 'temples', 'pieces', ('fall', 0), ('fall', 1), ('fall', 2)), 1)
