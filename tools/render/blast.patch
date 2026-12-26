@@ -1,8 +1,8 @@
 diff --git a/css/style.css b/css/style.css
-index 5b43eb6..2e9dab0 100644
+index 5b43eb6..17c9f72 100644
 --- a/css/style.css
 +++ b/css/style.css
-@@ -744,6 +744,15 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+@@ -744,6 +744,17 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
  .coin-fly img { display: block; width: 100%; height: 100%; will-change: transform; filter: drop-shadow(0 2px 2px #0007); }
  .coin-gain { position: absolute; font: 400 22px/1 'Lilita One', sans-serif; color: #ffe27a; -webkit-text-stroke: 4px #3a1400; paint-order: stroke fill; text-shadow: 0 2px 3px #000a; }
  .lid-coins i.coming, .rim-coins i.coming { background: radial-gradient(circle at 50% 65%, #6b2e08, #2a0f02 75%); box-shadow: inset 0 2px 3px #000d, 0 1px 0 #ffbf7a77; }
@@ -11,9 +11,11 @@ index 5b43eb6..2e9dab0 100644
 +.blast-card .dcard { width: 100%; height: 100%; margin: 0; }
 +.blast-card .card-back { width: 100%; height: 100%; box-sizing: border-box; border-radius: 13px; border: 4px solid #0b1024; box-shadow: inset 0 3px 0 #fff6; }
 +.blast-card .card-back span { display: none; }
-+.blast-bolt { border-radius: 8px; background: linear-gradient(90deg, #29d3ff00, #29d3ff 45%, #fff 80%); filter: drop-shadow(0 0 6px #29d3ff); }
-+.blast-flash { border-radius: 50%; background: radial-gradient(closest-side, #fff 0 22%, #a5f1ff 38%, #29d3ffaa 60%, #29d3ff00); }
-+.blast-ring { border-radius: 50%; box-sizing: border-box; border: 5px solid #c9f7ff; }
++.by-red { --shot: 255, 59, 66; --pale: 255, 196, 190; }
++.by-blue { --shot: 41, 150, 255; --pale: 190, 232, 255; }
++.blast-bolt { transform-origin: 0 50%; border-radius: 8px; background: linear-gradient(90deg, rgb(var(--shot), 0), rgb(var(--shot)) 45%, #fff 82%); filter: drop-shadow(0 0 6px rgb(var(--shot))); }
++.blast-flash { border-radius: 50%; background: radial-gradient(closest-side, #fff 0 22%, rgb(var(--pale)) 38%, rgb(var(--shot), .66) 60%, rgb(var(--shot), 0)); }
++.blast-ring { border-radius: 50%; box-sizing: border-box; border: 5px solid rgb(var(--pale)); }
 +.blast-bit { border-radius: 3px; background: linear-gradient(90deg, #ffb52e, #fff3b0); }
  .deal { position: absolute; z-index: 1; will-change: transform; }
  .game .chest .deal .card-back { width: 100%; height: 100%; box-sizing: border-box; border-radius: 12px; border: 3px solid #0b1024; box-shadow: inset 0 2px 0 #fff6, 3px 5px 9px #1a0004cc; }
@@ -57,7 +59,7 @@ index c4a7b63..f5c29f2 100644
      onExit: () => msgHome(),
      onMenu: (v) => gameMenu(v, {
 diff --git a/js/game.js b/js/game.js
-index 8a44d9b..6674163 100644
+index 8a44d9b..3a91716 100644
 --- a/js/game.js
 +++ b/js/game.js
 @@ -166,13 +166,13 @@ export class GameView {
@@ -72,7 +74,7 @@ index 8a44d9b..6674163 100644
        if (e.kind === 'draw') { sfx('draw'); if (e.src === 'draw' && at) this.beam(at); }
        if (events.some((x) => x.kind === 'region')) sfx('medal');
 -      await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : 1300);
-+      await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : ['steal', 'pick'].includes(e.kind) ? 1800 : 1300);
++      await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : ['steal', 'pick'].includes(e.kind) ? 2200 : 1300);
      }
      if (!on()) return;
      run.end();
@@ -85,19 +87,34 @@ index 8a44d9b..6674163 100644
      this.setState(next);
      if (prev.pending?.src === 'draw' && !action.skip) this.beam(prev.pending.node);
      const turnOver = next.phase === 'over' || next.current !== prev.current;
+diff --git a/js/looks.js b/js/looks.js
+index e73506b..279964e 100644
+--- a/js/looks.js
++++ b/js/looks.js
+@@ -6,7 +6,7 @@ export const LOOKS = {
+   rumble: { file: 2, name: 'Rumble', title: 'Tin Drummer', quote: 'Fall in, troops!' },
+   cosmo: { file: 3, name: 'Cosmo', title: 'Toy Astronaut', quote: 'One small step for toys!' },
+   dusty: { file: 4, name: 'Dusty', title: 'Toy Cowboy', quote: 'Yee-haw, over the fence!' },
+-  volt: { file: 'robot2', frames: 56, badges: { front: [-60, -145, 49, -141], back: [-62, -141, 59, -142] }, name: 'Volt', title: 'Combat Robot', quote: 'Target locked.' },
++  volt: { file: 'robot2', frames: 56, badges: { front: [-60, -145, 49, -141], back: [-62, -141, 59, -142] }, gun: { front: [.865, .425], back: [.225, .37], frames: [30, 35, 39] }, name: 'Volt', title: 'Combat Robot', quote: 'Target locked.' },
+   cuddles: { file: 6, name: 'Cuddles', title: 'Teddy Medic', quote: 'Group hug!' },
+   treads: { file: 7, name: 'Treads', title: 'Wind-up Tank', quote: 'Rolling out!' },
+   pegasus: { file: 'pegasus', name: 'Skydancer', title: 'Toy Pegasus', quote: 'Up, up and away!' },
 diff --git a/js/moves.js b/js/moves.js
-index 346944f..52e608e 100644
+index 346944f..35cede7 100644
 --- a/js/moves.js
 +++ b/js/moves.js
-@@ -1,7 +1,7 @@
+@@ -1,8 +1,8 @@
  // How a change on the table is seen: toys knocked away, lifted off or pushed over, coins hopping into the chest and cards
  // dealt from the pile. The screen is always drawn as it now is; what has left is on its way out in a layer above.
  import { ownerOf, topOf, typeOf } from './engine.js';
 -import { lay } from './board.js';
+-import { cardBackHTML, sheetSrc, backSheetSrc } from './troops.js';
 +import { lay, flatCardImg } from './board.js';
- import { cardBackHTML, sheetSrc, backSheetSrc } from './troops.js';
++import { cardBackHTML, sheetSrc, backSheetSrc, fireToy } from './troops.js';
  
  export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const NS = 'http://www.w3.org/2000/svg', soft = 'ease-in-out';
 @@ -36,6 +36,7 @@ export function change(view, events, a, b, draw) {
    const won = events.filter((e) => e.kind === 'region' && e.color === me).reduce((n, e) => n + e.medals, 0), ms = won ? FIRST + (won - 1) * APART + FLY + TOLD : 0;
    view.coinsDone = performance.now() + ms; clearTimeout(view.countTimer); view.counting = !!(ms && b.pending);
@@ -114,7 +131,7 @@ index 346944f..52e608e 100644
    if (view.shownHand && hand && view.shownHand.color === hand.color) dealt(view, hand, events);
    const foe = me === 'red' ? 'blue' : 'red', more = b.players[foe].rack.length - a.players[foe].rack.length;
    if (more > 0) [...view.root.querySelectorAll('.op-rack .card-back')].slice(-more).forEach((el, i) => el.animate([{ transform: 'translate(14px, -30px) rotate(12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: i * 110, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'backwards' }));
-@@ -90,6 +92,53 @@ function coins(view, wins, L, color, s) {
+@@ -90,6 +92,62 @@ function coins(view, wins, L, color, s) {
    });
  }
  
@@ -126,17 +143,22 @@ index 346944f..52e608e 100644
 +  return { at: mine ? [...el.parentNode.children].indexOf(el) : -1, x: mine ? Math.min(win.right - 34, Math.max(win.x + 34, x)) : x, y: r.y + r.height / 2, w: el.offsetWidth }; // one swiped out of view goes from the edge
 +}
 +
-+// A card blasted out of a hand: a bolt from the robot knocks it out, it shows who it is, and tumbles onto the discards.
-+export const BLAST = 1650; // ms, all of it
++// A card blasted out of a hand: the robot charges its blaster, the bolt knocks the card out, it shows who it is, and
++// tumbles onto the discards.
++const OUT = 1650; // ms from the shot to the discards
++export const BLAST = OUT + 400; // and all of it
 +function blasted(view, e, from, s, stack) {
 +  const mine = ownerOf(e.id) === view.viewer, layer = view.$('.fx-layer'), o = layer.getBoundingClientRect(), W = 84, H = 112, HIT = 260, X = from.x - o.x, Y = from.y - o.y;
 +  const slot = view.$(`.dcol.${mine ? 'mine' : 'theirs'} .dcard[data-k="${e.id}"]`), end = (slot || view.$('.discard-btn')).getBoundingClientRect(), tx = end.x + end.width / 2 - o.x, ty = end.y + end.height / 2 - o.y;
-+  const sx = Math.min(o.width - W / 2 - 14, Math.max(W / 2 + 14, mine ? X : o.width - W / 2 - 62)), sy = mine ? Y - 150 : Y + 150; // where it is shown
-+  const add = (cls, x, y, w, h, html = '') => { const el = document.createElement('div'); el.className = cls; el.style.cssText = `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px`; el.innerHTML = html; layer.append(el); return el; };
-+  const at = (x, y, k, r) => `translate(${x - sx}px, ${y - sy}px) rotate(${r}deg) scale(${k})`, k0 = from.w / W, t = { duration: BLAST, fill: 'both' };
++  // the toy that did it, if one did
++  const i = s.log.findLastIndex((x) => x.kind === e.kind && x.id === e.id && x.turn === e.turn), did = s.log.slice(0, Math.max(0, i)).findLast((x) => x.kind === 'place' && x.color === e.color && x.turn === e.turn);
++  const toy = e.kind === 'steal' && did && topOf(s, did.node) === did.id && stack(did.node)?.querySelector('.token'), gun = toy && fireToy(toy, typeOf(did.id), !mine), wait = gun ? gun.ms : 0;
++  const sx = Math.min(o.width - W / 2 - 14, Math.max(W / 2 + 14, mine ? X : o.width - W / 2 - 62)), sy = mine ? Y - 150 : Y + 150; // where the card is shown
++  const add = (cls, x, y, w, h, html = '') => { const el = document.createElement('div'); el.className = `${cls} by-${e.color}`; el.style.cssText = `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px`; el.innerHTML = html; layer.append(el); return el; };
++  const at = (x, y, k, r) => `translate(${x - sx}px, ${y - sy}px) rotate(${r}deg) scale(${k})`, k0 = from.w / W, t = { duration: OUT, delay: wait, fill: 'both' };
 +  const card = add('blast-card', sx, sy, W, H, `<div class="back">${mine ? '' : cardBackHTML(ownerOf(e.id))}</div><div class="face"><div class="dcard">${flatCardImg(e.id)}</div></div>`);
 +  gone(card.animate([
-+    { transform: at(X, Y, k0, 0) }, { offset: HIT / BLAST, transform: at(X, Y, k0, 0), easing: 'ease-out' },
++    { transform: at(X, Y, k0, 0) }, { offset: HIT / OUT, transform: at(X, Y, k0, 0), easing: 'ease-out' },
 +    { offset: .21, transform: at(X + 5, Y + (mine ? 7 : -5), k0 * 1.12, 11), easing: 'cubic-bezier(.3, .5, .3, 1)' }, { offset: .42, transform: at(sx, sy, 1.06, -5), easing: soft }, { offset: .5, transform: at(sx, sy, 1, 0), easing: soft },
 +    { offset: .74, transform: at(sx, sy + 3, 1, 1), opacity: 1, easing: 'cubic-bezier(.5, 0, .6, 1)' }, { transform: at(tx, ty, slot ? 36 / W : .16, mine ? -360 : 180), opacity: slot ? .8 : 0 }], t), card);
 +  if (!mine) { // it turns over on the way out
@@ -146,28 +168,62 @@ index 346944f..52e608e 100644
 +  // the cards beside it close up only once it is gone
 +  if (mine && from.at >= 0) [...view.root.querySelectorAll('.hand .card')].slice(from.at).forEach((c) => {
 +    const x = c.style.getPropertyValue('--x') || '0px', was = `translateX(calc(${x} + ${view.handStep}px))`;
-+    c.animate([{ transform: was }, { offset: .55, transform: was, easing: soft }, { transform: `translateX(${x})` }], 620);
++    c.animate([{ transform: was }, { offset: .55, transform: was, easing: soft }, { transform: `translateX(${x})` }], { duration: 620, delay: wait, fill: 'backwards' });
 +  });
-+  slot?.animate([{ opacity: 0 }, { opacity: 0 }], BLAST - 20);
-+  // the bolt, from the toy that did it
-+  const i = s.log.findLastIndex((x) => x.kind === e.kind && x.id === e.id && x.turn === e.turn), did = s.log.slice(0, Math.max(0, i)).findLast((x) => x.kind === 'place' && x.color === e.color && x.turn === e.turn), toy = e.kind === 'steal' && did && topOf(s, did.node) === did.id && stack(did.node)?.querySelector('.token');
-+  if (toy) {
-+    const [nx, ny, k] = lay(view.m, view.viewer === 'blue').nodes[did.node], r = new DOMPoint(nx, ny - 62 * k).matrixTransform(view.$('.bl-dyn svg.board').getScreenCTM()), x = r.x - o.x, y = r.y - o.y, turn = Math.atan2(Y - y, X - x) * 180 / Math.PI, bolt = add('blast-bolt', x, y, 54, 16);
-+    toy.animate([{ transform: 'none', easing: 'ease-out' }, { offset: .3, transform: `translate(${x < X ? -9 : 9}px, ${y < Y ? -7 : 7}px)`, easing: soft }, { transform: 'none' }], 360);
-+    gone(bolt.animate([{ transform: `rotate(${turn}deg) scale(.4)`, opacity: 0 }, { offset: .2, opacity: 1 }, { transform: `translate(${X - x}px, ${Y - y}px) rotate(${turn}deg)`, opacity: 1 }], { duration: HIT, easing: 'cubic-bezier(.5, .1, .8, .8)', fill: 'backwards' }), bolt);
++  slot?.animate([{ opacity: 0 }, { opacity: 0 }], wait + OUT - 20);
++  // "Your turn!" comes up when all this is over, unless you have already gone on
++  const sign = view.$('.turn-sign-big'), now = view.s;
++  if (sign) { sign.remove(); setTimeout(() => { if (view.s === now && view.wasMine && sign.ownerDocument.contains(view.root)) view.$('.turn-banner').replaceChildren(sign); }, wait + OUT); }
++  const boom = (cls, x, y, size, k, ms, delay) => { const el = add(cls, x, y, size, size); gone(el.animate([{ transform: 'scale(.15)', opacity: 0 }, { offset: .12, transform: `scale(${k * .6})`, opacity: 1, easing: 'ease-out' }, { transform: `scale(${k})`, opacity: 0 }], { duration: ms, delay, fill: 'both' }), el); };
++  if (toy) { // the bolt, out of the end of the blaster
++    const pic = toy.querySelector('svg'), [fx, fy] = gun?.at || [.5, .5], of = (a) => +pic.getAttribute(a), m = toy.getScreenCTM();
++    const p = new DOMPoint(of('x') + of('width') * fx, of('y') + of('height') * fy).matrixTransform(m), x = p.x - o.x, y = p.y - o.y, turn = Math.atan2(Y - y, X - x) * 180 / Math.PI, far = Math.hypot(X - x, Y - y) || 1, kick = [(x - X) / far * 9, (y - Y) / far * 9];
++    toy.animate([{ transform: 'none', easing: 'ease-out' }, { offset: .25, transform: `translate(${kick[0]}px, ${kick[1]}px)`, easing: soft }, { transform: 'none' }], { duration: 380, delay: wait });
++    const bolt = add('blast-bolt', x, y, 54, 16); bolt.style.left = `${x}px`; // its tail at the barrel
++    gone(bolt.animate([{ transform: `rotate(${turn}deg) scale(.3, .7)`, opacity: 1 }, { offset: .22, transform: `translate(${(X - x) * .1}px, ${(Y - y) * .1}px) rotate(${turn}deg)`, opacity: 1 }, { transform: `translate(${X - x}px, ${Y - y}px) rotate(${turn}deg) translateX(-40px)`, opacity: 1 }], { duration: HIT, delay: wait, easing: 'cubic-bezier(.4, .1, .8, .8)' }), bolt);
++    bolt.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], wait);
++    boom('blast-flash', x, y, 46, 1.2, 260, wait - 30);
 +  }
-+  const hit = { duration: 380, delay: HIT, fill: 'both' }, flash = add('blast-flash', X, Y, 110, 110), ring = add('blast-ring', X, Y, 90, 90);
-+  gone(flash.animate([{ transform: 'scale(.2)', opacity: 0 }, { offset: .12, transform: 'scale(.8)', opacity: 1, easing: 'ease-out' }, { transform: 'scale(1.25)', opacity: 0 }], hit), flash);
-+  gone(ring.animate([{ transform: 'scale(.15)', opacity: 0 }, { offset: .1, opacity: 1, easing: 'ease-out' }, { transform: 'scale(1.35)', opacity: 0 }], { ...hit, duration: 440 }), ring);
++  boom('blast-flash', X, Y, 110, 1.25, 380, wait + HIT); boom('blast-ring', X, Y, 90, 1.35, 440, wait + HIT);
 +  for (let n = 0; n < 9; n++) {
 +    const a = (n / 9) * 360 + 17 * (n % 3), d = 46 + 13 * (n % 3), p = add('blast-bit', X, Y, 13, 5);
-+    gone(p.animate([{ transform: `rotate(${a}deg) translateX(8px)`, opacity: 0 }, { offset: .08, opacity: 1, easing: 'cubic-bezier(.1, .6, .4, 1)' }, { transform: `rotate(${a}deg) translateX(${d}px) scale(.3)`, opacity: 0 }], { ...hit, duration: 420 + 40 * (n % 3) }), p);
++    gone(p.animate([{ transform: `rotate(${a}deg) translateX(8px)`, opacity: 0 }, { offset: .08, opacity: 1, easing: 'cubic-bezier(.1, .6, .4, 1)' }, { transform: `rotate(${a}deg) translateX(${d}px) scale(.3)`, opacity: 0 }], { duration: 420 + 40 * (n % 3), delay: wait + HIT, fill: 'both' }), p);
 +  }
 +}
 +
  // New cards in the hand on the screen: drawn ones come off the pile face down and turn over, others drop in.
  function dealt(view, before, events) {
    const cards = [...view.root.querySelectorAll('.hand .card')], had = [...before.ids];
+diff --git a/js/troops.js b/js/troops.js
+index 784c67e..9dc6129 100644
+--- a/js/troops.js
++++ b/js/troops.js
+@@ -92,6 +92,16 @@ export function troopArt(type, color, cls = '') {
+ // the same beat (playSprites), so the board is redrawn 12 times a second however many toys stand on it.
+ const BEAT = LOOP_S * 1000 / FRAMES;
+ const frameX = (offset, n = FRAMES) => -FRAME_PX * ((Math.floor(performance.now() / BEAT) + offset) % n);
++// Have a toy that carries a blaster charge it up now, whatever it was doing (looks.js: gun.frames = the first frame of
++// that, the one in which its own shot leaves, and where it goes on). Returns where the barrel's end is, as parts of the
++// picture, and in how many ms it fires; null for toys without one.
++export function fireToy(token, type, back) {
++  const gun = LOOKS[slot(type).look].gun, im = token.querySelector('.flip'); if (!gun || !im) return null;
++  const now = performance.now(), at = Math.floor(now / BEAT), [from, shot, on] = gun.frames;
++  im.frameNow = (n) => { const f = Math.floor(performance.now() / BEAT) - at; return (from + f < shot ? from + f : on + f - (shot - from)) % n; };
++  drawSprites(token);
++  return { at: gun[back ? 'back' : 'front'], ms: (at + shot - from) * BEAT - now };
++}
+ export function troopSpriteSVG(type, color, x, y, size, seed = 0, back = false) {
+   const n = LOOKS[slot(type).look].frames || FRAMES; // toys drawn in 2D (tools/render/toy2d.py) have a longer loop
+   return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 ${FRAME_PX} ${FRAME_PX}" overflow="hidden">
+@@ -99,7 +109,7 @@ export function troopSpriteSVG(type, color, x, y, size, seed = 0, back = false)
+ }
+ export function drawSprites(root) {
+   for (const im of root.getElementsByClassName('flip')) {
+-    const x = String(frameX(+im.dataset.o, +im.dataset.n));
++    const x = String(im.frameNow ? -FRAME_PX * im.frameNow(+im.dataset.n) : frameX(+im.dataset.o, +im.dataset.n));
+     if (im.getAttribute('x') !== x) im.setAttribute('x', x);
+   }
+ }
 diff --git a/sw.js b/sw.js
 index 7d87a8b..f3d14c1 100644
 --- a/sw.js
