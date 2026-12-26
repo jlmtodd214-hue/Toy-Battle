@@ -1,117 +1,123 @@
 diff --git a/css/style.css b/css/style.css
-index 384bae6..6d922b3 100644
+index 384bae6..7730013 100644
 --- a/css/style.css
 +++ b/css/style.css
-@@ -1129,6 +1129,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+@@ -1129,6 +1129,12 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
  .flow .sea u.winshow { will-change: auto; }
  .winshow .pict, .winshow .smog { background: 0 0 / 100% 100% no-repeat; }
  .winshow .smog { background-image: url(../assets/boards/trenches2d-w-puffs.webp); background-size: 400% 300%; }
-+.winshow .ash, .winshow .blaze, .winshow .thrown, .winshow .bomb, .winshow .blast, .winshow .jet { background-repeat: no-repeat; }
-+.winshow .jet { transform-origin: 50% 98%; }
++.winshow .thrown, .winshow .lavasplash { background-repeat: no-repeat; }
++.winshow .lavasplash, .winshow .fall { transform-origin: 50% 88%; }
++.winshow .jet { transform-origin: 50% 96%; }
++.winshow .wave { transform-origin: 50% 80%; }
++.winshow .lavafilm, .winshow .gate { overflow: hidden; }
++.winshow .gate div, .winshow .lavafilm div { position: absolute; will-change: transform; background-repeat: no-repeat; }
  .winshow .heap { transform-origin: 50% 96%; }
  .winshow .pit .pict, .winshow .craft div, .winshow .drop3 div, .winshow .film4 div { position: absolute; }
  .winshow .pit .pict { opacity: 0; transform-origin: 50% 90%; will-change: transform; }
 diff --git a/js/win.js b/js/win.js
-index e8b276a..8b4940d 100644
+index e8b276a..7c6f45d 100644
 --- a/js/win.js
 +++ b/js/win.js
 @@ -15,6 +15,7 @@ const ART = { clouds2d: ['clouds2d-bits', 'clouds2d-bow-r', 'clouds2d-bow-b'], f
    bay2d: ['arm-reach', 'arm-whip', 'arm-back', 'arm-coil', 'gun-near', 'gun-far', 'r-turned', 'b-turned', 'splash', 'foam'].map((n) => `bay2d-${n}`).concat('fort2d-fire'),
    pool2d: ['pool2d-w-outer', 'pool2d-w-mid', 'pool2d-w-core', 'pool2d-w-foam', 'pool2d-w-splash', 'pool2d-w-ring', 'pool2d-w-bare', 'pool2d-w-rafts', 'pool2d-w-submarine', 'pool2d-w-torpedo'],
    trenches2d: ['back', 'front', 'roll', 'chute', 'heap', 'far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`]).concat('open', 'bare-far', 'bare-near', 'deck', 'puffs', 'shade').map((n) => `trenches2d-w-${n}`).concat('trenches2d-flags'),
-+  lava2d: ['far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`, `bare-${n}`, `cracks-${n}`, `hot-${n}`]).concat('pit', 'lip', 'jet', 'bomb', 'globs', 'bits-r', 'bits-b', 'ash').map((n) => `lava2d-w-${n}`).concat('rocket2d-w-ball', 'fort2d-fire', 'clouds2d-bits'),
++  lava2d: ['far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`, `bare-${n}`, `river-${n}`]).concat(['r', 'b'].flatMap((v) => [`fall1-${v}`, `fall2-${v}`, `fall3-${v}`, `bits-${v}`]), 'erupt', 'wave', 'edge', 'drops', 'boulders', 'splash', 'smoke', 'crust').map((n) => `lava2d-w-${n}`).concat('clouds2d-bits'),
    hills2d: ['dab', 'cart', 'wheel', 'rockets', 'dragon-r', 'dragon-b', 'doors', 'hide-far', 'hide-near'].map((n) => `hills2d-w-${n}`),
    rocket2d: ['beam', 'flash', 'ball', 'burnout', 'flames', 'smoke', 'turn', 'glow-near', 'glow-far'].concat(...['r', 'b'].map((v) => ['bits', 'ship-near', 'ship-far', 'clean-near', 'clean-far', 'hole-near', 'hole-far'].map((n) => `${n}-${v}`))).map((n) => `rocket2d-w-${n}`) };
  const url = (name) => new URL(`assets/boards/${name}.webp`, document.baseURI).href;
-@@ -621,6 +622,96 @@ const SHOWS = {
+@@ -621,6 +622,98 @@ const SHOWS = {
        run(el, fr, UP + 230 + rnd(0, 420), rnd(1150, 1500), 'linear', 'none').onfinish = () => el.remove(); }
      return END;
    },
-+  // Volcanic Jungle: the ground rumbles, the volcano throws up a fountain of lava, and burning rocks rain on the loser's temple. Each cracks it
-+  // further; the last, the biggest, opens a pit of lava under it, and it sinks. Up comes one in the winner's colour, glowing hot, which cools and stays.
++  // Volcanic Jungle: the ground rumbles and the volcano bursts. A wave of lava, boulders rolling in it, rushes along its own river to the loser's
++  // temple; the boulders break its corners, the lava runs down its stairs, and it melts away. The lava cools to rock, which bursts as the winner's rises.
 +  lava2d(c) {
-+    const { view, color, air, put, run, burst, made } = c, far = color === view.viewer, v = color[0], o = v === 'r' ? 'b' : 'r', K = far ? 'far' : 'near', z = far ? 1 : 1.12;
-+    const BLOW = 850, HIT = 3500, SINK = 4130, GONE = 5600, RISE = 5820, UP = 6680, END = 8500, VX = 1163, VY = 930;
-+    const [bx, by_, w, h] = far ? [1050, 0, 330, 280] : [140, 1336, 330, 300], cx = far ? 1213 : 303, cy = far ? 196 : 1532, box = [bx + w / 2, by_ + h / 2, w, h], rnd = (a, b) => a + Math.random() * (b - a);
++    const { view, color, air, put, run, burst, made } = c, far = color === view.viewer, v = color[0], o = v === 'r' ? 'b' : 'r', K = far ? 'far' : 'near', z = far ? .92 : 1;
++    const BLOW = 800, FLOW = 1300, HIT = 3000, TILT = 4000, LOW = 4900, CRUST = 5650, RISE = 6450, UP = 7150, END = 8900, VX = 1160, VY = 965, E = far ? .72 : 1; // E: the fountain is smaller where the river runs behind it
++    const [bx, by_, w, h] = far ? [1050, 0, 330, 280] : [140, 1336, 330, 300], cx = far ? 1213 : 303, cy = far ? 252 : 1580, box = [bx + w / 2, by_ + h / 2, w, h], rnd = (a, b) => a + Math.random() * (b - a);
 +    const img = (el, name, cells = 1, n = 0) => { el.style.backgroundImage = `url(${url(/2d/.test(name) ? name : `lava2d-w-${name}`)})`; el.style.backgroundSize = `${cells * 100}% 100%`; el.style.backgroundPosition = `${cells > 1 ? n / (cells - 1) * 100 : 0}% 0`; return el; };
-+    const by = (x, y, w, h = w) => `translate(${(x / w * 100).toFixed(1)}%, ${(y / h * 100).toFixed(1)}%)`, inside = (host, cls, l, t, w, h) => { const el = document.createElement('div'); el.className = cls; el.style.cssText = `left:${l}%;top:${t}%;width:${w}%;height:${h}%`; host.append(el); return el; };
++    const by = (x, y, w, h = w) => `translate(${(x / w * 100).toFixed(2)}%, ${(y / h * 100).toFixed(2)}%)`, inside = (host, cls, l, t, w, h) => { const el = document.createElement('div'); el.className = cls; el.style.cssText = `left:${l}%;top:${t}%;width:${w}%;height:${h}%`; host.append(el); return el; };
 +    const layer = () => { const el = document.createElement('div'); el.className = 'flow winshow'; view.$('.bl-static').append(el); return el; }, stay = layer(), ground = layer(); made.push(ground); view.fitBoard();
-+    const holder = view.$('.board-holder'), goal = Object.keys(view.m.nodes).find((n) => view.m.nodes[n].hq && view.m.nodes[n].hq !== color), during = (el, a, b, op = 1) => run(el, [{ opacity: op }, { opacity: op }], a, b - a, 'linear', 'none');
-+    view.$(`.stack[data-node="${goal}"]`)?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 1500, duration: 350, fill: 'both' }); c.after(() => holder.classList.add(`won-${goal}`));
++    const holder = view.$('.board-holder'), goal = Object.keys(view.m.nodes).find((n) => view.m.nodes[n].hq && view.m.nodes[n].hq !== color), during = (el, a, b) => run(el, [{ opacity: 1 }, { opacity: 1 }], a, b - a, 'linear', 'none');
++    view.$(`.stack[data-node="${goal}"]`)?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: HIT - 60, duration: 260, fill: 'both' }); c.after(() => holder.classList.add(`won-${goal}`));
 +    const home = img(put(stay, 'pict', ...box), `${K}-${v}`); made.pop(); const kept = run(home, [{ opacity: 0 }, { opacity: 1 }], UP, 1); c.after(() => kept.finish()); // it stays
++    // pictures in which the lava flows: a window, and behind it a sheet that steps along
++    const film = (el, name, from, cols, rows = 1, ms = 75) => { const n = cols * rows, u = img(inside(el, 'lavaroll', 0, 0, cols * 100, rows * 100), name), at = (i) => `translate(${-(i % cols) / cols * 100}%, ${-Math.floor(i / cols) / rows * 100}%)`; el.classList.add('lavafilm'); u.style.backgroundSize = '100% 100%';
++      u.animate([...[...Array(n)].map((_, i) => ({ transform: at(i), offset: i / n, easing: 'steps(1, end)' })), { transform: at(0), offset: 1 }], { delay: from, duration: n * ms, iterations: Infinity }); return el; };
++    const gone = (el) => (a) => { a.onfinish = () => el.remove(); return a; };
 +
 +    // the whole board trembles, and jolts at each blow
 +    const tremble = (at, ms, a, grow) => { const n = Math.round(ms / 45), f = [...Array(n + 1)].map((_, i) => { const k = i === n ? 0 : a * (grow ? i / n : (1 - i / n) ** 1.4); return { transform: `translate(${((i % 2 ? 1 : -1) * k).toFixed(2)}px, ${(Math.sin(i * 2.3) * k * .8).toFixed(2)}px)` }; }); c.keep(holder.animate(f, { delay: at, duration: ms, composite: 'add' })); };
-+    tremble(60, BLOW - 60, 2.4, true); tremble(BLOW, 1300, 4.5); tremble(HIT, 900, 8); tremble(RISE, 500, 2);
++    tremble(60, BLOW - 60, 2.4, true); tremble(BLOW, 1100, 5); tremble(HIT, 800, 6); tremble(CRUST + 250, RISE - CRUST - 250, 2.2, true); tremble(RISE, 600, 3.5);
 +
-+    // the light goes down, the crater glows
-+    run(put(ground, 'dusk', 800, 800, 3200, 3200), [{ opacity: 0 }, { opacity: .52, offset: .12 }, { opacity: .52, offset: .74 }, { opacity: 0, offset: .9 }, { opacity: 0 }], 0, END, 'linear');
-+    run(put(ground, 'glowfire', VX, VY, 760, 620), [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(.6)', opacity: .7, offset: .12 }, { transform: 'scale(1.15)', opacity: 1, offset: .2 }, { transform: 'scale(1)', opacity: .8, offset: .32 }, { transform: 'scale(1.1)', opacity: .95, offset: .46 }, { transform: 'scale(.98)', opacity: .75, offset: .62 }, { transform: 'scale(.5)', opacity: 0 }], 100, 5200, 'ease-in-out');
++    // smoke, drops, stones and splashes; `host` is the layer they are on
++    const smoke = (host, x, y, s, at, ms, dx, dy, top = .95, to = 1.25) => { const r = rnd(-8, 8), m = Math.random() < .5 ? -1 : 1, el = img(put(host, 'pict', x, y, s, s * .733), 'smoke'), q = (k, g, t) => `${by(dx * k, dy * k, s, s * .733)} scale(${(g * m).toFixed(2)}, ${g}) rotate(${t}deg)`; gone(el)(run(el, [{ transform: q(0, .25, r), opacity: 0 }, { transform: q(.4, .75 * to, r * .6), opacity: top, offset: .2, easing: 'linear' }, { transform: q(.75, .92 * to, 0), opacity: top * .85, offset: .6, easing: 'ease-in' }, { transform: q(1, to, -r), opacity: 0 }], at, ms, 'ease-out', 'none')); };
++    const toss = (host, name, cells, n, x, y, s, at, vx, vy, ms, { g = 1500, spin = 0, aim = false, cool = .3 } = {}) => { const el = img(put(host, 'thrown', x, y, s, s), name, cells, n), T = ms / 1000, N = 10; gone(el)(run(el, [...Array(N + 1)].map((_, i) => { const t = i / N * T, uy = vy + g * t, r = aim ? Math.atan2(vx, -uy) * 57.3 - 40 : spin * t; return { transform: `${by(vx * t, vy * t + g * t * t / 2, s)} rotate(${r.toFixed(0)}deg) scale(${i === N ? cool : i ? 1 : .5})`, opacity: i === N ? 0 : 1 }; }), at, ms, 'linear', 'none')); };
++    const spray = (host, x, y, at, n, k, up = 1) => { for (let i = 0; i < n; i++) { const a = rnd(-1, 1), stone = i % 4 === 3; toss(host, 'drops', 12, stone ? [0, 3, 4, 5][i % 16 >> 2] : i % 3 ? 8 + i % 4 : 6, x + a * 60 * k, y, rnd(26, 52) * k, at + rnd(0, 110), a * 560 * k, -rnd(380, 880) * k * up, rnd(650, 1050), { aim: !stone && i % 3 === 0, spin: stone ? a * 600 : 0 }); } };
++    const splash = (host, x, y, s, at, n = 0, ms = 620) => { const el = img(put(host, 'lavasplash', x, y - s * .25, s, s * .625), 'splash', 2, n); gone(el)(run(el, [{ transform: 'scale(.3, .1)', opacity: 1 }, { transform: 'scale(.95, 1.12)', opacity: 1, offset: .26, easing: 'ease-in-out' }, { transform: 'scale(1.06, .95)', opacity: 1, offset: .5, easing: 'ease-in' }, { transform: 'scale(1.1, .62)', opacity: .9, offset: .8, easing: 'linear' }, { transform: 'scale(1.13, .42)', opacity: 0 }], at, ms, 'cubic-bezier(.1,.7,.3,1)', 'none')); };
 +
-+    // smoke, fire, drops of lava and stones; `host` is the layer they are on
-+    const ash = (host, x, y, s, at, ms, dx, dy, top = .92, to = 1.35) => { const r = rnd(-14, 14), el = img(put(host, 'ash', x, y, s, s), 'ash', 4, Math.floor(rnd(0, 4))); run(el, [{ transform: `scale(.22) rotate(${r}deg)`, opacity: 0 }, { transform: `${by(dx * .4, dy * .42, s)} scale(${to * .66}) rotate(${r * .6}deg)`, opacity: top, offset: .2, easing: 'linear' }, { transform: `${by(dx * .75, dy * .78, s)} scale(${to * .88})`, opacity: top * .85, offset: .58, easing: 'ease-in' }, { transform: `${by(dx, dy, s)} scale(${to}) rotate(${-r}deg)`, opacity: 0 }], at, ms, 'ease-out', 'none').onfinish = () => el.remove(); };
-+    const fire = (host, x, y, s, at, ms, dx = 0, dy = 0, smoke = 0) => { const r = rnd(0, 360), el = img(put(host, 'blaze', x, y, s, s), 'fort2d-fire', 4, smoke * 2 + Math.floor(rnd(0, 2))); run(el, [{ transform: `scale(.5) rotate(${r}deg)`, opacity: 0 }, { transform: `${by(dx * .2, dy * .2, s)} scale(1) rotate(${r + 14}deg)`, opacity: smoke ? .7 : 1, offset: .14 }, { transform: `${by(dx, dy, s)} scale(${smoke ? 1.5 : .3}) rotate(${r + 60}deg)`, opacity: 0 }], at, ms, 'linear', 'none').onfinish = () => el.remove(); };
-+    // thrown from x, y with speed (units a second); falls, and is gone after ms
-+    const toss = (host, name, cells, n, x, y, s, at, vx, vy, ms, { g = 1500, spin = 0, aim = false, cool = .25 } = {}) => { const el = img(put(host, 'thrown', x, y, s, s), name, cells, n), T = ms / 1000, N = 10; run(el, [...Array(N + 1)].map((_, i) => { const t = i / N * T, uy = vy + g * t, r = aim ? Math.atan2(vx, -uy) * 57.3 : spin * t; return { transform: `${by(vx * t, vy * t + g * t * t / 2, s)} rotate(${r.toFixed(0)}deg) scale(${i === N ? cool : i ? 1 : .5})`, opacity: i === N ? 0 : 1 }; }), at, ms, 'linear', 'none').onfinish = () => el.remove(); };
-+    const splash = (host, x, y, at, n, k, up = 1) => { for (let i = 0; i < n; i++) { const a = rnd(-1, 1), s = rnd(26, 58) * k; toss(host, 'globs', 4, i % 3 ? 1 : 0, x + a * 40 * k, y, s, at + rnd(0, 90), a * 520 * k, -rnd(380, 860) * k * up, rnd(620, 1050), { aim: i % 3 > 0 }); } };
++    // the light goes down a little; the crater glows, smokes and spits, and bursts
++    run(put(ground, 'dusk', 800, 800, 3200, 3200), [{ opacity: 0 }, { opacity: .38, offset: .1 }, { opacity: .38, offset: .7 }, { opacity: 0, offset: .85 }, { opacity: 0 }], 0, END, 'linear');
++    run(put(ground, 'glowfire', VX, VY - 10, 700, 520), [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(.7)', opacity: .8, offset: .16 }, { transform: 'scale(1.15)', opacity: 1, offset: .22 }, { transform: 'scale(1)', opacity: .8, offset: .7 }, { transform: 'scale(.5)', opacity: 0 }], 60, 5000, 'ease-in-out');
++    [[140, 150, -30], [330, 180, 40], [540, 210, -10]].forEach(([at, s, dx], i) => { smoke(air, VX, VY - 40, s, at, 1200, dx, -210, .9); splash(air, VX + [-14, 18, 0][i], VY + 6, 130 + i * 50, at + 30, i % 2, 420); spray(air, VX, VY - 20, at + 40, 5, .6); });
++    for (const [dx, dy, s, at] of [[-190, -560, 300, 160], [170, -590, 330, 330], [-60, -700, 340, 640], [210, -640, 300, 1150], [-210, -620, 320, 1500], [30, -720, 340, 2000]]) smoke(ground, VX + dx * .3 + (far ? 70 : 0), VY - 380 * E, s * E, BLOW + at, 2300, dx * .8, dy * .42);
++    const EW = 470 * E, EH = 626 * E, STOP = 4550, jet = film(put(air, 'jet', VX + (far ? 40 : 0), VY + 22 - EH / 2, EW, EH), 'erupt', BLOW, 8, 1, 65), js = [{ transform: 'scale(.3, .04)', opacity: 1, easing: 'cubic-bezier(.15,.7,.3,1)' }, { transform: 'scale(.94, 1.13)', opacity: 1, offset: .075, easing: 'ease-in-out' }, { transform: 'scale(1.05, .94)', opacity: 1, offset: .14 }];
++    for (let t = .22, i = 0; t < .84; t += .085, i++) js.push({ transform: `scale(${i % 2 ? 1.03 : .97}, ${i % 2 ? .95 : 1.05})`, opacity: 1, offset: +t.toFixed(3), easing: 'ease-in-out' });
++    gone(jet)(run(jet, [...js, { transform: 'scale(1.03, .9)', opacity: 1, offset: .87, easing: 'ease-in' }, { transform: 'scale(.85, .08)', opacity: 1, offset: .985 }, { transform: 'scale(.8, .03)', opacity: 0 }], BLOW, STOP - BLOW, 'linear', 'none'));
++    spray(air, VX, VY - 260, BLOW + 40, 20, 1.05); for (let i = 0; i < 9; i++) spray(air, VX, VY - 330, BLOW + 330 + i * 300, 4, .85);
++    splash(air, VX, VY + 40, 520, BLOW - 20, 0, 700); smoke(air, VX, VY - 90, 330, STOP - 260, 1500, 20, -220, .85);
 +
-+    // the volcano: first it smokes and spits, then the fountain stands over it, two pictures that swell by turns
-+    for (let i = 0; i < 6; i++) ash(air, VX + rnd(-20, 20), VY - 30, rnd(110, 160), 120 + i * 120, 1500, rnd(-50, 50), -rnd(170, 260), .8);
-+    for (let i = 0; i < 9; i++) toss(air, 'globs', 4, i % 2, VX + rnd(-24, 24), VY - 6, rnd(20, 34), 180 + i * 75, rnd(-150, 150), -rnd(330, 560), 700, { aim: i % 2 > 0 });
-+    for (let i = 0; i < 16; i++) ash(air, VX + rnd(-50, 50), VY - 330 - rnd(0, 90), rnd(220, 330), BLOW + 130 + i * 175, rnd(1700, 2200), rnd(-230, 230), -rnd(150, 330), .95, 1.5);
-+    const hot = (el) => { el.style.setProperty('--c', '255, 138, 24'); return el; }; run(hot(put(air, 'flash', VX, VY - 60, 760, 760)), [{ transform: 'scale(.1)', opacity: 0 }, { transform: 'scale(.9)', opacity: 1, offset: .25 }, { transform: 'scale(1.1)', opacity: 0 }], BLOW - 40, 620); run(hot(put(air, 'ring', VX, VY - 20, 900, 620)), [{ transform: 'scale(.08)', opacity: 0 }, { opacity: .8, offset: .15 }, { transform: 'scale(1)', opacity: 0 }], BLOW, 800);
-+    const JW = 520, JH = 640, STOP = 4150; for (const n of [0, 1]) {
-+      const jet = img(put(air, 'jet', VX, VY + 14 - JH / 2, JW, JH), 'jet', 2, n), f = [{ transform: 'scale(.35, .05)', opacity: 0 }, { transform: 'scale(.85, .5)', opacity: 1, offset: .02 }, { transform: `scale(1.02, ${n ? 1.02 : 1.12})`, opacity: 1, offset: .075 }];
-+      for (let t = .14, i = n; t < .86; t += .075, i++) f.push({ transform: `scale(${i % 2 ? .93 : 1.05}, ${i % 2 ? 1.05 : .88}) skewX(${i % 2 ? 1.6 : -1.6}deg)`, opacity: 1, offset: +t.toFixed(3) });
-+      run(jet, [...f.map((q) => ({ ...q, easing: 'ease-in-out' })), { transform: 'scale(.4, .04)', opacity: 0 }], BLOW, STOP - BLOW, 'linear', 'none');
-+    }
-+    for (let i = 0; i < 46; i++) { const at = BLOW + 40 + i * 66, a = rnd(-1, 1); toss(air, 'globs', 4, i % 5 === 4 ? 2 + i % 2 : i % 3 ? 1 : 0, VX + a * 26, VY - 170, rnd(26, 56), at, a * 360, -rnd(520, 900), rnd(900, 1300), { aim: i % 5 !== 4 && i % 3 > 0, spin: 300 }); }
++    // the river's way (the one it is painted along), smoothed, with the time the wave is at each point: it gathers speed, then rolls on
++    const WAY = far ? [[1165, 972], [1090, 915], [1022, 825], [1000, 715], [1022, 605], [1066, 505], [1108, 405], [1156, 315], [1200, 246]] : [[1160, 955], [1070, 1030], [985, 1130], [925, 1225], [840, 1296], [730, 1345], [610, 1385], [480, 1440], [350, 1506]];
++    const soft = (i, t, k) => { const p = (j) => WAY[Math.min(WAY.length - 1, Math.max(0, j))][k], a = p(i - 1), b = p(i), d = p(i + 1), e = p(i + 2); return .5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t ** 3); };
++    const line = []; for (let i = 0; i < WAY.length - 1; i++) for (let j = 0; j < 12; j++) line.push([soft(i, j / 12, 0), soft(i, j / 12, 1)]); line.push(WAY.at(-1)); const dist = [0]; for (let i = 1; i < line.length; i++) dist.push(dist[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
++    const spot = (p) => { const d = Math.min(1, Math.max(0, p)) * dist.at(-1); let i = 1; while (i < dist.length - 1 && dist[i] < d) i++; const t = (d - dist[i - 1]) / (dist[i] - dist[i - 1]); return [0, 1].map((k) => line[i - 1][k] + (line[i][k] - line[i - 1][k]) * t); }, pace = (t) => t * t * .35 + t * .65, N = 24;
++    // the river lies behind the wave: a window that follows the wave opens over it, and what is in it stands still
++    const [rx, ry, rw, rh] = far ? [890, 160, 460, 880] : [200, 890, 1080, 760], B = 2400, ox = VX, oy = VY;
++    const gate = put(ground, 'gate', ox , oy, B, B), dir = far ? 0 : -117, ca = Math.cos(dir / 57.2958), sa = Math.sin(dir / 57.2958), gx = sa, gy = -ca; // its edge looks along (gx, gy)
++    const hold = inside(gate, 'hold', 0, 0, 100, 100), river = film(inside(hold, 'pict', (rx - ox + B / 2) / B * 100, (ry - oy + B / 2) / B * 100, rw / B * 100, rh / B * 100), `river-${K}`, FLOW, 4, 3, 62); river.style.opacity = 1;
++    const reach = [...Array(N + 1)].map((_, i) => { const [x, y] = spot(pace(i / N)); return (x - ox) * gx + (y - oy) * gy - B / 2 + 150 * (i / N) ** 3; }), slide = (f, last) => reach.map((d) => ({ transform: f(d * gx, d * gy) })).concat(last || []);
++    gate.style.opacity = 1; run(gate, slide((x, y) => `${by(x, y, B)} rotate(${dir}deg)`), FLOW, HIT - FLOW, 'linear', 'both'); run(hold, slide((x, y) => `rotate(${-dir}deg) ${by(-x, -y, B)}`), FLOW, HIT - FLOW, 'linear', 'both');
++    river.animate([{ opacity: 0 }, { opacity: 1 }], { delay: FLOW, duration: 1, fill: 'both' }); river.animate([{ opacity: 1 }, { opacity: 0 }], { delay: CRUST - 500, duration: 900, easing: 'ease-in-out', fill: 'forwards' });
++    for (let i = 0; i < 9; i++) { const [x, y] = spot(.08 + i * .1); smoke(ground, x + rnd(-30, 30), y, rnd(130, 180), CRUST - 520 + i * 45, 1200, rnd(-30, 30), -rnd(90, 150), .6); }
 +
-+    // the temple: it is drawn anew over the board, so that it can jolt, crack and go under. A tall box cut off along the pit's near edge holds it
-+    const bare = img(put(ground, 'pict', ...box), `bare-${K}`); ground.prepend(bare); during(bare, SINK - 120, UP);
-+    run(put(ground, 'glowfire', cx, cy, 760 * z, 460 * z), [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1)', opacity: .75, offset: .1 }, { transform: 'scale(.92)', opacity: .5, offset: .5 }, { transform: 'scale(1)', opacity: .6, offset: .75 }, { transform: 'scale(.8)', opacity: 0 }], HIT, UP + 500 - HIT, 'ease-in-out', 'none');
-+    const PW = 470 * z, PH = 260 * z, pool = img(put(ground, 'pict', cx, cy, PW, PH), 'pit'), open = (a) => [{ transform: 'scale(.1, .06)', opacity: 0 }, { transform: 'scale(.6, .5)', opacity: 1, offset: .05 }, { transform: 'scale(1.05, 1.06)', opacity: 1, offset: .15, easing: 'ease-in-out' }, { transform: 'scale(1)', opacity: 1, offset: .22 }, { transform: 'scale(1)', opacity: 1, offset: .89, easing: 'ease-in' }, { transform: 'scale(.62, .5)', opacity: 1, offset: .98 }, { transform: 'scale(.5, .3)', opacity: a }];
-+    run(pool, open(0), HIT + 60, UP + 350 - HIT, 'ease-out', 'none');
-+    const foot = cy + 87 * z, CH = 640, cut = put(ground, 'pit basin2', cx, foot - CH / 2, PW * .72, CH); cut.style.borderRadius = `0 0 50% 50% / 0 0 ${(86 * z / CH * 100).toFixed(1)}% ${(86 * z / CH * 100).toFixed(1)}%`;
-+    const well = (name, cells, n) => { const W2 = PW * .72; return img(inside(cut, 'pict', (bx - cx + W2 / 2) / W2 * 100, (by_ - foot + CH) / CH * 100, w / W2 * 100, h / CH * 100), name, cells, n); };
-+    const bombs = [[BLOW + 260, 1950, .36, .5, 1], [BLOW + 520, 2260, .78, .42, .85], [BLOW + 800, 2590, .66, .62, 1.05], [BLOW + 1010, 2830, .2, .66, .85], [BLOW + 1270, 3060, .5, .24, 1.1]], B0 = bombs[0][1];
-+    // until the pit is open it stands whole over the board; from then on the box cuts it
-+    const jolts = bombs.map(([, t]) => t).concat(HIT), whole = [img(put(ground, 'pict', ...box), `${K}-${o}`), ...[0, 1, 2].map((n) => img(put(ground, 'pict', ...box), `cracks-${K}`, 3, n))];
-+    const shiver = [{ transform: 'none', offset: 0 }]; jolts.forEach((t, i) => { const at = (d) => (t + d - B0) / (SINK - B0), s = i % 2 ? 1 : -1, a = 1 + i * .25; for (const [d, x, y, sx, sy] of [[-1, 0, 0, 1, 1], [55, 3 * s * a, 5 * a, 1.02, .965], [130, -3 * s * a, -2, .99, 1.015], [210, 1.5 * s, 0, 1, 1]]) shiver.push({ transform: `${by(x, y, w, h)} scale(${sx}, ${sy})`, offset: at(d) }); }); shiver.push({ transform: 'none', offset: 1 }); const fr = shiver.filter((q) => q.offset >= 0 && q.offset <= 1);
-+    whole.forEach((el, n) => { el.style.transformOrigin = '50% 92%'; run(el, fr, B0, SINK - B0, 'linear', 'none'); const from = n ? [bombs[0][1], bombs[2][1], bombs[4][1]][n - 1] : B0; el.animate([{ opacity: 0 }, { opacity: 1 }], { delay: from, duration: n ? 70 : 1, fill: 'forwards' }); run(el, [{ opacity: 0 }, { opacity: 0 }], SINK, END, 'linear', 'forwards'); });
-+    const down = [well(`${K}-${o}`), well(`cracks-${K}`, 3, 2), well(`hot-${K}`)], ys = [0, 26, 30, 84, 92, 176, 330], rs = [0, -4, -3, 5, 4, 9, 13], ts = [0, .14, .24, .42, .53, .74, 1];
-+    down.forEach((el, n) => { el.style.transformOrigin = '50% 85%'; run(el, ts.map((t, i) => ({ transform: `${by(Math.sin(i * 1.9) * 7, ys[i] * z, w, h)} rotate(${rs[i]}deg)`, opacity: n < 2 ? 1 : [0, .04, .06, .2, .24, .5, .85][i], offset: t, easing: 'ease-in-out' })), SINK, GONE - SINK, 'linear', 'none'); });
++    // the wave: towards us we see its face; going away, its back
++    const [ww, wh, wn] = far ? [310, 84, 'edge'] : [400, 415, 'wave'], wave = film(put(far ? ground : air, 'wave', 800, 800, ww, wh), wn, FLOW - 200, 8, 1, 62), lift = far ? -8 : -wh * .3, RUSH = HIT + 330 - FLOW, ride = (t) => { const p = pace(Math.min(1, t)), [x, y] = spot(p), s = far ? .72 + .28 * Math.min(1, t * 3) : .5 + .55 * Math.min(1, t * 1.3); return { x, y: y + lift * s, s, bob: Math.sin(t * 19) }; };
++    gone(wave)(run(wave, [...[...Array(N + 1)].map((_, i) => { const q = ride(i / N), up = Math.min(1, i / 4); return { transform: `${by(q.x - 800, q.y - 800, ww, wh)} scale(${(q.s * (1 - q.bob * .02)).toFixed(3)}, ${(q.s * up * (1 + q.bob * .05)).toFixed(3)})`, opacity: i ? 1 : 0, offset: i / N * (HIT - FLOW) / RUSH }; }), { transform: `${by(ride(1).x - 800, ride(1).y - 800 + (far ? -8 : 50), ww, wh)} scale(${far ? 1.12 : 1.2}, ${far ? .7 : .45})`, opacity: 0 }], FLOW, RUSH, 'linear', 'none'));
++    for (let i = 1; i < 9; i++) { const t = i / 9, [x, y] = spot(pace(t)), at = FLOW + t * (HIT - FLOW); spray(air, x, y - 10, at, 4, .62); }
++    // three boulders roll in it, a little ahead, and strike the temple one after another
++    const jolts = [HIT - 60, HIT + 90, HIT + 260], strike = far ? [[1130, 176], [1296, 190], [1210, 150]] : [[408, 1500], [330, 1440], [236, 1510]];
++    [0, 1, 2].forEach((n) => { const s = [118, 138, 108][n] * z, el = img(put(far ? ground : air, 'pict', 800, 800, s, s), 'boulders', 3, n), T0 = FLOW + 180, T1 = jolts[n], M = 26, side = [-46, 40, 4][n], lead = [.05, .035, 0][n], f = [];
++      for (let i = 0; i <= M; i++) { const t = i / M, [x, y] = spot(pace(t) + lead * (1 - t)), k = Math.max(0, (t - .82) / .18), e = k * k, hop = Math.abs(Math.sin(t * 13 + n * 1.7)) * 26 * (1 - k * .6) + Math.sin(k * 2.4) * 44; f.push({ transform: `${by((x + side * (1 - e)) * (1 - e) + strike[n][0] * e - 800, (y + (far ? -20 : 30) * (1 - e)) * (1 - e) + strike[n][1] * e - 800 - hop, s)} scale(${(.6 + .4 * Math.min(1, t * 2.5)).toFixed(3)}) rotate(${((far ? 1 : -1) * (t * 610 + n * 80)).toFixed(0)}deg)`, opacity: i ? 1 : 0 }); }
++      gone(el)(run(el, f, T0, T1 - T0, 'linear', 'none')); const [x, y] = strike[n];
++      for (let i = 0; i < 6; i++) { const a = rnd(-1, 1); toss(air, `bits-${o}`, 4, i % 4, x + a * 20, y, rnd(56, 88) * z, T1 + rnd(0, 60), a * 520, -rnd(360, 760), rnd(800, 1100), { spin: a * 620, cool: .8 }); }
++      for (let i = 0; i < 3; i++) { const a = rnd(-1, 1); toss(air, 'boulders', 3, (n + i) % 3, x, y, rnd(36, 58), T1, a * 460, -rnd(300, 620), 900, { spin: a * 500, cool: .7 }); }
++      splash(air, x + rnd(-20, 20), y + 60, 250 * z, T1 - 20, n % 2, 640); spray(air, x, y + 20, T1, 7, .8); });
++    splash(air, cx + (far ? -30 : 70), cy + 30, 430 * z, HIT - 30, 0, 820); splash(air, cx + (far ? 60 : -30), cy + 44, 360 * z, HIT + 150, 1, 800); spray(air, cx, cy - 20, HIT, 18, 1); burst(HIT);
 +
-+    // the new one: molten, then cooling
-+    [well(`${K}-${v}`), well(`hot-${K}`)].forEach((el, n) => run(el, [{ transform: by(0, 320 * z, w, h), opacity: 1, easing: 'cubic-bezier(.3,.1,.35,1)' }, { transform: by(0, -13 * z, w, h), opacity: n ? .55 : 1, offset: .74, easing: 'ease-in-out' }, { transform: by(0, 4 * z, w, h), opacity: n ? .46 : 1, offset: .89, easing: 'ease-in-out' }, { transform: 'none', opacity: n ? .4 : 1 }], RISE, UP - RISE, 'linear', 'none'));
-+    during(img(put(ground, 'pict', ...box), `${K}-${v}`), UP, END); run(img(put(ground, 'pict', ...box), `hot-${K}`), [{ opacity: .4 }, { opacity: 0 }], UP, 1000, 'ease-out', 'none');
-+    run(img(put(ground, 'pict', cx, cy, PW, PH), 'lip'), open(0), HIT + 60, UP + 350 - HIT, 'ease-out', 'none');
++    // the temple goes under: three pictures, each sinking into the next beneath splashes
++    const bare = img(put(ground, 'pict', ...box), `bare-${K}`); ground.prepend(bare); during(bare, HIT + 60, UP);
++    const FW = 375 * z, FH = 400 * z, FY = far ? 158 : 1512, pic = (n) => { const el = film(put(ground, 'fall', cx - (far ? 0 : 1), FY, FW, FH), `fall${n}-${o}`, HIT, 6, 1, 85); return el; }, q = (x, y, r = 0, sx = 1, sy = 1) => `${by(x, y, FW, FH)} rotate(${r}deg) scale(${sx}, ${sy})`;
++    run(put(ground, 'glowfire', cx, cy - 20, 760 * z, 420 * z), [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1)', opacity: .8, offset: .1 }, { transform: 'scale(.94)', opacity: .6, offset: .5 }, { transform: 'scale(1)', opacity: .7, offset: .85 }, { transform: 'scale(.8)', opacity: 0 }], HIT, UP + 300 - HIT, 'ease-in-out', 'none');
++    const [f3, f2, f1] = [pic(3), pic(2), pic(1)];
++    gone(f1)(run(f1, [{ transform: q(0, 0), opacity: 0 }, { transform: q(3, 5, 0, 1.02, .97), opacity: 1, offset: .06 }, { transform: q(-3, 0, 0, .99, 1.01), offset: .13 }, { transform: q(4, 5, 0, 1.02, .965), offset: .22 }, { transform: q(-1, 0), offset: .32 }, { transform: q(0, 2), offset: .62, easing: 'ease-in' }, { transform: q(5, 12, 1.6, 1.01, .94), opacity: 1, offset: .87, easing: 'ease-in' }, { transform: q(12, 34, 3.5, 1.03, .8), opacity: 0 }], HIT + 60, TILT + 190 - HIT, 'linear', 'none'));
++    gone(f2)(run(f2, [{ transform: q(-6, -22, -2, .98, 1.08), opacity: 0 }, { transform: q(-2, -6, -.8, 1, 1.03), opacity: 1, offset: .16, easing: 'ease-out' }, { transform: q(0, 0), opacity: 1, offset: .28, easing: 'ease-in-out' }, { transform: q(3, 5, .8, 1.01, .97), opacity: 1, offset: .6, easing: 'ease-in' }, { transform: q(7, 16, 1.8, 1.02, .89), opacity: 1, offset: .86, easing: 'ease-in' }, { transform: q(10, 34, 3, 1.03, .76), opacity: 0 }], TILT - 60, LOW + 190 - TILT + 60, 'linear', 'none'));
++    gone(f3)(run(f3, [{ transform: q(0, -16, -2, .99, 1.06), opacity: 0 }, { transform: q(0, -4, -.6), opacity: 1, offset: .2, easing: 'ease-out' }, { transform: q(0, 0), opacity: 1, offset: .4, easing: 'ease-in-out' }, { transform: q(2, 6, 1, 1.01, .95), opacity: 1, offset: .75, easing: 'ease-in' }, { transform: q(2, 30, 2, 1, .74), opacity: 0 }], LOW - 60, CRUST + 260 - LOW + 60, 'linear', 'none'));
++    for (const [t, s] of [[TILT, 1], [LOW, .9]]) { splash(ground, cx - 110 * z, cy + 40 * z, 250 * z * s, t - 130, 0, 760); splash(ground, cx + 110 * z, cy + 48 * z, 230 * z * s, t - 40, 1, 760); splash(ground, cx, cy + 70 * z, 260 * z * s, t + 30, 0, 700); spray(air, cx, cy, t - 60, 12, .85); smoke(ground, cx - 130 * z, cy - 90, 190 * z, t - 60, 1500, -90, -160, .75); smoke(ground, cx + 130 * z, cy - 90, 190 * z, t + 80, 1500, 90, -170, .75); }
++    for (let i = 0; i < 12; i++) spray(ground, cx + rnd(-140, 140) * z, cy + rnd(10, 60) * z, HIT + 500 + i * 170, 2, .55, .8);
 +
-+    // burning rocks: out of the fountain, up towards us, and down on the temple, each with a trail of fire and smoke
-+    const blow = (x, y, at, k) => {
-+      const s = 620 * k, el = img(put(air, 'blast', x, y, s, s), 'rocket2d-w-ball'), r = rnd(-30, 30); run(el, [{ transform: `scale(.12) rotate(${r}deg)`, opacity: 1 }, { transform: `scale(.9) rotate(${r + 5}deg)`, opacity: 1, offset: .24, easing: 'linear' }, { transform: `scale(1) rotate(${r + 8}deg)`, opacity: 1, offset: .5, easing: 'ease-in' }, { transform: `scale(1.12) rotate(${r + 12}deg)`, opacity: 0 }], at, 430 + 260 * k, 'cubic-bezier(.1,.7,.3,1)', 'none').onfinish = () => el.remove();
-+      for (let i = 0, n = k > 1 ? 8 : 3; i < n; i++) { const a = i / (n - 1) * 2 - 1; ash(air, x + a * 60 * k, y - 40 * k, rnd(110, 170) * (.5 + k * .5), at + 150 + rnd(0, 90), rnd(620, 900), a * 260 * k, -rnd(120, 240) * k, .75); } // thrown wide, so that the temple is soon seen again
-+      for (let i = 0; i < 5 + k * 9; i++) { const a = rnd(-1, 1); toss(air, `bits-${o}`, 6, i % 6, x + a * 30, y, rnd(34, 58) * (.7 + k * .5), at + rnd(20, 110), a * 560 * (.6 + k * .6), -rnd(320, 760) * (.6 + k * .6), rnd(700, 1100), { spin: a * 700, cool: .7 }); }
-+      splash(air, x, y, at + 20, 5 + Math.round(k * 9), .6 + k * .5);
-+    };
-+    const rock = (from, to, x, y, k, big) => {
-+      const ms = to - from, size = 170 * k, sx = VX, sy = VY - 330, mx = (sx + x) / 2 + (far ? (x < cx ? -330 : 230) : -40 + (y - cy) * .5), my = far ? Math.min(sy, y) - 60 + 300 * (big ? 0 : .3) : Math.min(sy, y) - (big ? 420 : 250), N = 22, el = img(put(air, 'bomb', 800, 800, size, size), 'bomb');
-+      const at = (t) => { const a = (1 - t) ** 2, b = 2 * t * (1 - t), d = t * t; return [a * sx + b * mx + d * x, a * sy + b * my + d * y, .45 + Math.sin(t * Math.PI) * (big ? .75 : .6) + t * (far ? .3 : .55)]; }, pace = (t) => t * .72 + t * t * .28;
-+      run(el, [...Array(N + 1)].map((_, i) => { const [X, Y, s] = at(pace(i / N)); return { transform: `${by(X - 800, Y - 800, size)} scale(${s.toFixed(3)}) rotate(${(i / N * (x < sx ? -1 : 1) * 420).toFixed(0)}deg)`, opacity: 1 }; }), from, ms, 'linear', 'none').onfinish = () => el.remove();
-+      const step = big ? 26 : 38; for (let t = 40; t < ms; t += step) { const [X, Y, s] = at(pace(t / ms)), q = size * s; if (t % (step * 2) < step) fire(air, X + rnd(-.1, .1) * q, Y + rnd(-.1, .1) * q, q * 1.05, from + t + 25, 480); else ash(air, X, Y, q * .8, from + t + 80, 850, rnd(-20, 20), -rnd(10, 50), .6, 1.1); }
-+      air.append(el); // in front of its own trail
-+      blow(x, y, to - 20, big ? 1.35 : .42 * k);
-+    };
-+    for (const [from, to, fx, fy, k] of bombs) rock(from, to, bx + fx * w, by_ + fy * h, k);
-+    rock(2480, HIT, cx, cy - 60 * z, far ? 1.6 : 2, true);
-+    run(hot(put(air, 'flash', cx, cy - 40, 1000 * z, 1000 * z)), [{ transform: 'scale(.1)', opacity: 0 }, { transform: 'scale(.9)', opacity: 1, offset: .2 }, { transform: 'scale(1.1)', opacity: 0 }], HIT - 40, 700); burst(HIT);
++    // it cools to black rock; that swells, bursts, and the winner's temple comes up through it. A tall box cut off along the near edge holds the temple
++    const PW = 430 * z, PH = 180 * z, foot = cy + 62 * z, py = foot - PH * .44, rock = img(put(ground, 'pict', cx, py, PW, PH), 'crust'), SET = CRUST - 80; run(rock, [{ transform: 'scale(.55, .5)', opacity: 0 }, { transform: 'scale(1.02)', opacity: 1, offset: .16, easing: 'ease-in-out' }, { transform: 'scale(1)', opacity: 1, offset: .3 }, { transform: 'scale(1.03, 1.08)', opacity: 1, offset: .44 }, { transform: 'scale(1)', opacity: 1, offset: .5 }, { transform: 'scale(1.05, 1.14)', opacity: 1, offset: .58 }, { transform: 'scale(1.04)', opacity: 1, offset: .88, easing: 'ease-in' }, { transform: 'scale(.8, .5)', opacity: 0 }], SET, UP + 420 - SET, 'ease-out', 'none');
++    [-120, 10, 130].forEach((x, i) => smoke(ground, cx + x * z, cy - 20, 170 * z, CRUST - 40 + i * 70, 1000, x * .3, -120, .75));
++    const CH = 700, cut = put(ground, 'pit basin2', cx, foot - CH / 2, PW * .8, CH), CW = PW * .8; cut.style.borderRadius = `0 0 50% 50% / 0 0 ${(62 * z / CH * 100).toFixed(1)}% ${(62 * z / CH * 100).toFixed(1)}%`;
++    const riser = img(inside(cut, 'pict', (bx - cx + CW / 2) / CW * 100, (by_ - foot + CH) / CH * 100, w / CW * 100, h / CH * 100), `${K}-${v}`); run(riser, [{ transform: by(0, 320, w, h), opacity: 1, easing: 'cubic-bezier(.2,.6,.35,1)' }, { transform: by(0, -14, w, h), opacity: 1, offset: .74, easing: 'ease-in-out' }, { transform: by(0, 4, w, h), opacity: 1, offset: .89, easing: 'ease-in-out' }, { transform: 'none', opacity: 1 }], RISE, UP - RISE, 'linear', 'none');
++    during(img(put(ground, 'pict', ...box), `${K}-${v}`), UP, END);
++    splash(ground, cx - 120 * z, foot, 240 * z, RISE - 20, 0, 720); splash(ground, cx + 120 * z, foot, 240 * z, RISE + 60, 1, 720); splash(air, cx, foot + 34 * z, 380 * z, RISE - 20, 0, 620); spray(air, cx, cy, RISE, 16, 1); tremble(HIT + 260, 400, 4);
++    for (let i = 0; i < 11; i++) { const a = (i + .5) / 5.5 - 1; toss(air, 'boulders', 3, i % 3, cx + a * 120 * z, foot - 40, rnd(48, 92) * z, RISE + rnd(0, 60), a * 520, -rnd(420, 820), rnd(850, 1100), { spin: a * 520, cool: .7 }); }
 +
-+    // the lava spits while the old one goes down and as the new one comes up
-+    for (let i = 0; i < 22; i++) { const a = rnd(-1, 1); splash(ground, cx + a * 150 * z, cy + 40 * z * Math.sqrt(1 - a * a), SINK + 80 + i * 55, 1, .72, .8); if (i % 3 === 1) fire(ground, cx + a * 175 * z, cy + rnd(20, 60) * z, 90 * z, SINK + 60 + i * 60, 700, rnd(-20, 20), -90); if (i % 4 === 0) ash(ground, cx + (a < 0 ? -1 : 1) * 190 * z, cy - 60, rnd(100, 140) * z, SINK + 200 + i * 60, 1500, a * 60, -rnd(120, 200), .6); }
-+    splash(air, cx, cy + 20 * z, GONE - 140, 16, .95); splash(air, cx, cy + 30 * z, RISE + 30, 18, 1);
-+    for (let i = 0; i < 12; i++) { const a = (i + .5) / 6 - 1; ash(air, cx + a * 190 * z, foot - 10, rnd(110, 160) * z, UP - 60 + rnd(0, 120), 1100, a * 110, -rnd(20, 70), .7); }
-+
-+    burstOfLight(c, cx, cy - (far ? 60 : 110), UP - 90, far ? .75 : .9, 26);
++    burstOfLight(c, cx, cy - (far ? 120 : 160), UP - 90, far ? .75 : .9, 26);
 +    const tint = color === 'blue' ? ['#2f7dff', '#8fc0ff', '#ffc93c', '#fff'] : ['#f2323f', '#ff8f8f', '#ffc93c', '#fff'];
 +    for (let i = 0; i < 50; i++) { const w = rnd(26, 42), h = w * .6, el = put(air, 'bit', cx, cy - 60, w, h), a = Math.PI * (far ? rnd(-.1, 1.5) : -Math.random()), r0 = rnd(180, 620), dx = Math.cos(a) * r0, dy = Math.sin(a) * r0 * (far ? .6 : 1), r = rnd(0, 360), q = (x, y, t, f) => `${by(x, y, w, h)} rotate(${(r + t).toFixed(0)}deg) scaleY(${f})`; el.style.background = tint[i % 4];
 +      run(el, [{ transform: q(0, 0, 0, 1), opacity: 0, easing: 'cubic-bezier(.1,.7,.4,1)' }, { opacity: 1, offset: .05 }, { transform: q(dx * .85, dy, 200, .3), opacity: 1, offset: .34, easing: 'ease-in' }, { transform: q(dx + 18, dy + 110, 290, 1), offset: .55 }, { transform: q(dx - 16, dy + 220, 380, .3), offset: .76 }, { transform: q(dx + 12, dy + 340, 470, 1), opacity: 0 }], UP - 60 + rnd(0, 120), rnd(1500, 1850), 'linear'); }

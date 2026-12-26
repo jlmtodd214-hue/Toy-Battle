@@ -1,9 +1,10 @@
-"""The pictures for the Volcanic Jungle's win: python3 tools/render/lavawin2d.py <picture> [folder where the two boards are kept between runs]
-  lava2d-w-{far,near}-{r,b}.webp  each temple in both colours, cut out (boxes: BOX)
-  lava2d-w-bare-{far,near}.webp   the jungle where it stood      lava2d-w-cracks-{far,near}.webp  glowing cracks in it, three stages
-  lava2d-w-hot-{far,near}.webp    its shape, molten              lava2d-w-pit.webp  the lava it sinks into; -lip.webp  the near edge of that
-  lava2d-w-jet.webp  the fountain, two shapes    lava2d-w-bomb.webp  a burning rock    lava2d-w-globs.webp  drops of lava and hot stones
-  lava2d-w-bits-{r,b}.webp  blocks of the temple    lava2d-w-ash.webp  dark smoke, four shapes"""
+"""The pictures for the Volcanic Jungle's win, from the four supplied ones (lavawin/*.webp, on green) and the board:
+  python3 tools/render/lavawin2d.py <the board's picture> [folder where the two boards are kept between runs]
+  lava2d-w-{far,near}-{r,b}.webp  each temple in both colours, cut out (boxes: BOX)   lava2d-w-bare-{far,near}.webp  the jungle where it stood
+  Reels, in which the painted lava flows (cells side by side, for ever round):
+  lava2d-w-erupt.webp  the fountain    lava2d-w-wave.webp  the wave, from the front    lava2d-w-edge.webp  its leading edge, from behind
+  lava2d-w-river-{far,near}.webp  the river to each temple (boxes: RIVER)    (4 by 3)    lava2d-w-fall{1,2,3}-{r,b}.webp  the temple as it goes under
+  Pieces: lava2d-w-drops.webp (rocks, then drops), -boulders, -splash, -smoke, -crust.webp, and -bits-{r,b}.webp, blocks off the temple"""
 import os, sys, cv2, numpy as np
 from multiprocessing import Pool
 sys.path.insert(0, 'tools/render')
@@ -16,14 +17,6 @@ def save(n, i, q=88): cv2.imwrite(f'assets/boards/lava2d-w-{n}.webp', i.clip(0, 
 def noise(h, w, c, seed): return cv2.resize(np.random.default_rng(seed).random((max(2, h // c + 2), max(2, w // c + 2)), dtype=np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
 def poly(shape, pts, s=4):  # smooth-edged
     m = np.zeros((shape[0] * s, shape[1] * s), np.uint8); cv2.fillPoly(m, [np.int32(np.float32(pts) * s)], 255); return cv2.resize(m, (shape[1], shape[0]), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
-def over(o, rgb, a):  # paint on a picture with alpha (0 to 1), not premultiplied
-    a = a[..., None] if a.ndim == 2 else a; A = o[..., 3:] ; n = a + A * (1 - a); o[..., :3] = (np.asarray(rgb, np.float32) * a + o[..., :3] * A * (1 - a)) / np.maximum(n, 1e-4); o[..., 3:] = n
-def out(o): return np.dstack([o[..., :3], o[..., 3] * 255])
-LAVA = [np.float32(c) for c in ((14, 20, 120), (10, 62, 232), (20, 140, 255), (70, 220, 255), (205, 250, 255))]  # dark edge to white heat
-def heat(t):
-    t = np.clip(t, 0, 1)[..., None] * 4; r = LAVA[0]
-    for k in range(4): r = r + (LAVA[k + 1] - LAVA[k]) * np.clip(t - k, 0, 1)
-    return r
 def temple(where, g):
     x, y, w, h = BOX[where]; m = poly((h, w), [(a - x, b - y) for a, b in EDGE[where]]); q = g['b'][y + T:y + T + h, x:x + w].astype(np.float32) / 255; hsv = cv2.cvtColor(q, cv2.COLOR_BGR2HSV)
     green = ((hsv[..., 0] > 66) & (hsv[..., 0] < 178) & (hsv[..., 1] > .3)).astype(np.uint8); green = cv2.morphologyEx(green, cv2.MORPH_OPEN, np.ones((3, 3))); n, l, st, _ = cv2.connectedComponentsWithStats(green); green = np.isin(l, [k for k in range(1, n) if st[k, 4] > 40])
@@ -35,86 +28,97 @@ def temples(g):
         # the jungle behind: undergrowth from elsewhere on the board, darker lower down where the ground is bare
         a, b = (g['b'][T + k:T + k + h, 0:195].astype(np.float32) for k in ((1090, 800) if where == 'far' else (840, 1120))); r = np.linspace(0, 1, 60, dtype=np.float32)[None, :, None]; s = np.concatenate([a[:, ::-1][:, :135], a[:, ::-1][:, 135:] * (1 - r) + b[:, :60] * r, b[:, 60:]], 1)[:, :w] * .8; yy, xx = np.mgrid[:h, :w].astype(np.float32); wide = blur(cv2.dilate(m, np.ones((9, 9))), 2.5)
         soil = np.clip((yy / h - .5 + (noise(h, w, 24, 3) - .5) * .16) / .1, 0, 1)[..., None]; dirt = np.float32([56, 66, 104]) * (.8 + noise(h, w, 9, 4)[..., None] * .4); save(f'bare-{where}', np.dstack([s * (1 - soil) + dirt * soil, np.clip(wide, 0, 1) * 255]), 82)
-        glow = np.clip(.42 + .5 * noise(h, w, 34, 8) + .25 * noise(h, w, 13, 9) - .2, 0, 1); save(f'hot-{where}', np.dstack([heat(glow), m * 255]), 80)
-        cracks(where, m, w, h)
-def cracks(where, m, w, h):
-    """Branching lines from where the bombs hit; a stage holds all of the one before."""
-    rng = np.random.default_rng(5); s = 3; hits = [(.36, .5), (.66, .62), (.5, .24)]; sheet = []; lines = np.zeros((h * s, w * s), np.float32)
-    def walk(p, a, n, wd):
-        for i in range(n):
-            a += rng.uniform(-.95, .95); q = p + np.float32([np.cos(a), np.sin(a) * .9]) * rng.uniform(15, 27); cv2.line(lines, tuple(int(c * s) for c in p), tuple(int(c * s) for c in q), 1, max(1, int(wd * s * (1 - i / (n + 1)))), cv2.LINE_AA)
-            if wd > 4 and rng.random() < .3: walk(q, a + rng.choice([-1, 1]) * rng.uniform(.6, 1.1), n - i - 1, wd * .62)
-            p = q
-    for k, (fx, fy) in enumerate(hits):
-        for j in range(5): walk(np.float32([fx * w, fy * h]), j * 1.257 + rng.uniform(-.3, .3), 5, 7.5)
-        l = cv2.resize(lines, (w, h), interpolation=cv2.INTER_AREA); o = np.zeros((h, w, 4), np.float32); near = np.clip(blur(l, 7) * 1.7, 0, 1)
-        over(o, LAVA[1], near * .75); over(o, (12, 16, 44), np.clip(blur(l, 1.7) * 2.1, 0, 1)); over(o, heat(.55 + .45 * l), np.clip(l * 1.25, 0, 1)); o[..., 3] *= m; sheet.append(out(o))
-    save(f'cracks-{where}', np.concatenate(sheet, 1), 84)
-def pit():
-    W, H = 760, 420; s = 2; yy, xx = np.mgrid[:H, :W].astype(np.float32); cx, cy = W / 2, H / 2; A, B = 270, 132; an = np.arctan2((yy - cy) / B, (xx - cx) / A); r = np.hypot((xx - cx) / A, (yy - cy) / B)
-    wob = sum(a * np.sin(n * an + p) for n, a, p in ((3, .03, .4), (5, .028, 2.1), (8, .02, 4.2), (13, .013, 1.0))); d = (1 + wob - r); o = np.zeros((H, W, 4), np.float32)
-    over(o, np.float32([30, 34, 58]) * (.8 + .4 * noise(H, W, 10, 2)[..., None]), np.clip((d + .34 + .1 * noise(H, W, 22, 6)) / .16, 0, 1) * .9)  # scorched ground round it
-    # the rim: stones side by side, lit from the lava within
-    lip = np.zeros((H, W, 4), np.float32); rng = np.random.default_rng(4); n = 30; ring = sorted(range(n), key=lambda k: np.sin(k / n * 6.283))
-    glow = np.zeros((H, W), np.float32)
-    lava = np.clip(d / .02, 0, 1); web = np.abs(noise(H, W, 46, 11) + .5 * noise(H, W, 23, 12) - .75); hot = np.clip(.5 + .5 * np.exp(-(web / .07) ** 2) - .1 * np.clip(1 - d * 3, 0, 1), 0, 1); over(o, heat(hot), lava); over(o, LAVA[1], lava * np.exp(-(d / .09) ** 2) * .8)
-    for k in ring:
-        a = (k + rng.uniform(-.25, .25)) / n * 6.283; w = 1 + float(sum(q * np.sin(m * (a if a < np.pi else a - 6.283) + p) for m, q, p in ((3, .03, .4), (5, .028, 2.1), (8, .02, 4.2)))); X, Y = cx + np.cos(a) * A * (w + .035), cy + np.sin(a) * B * (w + .06); R = rng.uniform(27, 40); up = R * rng.uniform(.62, .85) * (1.15 if np.sin(a) > 0 else .95)
-        c = [(X + np.cos(t) * R * rng.uniform(.86, 1.1), Y + np.sin(t) * R * .62 * rng.uniform(.88, 1.1)) for t in np.linspace(0, 6.283, 9)[:-1]]; body = cv2.convexHull(np.float32(c + [(px, py - up * .6) for px, py in c]))[:, 0]; top = np.float32([(X + (px - X) * .74, Y + (py - Y) * .7 - up * .62) for px, py in c]); mid = np.float32([X, Y])
-        m1, m2 = poly((H, W), body, 2), poly((H, W), top, 2); edge = poly((H, W), [tuple(mid + (q - mid) * 1.09) for q in body], 2); hue = np.float32([66, 52, 72]) * rng.uniform(.9, 1.12)
-        for t in ((o, lip) if np.sin(a) > .12 else (o,)):
-            over(t, (26, 18, 30), edge); over(t, hue * .72, m1); warm = np.clip(1 - np.abs((xx - cx) * -np.cos(a) + (yy - cy) * -np.sin(a) + np.hypot(X - cx, Y - cy) - R * .75) / (R * .6), 0, 1); over(t, (24, 84, 236), m1 * warm * .85); over(t, hue * 1.45, m2); over(t, hue * 1.9, np.clip(m2 - np.roll(m2, 3, 0), 0, 1) * .8)
-    save('pit', out(o), 88); save('lip', out(lip), 88)
-def rock(N, seed, k=.4, fire=True):
-    """A faceted stone with lava in its cracks."""
-    rng = np.random.default_rng(seed); yy, xx = np.mgrid[:N, :N].astype(np.float32); c = N / 2; R = N * k; n = 26; P = np.float32([(c + np.cos(a) * r, c + np.sin(a) * r) for a, r in zip(rng.uniform(0, 6.283, n), R * np.sqrt(rng.uniform(0, 1, n)))]); D = np.stack([np.hypot(xx - p[0], yy - p[1]) for p in P]); I = D.argmin(0); S = np.sort(D, 0); gap = S[1] - S[0]
-    an = np.arctan2(yy - c, xx - c); body = np.clip(R * (1 + .06 * np.sin(3 * an + seed) + .05 * np.sin(5 * an + 2)) - np.hypot(xx - c, yy - c) + .5, 0, 1); sun = -(P[:, 0] - c + (P[:, 1] - c) * 1.3) / R; tone = np.clip(.95 + .42 * sun + rng.uniform(-.1, .1, n), .45, 1.6)[I][..., None]
-    o = np.zeros((N, N, 4), np.float32); over(o, (14, 12, 34), np.clip(blur(cv2.dilate(body, np.ones((5, 5))), .8), 0, 1)); over(o, np.float32([62, 50, 70]) * tone, body); hot = np.exp(-(gap / (N * .014)) ** 2) * (noise(N, N, N // 4, seed + 3) > .3); over(o, LAVA[1], np.clip(blur(hot, N * .025) * 1.4, 0, 1) * body * .85); over(o, heat(.5 + .5 * hot), np.clip(hot * 1.2, 0, 1) * body); return o
-def bomb():
-    N = 256; o = np.zeros((N, N, 4), np.float32); yy, xx = np.mgrid[:N, :N].astype(np.float32); r = np.hypot(xx - 128, yy - 128) / 128; an = np.arctan2(yy - 128, xx - 128)
-    f = np.clip((.88 + .09 * np.sin(7 * an + 1) + .06 * np.sin(11 * an + 3) - r) / .3, 0, 1); over(o, heat(.25 + .7 * f), np.clip(f * 1.6, 0, 1)); q = rock(N, 7, .33); over(o, q[..., :3], q[..., 3]); save('bomb', out(o), 90)
-def globs():
-    N = 128; cells = []; yy, xx = (np.mgrid[:N, :N].astype(np.float32) - 63.5) / 64
-    for k in range(2):  # a round drop, a long one that points up
-        t = np.clip((yy + .85) / 1.7, 0, 1); wide = .5 + .06 * np.sin(np.arctan2(yy, xx) * 3 + 1) if k == 0 else .46 * np.clip(np.sin(np.clip(t, 0, 1) ** 1.5 * np.pi), 0, 1) ** .75 + 1e-3; d = (wide - np.hypot(xx, yy)) if k == 0 else np.where(np.abs(yy) < .85, wide - np.abs(xx), -1); o = np.zeros((N, N, 4), np.float32)
-        over(o, LAVA[0], np.clip((d + .07) / .03, 0, 1)); over(o, heat(.25 + d * 2.1), np.clip(d / .03, 0, 1)); over(o, LAVA[4], np.exp(-(((xx + .14) / .09) ** 2 + ((yy + (.18 if k == 0 else -.12)) / .13) ** 2)) * .9); cells.append(out(o))
-    cells += [out(rock(N, 11, .4)), out(rock(N, 23, .36))]; save('globs', np.concatenate(cells, 1), 90)
-def jet():
-    """The fountain: many streams that fly up and curl over, painted from the dark outer ones to the white core."""
-    W, H = 520, 640; s = 2; cells = []
-    for k in range(2):
-        rng = np.random.default_rng(31 + k); o = np.zeros((H, W, 4), np.float32); st = []
-        for i in range(34):
-            u = rng.uniform(-1, 1); vx, vy = u * 120 + rng.uniform(-14, 14), rng.uniform(.62, 1) * (1 - .35 * abs(u)) * 985; L = rng.uniform(.62, .98); st.append((abs(u), [(W / 2 + u * 20 + vx * t * 1.05, H - 12 - vy * t + 430 * t * t) for t in np.linspace(0, L * vy / 430 * .62, 26)], rng.uniform(13, 23) * (1 - .3 * abs(u))))
-        for grow, tone in ((5, LAVA[0]), (1.5, LAVA[1]), (-4, LAVA[2]), (-9, LAVA[3]), (-13.5, LAVA[4])):
-            m = np.zeros((H * s, W * s), np.uint8)
-            for u, p, wd in st:
-                n = len(p)
-                for i in range(n - 1):
-                    f = i / (n - 1); r = (wd * (1.05 - .5 * f) + (6 * np.sin(np.clip((f - .72) / .28, 0, 1) * np.pi))) + grow - (u * 7 + f * 7 if grow < -3 else 0)
-                    if r > .6: cv2.line(m, tuple(int(c * s) for c in p[i]), tuple(int(c * s) for c in p[i + 1]), 255, int(r * s), cv2.LINE_AA)
-            over(o, tone, cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255)
-        cells.append(out(o))
-    save('jet', np.concatenate(cells, 1), 86)
-def bits():
-    """Blocks broken from the temple: four of gold stone, two in its colour, each a box seen from above."""
-    N = 96; gold, red, blue = (70, 178, 240), (34, 40, 214), (226, 128, 30)
-    for v, tint in (('r', red), ('b', blue)):
-        rng = np.random.default_rng(6); cells = []
-        for k in range(6):
-            c = np.float32(tint if k % 3 == 2 else gold); a = rng.uniform(0, 6.28); w, d, h = rng.uniform(22, 31), rng.uniform(15, 24), rng.uniform(16, 24); u, q = np.float32([np.cos(a), np.sin(a) * .62]), np.float32([-np.sin(a), np.cos(a) * .62]); m = np.float32([N / 2, N / 2 - h / 2]); top = [m + u * w * i + q * d * j for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; o = np.zeros((N, N, 4), np.float32); hull = cv2.convexHull(np.float32(top + [p + (0, h) for p in top]))[:, 0]; mid = hull.mean(0)
-            over(o, c * .22, poly((N, N), [mid + (p - mid) * 1.1 for p in hull]))
-            for i in range(4):
-                e, f = top[i], top[(i + 1) % 4]
-                if (e + f)[1] / 2 > m[1]: over(o, c * (.55 if (e + f)[0] / 2 < m[0] else .72), poly((N, N), [e, f, f + (0, h), e + (0, h)]))
-            over(o, c * 1.04, poly((N, N), top)); over(o, np.minimum(c * 1.3 + 22, 255), poly((N, N), top) - poly((N, N), [m + (p - m) * .84 for p in top]) * .999); cells.append(out(o))
-        save(f'bits-{v}', np.concatenate(cells, 1), 90)
-def ash():
-    i = cv2.imread('assets/boards/trenches2d-w-puffs.webp', -1).astype(np.float32)[440:]; L = i[..., :3].mean(2) / 255; L = np.clip((L - .4) / .5, 0, 1)[..., None]; yy = (np.mgrid[:220, :880][0] / 220)[..., None]; c = np.float32([44, 36, 46]) * (1 - L) + np.float32([112, 100, 112]) * L; c = c + np.float32([10, 70, 190]) * np.clip((yy - .56) / .3, 0, 1) * (.35 + .5 * (1 - L)); save('ash', np.dstack([c, i[..., 3]]), 86)
+SRC = 'tools/render/lavawin/'
+def cutout(name):
+    """A supplied picture without its green: colour, and how much of it shows."""
+    i = cv2.imread(SRC + name + '.webp').astype(np.float32); B, G, R = i[..., 0], i[..., 1], i[..., 2]; e = G - np.maximum(R, B); a = 1 - np.clip((e - 12) / 90, 0, 1); i[..., 1] = np.minimum(G, np.maximum(R, B) * np.where(e > 0, .8, 1)); a = np.clip((a - .15) / .85, 0, 1)
+    solid = (a > .5).astype(np.uint8); return i, a, solid
+def parts(solid, least=60):
+    n, l, st, c = cv2.connectedComponentsWithStats(solid); return l, sorted([(int(st[k, 4]), k, tuple(int(q) for q in st[k, :4])) for k in range(1, n) if st[k, 4] >= least], reverse=True)
+def only(a, l, k):  # one piece with its soft edge
+    return a * blur(cv2.dilate((l == k).astype(np.uint8), np.ones((5, 5))).astype(np.float32), .7)
+def pick(i, a, k):  # smaller, with clean edges
+    q = np.dstack([i * a[..., None], a * 255]); q = cv2.resize(q, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); q[..., :3] /= np.maximum(q[..., 3:], 1) / 255; return q
+def molten(i, s=.84, v=.84):
+    h = cv2.cvtColor(i / 255, cv2.COLOR_BGR2HSV); m = ((h[..., 0] < 54) & (h[..., 1] > s) & (h[..., 2] > v)).astype(np.uint8); return cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3)))
+def reel(i, a, m, vx, vy, k, N=8, wob=None):
+    """N pictures in which what is lava (m) moves by vx, vy each time round: two copies on the way, one fading in as the other fades out.
+    The lava is first painted on beneath the rocks, so that they leave no ghosts."""
+    h, w = a.shape; yy, xx = np.mgrid[:h, :w].astype(np.float32); s = .5; sm = cv2.resize(i, None, fx=s, fy=s, interpolation=cv2.INTER_AREA).clip(0, 255).astype(np.uint8); hole = 1 - cv2.resize(cv2.erode(m, np.ones((3, 3))), (sm.shape[1], sm.shape[0]), interpolation=cv2.INTER_AREA)
+    near = cv2.dilate(m, np.ones((61, 61))); near = cv2.resize(near, (sm.shape[1], sm.shape[0]), interpolation=cv2.INTER_NEAREST); full = cv2.inpaint(sm, ((hole > 0) & (near > 0)).astype(np.uint8), 4, cv2.INPAINT_TELEA); full = cv2.resize(full, (w, h), interpolation=cv2.INTER_CUBIC).astype(np.float32)
+    inside = blur(cv2.erode(m, np.ones((3, 3))).astype(np.float32), 1.4)[..., None]; src = i * inside + full * (1 - inside); f = blur(cv2.erode(m, np.ones((5, 5))).astype(np.float32), 2.2)[..., None]; out = []
+    for n in range(N):
+        t = n / N; o = 0
+        for p in (t, (t + .5) % 1): o = o + (1 - abs(2 * p - 1)) * cv2.remap(src, xx - vx * (p - .5), yy - vy * (p - .5), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+        q, b = i * (1 - f) + o * f, a
+        if wob is not None: dx, dy = wob(xx, yy, t * 6.28319); q, b = (cv2.remap(z, xx + dx, yy + dy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE) for z in (q, a))
+        out.append(pick(q.clip(0, 255), b.clip(0, 1), k))
+    return np.concatenate(out, 1)
+def erupt():
+    i, a, solid = cutout('eruption'); l, P = parts(solid); a0 = only(a, l, P[0][1]); h, w = a.shape; yy, xx = np.mgrid[:h, :w].astype(np.float32); base = np.clip((yy - 1130) / 170, 0, 1); u = (xx - 555) / 420
+    save('erupt', reel(i, a0, molten(i, .8, .8), u * 34 * (1 - base) + u * 60 * base, -92 * (1 - base) + 16 * base, .36, 8, lambda x, y, t: (5 * np.sin(y / 74 + t) * np.clip((1330 - y) / 500, 0, 1), 6 * np.sin(x / 90 + y / 130 + t) * np.clip((1330 - y) / 500, 0, 1))), 84)
+    # what flies loose: six rocks, then six drops, each in the middle of a square
+    dark = lambda k: np.median(i[l == k].max(1)); rest = [p for p in P[1:] if p[0] > 330]; rocks, drops = [p for p in rest if dark(p[1]) < 150][:8], [p for p in rest if dark(p[1]) >= 200]; rocks = [p for p in rocks if p[2][2] < 150][:6]; cells = []
+    for _, k, (x, y, W, H) in rocks + drops[:6]:
+        N = max(W, H) + 12; c = np.zeros((N, N, 4), np.float32); m = only(a, l, k); X, Y = (N - W) // 2, (N - H) // 2; c[Y:Y + H, X:X + W] = np.dstack([i, m * 255])[y:y + H, x:x + W]; c[..., :3] *= c[..., 3:] / 255; c = cv2.resize(c, (112, 112), interpolation=cv2.INTER_AREA if N > 112 else cv2.INTER_CUBIC); c[..., :3] /= np.maximum(c[..., 3:], 1) / 255; cells.append(c)
+    print('rocks', len(rocks), 'drops', len(cells) - len(rocks)); save('drops', np.concatenate(cells, 1), 90)
+def wave():
+    i, a, solid = cutout('wave'); l, P = parts(solid); a = only(a, l, P[0][1]); h, w = a.shape; yy, xx = np.mgrid[:h, :w].astype(np.float32); m = molten(i, .8, .74)
+    # the front: from the crest down, its river fading out behind it
+    fade = np.clip((yy - 330) / 190, 0, 1); fade = fade * fade * (3 - 2 * fade); low = np.clip((yy - 1080) / 160, 0, 1); u = (xx - 540) / 520
+    j, b = i[320:], (a * fade)[320:]; save('wave', reel(j, b, m[320:], (u * 70 * low + 10 * (1 - low))[320:], (78 - 40 * low)[320:], .36, 8, lambda x, y, t: (4 * np.sin(y / 80 - t), 6 * np.sin(x / 120 + t) * np.clip((980 - y) / 400, 0, 1))), 84)
+    # from behind: the flat lobes at its foot, turned over
+    e, b = i[1130:1424][::-1].copy(), a[1130:1424][::-1].copy(); mm = m[1130:1424][::-1].copy(); H = len(e); y2, x2 = np.mgrid[:H, :w].astype(np.float32); f = np.clip((H - y2) / 120, 0, 1) * np.clip((x2 - 6) / 60, 0, 1); save('edge', reel(e, b * f, mm, (x2 - 540) / 9, np.full_like(y2, -46), .36, 8, lambda x, y, t: (3 * np.sin(y / 60 + t), 4 * np.sin(x / 80 + t))), 84)
+    np.save('/tmp/lavawin-tex.npy', strip(i, a))
+def strip(i, a):
+    """The painted river laid out straight, without its rocks: across = shore to shore, down = along it. Its end runs over into its beginning."""
+    W, rows, v = 256, [], 0.; g = i.max(2); rock = cv2.dilate(((g < 175) & (a > .5)).astype(np.uint8), np.ones((15, 15))); i = cv2.inpaint(i.clip(0, 255).astype(np.uint8), rock, 5, cv2.INPAINT_TELEA)
+    for y in range(205, 560):
+        xs = np.where(a[y] > .6)[0]; runs = np.split(xs, np.where(np.diff(xs) > 14)[0] + 1); r = max(runs, key=len); x0, x1 = float(r[0]), float(r[-1]); rows.append((v, y, x0, x1)); v += 1.9 / (x1 - x0)
+    R = np.float32(rows); R[:, 2:] = np.dstack([blur(R[:, k:k + 1], 9) for k in (2, 3)])[:, 0]; n = int(v * W); t = np.arange(n) / W; y, x0, x1 = (np.interp(t, R[:, 0], R[:, k]) for k in (1, 2, 3)); u = np.linspace(.1, .9, W)[None]
+    q = cv2.remap(i, (x0[:, None] + u * (x1 - x0)[:, None]).astype(np.float32), np.repeat(y[:, None], W, 1).astype(np.float32), cv2.INTER_CUBIC).astype(np.float32); m = 90; f = np.linspace(0, 1, m)[:, None, None]; f = f * f * (3 - 2 * f); q[:m] = q[:m] * f + q[-m:] * (1 - f); return q[:-m]
+# the river's way to each temple (board), and its half width there; the box of its picture
+WAY = {'far': [(1165,972,58), (1090,915,72), (1022,825,82), (1000,715,86), (1022,605,84), (1066,505,82), (1108,405,80), (1156,315,80), (1206,236,84)], 'near': [(1160,955,66), (1070,1030,84), (985,1130,92), (925,1225,94), (840,1296,94), (730,1345,94), (610,1385,96), (480,1440,102), (340,1510,110)]}
+RIVER = {'far': (890, 160, 460, 880), 'near': (200, 890, 1080, 760)}
+def river(where):
+    tex = np.load('/tmp/lavawin-tex.npy').astype(np.float32); x0, y0, w, h = RIVER[where]; k = .62; W, H = round(w * k), round(h * k); P = np.float32(WAY[where]); n = len(P); d = np.r_[0, np.cumsum(np.hypot(*np.diff(P[:, :2], axis=0).T))]
+    from scipy.interpolate import CubicSpline
+    from scipy.spatial import cKDTree
+    c = CubicSpline(d, P); s = np.arange(0, d[-1], 1.5); C = c(s); T = c(s, 1)[:, :2]; T /= np.hypot(*T.T)[:, None]; yy, xx = np.mgrid[:H, :W]; Q = np.stack([xx / k + x0, yy / k + y0], -1).reshape(-1, 2); D, I = cKDTree(C[:, :2]).query(Q); off = Q - C[I, :2]; side = (off[:, 0] * T[I, 1] - off[:, 1] * T[I, 0]).reshape(H, W); S2 = (s[I] + (off * T[I]).sum(1)).reshape(H, W); half = C[I, 2].reshape(H, W); D = D.reshape(H, W)
+    PER, N, u = 330, 12, side / half; L, TW = tex.shape[:2]; cells = []
+    for f in range(N):  # it moves on by a twelfth of its pattern each time, shores and all
+        w = (S2 / PER - f / N) * 6.28319; e = half * (1 + .07 * np.sin(w + (side > 0) * 2) + .055 * np.sin(3 * w + (side > 0) * 4)); r = (e - D) * k; al = np.clip(r + .5, 0, 1) * np.clip((S2 + 10) / 110, 0, 1); U = side / e
+        o = cv2.remap(tex, ((U * .5 + .5) * (TW - 1)).clip(0, TW - 1).astype(np.float32), ((w / 6.28319 % 1) * L).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        for d, c, op in ((11, (22, 112, 255), .55), (5, (12, 52, 232), .9), (1.6, (14, 22, 150), .9)): m = (np.clip((d - r) / (d * .5), 0, 1) * op)[..., None]; o = o * (1 - m) + np.float32(c) * m
+        cells.append(np.dstack([o, al * 255]))
+    save(f'river-{where}', np.concatenate([np.concatenate(cells[q:q + 4], 1) for q in (0, 4, 8)]), 80)  # 4 by 3
+FALL = [(20, 645), (672, 1322), (1366, 1994)]  # where each stage stands in the picture
+def fall(n):
+    i, a, solid = cutout('temple'); k = i.shape[1] / 2000; x0, x1 = (round(v * k) for v in FALL[n]); i, a = i[:, x0:x1], a[:, x0:x1]; h, w = a.shape; yy, xx = np.mgrid[:h, :w].astype(np.float32); m = molten(i, .86, .86); pool = np.clip((yy / h - (.66, .5, .5)[n]) / .1, 0, 1); u = (xx - w * .5) / w
+    hsv = cv2.cvtColor(i / 255, cv2.COLOR_BGR2HSV); blue = blur(((hsv[..., 0] > 175) & (hsv[..., 0] < 250) & (hsv[..., 1] > .3)).astype(np.float32), .6)[..., None]; r = hsv.copy(); r[..., 0] = 356; r[..., 1] = np.clip(r[..., 1] * 1.0, 0, .92); r[..., 2] = np.clip(r[..., 2] * .98, 0, 1); red = i * (1 - blue) + cv2.cvtColor(r, cv2.COLOR_HSV2BGR) * 255 * blue
+    if n == 0:  # four blocks broken off it: two of gold, a beam, a stair
+        for v, q in (('b', i), ('r', red)):
+            cells = []
+            for P in ([(133,308),(205,305),(213,345),(205,415),(165,428),(113,400),(118,345)], [(228,238),(275,237),(262,310),(232,362),(212,345)], [(455,312),(520,308),(543,395),(540,432),(470,438),(450,350)], [(303,330),(385,330),(386,372),(310,375)]):
+                P = (np.float32(P) - (x0 / k, 0)) * k; c = np.zeros((h, w), np.uint8); cv2.fillPoly(c, [P.astype(np.int32)], 255, cv2.LINE_AA); g = np.dstack([q, c]); line = cv2.morphologyEx(c, cv2.MORPH_GRADIENT, np.ones((3, 3)))[..., None] / 255; g[..., :3] = g[..., :3] * (1 - line * .7) + np.float32([24, 40, 74]) * line * .7
+                e = ((P.min(0) + P.max(0)) / 2).astype(int); R = 78; cells.append(cv2.resize(np.pad(g, ((R, R), (R, R), (0, 0)))[e[1]:e[1] + 2 * R, e[0]:e[0] + 2 * R], (112, 112), interpolation=cv2.INTER_AREA))
+            save(f'bits-{v}', np.concatenate(cells, 1), 90)
+    for v, q in (('b', i), ('r', red)): save(f'fall{n + 1}-{v}', reel(q, a, m, u * 80 * pool, 34 * (1 - pool) + 20 * pool, .56 / k, 6), 84)
+def pieces():
+    i, a, solid = cutout('pieces'); l, P = parts(solid, 300); mid = lambda p: (p[2][0] + p[2][2] / 2, p[2][1] + p[2][3] / 2)
+    def grab(x, y, W, H, k): return pick(i[y:y + H, x:x + W], a[y:y + H, x:x + W], k)
+    big = sorted([p for p in P if p[0] > 20000], key=lambda p: (round(mid(p)[1] / 330), mid(p)[0])); print([p[2] for p in big]); cells = []
+    for _, k, (x, y, W, H) in big[:3]:
+        N = max(W, H) + 8; c = np.zeros((N, N, 4), np.float32); X, Y = (N - W) // 2, (N - H) // 2; c[Y:Y + H, X:X + W] = np.dstack([i, only(a, l, k) * 255])[y:y + H, x:x + W]; c = pick(c[..., :3], c[..., 3] / 255, 240 / N)[:240, :240]; cells.append(c)
+    save('boulders', np.concatenate(cells, 1), 90)
+    cells = [cv2.resize(np.dstack([i, a * 255])[375:700, x:x + 520], (416, 260), interpolation=cv2.INTER_AREA) for x in (14, 508)]; save('splash', np.concatenate(cells, 1), 90)
+    save('smoke', grab(1020, 366, 500, 366, .8), 88); save('crust', grab(425, 715, 695, 290, .9), 90)
 def job(n):
+    if isinstance(n, tuple): return globals()[n[0]](n[1])
     if n != 'temples': return globals()[n]()
     g, keep = {}, sys.argv[2] if len(sys.argv) > 2 else ''
     for v in 'rb': f = f'{keep}/g_{v}.npy'; g[v] = np.load(f) if keep and os.path.exists(f) else J.ground(sys.argv[1], v)
     temples(g)
 if __name__ == '__main__':
-    with Pool(4) as p: p.map(job, ('temples', 'pit', 'jet', 'bomb', 'globs', 'bits', 'ash'), 1)
+    with Pool(4) as p: p.map(job, ('wave', 'erupt', 'temples', 'pieces', ('fall', 0), ('fall', 1), ('fall', 2)), 1); p.map(job, (('river', 'far'), ('river', 'near')), 1)
+    os.remove('/tmp/lavawin-tex.npy')
