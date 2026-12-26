@@ -1,6 +1,7 @@
 # The home screen's little models of the maps. python3 m4.py [map…] writes o-<map>.png (the model), o-<map>-1.png… (what moves) and a-<map>.png (all together)
 import sys
 from m3 import *
+import arena
 np.seterr(all='ignore')
 F=lambda n:Image.open(f'full-{n}.png').convert('RGB')
 def scene(n,ground_=.42):
@@ -134,22 +135,7 @@ def hills():
     P_('hole_r',-.37,-.075,.40,foot=.90);P_('hole_b',.37,-.075,.40,foot=.90)
     for f,x,y,w in(('hay',.50,-.235,.15),('barrel',-.50,-.23,.085),('barrel',-.435,-.265,.075),('bush',-.29,-.27,.11),('bush',.30,-.26,.11),('bush',0,-.0,.13),('bush',0,-.285,.10),('boulder',.40,-.28,.06)):P_(f,x,y,w)
     c.move('puff1',-.08,.42,.22,z=.22,sh=0,kind='drift');c.move('puff2',.16,.42,.17,z=.32,sh=0,kind='drift2',flip=True);go()
-def stadium():
-    c,P_,G_,D_,go=scene('stadium2d');N=dict(FOUR,p=(0,-.01));m={'nodes':N,'edges':[['HR','a'],['HR','c'],['b','HB'],['d','HB']]+[[k,'p'] for k in('a','b','c','d')]}
-    for f,x,w in(('tow_r',-.44,.17),('tow_r',-.24,.145),('tow_b',.24,.145),('tow_b',.44,.17)):c.put(f,x,.335,w,z=-.02,sh=0,flip=x>0)
-    c.put('tree_',-.34,.345,.13,z=-.01,sh=0);c.put('tree_',.34,.345,.13,z=-.01,sh=0);c.put('tree_',-.08,.345,.13,z=-.01,sh=0);c.put('tree_',.08,.345,.13,z=-.01,sh=0)
-    def stands(u,v): # wooden stands with bunting
-        V=v[:,None,None];k=(u*26)%1;o=mix(col(190,116,58),col(112,62,32),V)*(1-.4*np.clip(1-np.minimum(k,1-k)*14,0,1))[None,:,None]*(.92+.16*((np.floor(u*26)*7%5)/5))[None,:,None];o=np.broadcast_to(o,(len(v),len(u),3)).copy()
-        for a,b in((0,.09),(.86,1.)):o=mix(o,mix(col(236,170,94),col(166,98,46),(V-a)/(b-a)),np.clip((V-a)*60,0,1)*np.clip((b-V)*60,0,1))
-        p=(u*8)%1;tri=((v[:,None]-.12)/.44+np.abs(p-.5)[None]*2)<1;tri&=v[:,None]>.12;cc=np.where((np.floor(u*8)%2==0)[None,:,None],col(222,44,48),col(38,104,226));o=np.where(tri[...,None],cc*(1.1-.5*V),o);ri=(np.abs((v[:,None]-.12)/.44+np.abs(p-.5)[None]*2-1)<.09)&(v[:,None]>.12);return np.where(ri[...,None],col(255,212,96),o)
-    tp=tile(F('hills2d').crop((560,2520,1120,2900)),*BIGTOP);d=ImageDraw.Draw(tp);d.rounded_rectangle([34,34,1465,BIGTOP[1]-35],110,outline=(240,252,226),width=9);d.ellipse([560,238,940,618],outline=(240,252,226),width=9);c.slab(0,0,BW,BH,.10,-T,0,tp,stands)
-    roads(c,m,.066,.003,path((240,204,136),(212,164,92)))
-    gp=rr(256,12,(0,(176,112,52)),(6,(236,186,110)),(32,(180,122,60)),(37,(110,196,60)));ImageDraw.Draw(gp).ellipse([120,120,136,136],fill=(236,255,220))
-    for k in 'abcdp':x,y=N[k];D_(y,lambda x=x,y=y:pad(c,x,y,.15,.14,.008,.036,gp,flat((214,154,82),(142,88,42))))
-    for t,x,cc in(('r',-.38,(190,26,34)),('b',.38,(32,96,214))):
-        D_(-.03,lambda x=x,cc=cc:pad(c,x,-.05,.30,.27,.134,.035,disc(300,(0,(226,170,92)),(20,(255,244,220)),(32,cc)),flat((214,154,82),(142,88,42)),.4));P_('hoops_'+t,x,-.052,.27,z=.035,foot=.97,sh=0)
-    P_('hay',.50,-.25,.13);P_('hay',-.50,-.25,.13,flip=True);P_('barrel',-.40,-.285,.07);P_('barrel',.40,-.285,.07)
-    c.move('rid1',-.12,.38,.21,z=.13,sh=0,kind='glide',foot=.9);c.move('rid2',.12,.38,.20,z=.21,sh=0,kind='glide2',foot=.9);go()
+def stadium():arena.stadium(scene,roads,pad,path,rr,disc,flat,F)
 def pool():
     c,P_,G_,D_,go=scene('pool2d')
     tl=tile(F('pool2d').crop((700,2420,1300,2830)),*BIGTOP);wat=tile(crop('pool2d-r',(620,980,900,1240)).resize((300,300)) if 0 else crop('bay2d-r-bot',(420,260,1130,860)).resize((560,470)),*BIGTOP);web=Image.open(A+'pool2d-web.webp').convert('RGBA').resize((520,520));w2=Image.new('RGBA',BIGTOP)
