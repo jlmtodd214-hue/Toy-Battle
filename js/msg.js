@@ -36,36 +36,34 @@ function slim(state) {
   return s;
 }
 
-// Links end with ".<length>z" so they always finish on a letter: Messages tends to leave a
-// trailing "-" or "_" out of the tappable link, which would cut off the game data.
-// `page` picks what the link shows in Messages: '' = your move, 'challenge.html', 'result.html' (see tools/pages.py).
-export async function linkFor(game, fromColor, page = '') {
+// A link's game data is only letters and digits, because Messages can cut a link short at a "-", "_" or "." in it:
+// "9", its length (three base-36 digits), then the data with - _ Q written as Q0 Q1 Q2.
+// `page` picks what the link shows in Messages: 'move.html', 'challenged.html' or 'over.html' (see tools/pages.py).
+export async function linkFor(game, fromColor, page = 'move.html') {
   const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: slim(game.state) };
-  const data = await encode(env);
-  return `${new URL(`./${page}`, location.href.split(/[?#]/)[0])}#g=${data}.${data.length.toString(36)}z`;
+  const data = (await encode(env)).replace(/[-_Q]/g, (c) => `Q${'-_Q'.indexOf(c)}`);
+  return `${new URL(`./${page}`, location.href.split(/[?#]/)[0])}#g=9${data.length.toString(36).padStart(3, '0')}${data}`;
 }
 
 export function readHash() {
-  const m = location.hash.match(/^#g=([A-Za-z0-9_.-]+)$/);
+  const m = location.hash.match(/^#g=(.+)$/);
   return m ? m[1] : null;
 }
 
-// Decode a link's game data. Also repairs older links (no end marker) whose last
-// "-" or "_" characters were dropped by the messaging app.
+// Decode a link's game data, whatever was stuck on behind it. Also reads the older links, "<data>.<length>z" and plain
+// "<data>", and repairs those whose last "-" or "_" characters were dropped by the messaging app.
 export async function decodeLink(code) {
-  const dot = code.lastIndexOf('.');
-  if (dot > 0) {
-    const data = code.slice(0, dot), want = parseInt(code.slice(dot + 1, -1), 36);
-    const fixed = data.length < want ? data + '-'.repeat(want - data.length) : data;
-    for (const cand of data.length < want ? candidates(data, want - data.length) : [fixed]) {
-      try { return await decode(cand); } catch { /* try next */ }
-    }
-    throw new Error('damaged link');
+  if (code[0] === '9') {
+    const n = parseInt(code.slice(1, 4), 36), data = code.slice(4, 4 + n);
+    if (!(data.length === n)) throw new Error('cut link');
+    return decode(data.replace(/Q([012])/g, (_, k) => '-_Q'[k]));
   }
-  for (const cand of [code, ...candidates(code, 1), ...candidates(code, 2)]) {
+  const [, data, rest] = code.match(/^([\w-]*)(.*)$/s), end = rest.match(/^\.([0-9a-z]+)z/);
+  const want = end && !rest.startsWith(`.${data.length.toString(36)}z`) ? parseInt(end[1], 36) - data.length : 0;
+  for (const cand of want > 0 ? candidates(data, want) : end ? [data] : [data, ...candidates(data, 1), ...candidates(data, 2)]) {
     try { return await decode(cand); } catch { /* try next */ }
   }
-  throw new Error('damaged link');
+  throw new Error('cut link');
 }
 function candidates(data, n) {
   if (n <= 0) return [data];

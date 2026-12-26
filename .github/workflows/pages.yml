@@ -27,7 +27,7 @@ jobs:
       - name: Collect the site files (skip dev tools and tests)
         run: |
           mkdir _site
-          cp -r index.html challenge.html result.html manifest.webmanifest sw.js css js assets icons _site/
+          cp -r index.html challenge.html result.html move.html challenged.html over.html manifest.webmanifest sw.js css js assets icons _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

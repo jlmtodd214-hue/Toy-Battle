@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MAP_LIST, MAPS } from '../js/maps.js';
 import * as E from '../js/engine.js';
+import * as Msg from '../js/msg.js';
 import { makeRound, flight, PATHS } from '../js/show.js';
 import { botTurnActions, expertAction } from '../js/bot.js';
 import { toSim, dealer, SKIP } from '../js/bot-sim.js';
@@ -300,6 +301,21 @@ test('the bot uses its abilities unless leaving them is clearly better', () => {
 test('link pages match index.html apart from their preview', () => {
   const strip = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').split('\n').filter((l) => !/og:(title|description|image)"|name="description"/.test(l)).join('\n');
   for (const f of ['challenge.html', 'result.html']) assert.equal(strip(f), strip('index.html'), `${f}: run python3 tools/pages.py`);
+  for (const f of ['move.html', 'challenged.html', 'over.html']) assert.equal(strip(f).replace(/  <script>[^]*?<\/script>\n/, ''), strip('index.html'), `${f}: run python3 tools/pages.py`);
+});
+
+// links: read whatever was stuck on behind them, in the new kind and the older ones; a cut link is refused
+globalThis.location = { href: 'https://toys.test/play/' };
+const older = (code) => { const d = code.slice(4).replace(/Q([012])/g, (_, k) => '-_Q'[k]); return `${d}.${d.length.toString(36)}z`; };
+const linkResults = [];
+for (let i = 0, s = E.newGame({ mapId: 'fort', seed: 5 }); i < 40 && s.phase !== 'over'; i++, s = E.apply(s, botAction(s, 'normal'))) {
+  const url = await Msg.linkFor({ id: 'abc', names: { red: 'Zoë', blue: 'B' }, state: s }, 'red'), code = url.split('#g=')[1], old = older(code);
+  const opens = async (c) => Msg.decodeLink(c).then((o) => o.s.turn === s.turn && o.n.red === 'Zoë', () => false);
+  linkResults.push({ url, good: await Promise.all([code, `${code}.`, `${code} hey`, `${code}hey`, old, `${old}.`, `${old}hey`, old.slice(0, old.lastIndexOf('.'))].map(opens)), cut: await Promise.all([1, 10, 300].map((n) => opens(code.slice(0, -n)))) });
+}
+test('game links hold only letters and digits, survive extra text behind them, and a cut one is refused', () => {
+  assert.ok(linkResults.length > 20);
+  for (const { url, good, cut } of linkResults) { assert.match(url, /\/move\.html#g=9[A-Za-z0-9]+$/); assert.deepEqual([good, cut], [Array(8).fill(true), Array(3).fill(false)]); }
 });
 
 test('every Quidditch show has both riders and the snitch, and opens differently from the last', () => {

@@ -411,7 +411,7 @@ function sendSheet(v, g, invite = false) {
     const a = ev.target.closest('[data-act]')?.dataset.act;
     if (a !== 'msg-send' && a !== 'msg-copy') return;
     ev.stopPropagation();
-    const url = await Msg.linkFor(g, g.myColor, over ? 'result.html' : opp === 'Friend' ? 'challenge.html' : ''); // (still 'Friend' = they have not answered yet)
+    const url = await Msg.linkFor(g, g.myColor, over ? 'over.html' : opp === 'Friend' ? 'challenged.html' : 'move.html'); // (still 'Friend' = they have not answered yet)
     // Only the link: Messages turns any words sent with it into a second bubble, and its preview says what it is.
     if (a === 'msg-send' && navigator.share) {
       try { await navigator.share({ url }); layer.innerHTML = ''; v.renderOverlay(); } catch { /* cancelled */ }
@@ -421,10 +421,22 @@ function sendSheet(v, g, invite = false) {
   };
 }
 
+// Part of the link went missing on its way here, and the game with it.
+function cutLink() {
+  screen(`
+    <header class="topbar">${backBtn('home')}<h2>Link cut off</h2></header>
+    <div class="form">
+      <h3>Part of this link is missing</h3>
+      <p>It got cut off on its way to you, so this move can't be opened. Your games are safe.</p>
+      <p>Ask your friend to open your game, tap the menu button at the top left, then <b>Send move link again</b>.</p>
+      <button class="btn go big" data-nav="msg">${icon('chat')}My message games</button>
+    </div>`);
+}
+
 async function openFromLink(code) {
   history.replaceState(null, '', './' + location.search);
   let env;
-  try { env = await Msg.decodeLink(code); } catch { toast('That game link is damaged or incomplete.'); return home(); }
+  try { env = await Msg.decodeLink(code); } catch { return cutLink(); }
   const s = env.s, local = Msg.get(env.id);
   if (local) {
     if (Msg.progress(s) < Msg.progress(local.state)) { toast("That's an older move. Opening the latest one."); return playMsg(local); }

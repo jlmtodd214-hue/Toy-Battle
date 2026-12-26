@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#1f0d04">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Toybox">
+  <title>Toybox Tactics</title>
+  <meta name="description" content="Tap to play your first move.">
+  <meta property="og:title" content="You've been challenged to Toybox Tactics!">
+  <meta property="og:description" content="Tap to play your first move.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://jlmtodd214-hue.github.io/Toy-Battle/assets/og-challenge.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/toybox-192.png">
+  <link rel="apple-touch-icon" href="icons/toybox-180.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preload" href="assets/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/nunito-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="js/app.js">
+  <link rel="modulepreload" href="js/engine.js">
+  <link rel="modulepreload" href="js/maps.js">
+  <link rel="modulepreload" href="js/board.js">
+  <link rel="modulepreload" href="js/troops.js">
+  <link rel="modulepreload" href="js/looks.js">
+  <link rel="modulepreload" href="js/game.js">
+  <link rel="modulepreload" href="js/net.js">
+  <link rel="modulepreload" href="js/config.js">
+  <link rel="modulepreload" href="js/msg.js">
+  <link rel="modulepreload" href="js/names.js">
+  <link rel="modulepreload" href="js/abilities.js">
+  <link rel="modulepreload" href="js/sfx.js">
+  <link rel="modulepreload" href="js/paint.js">
+  <link rel="modulepreload" href="js/layout.js">
+  <link rel="modulepreload" href="js/layout-flat.js">
+  <link rel="modulepreload" href="js/morph.js">
+  <link rel="modulepreload" href="js/icons.js">
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    (function (c) {
+      if (c.slice(0, 4) !== '#g=9') return;
+      var n = parseInt(c.slice(4, 7), 36), d = c.slice(7, 7 + n), missing = n - d.length;
+      if (!missing) d = d.replace(/Q([012])/g, function (_, k) { return '-_Q'[k]; });
+      history.replaceState(null, '', location.pathname + location.search + '#g=' + d + '.' + (d.length + missing).toString(36) + 'z');
+    })(location.hash);
+  </script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
