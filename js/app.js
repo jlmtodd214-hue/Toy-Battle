@@ -407,6 +407,7 @@ function sendSheet(v, g, invite = false) {
     <button class="btn go big" data-act="msg-send">${icon('chat')}Send in Messages</button>
     <button class="btn" data-act="msg-copy">${icon('link')}Copy link</button>`);
   const layer = v.root.querySelector('.sheet-layer');
+  layer.classList.add('sending');
   layer.onclick = async (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
     if (a !== 'msg-send' && a !== 'msg-copy') return;
@@ -414,7 +415,7 @@ function sendSheet(v, g, invite = false) {
     const url = await Msg.linkFor(g, g.myColor, over ? 'end.html' : opp === 'Friend' ? 'new.html' : 'turn.html'); // (still 'Friend' = they have not answered yet)
     // Only the link: Messages turns any words sent with it into a second bubble, and its preview says what it is.
     if (a === 'msg-send' && navigator.share) {
-      try { await navigator.share({ url }); layer.innerHTML = ''; v.renderOverlay(); } catch { /* cancelled */ }
+      try { await navigator.share({ url }); v.closeSheet(); } catch { /* cancelled */ }
       return;
     }
     try { await navigator.clipboard.writeText(url); toast('Link copied. Paste it into Messages.'); } catch { prompt('Copy this link and send it:', url); }

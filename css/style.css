@@ -283,6 +283,14 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .tally .up { animation: tallyUp .5s .45s cubic-bezier(.3, .7, .3, 1) both; }
 @keyframes tallyUp { 0% { transform: scale(1); } 40% { transform: scale(1.4); } 100% { transform: scale(1); } }
 @keyframes fade { from { opacity: 0; } }
+/* the send message: a slower slide with a soft bounce, and it slides away again */
+.sheet-layer.sending .sheet { animation: sheetIn .42s both; }
+.sheet-layer.leaving > * { pointer-events: none; }
+.sheet-layer.leaving .sheet { animation: sheetOut .26s cubic-bezier(.5, 0, .9, .6) forwards; }
+.sheet-layer.leaving .sheet-bg { animation: fadeOut .26s forwards; }
+@keyframes sheetIn { from { transform: translateY(105%); animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 68% { transform: translateY(-9px); animation-timing-function: cubic-bezier(.4, 0, .4, 1); } to { transform: none; } }
+@keyframes sheetOut { to { transform: translateY(108%); } }
+@keyframes fadeOut { to { opacity: 0; } }
 @keyframes up { from { transform: translateY(105%); } }
 @keyframes rise { from { transform: translateY(18px); opacity: 0; } }
 .app-toast { position: fixed; left: 50%; top: calc(86px + var(--safe-t)); transform: translateX(-50%); width: max-content; max-width: min(88%, 420px); padding: 11px 18px; border: 2px solid #0000; border-radius: 16px; z-index: 99; font-weight: 800; text-align: center; color: var(--cream); animation: fade .25s;

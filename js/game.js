@@ -504,7 +504,16 @@ export class GameView {
   }
 
   // ------------------------------------------------------------ sheets
+  // Close what is open. The send message slides back down first (see .sheet-layer.sending).
+  closeSheet() {
+    const layer = this.$('.sheet-layer'), el = layer.querySelector('.sheet');
+    const done = () => { layer.classList.remove('sending', 'leaving'); layer.innerHTML = ''; this.renderOverlay(); };
+    if (!el || !layer.classList.contains('sending') || calm()) return done();
+    layer.classList.add('leaving');
+    setTimeout(() => { if (el.isConnected) done(); else layer.classList.remove('leaving'); }, 260);
+  }
   sheet(html) {
+    this.$('.sheet-layer').classList.remove('sending', 'leaving');
     this.$('.sheet-layer').innerHTML = `<div class="sheet-bg" data-act="close-sheet"></div><div class="sheet">${html}<button class="btn ghosty" data-act="close-sheet">Close</button></div>`;
   }
 
@@ -726,7 +735,7 @@ export class GameView {
       case 'replay': { const t = lastTurn(this.s); return t && this.playTurn(t, () => { this.wasMine = true; }); } // no second "Your turn!"
       case 'dismiss-recap': this.recap = null; this.recent = new Set(); return this.render();
       case 'do-draw': this.$('.sheet-layer').innerHTML = ''; sfx('draw'); return this.act({ type: 'draw' });
-      case 'close-sheet': this.$('.sheet-layer').innerHTML = ''; return this.renderOverlay();
+      case 'close-sheet': return this.closeSheet();
       case 'jam-ok': { this.$('.sheet-layer').innerHTML = ''; const f = this.afterJam; this.afterJam = null; return f?.(); }
       case 'ready': this.passScreen = false; this.showRecapFor(this.s); return this.render();
       case 'see-board': this.dismissedOver = true; return this.render();
