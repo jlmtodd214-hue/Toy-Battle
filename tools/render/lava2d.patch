@@ -1,5 +1,5 @@
 diff --git a/css/style.css b/css/style.css
-index ab8a684..05de2c2 100644
+index ab8a684..9ecaad9 100644
 --- a/css/style.css
 +++ b/css/style.css
 @@ -375,7 +375,7 @@ img.troop-art { width: 100%; height: 100%; object-fit: contain; display: block;
@@ -11,6 +11,115 @@ index ab8a684..05de2c2 100644
  .game[data-theme="attic"] { background: #33221a; }
  .game[data-theme="bay"] { background: #d9e1e8; }
  .game[data-theme="trenches"] { background: #cfa962; }
+@@ -920,6 +920,29 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ @keyframes windRoll { 0% { transform: translateX(-300%); } 17.31%, 100% { transform: translateX(2000%); } }
+ @keyframes windSpin { 17.31%, 100% { transform: rotate(2640deg); } }
+ @keyframes windHop { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 1.20% { transform: translateY(-30%); animation-timing-function: cubic-bezier(.6,0,.8,.4); } 2.40% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 3.41% { transform: translateY(-20%); animation-timing-function: cubic-bezier(.6,0,.8,.4); } 4.42% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 5.87% { transform: translateY(-44%); animation-timing-function: cubic-bezier(.6,0,.8,.4); } 7.31% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 8.37% { transform: translateY(-24%); animation-timing-function: cubic-bezier(.6,0,.8,.4); } 9.42% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 10.77% { transform: translateY(-38%); animation-timing-function: cubic-bezier(.6,0,.8,.4); } 12.12% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 13.27% { transform: translateY(-26%); animation-timing-function: cubic-bezier(.6,0,.8,.4); } 14.42% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 15.87% { transform: translateY(-34%); animation-timing-function: cubic-bezier(.6,0,.8,.4); } 17.31% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 100% { transform: translateY(0); } }
++/* the Volcanic Jungle (renderLava): creeping lava, bubbles that swell and burst, glowing rocks, smoke, embers and palms */
++.volcano div { position: absolute; }
++.volcano .molten { overflow: hidden; }
++.volcano .vein1, .volcano .vein2 { left: 0; top: 0; }
++.volcano .vein1 { opacity: 1; animation: seaDrift 58s linear infinite; }
++.volcano .vein2 { opacity: .6; animation: seaCross 41s linear infinite; }
++.volcano .crust, .volcano .heat, .volcano .fumes { inset: 0; }
++.volcano .heat { opacity: .1; animation: lavaHeat 5.2s ease-in-out infinite; }
++.volcano .fumes { opacity: .85; }
++.volcano .left { transform: scaleX(-1); }
++.volcano .fume { opacity: 0; animation: cosySmoke 11s linear infinite; }
++.volcano .blub { opacity: 0; transform-origin: 50% 70%; animation: lavaBlub 7s linear infinite; }
++.volcano .burst { opacity: 0; animation: lavaBurst 7s linear infinite; }
++.volcano .frond { animation: palmSway 6s ease-in-out infinite; }
++.volcano .cinder { border-radius: 50%; opacity: 0; background: radial-gradient(circle, #fff3b0 0 22%, #ffb52e 40%, #ff6a0088 62%, #ff5a0000 72%); animation: lavaCinder 5s linear infinite; }
++.volcano .c1 { animation-name: lavaCinder1; }
++.volcano .c2 { animation-name: lavaCinder2; }
++@keyframes lavaHeat { 0%, 100% { opacity: .08; } 50% { opacity: .55; } }
++@keyframes lavaBlub { 0% { opacity: 0; transform: scale(.1); animation-timing-function: ease-out; } 6% { opacity: 1; transform: scale(.3, .24); animation-timing-function: ease-in-out; } 22% { transform: scale(.72, .6); animation-timing-function: ease-in-out; } 30% { transform: scale(.68, .66); animation-timing-function: ease-in-out; } 40% { opacity: 1; transform: scale(1, .92); animation-timing-function: ease-out; } 42.5% { opacity: 0; transform: scale(1.22, 1.04); } 100% { opacity: 0; transform: scale(1.22, 1.04); } }
++@keyframes lavaBurst { 0%, 40% { opacity: 0; transform: translateY(12%) scale(.7); animation-timing-function: ease-out; } 43% { opacity: .95; transform: translateY(12%) scale(1); animation-timing-function: ease-out; } 58%, 100% { opacity: 0; transform: translateY(12%) scale(1.9); } }
++@keyframes lavaCinder { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 8% { opacity: 1; transform: translate(25%, -81%) scale(1.1); } 35% { opacity: .95; transform: translate(118%, -384%) scale(1); } 65% { opacity: .7; transform: translate(56%, -732%) scale(.8); } 100% { opacity: 0; transform: translate(161%, -1116%) scale(.35); } }
++@keyframes lavaCinder1 { 0% { opacity: 0; transform: translate(0, 0) scale(.4); } 8% { opacity: 1; transform: translate(-31%, -68%) scale(.9); } 35% { opacity: .9; transform: translate(-130%, -322%) scale(.85); } 65% { opacity: .65; transform: translate(-37%, -608%) scale(.7); } 100% { opacity: 0; transform: translate(-118%, -930%) scale(.3); } }
++@keyframes lavaCinder2 { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 8% { opacity: 1; transform: translate(12%, -93%) scale(1.3); } 35% { opacity: 1; transform: translate(-50%, -434%) scale(1.15); } 65% { opacity: .75; transform: translate(81%, -837%) scale(.9); } 100% { opacity: 0; transform: translate(25%, -1302%) scale(.4); } }
+ /* nobody has touched the board for a while (stir in js/game.js) */
+ .resting .flow * { animation-play-state: paused !important; }
+ /* the Shire (renderShire): falling water, a turning wheel, flags, haze and butterflies */
+diff --git a/js/board.js b/js/board.js
+index 5a3e5bd..c4fc055 100644
+--- a/js/board.js
++++ b/js/board.js
+@@ -11,6 +11,7 @@ import { GLOW } from './glow.js';
+ import { PITCH } from './pitch.js';
+ import { POOL } from './pool.js';
+ import { PLANTS } from './wind.js';
++import { PALMS } from './lava.js';
+ import { FLAT_LAYOUT } from './layout-flat.js';
+ 
+ // Image space of the rendered boards (square; see tools/render).
+@@ -277,6 +278,35 @@ export function renderPool(m, flip) {
+   return `<div class="flow" aria-hidden="true"><div class="river sea wet" style="left:${by(x0, W)};top:${by(y0, W)};width:${by(w, W)};height:${by(h, W)};background:url(${img('water')}) 0 0 / 100% 100%">${dive}${net(1)}${net(2)}${jets}<img ${ready} src="${img(`${flip ? 'b' : 'r'}-land`)}" alt="">${parts('ball').map(float).join('')}${parts('duck').map(float).join('')}${parts('palm0').map(palm).join('')}${parts('palm1').map(palm).join('')}</div></div>`;
+ }
+ 
++// The Volcanic Jungle (tools/render/lavaflow2d.py): two nets of bright veins creep across each other over the lava, bubbles swell
++// and burst in it, and the rocks and bridges lie over it as a cut-out that glows and dims. Smoke rises from the clefts, embers
++// from the lava, and the palms sway, each over the undergrowth behind it.
++const MOLTEN = {
++  pools: [[196, 160, 600, 620], [836, 806, 640, 690]], // x, y, width, height; the second lies below the first in every picture
++  bubbles: [[[521, 281, 75], [264, 262, 50], [620, 283, 50], [639, 545, 60], [594, 607, 55], [520, 707, 58], [725, 710, 50], [419, 400, 42]],
++    [[964, 962, 72], [1052, 1437, 80], [944, 1019, 52], [1002, 1253, 58], [932, 1354, 50], [1387, 955, 38], [1118, 1307, 42], [1161, 947, 40]]], // x, y, size
++  embers: [[480, 300], [655, 300], [610, 580], [500, 715], [730, 690], [300, 285], [960, 980], [1060, 930], [1000, 1260], [1060, 1440], [1390, 975], [1130, 1290]],
++  smoke: [[1150, 925, 1.35, 7, 1], [425, 300, .95, 6]], // x, y, size, puffs, drifts to the left?
++};
++export function renderLava(m, flip) {
++  if (m.id !== 'lava2d') return '';
++  const T = -240, H = 2000, img = (n) => `assets/boards/lava2d-${n}.webp`, by = (a, b) => `${+(a / b * 100).toFixed(3)}%`, box = (x, y, w, h, X = 0, Y = T, A = W, B = H) => `left:${by(x - X, A)};top:${by(y - Y, B)};width:${by(w, A)};height:${by(h, B)}`;
++  const bit = (n) => `background:url(${img('bits')}) ${n * 25}% 0 / 500% 100%`, N = 800;
++  const pools = MOLTEN.pools.map(([x, y, w, h], k) => {
++    const pic = (n) => `background:url(${img(n)}) 0 ${k * 100}% / ${by(640, w)} ${by(1310, h)}`;
++    const net = (n) => `<div class="vein${n}" style="width:${by(w + N, w)};height:${by(h + N, h)};--x:${by(-N, w + N)};--y:${by(-N, h + N)};background:url(${img('veins')}) ${n === 2 ? 37 : 0}% 0 / ${by(N, w + N)} ${by(N, h + N)};animation-delay:${-k * 23}s"></div>`;
++    const bubbles = MOLTEN.bubbles[k].map(([a, b, d], i) => { const t = `animation-duration:${(6.2 + (i * 5 % 7) * .55).toFixed(2)}s;animation-delay:${(-(i * 2.3 + k * 1.1)).toFixed(1)}s`, at = box(a - d / 2, b - d / 2, d, d, x, y, w, h); return `<div class="blub" style="${at};${bit(0)};${t}"></div><div class="burst" style="${at};${bit(1)};${t}"></div>`; }).join('');
++    return `<div class="molten" style="${box(x, y, w, h)};${pic('lava')}">${net(1)}${net(2)}${bubbles}<div class="crust" style="${pic('rocks')}"></div><div class="heat" style="${pic('heat')};animation-delay:${-k * 2.6}s"></div></div>`;
++  }).join('');
++  const [sw, sh] = PALMS.sheet, cut = (w, h, u, v) => `background:url(${img('palms')}) ${by(u, sw - w)} ${by(v, sh - h)} / ${by(sw, w)} ${by(sh, h)}`;
++  const palms = PALMS.at.map(([x, y, w, h, , , , , u, v]) => `<div style="${box(x, y, w, h)};${cut(w, h, u, v)}"></div>`).join('')
++    + PALMS.at.map(([x, y, w, h, cx, cy, u, v], i) => `<div class="frond" style="${box(x, y, w, h)};${cut(w, h, u, v)};transform-origin:${by(cx - x, w)} ${by(cy - y, h)};animation-duration:${(5.2 + i * 5 % 7 * .37).toFixed(2)}s;animation-delay:${(-i * 1.7).toFixed(1)}s"></div>`).join('');
++  const smoke = MOLTEN.smoke.map(([x, y, k, n, left]) => `<div class="fumes${left ? ' left' : ''}">${Array.from({ length: n }, (_, i) => `<div class="fume" style="${box((left ? W - x : x) - 65 * k, y - 72 * k, 130 * k, 130 * k)};${bit(2 + i % 3)};animation-delay:${(-11 * i / n).toFixed(2)}s"></div>`).join('')}</div>`).join('');
++  const embers = MOLTEN.embers.map(([x, y], i) => `<div class="cinder c${i % 3}" style="${box(x - 8, y - 8, 16, 16)};animation-duration:${(4.6 + i * 3 % 5 * .5).toFixed(1)}s;animation-delay:${(-i * 1.3).toFixed(1)}s"></div>`).join('');
++  const ready = `onload="const l=(n)=>{const s=new Image;s.src='assets/boards/lava2d-'+n+'.webp';return s.decode()};Promise.all(['lava','veins','rocks','heat','palms'].map(l)).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
++  return `<div class="flow" aria-hidden="true"><div class="river volcano" style="${box(0, T, W, H, 0, 0, W, W)}">${pools}${palms}${smoke}${embers}<img ${ready} src="${img('bits')}" alt="" style="width:0;height:0"></div></div>`;
++}
++
+ // Wind over a 2D board (tools/render/wind2d.py): now and then a veil of sand blows past behind the towers, the plants lean,
+ // pennants ripple on the castles and a tumbleweed rolls by. From Blue's end the wind comes from the other side.
+ const VEILS = [[1, -70, 1, 31, 4], [2, 250, .9, 37, 21], [1, 560, 1.1, 34, 13], [2, 930, 1.15, 29, 25], [1, 1270, 1.2, 41, 33]]; // picture, y, size, seconds, head start
+diff --git a/js/game.js b/js/game.js
+index 268e1d9..2ca1291 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -2,7 +2,7 @@
+ import * as E from './engine.js';
+ import { hasWin, playWin, winReady } from './win.js';
+ import { MAPS, SPECIALS, specialName } from './maps.js';
+-import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
++import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
+ import { playShow } from './show.js';
+ import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
+ import { patch } from './morph.js';
+@@ -205,7 +205,7 @@ export class GameView {
+     const highlight = this.highlights();
+     const key = m.id + flip;
+     if (this.staticKey !== key) {
+-      this.$('.bl-static').innerHTML = renderStatic(m, { flip }) + renderFlow(m) + renderGlow(m, flip) + renderRiver(m, flip) + renderSea(m, flip) + renderPool(m, flip) + renderWind(m, flip) + renderShire(m, flip) + renderYard(m, flip) + renderPitch(m, flip) + renderCity(m, flip); this.staticKey = key;
++      this.$('.bl-static').innerHTML = renderStatic(m, { flip }) + renderFlow(m) + renderGlow(m, flip) + renderRiver(m, flip) + renderSea(m, flip) + renderPool(m, flip) + renderLava(m, flip) + renderWind(m, flip) + renderShire(m, flip) + renderYard(m, flip) + renderPitch(m, flip) + renderCity(m, flip); this.staticKey = key;
+       this.$('.bl-air').innerHTML = renderRiders(m);
+       this.stopShow?.(); this.stopShow = m.id === 'stadium2d' ? playShow(this.root) : null;
+       this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}-blur.webp`, document.baseURI).href})`);
+diff --git a/js/lava.js b/js/lava.js
+new file mode 100644
+index 0000000..0bd8de9
+--- /dev/null
++++ b/js/lava.js
+@@ -0,0 +1,3 @@
++// The palms that sway on the Volcanic Jungle's 2D board, made by tools/render/lavaflow2d.py.
++// at: x, y, width, height, the middle of the crown (x, y), and on the sheet: the crown, the undergrowth behind it.
++export const PALMS = {"sheet":[1200,970],"at":[[100,-44,233,167,218,31,768,488,0,657],[1268,221,175,130,1358,276,484,0,661,0],[1054,226,111,88,1096,276,0,488,113,488],[85,242,168,125,165,294,235,657,405,657],[868,329,122,95,930,363,520,488,644,488],[973,378,120,99,1031,428,846,347,968,347],[1321,359,243,175,1440,438,575,657,820,657],[1355,558,183,136,1450,615,0,834,185,834],[1047,641,145,125,1126,694,226,488,373,488],[376,934,129,99,436,978,911,176,1042,176],[622,992,133,106,692,1043,0,347,135,347],[542,1051,154,139,622,1123,270,347,426,347],[84,1163,184,136,179,1220,370,834,556,834],[635,1211,130,110,697,1253,582,347,714,347],[405,1281,158,130,475,1341,591,176,751,176],[450,1529,240,174,570,1604,0,0,242,0],[973,1557,188,144,1071,1612,211,176,401,176],[1156,1544,209,169,1254,1616,838,0,0,176]]};
 diff --git a/js/layout-flat.js b/js/layout-flat.js
 index cb50218..110501a 100644
 --- a/js/layout-flat.js
@@ -34,10 +143,10 @@ index 5a4cd0c..a9fe625 100644
  export const specialName = (m, type) => m?.specialNames?.[type] || SPECIALS[type]?.name;
  
 diff --git a/sw.js b/sw.js
-index 2bdeee7..98cf339 100644
+index 2bdeee7..d8f2fa8 100644
 --- a/sw.js
 +++ b/sw.js
-@@ -1,6 +1,6 @@
+@@ -1,11 +1,11 @@
  // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
  // phones then fetch the new files in the background and switch over (see the end of js/app.js).
 -const VERSION = 'tt-v309';
@@ -45,6 +154,12 @@ index 2bdeee7..98cf339 100644
  const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
  const SHELL = [
    './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+   'js/app.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/game.js', 'js/net.js', 'js/config.js',
+-  'js/msg.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js',
++  'js/msg.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+   'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp',
 diff --git a/tests/engine.test.mjs b/tests/engine.test.mjs
 index 77ddc00..7ebf0df 100644
 --- a/tests/engine.test.mjs
