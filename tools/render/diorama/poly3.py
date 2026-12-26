@@ -21,6 +21,8 @@ for t,s in(('r','fort2d-r~'),('b','fort2d-b~')):
     a=np.array(Image.open(A+f'attic2d-crypt-{t}n.webp').convert('RGBA').crop((0,0,300,300)))
     if t=='b':x=np.arange(300)[None]*np.ones((300,1));y=x.T;q=(y>140)&((x<62)|(x>255))&(a[...,2].astype(int)>a[...,0].astype(int)+45);q=cv2.dilate(q.astype(np.uint8),np.ones((7,7)))>0;a[q,3]=0 # without the banners cut in half
     Image.fromarray(a).save(f'crypt_{t}.png')
+    n='tow_'+('b' if t=='r' else 'r')+'.png';a=np.array(Image.open(n));k=Image.new('L',(a.shape[1]*4,a.shape[0]*4));ImageDraw.Draw(k).polygon([(x*4,y*4) for x,y in((0,0),(270,0),(270,205),(229,208),(219,222),(219,240),(204,350),(201,390),(188,400),(165,406),(140,405),(112,398),(92,386),(52,222),(30,205),(0,205))],fill=255) # only the tower's own round wall
+    a[...,3]=np.minimum(a[...,3],np.array(k.resize((a.shape[1],a.shape[0]),Image.LANCZOS)));Image.fromarray(a).save(n)
     for a,b in(('ship',f'rocket2d-w-ship-near-{t}'),('pyr',f'lava2d-w-near-{t}'),('sand',f'trenches2d-w-near-{t}'),('plane',f'trenches2d-w-front-{t}')):Image.open(A+b+'.webp').convert('RGBA').save(f'{a}_{t}.png')
 P('oak','hills2d',(1120,120,1600,740),[(20,230),(45,180),(75,150),(110,100),(170,85),(250,60),(310,42),(370,48),(430,75),(462,130),(470,200),(468,290),(440,340),(420,390),(380,420),(355,455),(362,560),(280,560),(300,500),(290,440),(240,370),(160,340),(60,320),(30,280)],8)
 P('bush','hills2d',(730,2230,880,2360),[(22,45),(30,25),(48,10),(65,22),(82,0),(98,8),(115,28),(125,45),(122,65),(95,76),(60,80),(30,72)],5)

@@ -66,8 +66,7 @@ def stadium(scene,roads,pad,path,rr,disc,flat,F):
     c,P_,G_,D_,go=scene('stadium2d');c.a[:]=0;c.shade(.01,-.07,-T,OA*.98,OB*.92,.42,40,(6,8,30),True)
     top=lambda t:NT*.036*float(high(t))
     for s in(-1,1):
-        cc='r' if s<0 else 'b'
-        for t,w in((np.pi/2+.42,.155),(np.pi/2+.98,.175)):x=(OA+.012)*np.cos(t);c.put('tow_'+cc,s*abs(x),(OB+.012)*np.sin(t),w,z=top(t)-.085,sh=0,flip=s>0)
+        cc='r' if s<0 else 'b';t=np.pi/2+.42;c.put('tow_'+cc,s*abs((OA+.012)*np.cos(t)),(OB+.012)*np.sin(t),.155,z=top(t)-.085,sh=0,flip=s>0)
     wall(c);stands(c,False)
     for t in np.linspace(.12,np.pi-.12,15):
         if abs(np.cos(t))>.06:c_=(218,40,46) if np.cos(t)<0 else (40,104,226);flag(c,(OA-.004)*np.cos(t),(OB-.004)*np.sin(t),top(t)+.022,c_,.8,np.cos(t)<0)
@@ -85,5 +84,7 @@ def stadium(scene,roads,pad,path,rr,disc,flat,F):
     def near():
         stands(c,True)
         for t in list(np.linspace(np.pi+.28,1.5*np.pi-.28,4))+list(np.linspace(1.5*np.pi+.28,2*np.pi-.28,4)):flag(c,(OA-.004)*np.cos(t),(OB-.004)*np.sin(t),top(t),(218,40,46) if np.cos(t)<0 else (40,104,226),.62,np.cos(t)<0)
+        # and a tower on the near side of each half, outside the wall
+        for s in(-1,1):t=-.80;x,y=s*(OA+.035)*np.cos(t),(OB+.035)*np.sin(t);cc=(190,26,34) if s<0 else (32,96,214);c.shade(x+.01,y-.015,-T,.115,.10,.40,14,(6,8,30),True);c.slab(x,y,.165,.15,.074,-T,-T+.032,disc(256,(0,(255,216,120)),(12,(214,154,82)),(26,cc)),flat((226,160,84),(134,80,38)));c.put('tow_'+('r' if s<0 else 'b'),x,y-.045,.175,z=-T+.032,sh=0,flip=s>0,foot=1)
     D_(-9,near)
     c.move('rid1',-.10,.30,.19,z=.27,sh=0,kind='glide',foot=.9);c.move('rid2',.12,.30,.18,z=.34,sh=0,kind='glide2',foot=.9);go()
