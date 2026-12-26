@@ -382,7 +382,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false } = {}) {
       const showDrawn = drewThisTurn && drawn.length;
       if (showDrawn) v.toast(`You drew: ${drawn.map((id) => TROOPS[E.typeOf(id)].name).join(', ')}`);
       clearTimeout(v.sendTimer);
-      v.sendTimer = setTimeout(() => { if (v === view) sendSheet(v, g); }, showDrawn ? 2000 : 600); // otherwise just long enough to see the toy land
+      v.sendTimer = setTimeout(() => { if (v === view) sendSheet(v, g); }, showDrawn ? 2000 : s.log.some((e) => e.kind === 'region' && e.turn === s.turn - 1) ? 1400 : 600); // otherwise just long enough to see the toy land (or the coins)
     },
     onExit: () => msgHome(),
     onMenu: (v) => gameMenu(v, {

@@ -2,9 +2,10 @@
 import * as E from './engine.js';
 import { hasWin, playWin, winReady } from './win.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
-import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, lay, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
+import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
 import { playShow } from './show.js';
 import { lastTurn } from './replay.js';
+import { between, change } from './moves.js';
 import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
@@ -92,7 +93,7 @@ export class GameView {
     <div class="game">
       <svg class="flat-defs" width="0" height="0" aria-hidden="true"><defs>${FLAT_DEFS}</defs></svg>
       <header class="hud hud-top"></header>
-      <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div><div class="bl-air"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
+      <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div><div class="bl-fx"></div><div class="bl-air"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
       <footer class="hand-area chest">
         <div class="chest-lid">
           <div class="prompt"></div>
@@ -105,6 +106,7 @@ export class GameView {
           <div class="rack-meter"></div>
         </div>
       </footer>
+      <div class="fx-layer"></div>
       <div class="turn-banner"></div>
       <div class="sheet-layer"></div>
     </div>`;
@@ -121,12 +123,10 @@ export class GameView {
   // ------------------------------------------------------------ updates
   setState(s, { animate = true } = {}) {
     this.stopReplay();
-    const prev = this.s;
-    this.fresh = animate ? this.diffNodes(prev, s) : new Set();
-    this.s = s;
+    const prev = this.s, events = animate ? between(prev, s) : [];
     if (s.current !== prev.current || s.phase === 'over') { this.sel = null; this.ghost = null; this.pushFrom = null; }
-    if (animate && s.phase === 'over' && prev.phase !== 'over') this.celebrate();
-    this.render();
+    const show = (placed) => { this.s = s; this.fresh = placed; if (animate && s.phase === 'over' && prev.phase !== 'over') this.celebrate(s.reason === 'medals' ? 900 : 500); this.render(); }; // the last coins land first
+    if (events) change(this, events, prev, s, show); else show(this.diffNodes(prev, s));
   }
 
   // A toy that arrives drops in, and its ring gives softly under it (as does any ring it lands on). Played on the
@@ -150,8 +150,6 @@ export class GameView {
   // (this.s) stays as it is; `shown` is what the board draws meanwhile.
   async playTurn({ start, steps }, then) {
     const run = this.replay = {}, on = () => this.replay === run && this.root.isConnected, pause = (ms) => new Promise((r) => { setTimeout(r, ms); run.skip = r; });
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, move = (el, frames, ms) => (calm ? null : el?.animate(frames, { duration: ms, fill: 'forwards' }));
-    const L = lay(this.m, this.viewer === 'blue').nodes, top = (n) => this.$(`.bl-dyn .stack[data-node="${n}"]`);
     const clear = () => { for (const el of this.$('.toast-layer').children) el.animate([{ opacity: 1 }, { opacity: 0 }], 180).onfinish = () => el.remove(); }; // one note at a time
     run.end = () => { clear(); this.stopReplay(); then?.(); this.render(); };
     this.sel = null; this.ghost = null; this.pushFrom = null; this.shown = start; this.render();
@@ -162,21 +160,12 @@ export class GameView {
     let at = null;
     for (const [i, { events, after }] of steps.entries()) {
       if (!on()) return;
-      const e = events[0], leaves = ['smash', 'retreat'].includes(e.kind), gone = [];
+      const e = events[0], was = this.shown;
       clear();
       for (const x of events) if (x.kind !== 'place') this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
-      if (leaves) { // the toy is knocked away, or lifted off
-        const st = top(e.node), ring = [...(st?.querySelectorAll('.team-ring') || [])].pop();
-        gone.push(move(st?.querySelector('.token'), e.kind === 'smash' ? [{ transform: 'none', opacity: 1 }, { offset: .25, transform: 'scale(1.16, .72)', opacity: 1, easing: 'ease-out' }, { transform: 'translateY(-95px) rotate(32deg) scale(.5)', opacity: 0 }] : [{ transform: 'none', opacity: 1 }, { offset: .25, transform: 'scale(1.06, .92)', opacity: 1, easing: 'ease-in' }, { transform: 'translateY(-120px) scale(1.15)', opacity: 0 }], 480), move(ring, [{ opacity: 1 }, { offset: .3, opacity: 1 }, { opacity: 0 }], 480));
-        sfx('tap'); await pause(calm ? 0 : 470); if (!on()) return;
-      }
-      this.shown = after; this.fresh = new Set(e.kind === 'place' ? [e.node] : []); this.render(); gone.forEach((a) => a?.cancel());
+      change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
       if (e.kind === 'place') { at = e.node; sfx('place'); }
-      if (e.kind === 'push') { // it slides over
-        const [ax, ay] = L[e.node], [bx, by] = L[e.dest], st = top(e.dest), from = `translate(${ax - bx}px, ${ay - by}px)`;
-        for (const el of [st?.querySelector('.token'), [...(st?.querySelectorAll('.team-ring') || [])].pop()]) if (el && !calm) el.animate([{ transform: from, easing: 'cubic-bezier(.45, 0, .3, 1)' }, { offset: .82, transform: `translate(${(bx - ax) * .04}px, ${(by - ay) * .04}px)`, easing: 'ease-in-out' }, { transform: 'none' }], 620);
-        sfx('tap');
-      }
+      if (['push', 'smash', 'retreat'].includes(e.kind)) sfx('tap');
       if (e.kind === 'draw') { sfx('draw'); if (e.src === 'draw' && at) this.beam(at); }
       if (events.some((x) => x.kind === 'region')) sfx('medal');
       await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : 1300);
@@ -287,7 +276,7 @@ export class GameView {
 
     // my HUD
     const turnText = s.phase === 'over' ? 'Game over'
-      : this.passScreen ? '' : s.current === me ? (s.pending ? 'Resolve effect' : 'Your turn') : `${esc(this.o.names[op])}'s turn`;
+      : this.passScreen ? '' : s.current === me ? (s.pending ? 'Use your ability' : 'Your turn') : `${esc(this.o.names[op])}'s turn`;
     // your own HUD is part of the lid: coin sockets carved either side of the lock, turn sign, discard button
     const active = s.current === me && s.phase !== 'over', got = P[me].medals, half = Math.ceil(m.objective / 2);
     const sockets = (from, to) => Array.from({ length: to - from }, (_, i) => `<i class="${from + i < got ? 'won' : ''}"></i>`).join('');
@@ -349,6 +338,7 @@ export class GameView {
       })).join('') || '<div class="empty-hand">No Troops in your chest — draw!</div>');
     }
     this.layoutHand();
+    this.shownHand = this.passScreen ? null : { color: me, ids: [...P[me].rack] };
 
     this.renderPrompt();
     this.renderOverlay();
@@ -369,6 +359,12 @@ export class GameView {
     this.handStep = CARD_STEP * u;
     cards.forEach((c, i) => c.style.setProperty('--x', `${(i * this.handStep).toFixed(1)}px`));
     this.slideHand(this.handPos);
+  }
+
+  // Slides the row so that cards a to b are in view (as many as fit).
+  reveal(a, b) {
+    const pos = this.handPos || 0;
+    if (b > pos + HAND_SHOWN - 1 || a < pos) this.slideHand(Math.min(a, Math.max(0, b - HAND_SHOWN + 1)));
   }
 
   // Runs on every frame of a swipe: only moves the finished row, so nothing is measured or redrawn.

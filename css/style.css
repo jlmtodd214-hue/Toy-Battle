@@ -728,6 +728,16 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .msg.half { width: 100%; min-height: 76px; padding: 8px 8px 8px 74px; text-align: left; cursor: pointer; animation: none; }
 .msg.half h4 { margin-top: 2px; }
 .msg.half:active { transform: translateY(2px) scale(.98); filter: brightness(1.15); }
+/* things on their way (js/moves.js): toys leaving the board, coins to the sockets, cards from the pile */
+.bl-fx, .fx-layer, .deal { pointer-events: none; }
+.bl-fx svg.board { position: absolute; inset: 0; }
+.fx-layer { position: absolute; inset: 0; z-index: 14; }
+.coin-fly { position: absolute; will-change: transform; }
+.coin-fly img { display: block; width: 100%; height: 100%; will-change: transform; filter: drop-shadow(0 2px 2px #0007); }
+.lid-coins i.coming, .rim-coins i.coming { background: radial-gradient(circle at 50% 65%, #6b2e08, #2a0f02 75%); box-shadow: inset 0 2px 3px #000d, 0 1px 0 #ffbf7a77; }
+.deal { position: absolute; z-index: 1; will-change: transform; }
+.game .chest .deal .card-back { width: 100%; height: 100%; box-sizing: border-box; border-radius: 12px; border: 3px solid #0b1024; box-shadow: inset 0 2px 0 #fff6, 3px 5px 9px #1a0004cc; }
+.deal .card-back span { display: none; }
 /* pop-up notes over the board, in the same dress */
 .game .toast { background: linear-gradient(#4a210c, #260f04) padding-box, linear-gradient(#ffe38a, #a8651a) border-box; border: 1.5px solid #0000; color: #f6e6c8; border-radius: 14px; box-shadow: 0 0 0 1.5px #2a0f02, 0 5px 12px #0009; }
 .game .toast.gold { background: linear-gradient(#ffe489, #f0ae2e 55%, #d98f1f); color: #552a02; }
