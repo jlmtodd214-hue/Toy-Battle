@@ -13,6 +13,8 @@ const HAND_SHOWN = 4, CARD_STEP = 203; // cards shown in full; card spacing in c
 const ICON_BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21M9 5V3H15V5M5 6L6.5 21H17.5L19 6M10 10V17M14 10V17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ICON_MENU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H20M4 12H20M4 18H20" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
 const ICON_REPLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 9.2A7.6 7.6 0 1 1 4.6 14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M3.2 3.6L4.4 10.6L11 8.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+// each ability in two or three words, for choosing which goes first
+const DOES = { 1: 'Draw 2', 2: 'Place 1 more', 3: 'Smash 1', 5: 'Blast 1', 6: 'Draw 1', retreat: 'Bring 1 back', draw: 'Draw 1', push: 'Push 1 away', revive: 'Revive 1', snipe: 'Pin a card', mystery: 'Random ability' };
 const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
 import { sfx } from './sfx.js';
 
@@ -457,6 +459,10 @@ export class GameView {
       const pic = typeof pd.src === 'number' ? face(pd.src, this.viewer) : icon(pd.src);
       const ask = (title, text, btns = '', skip = true) => panel('effect', pic, src, title, text, btns + (skip && !pd.mandatory ? btn('skip', 'Skip', 'quiet') : ''));
       switch (pd.kind) {
+        case 'order': { // two halves: tap the ability that goes first
+          const half = (first, pic, name, does) => `<button class="msg half" data-act="first" data-first="${first}">${pic}<div class="msg-txt"><small>${name}</small><h4>${does}</h4></div></button>`;
+          html = `<div class="which"><b>Which goes first?</b><div>${half('troop', face(pd.src, this.viewer), TROOPS[pd.src].name, DOES[pd.src])}${half('base', icon(pd.special), specialName(this.m, pd.special), DOES[pd.special])}</div></div>`; break;
+        }
         case 'draw': html = ask(`Draw ${pd.n} Troop${pd.n > 1 ? 's' : ''}?`, 'From your reserve.', btn('use', 'Draw', 'go')); break;
         case 'steal': html = ask('Blast a Troop?', "Discards 1 random Troop from your opponent's rack.", btn('use', 'Blast!', 'go')); break;
         case 'extra': html = ask('Place 1 extra Troop', 'Pick a card, then a base.'); break;
@@ -716,6 +722,11 @@ export class GameView {
       case 'cancel': this.ghost = null; return this.render();
       case 'skip': return this.act({ type: 'choose', skip: true });
       case 'use': return this.act({ type: 'choose', use: true });
+      case 'first': { // tapping a half that needs nothing more to be chosen uses it at once
+        const { first } = el.dataset; sfx('tap'); this.act({ type: 'choose', first });
+        const now = this.s.pending, src = first === 'troop' ? 'number' : 'string';
+        return now?.kind && ['draw', 'steal'].includes(now.kind) && typeof now.src === src && now.src !== 'mystery' ? this.act({ type: 'choose', use: true }) : undefined;
+      }
       case 'push-back': this.pushFrom = null; return this.render();
       case 'replay': { const t = lastTurn(this.s); return t && this.playTurn(t, () => { this.wasMine = true; }); } // no second "Your turn!"
       case 'dismiss-recap': this.recap = null; this.recent = new Set(); return this.render();

@@ -207,29 +207,28 @@ export function pushDestinations(s, from) {
   return m.adj[from].filter((n) => !m.nodes[n].hq);
 }
 
-function startTroopEffect(s, e) {
+// What a character's ability would ask its player now, or null when there is nothing it can do.
+function troopEffect(s, e) {
   const c = s.current;
-  if (topOf(s, e.node) !== e.id) return; // no longer visible
+  if (topOf(s, e.node) !== e.id) return null; // no longer visible
   switch (e.t) {
     case 1: case 6: {
       const n = drawableCount(s, c, e.t === 1 ? 2 : 1);
-      if (n) s.pending = { kind: 'draw', n, src: e.t, node: e.node };
-      break;
+      return n ? { kind: 'draw', n, src: e.t, node: e.node } : null;
     }
-    case 2: {
-      if (anyPlacement(s, c)) s.pending = { kind: 'extra', src: 2, node: e.node };
-      break;
-    }
+    case 2: return anyPlacement(s, c) ? { kind: 'extra', src: 2, node: e.node } : null;
     case 3: {
       const targets = enemyNeighbors(s, c, e.node);
-      if (targets.length) s.pending = { kind: 'smash', src: 3, node: e.node, targets };
-      break;
+      return targets.length ? { kind: 'smash', src: 3, node: e.node, targets } : null;
     }
-    case 5: {
-      if (s.players[other(c)].rack.length) s.pending = { kind: 'steal', src: 5, node: e.node };
-      break;
-    }
+    case 5: return s.players[other(c)].rack.length ? { kind: 'steal', src: 5, node: e.node } : null;
   }
+  return null;
+}
+
+function startTroopEffect(s, e) {
+  const c = s.current;
+  s.pending = troopEffect(s, e);
   // A jinx (from a mystery tower) cancels the next character ability this player would get.
   if (s.pending && s.players[c].jam) {
     s.pending = null;
@@ -238,63 +237,70 @@ function startTroopEffect(s, e) {
   }
 }
 
-function startBaseEffect(s, e) {
-  const c = s.current;
-  const m = mapOf(s);
-  if (topOf(s, e.node) !== e.id) return;
-  const p = s.players[c];
-  switch (e.special) {
+// The same for a special base (a mystery tower always does something, but what is luck: see startBaseEffect).
+function baseEffect(s, e) {
+  const c = s.current, p = s.players[c], opp = s.players[other(c)], src = e.special, node = e.node;
+  if (topOf(s, node) !== e.id) return null;
+  switch (src) {
     case 'retreat': {
-      if (p.rack.length >= RACK_MAX) break;
+      if (p.rack.length >= RACK_MAX) return null;
       const targets = Object.keys(s.stacks).filter((n) => {
         const t = topOf(s, n);
-        return n !== e.node && t && ownerOf(t) === c;
+        return n !== node && t && ownerOf(t) === c;
       });
-      if (targets.length) s.pending = { kind: 'retreat', src: 'retreat', node: e.node, targets };
-      break;
+      return targets.length ? { kind: 'retreat', src, node, targets } : null;
     }
-    case 'draw': {
-      if (drawableCount(s, c, 1)) s.pending = { kind: 'draw', n: 1, src: 'draw', node: e.node };
-      break;
-    }
+    case 'draw': return drawableCount(s, c, 1) ? { kind: 'draw', n: 1, src, node } : null;
     case 'push': {
-      const targets = enemyNeighbors(s, c, e.node).filter((n) => pushDestinations(s, n).length);
-      if (targets.length) s.pending = { kind: 'push', src: 'push', node: e.node, targets };
-      break;
+      const targets = enemyNeighbors(s, c, node).filter((n) => pushDestinations(s, n).length);
+      return targets.length ? { kind: 'push', src, node, targets } : null;
     }
     case 'revive': {
-      if (p.rack.length >= RACK_MAX) break;
+      if (p.rack.length >= RACK_MAX) return null;
       const targets = [...new Set(s.discard.filter((id) => ownerOf(id) === c))];
-      if (targets.length) s.pending = { kind: 'revive', src: 'revive', node: e.node, targets };
-      break;
+      return targets.length ? { kind: 'revive', src, node, targets } : null;
     }
-    case 'mystery': {
-      // 1 of 3 random abilities (only ones that can do something right now)
-      const opp = s.players[other(c)];
-      const mine = [...new Set(s.discard.filter((id) => ownerOf(id) === c))];
-      const options = [];
-      if (p.rack.length < RACK_MAX && mine.length) options.push('revive');
-      if (opp.rack.length) options.push('pick');
-      options.push('jam');
-      const ability = options[Math.floor(rand(s) * options.length)];
-      log(s, { kind: 'mystery', color: c, ability });
-      if (ability === 'revive') s.pending = { kind: 'revive', src: 'mystery', ability, node: e.node, targets: mine };
-      else if (ability === 'pick') s.pending = { kind: 'pick', src: 'mystery', ability, node: e.node, cards: [...opp.rack] };
-      else { opp.jam = true; log(s, { kind: 'jam', color: c }); }
-      break;
-    }
-    case 'snipe': {
-      const opp = s.players[other(c)];
-      if (opp.rack.length > opp.locked.length) s.pending = { kind: 'snipe', src: 'snipe', node: e.node, mandatory: true };
-      break;
-    }
+    case 'snipe': return opp.rack.length > opp.locked.length ? { kind: 'snipe', src, node, mandatory: true } : null;
+    case 'mystery': return { kind: 'mystery' };
   }
-  void m;
+  return null;
 }
+
+function startBaseEffect(s, e) {
+  const c = s.current, p = s.players[c], pd = baseEffect(s, e);
+  if (pd?.kind !== 'mystery') { s.pending = pd; return; }
+  // 1 of 3 random abilities (only ones that can do something right now)
+  const opp = s.players[other(c)];
+  const mine = [...new Set(s.discard.filter((id) => ownerOf(id) === c))];
+  const options = [];
+  if (p.rack.length < RACK_MAX && mine.length) options.push('revive');
+  if (opp.rack.length) options.push('pick');
+  options.push('jam');
+  const ability = options[Math.floor(rand(s) * options.length)];
+  log(s, { kind: 'mystery', color: c, ability });
+  if (ability === 'revive') s.pending = { kind: 'revive', src: 'mystery', ability, node: e.node, targets: mine };
+  else if (ability === 'pick') s.pending = { kind: 'pick', src: 'mystery', ability, node: e.node, cards: [...opp.rack] };
+  else { opp.jam = true; log(s, { kind: 'jam', color: c }); }
+}
+
+// A character with an ability on a special base: its player says which of the two goes first. When only the base can do
+// something now it goes first by itself, as it may give the character something to do. (Drawing twice needs no order.)
+function chooseOrder(s) {
+  const e = s.queue.troop[0], b = baseOf(s, e);
+  if (!b || e.asked || s.players[s.current].jam) return false;
+  const B = baseEffect(s, b); if (!B) return false;
+  const T = troopEffect(s, e);
+  if (!T) { if (topOf(s, e.node) === e.id) baseFirst(s, b); else return false; }
+  else if (T.kind === 'draw' && B.kind === 'draw') return false;
+  else s.pending = { kind: 'order', src: e.t, special: b.special, node: e.node, mandatory: true };
+  return true;
+}
+const baseOf = (s, e) => s.queue.base.find((x) => x.node === e.node && x.id === e.id);
+function baseFirst(s, b) { s.queue.base.splice(s.queue.base.indexOf(b), 1); startBaseEffect(s, b); }
 
 function advance(s) {
   while (!s.pending && s.phase !== 'over') {
-    if (s.queue.troop.length) { startTroopEffect(s, s.queue.troop.shift()); continue; }
+    if (s.queue.troop.length) { if (!chooseOrder(s)) startTroopEffect(s, s.queue.troop.shift()); continue; }
     if (s.queue.base.length) { startBaseEffect(s, s.queue.base.shift()); continue; }
     endTurn(s);
     return;
@@ -318,7 +324,7 @@ function endTurn(s) {
 // ---------------------------------------------------------------- public API
 // action: { type: 'draw' }
 //       | { type: 'place', id, node }
-//       | { type: 'choose', skip?, use?, node?, dest?, id?, index? }
+//       | { type: 'choose', skip?, use?, first?: 'troop' | 'base', node?, dest?, id?, index? }
 export function apply(state, action) {
   const s = clone(state);
   if (s.phase === 'over') throw new Error('Game is over');
@@ -355,6 +361,12 @@ export function apply(state, action) {
       return s;
     }
     switch (pd.kind) {
+      case 'order': {
+        if (action.first === 'base') baseFirst(s, baseOf(s, s.queue.troop[0]));
+        else if (action.first === 'troop') s.queue.troop[0].asked = true;
+        else throw new Error('Choose which goes first');
+        break;
+      }
       case 'draw': {
         const n = drawInto(s, c, pd.n);
         log(s, { kind: 'draw', color: c, n, src: pd.src });

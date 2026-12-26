@@ -3,9 +3,9 @@
 // tests/engine.test.mjs checks that this always agrees with engine.js.
 import { MAPS } from './maps.js';
 
-export const DRAW = 0, SKIP = 1, USE = 2, PLACE = 100, NODE = 500, REVIVE = 600, PICK = 620, SNIPE = 640, PUSH = 1000;
+export const DRAW = 0, SKIP = 1, USE = 2, TROOP1ST = 3, BASE1ST = 4, PLACE = 100, NODE = 500, REVIVE = 600, PICK = 620, SNIPE = 640, PUSH = 1000;
 const RACK = 8, FIRES = 0b1101110; // strengths with an ability when placed: 1 2 3 5 6
-const KINDS = ['', 'draw', 'extra', 'smash', 'steal', 'retreat', 'push', 'revive', 'pick', 'snipe'];
+const KINDS = ['', 'draw', 'extra', 'smash', 'steal', 'retreat', 'push', 'revive', 'pick', 'snipe', 'order'];
 export const K = Object.fromEntries(KINDS.map((k, i) => [k, i]));
 
 const compiled = {};
@@ -72,6 +72,7 @@ export class Sim {
       case K.push: for (let b = this.foesBy(this.pn); b; b &= b - 1) { const i = low(b); for (let d = this.M.adj[i] & ~this.M.hqs; d; d &= d - 1) out.push(PUSH + i * 32 + low(d)); } break;
       case K.revive: for (let t = 0; t < 8; t++) if (this.dis[c * 8 + t]) out.push(REVIVE + t); break;
       case K.pick: for (let t = 0; t < 8; t++) if (this.rack[(1 - c) * 8 + t]) out.push(PICK + t); break;
+      case K.order: out.push(TROOP1ST, BASE1ST); return out;
       case K.snipe: out.push(SNIPE); return out; // must be used; which hidden card it pins is luck
     }
     out.push(SKIP);
@@ -110,33 +111,48 @@ export class Sim {
     if (sp !== 'shield' && (FIRES >> t & 1)) this.tq.unshift({ t, i, l: this.st[i] });
     if (sp && sp !== 'shield' && sp !== 'restrict') this.bq.push({ t: sp, i, l: this.st[i] });
   }
+  // which kind of choice an ability would bring now (0: nothing it can do), as troopEffect and baseEffect in engine.js
+  troopKind(e) {
+    const c = this.cur; if (this.st[e.i] !== e.l) return 0;
+    if (e.t === 1 || e.t === 6) return this.drawable(c, 1) ? K.draw : 0;
+    if (e.t === 2) return this.canPlace(c) ? K.extra : 0;
+    if (e.t === 3) return this.foesBy(e.i) ? K.smash : 0;
+    return this.rn(1 - c) ? K.steal : 0;
+  }
+  back(c) { for (let t = 0; t < 8; t++) if (this.dis[c * 8 + t]) return true; return false; }
+  baseKind(e) { // -1: a mystery tower
+    const c = this.cur, o = 1 - c, room = this.rn(c) < RACK; if (this.st[e.i] !== e.l) return 0;
+    switch (e.t) {
+      case 'retreat': return room && (this.own(c) & ~(1 << e.i)) ? K.retreat : 0;
+      case 'draw': return this.drawable(c, 1) ? K.draw : 0;
+      case 'push': for (let b = this.foesBy(e.i); b; b &= b - 1) if (this.M.adj[low(b)] & ~this.M.hqs) return K.push; return 0;
+      case 'revive': return room && this.back(c) ? K.revive : 0;
+      case 'snipe': return this.rn(o) > (o ? this.ln1 : this.ln0) ? K.snipe : 0;
+      case 'mystery': return -1;
+    }
+    return 0;
+  }
+  startBase(e) {
+    const c = this.cur, o = 1 - c, k = this.baseKind(e); this.pn = e.i; if (k === K.draw) this.pc = 1;
+    if (k >= 0) { this.pk = k; return; }
+    const opts = ['jam']; if (this.rn(c) < RACK && this.back(c)) opts.push('revive'); if (this.rn(o)) opts.push('pick');
+    const a = opts[Math.floor(Math.random() * opts.length)]; if (a === 'jam') this.jam |= 1 << o; else this.pk = K[a];
+  }
+  baseFirst(k) { const [e] = this.bq.splice(k, 1); this.startBase(e); }
   advance() {
     while (!this.pk && this.win < 0) {
-      const c = this.cur, o = 1 - c; let e;
       if (this.tq.length) {
-        e = this.tq.shift(); if (this.st[e.i] !== e.l) continue;
-        this.pn = e.i;
-        if (e.t === 1 || e.t === 6) { this.pc = e.t === 1 ? 2 : 1; if (this.drawable(c, this.pc)) this.pk = K.draw; }
-        else if (e.t === 2) { if (this.canPlace(c)) this.pk = K.extra; }
-        else if (e.t === 3) { if (this.foesBy(e.i)) this.pk = K.smash; }
-        else if (this.rn(o)) this.pk = K.steal;
-        if (this.pk && (this.jam >> c & 1)) { this.pk = 0; this.jam &= ~(1 << c); }
-      } else if (this.bq.length) {
-        e = this.bq.shift(); if (this.st[e.i] !== e.l) continue;
-        this.pn = e.i; const room = this.rn(c) < RACK;
-        let back = false; for (let t = 0; t < 8; t++) if (this.dis[c * 8 + t]) back = true;
-        switch (e.t) {
-          case 'retreat': if (room && (this.own(c) & ~(1 << e.i))) this.pk = K.retreat; break;
-          case 'draw': this.pc = 1; if (this.drawable(c, 1)) this.pk = K.draw; break;
-          case 'push': for (let b = this.foesBy(e.i); b; b &= b - 1) if (this.M.adj[low(b)] & ~this.M.hqs) { this.pk = K.push; break; } break;
-          case 'revive': if (room && back) this.pk = K.revive; break;
-          case 'snipe': if (this.rn(o) > (o ? this.ln1 : this.ln0)) this.pk = K.snipe; break;
-          case 'mystery': {
-            const opts = ['jam']; if (room && back) opts.push('revive'); if (this.rn(o)) opts.push('pick');
-            const a = opts[Math.floor(Math.random() * opts.length)]; if (a === 'jam') this.jam |= 1 << o; else this.pk = K[a]; break;
-          }
+        const e = this.tq[0], c = this.cur, T = this.troopKind(e);
+        if (!e.asked && !(this.jam >> c & 1) && this.st[e.i] === e.l) {
+          const k = this.bq.findIndex((b) => b.l === e.l), B = k < 0 ? 0 : this.baseKind(this.bq[k]);
+          if (B && !T) { this.baseFirst(k); continue; }
+          if (B && !(T === K.draw && B === K.draw)) { this.pk = K.order; this.pn = e.i; return; }
         }
-      } else { this.endTurn(); return; }
+        this.tq.shift(); this.pn = e.i; this.pk = T;
+        if (T === K.draw) this.pc = this.drawable(c, e.t === 1 ? 2 : 1);
+        if (T && (this.jam >> c & 1)) { this.pk = 0; this.jam &= ~(1 << c); }
+      } else if (this.bq.length) this.startBase(this.bq.shift());
+      else { this.endTurn(); return; }
     }
   }
   endTurn() {
@@ -150,6 +166,8 @@ export class Sim {
     if (a === DRAW) { this.drawInto(c, 2); this.endTurn(); return this; }
     this.pk = 0;
     if (a === SKIP) { /* nothing */ }
+    else if (a === TROOP1ST) this.tq[0] = { ...this.tq[0], asked: true };
+    else if (a === BASE1ST) this.baseFirst(this.bq.findIndex((b) => b.l === this.tq[0].l));
     else if (a === USE) {
       if (pk === K.draw) this.drawInto(c, this.pc); else { const t = this.anyCard(o); this.lose(o, t); this.dis[o * 8 + t]++; }
     } else if (a >= PUSH) {
@@ -180,7 +198,7 @@ export function toSim(s) {
   x.taken = Object.keys(s.taken).reduce((b, i) => b | (1 << +i), 0); x.cur = s.current === 'red' ? 0 : 1; x.win = s.winner ? (s.winner === 'red' ? 0 : 1) : -1;
   const pd = s.pending; x.pk = pd ? K[pd.kind] : 0; x.pn = pd ? M.at[pd.node] : 0; x.pc = pd?.n || 0;
   const link = (e) => { const i = M.at[e.node], st = s.stacks[e.node] || []; return st[st.length - 1] === e.id ? x.st[i] : 0; };
-  x.tq = s.queue.troop.map((e) => ({ t: e.t, i: M.at[e.node], l: link(e) })); x.bq = s.queue.base.map((e) => ({ t: e.special, i: M.at[e.node], l: link(e) }));
+  x.tq = s.queue.troop.map((e) => ({ t: e.t, i: M.at[e.node], l: link(e), asked: e.asked })); x.bq = s.queue.base.map((e) => ({ t: e.special, i: M.at[e.node], l: link(e) }));
   return x;
 }
 

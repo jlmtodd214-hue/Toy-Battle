@@ -1,5 +1,5 @@
 // The bot's thinking: a look-ahead search over possible hidden cards (information-set Monte Carlo tree search).
-import { dealer, mapInfo, pop, DRAW, SKIP, USE, PLACE, NODE, REVIVE, PICK, SNIPE, PUSH, K } from './bot-sim.js';
+import { dealer, mapInfo, pop, DRAW, SKIP, USE, TROOP1ST, BASE1ST, PLACE, NODE, REVIVE, PICK, SNIPE, PUSH, K } from './bot-sim.js';
 
 const low = (x) => 31 - Math.clz32(x & -x);
 
@@ -57,7 +57,7 @@ export function glance(x, mv) {
     const a = mv[j]; let v = 0;
     if (a === DRAW) { const n = x.rn(c); v = n <= 1 ? 5 : n <= 2 ? 3.5 : n <= 4 ? 2 : .5; if (danger) v -= 8; }
     else if (a === SKIP) v = -4;
-    else if (a === USE || a === SNIPE) v = 3;
+    else if (a === USE || a === SNIPE || a === TROOP1ST) v = 3; else if (a === BASE1ST) v = 2.6;
     else if (a >= PUSH) {
       const i = (a - PUSH) >> 5, d = (a - PUSH) & 31, l = x.st[i], b = 1 << i, e = 1 << d; let own2 = own & ~e, foe2 = foe & ~b | e; if (l.u && l.u.c >> 3 === c) own2 |= b; else if (l.u) foe2 |= b;
       v = lose(i, own2, foe2) + .15 * (l.c & 7) - (own & e ? 3 : 0) + (foe & e ? 1 : 0); if (own2 & b) v += gain(i, own2);
@@ -144,6 +144,7 @@ export function toAction(s, a) {
   if (a === DRAW) return { type: 'draw' };
   if (a === SKIP) return { type: 'choose', skip: true };
   if (a === USE) return { type: 'choose', use: true };
+  if (a === TROOP1ST || a === BASE1ST) return { type: 'choose', first: a === BASE1ST ? 'base' : 'troop' };
   if (a >= PUSH) return { type: 'choose', node: M.ids[(a - PUSH) >> 5], dest: M.ids[(a - PUSH) & 31] };
   if (a === SNIPE) { const f = free(O); return { type: 'choose', index: f[Math.floor(Math.random() * f.length)].i }; }
   if (a >= PICK) return { type: 'choose', index: O.rack.findIndex((id) => +id[1] === a - PICK) };

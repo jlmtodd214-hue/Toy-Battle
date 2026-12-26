@@ -10,7 +10,7 @@ The rules follow a classic territory-and-stacking design. Characters, names, art
 - Each player has 24 Troops: 3 copies each of strengths 1–7, plus the ★ joker. 4 are removed unseen at setup. The first player starts with 3 on their rack, the other with 4.
 - On your turn, do **one** thing:
   - **Draw 2** Troops (your rack holds at most 8).
-  - **Place 1 Troop.** Its effect applies first, then the special base's effect.
+  - **Place 1 Troop.** On a special base, you choose which goes first: its effect or the base's.
 - **Where you can place:**
   - an empty base;
   - a base with your own Troop on top;

@@ -8,7 +8,7 @@ const LEVELS = { expert: { budgetMs: 1100 }, normal: { budgetMs: 1100, maxSims: 
 // Any legal move, should thinking ever fail (the game must not get stuck).
 function anyMove(s) {
   const pd = s.pending;
-  if (pd) return pd.kind === 'draw' || pd.kind === 'steal' ? { type: 'choose', use: true } : pd.mandatory ? { type: 'choose', index: E.lockedSlots(s, E.other(s.current)).indexOf(false) } : { type: 'choose', skip: true };
+  if (pd) return pd.kind === 'draw' || pd.kind === 'steal' ? { type: 'choose', use: true } : pd.kind === 'order' ? { type: 'choose', first: 'troop' } : pd.mandatory ? { type: 'choose', index: E.lockedSlots(s, E.other(s.current)).indexOf(false) } : { type: 'choose', skip: true };
   if (E.canDraw(s, s.current)) return { type: 'draw' };
   for (const id of E.placeableRack(s, s.current)) { const [node] = E.legalNodesForType(s, s.current, E.typeOf(id)); if (node) return { type: 'place', id, node }; }
   return null;

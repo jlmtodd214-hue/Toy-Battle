@@ -11,7 +11,7 @@ export const TEAM = {
 const EFFECTS = {
   0: 'No effect. As a joker, {n} may be placed on top of any enemy Troop, and any enemy Troop may cover it.',
   1: 'You may draw 2 Troops from your reserve and place them on your rack. (Only 1 if you already have 7.)',
-  2: 'You may place 1 extra Troop on the Terrain and apply its effect. (Troop effects resolve first, then special base effects.)',
+  2: 'You may place 1 extra Troop on the Terrain and apply its effect. (On a special base, you choose which of the two goes first.)',
   3: 'You may choose 1 visible enemy Troop adjacent to {n} (one path away) and discard it face up.',
   4: 'You may ignore the connection rule and place {n} on any base. (To land on the enemy H.Q., which is not a base, {n} must be connected.)',
   5: "You may take, at random, 1 Troop from your opponent's rack and discard it face up.",

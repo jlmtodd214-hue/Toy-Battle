@@ -115,6 +115,7 @@ test('drummer extra placement resolves troop effects before base effects', () =>
   let s = bare('clouds', { red: ['r2a', 'r6a'] });
   s.stacks.L4 = ['r1a'];
   s = E.apply(s, { type: 'place', id: 'r2a', node: 'S4' });
+  s = E.apply(s, { type: 'choose', first: 'troop' });
   assert.equal(s.pending.kind, 'extra');
   s = E.apply(s, { type: 'choose', id: 'r6a', node: 'L3' });
   assert.equal(s.pending.kind, 'draw');
@@ -134,10 +135,26 @@ test('bricks smashes an adjacent enemy', () => {
   assert.deepEqual(s.discard, ['b2a']);
 });
 
+test('a character with an ability on a special base: its player chooses which goes first', () => {
+  const start = () => { const s = bare('trenches', { red: ['r5a', 'r1a'], blue: ['b7a', 'b6a'] }); s.stacks.k = ['r3a']; s.stacks.i = ['r7a']; return E.apply(s, { type: 'place', id: 'r5a', node: 's2' }); };
+  const s = start(); assert.equal(s.pending.kind, 'order'); assert.equal(s.pending.special, 'snipe');
+  assert.throws(() => E.apply(s, { type: 'choose', skip: true })); assert.throws(() => E.apply(s, { type: 'choose', use: true }));
+  let t = E.apply(s, { type: 'choose', first: 'troop' }); assert.equal(t.pending.kind, 'steal');
+  t = E.apply(t, { type: 'choose', use: true }); assert.equal(t.pending.kind, 'snipe');
+  let b = E.apply(s, { type: 'choose', first: 'base' }); assert.equal(b.pending.kind, 'snipe');
+  b = E.apply(b, { type: 'choose', index: 0 }); assert.equal(b.pending.kind, 'steal', 'and then the character');
+  b = E.apply(b, { type: 'choose', use: true }); assert.equal(b.current, 'blue');
+  // nothing to smash yet: the base goes first by itself, without asking
+  const m = MAPS.lava, spot = Object.keys(m.nodes).find((n) => m.nodes[n].special === 'push'); assert.ok(spot);
+  let q = bare('lava', { red: ['r3a'] }); for (const n of m.adj[spot]) if (!m.nodes[n].hq) q.stacks[n] = ['r7a']; for (const h of m.hqs.red) for (const n of m.adj[h]) if (!m.nodes[n].hq && n !== spot) q.stacks[n] = ['r7b'];
+  q = E.apply(q, { type: 'place', id: 'r3a', node: spot }); assert.equal(q.current, 'blue');
+});
+
 test('magnet steals from rack, lookout pins a troop', () => {
   let s = bare('trenches', { red: ['r5a', 'r1a'], blue: ['b7a', 'b6a'] });
   s.stacks.k = ['r3a']; s.stacks.i = ['r7a'];
   s = E.apply(s, { type: 'place', id: 'r5a', node: 's2' });
+  s = E.apply(s, { type: 'choose', first: 'troop' });
   assert.equal(s.pending.kind, 'steal');
   s = E.apply(s, { type: 'choose', use: true });
   assert.equal(s.players.blue.rack.length, 1);
@@ -155,6 +172,7 @@ test('fort tower retreat and ghost trunk revive and volcano push', () => {
   let s = bare('fort', { red: ['r6a'] });
   s.stacks.L4 = ['r1a']; s.stacks.M3 = ['r1b']; s.stacks.L2 = ['r2b'];
   s = E.apply(s, { type: 'place', id: 'r6a', node: 'L1' });
+  s = E.apply(s, { type: 'choose', first: 'troop' });
   s = E.apply(s, { type: 'choose', skip: true }); // teddy draw
   assert.equal(s.pending.kind, 'retreat');
   s = E.apply(s, { type: 'choose', node: 'L2' });
@@ -369,6 +387,7 @@ test('the last turn can be undone and played again, on every map and through a l
       const c = s.current, pd = s.pending, acts = [];
       if (!pd) { before = s; if (E.canDraw(s, c)) acts.push({ type: 'draw' }); for (const id of E.placeableRack(s, c)) for (const node of E.legalNodesForType(s, c, E.typeOf(id))) acts.push({ type: 'place', id, node }, { type: 'place', id, node }); }
       else {
+        if (pd.kind === 'order') acts.push({ first: 'troop' }, { first: 'base' });
         if (pd.kind === 'draw' || pd.kind === 'steal') acts.push({ use: true });
         if (pd.kind === 'extra') for (const id of E.placeableRack(s, c)) for (const node of E.legalNodesForType(s, c, E.typeOf(id))) acts.push({ id, node });
         if (pd.kind === 'smash' || pd.kind === 'retreat') for (const node of pd.targets) acts.push({ node });

@@ -721,6 +721,13 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .msg-x svg { display: block; width: 100%; height: 100%; }
 .msg-x::before { content: ''; position: absolute; inset: -9px; }
 .msg.confirm .msg-btns { margin-top: 6px; }
+/* choosing which of two abilities goes first: the message in two halves, each a button */
+.which { animation: msgIn .26s cubic-bezier(.22, .8, .36, 1); }
+.which > b { display: block; width: max-content; margin: 0 auto 7px; padding: 4px 14px 5px; border-radius: 12px; font: 400 15px/1.15 'Lilita One', sans-serif; color: #ffd66b; text-shadow: 0 1.5px 0 #0008; background: #2a0f02; box-shadow: 0 0 0 1.5px #c47f1c, 0 4px 10px #0009; }
+.which > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.msg.half { width: 100%; min-height: 76px; padding: 8px 8px 8px 74px; text-align: left; cursor: pointer; animation: none; }
+.msg.half h4 { margin-top: 2px; }
+.msg.half:active { transform: translateY(2px) scale(.98); filter: brightness(1.15); }
 /* pop-up notes over the board, in the same dress */
 .game .toast { background: linear-gradient(#4a210c, #260f04) padding-box, linear-gradient(#ffe38a, #a8651a) border-box; border: 1.5px solid #0000; color: #f6e6c8; border-radius: 14px; box-shadow: 0 0 0 1.5px #2a0f02, 0 5px 12px #0009; }
 .game .toast.gold { background: linear-gradient(#ffe489, #f0ae2e 55%, #d98f1f); color: #552a02; }
