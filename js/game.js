@@ -322,19 +322,19 @@ export class GameView {
     this.$('.draw-btn').className = `draw-btn ${me} ${canDraw ? '' : 'disabled'}`;
     patch(this.$('.draw-btn'), `<div class="db-card">${cardBackHTML(me)}<b>+${n || 2}</b></div><small>${P[me].reserve.length} left</small>`);
 
-    // hand: group duplicates
+    // hand
     const hand = this.$('.hand');
     if (this.passScreen) {
       patch(hand, '');
     } else {
-      // one card per troop (duplicates are shown separately), sorted by strength
+      // one card per troop (duplicates are shown separately), the one that came last first: next to the draw pile, always in view
       const lockedIds = [...P[me].locked];
       const cards = P[me].rack.map((id) => {
         const li = lockedIds.indexOf(id);
         const locked = li >= 0;
         if (locked) lockedIds.splice(li, 1);
         return { id, t: E.typeOf(id), locked };
-      }).sort((a, b) => a.t - b.t || a.locked - b.locked || (a.id < b.id ? -1 : 1));
+      }).reverse();
       const selectable = this.canSelectCards();
       patch(hand, cards.map((c) => cardHTML(c.id, {
         locked: c.locked,
