@@ -2,8 +2,9 @@
 import * as E from './engine.js';
 import { hasWin, playWin, winReady } from './win.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
-import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
+import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, lay, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
 import { playShow } from './show.js';
+import { lastTurn } from './replay.js';
 import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
@@ -11,6 +12,7 @@ import { abilityName, mysteryText } from './abilities.js';
 const HAND_SHOWN = 4, CARD_STEP = 203; // cards shown in full; card spacing in chest units (see layoutHand)
 const ICON_BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21M9 5V3H15V5M5 6L6.5 21H17.5L19 6M10 10V17M14 10V17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ICON_MENU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H20M4 12H20M4 18H20" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
+const ICON_REPLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 9.2A7.6 7.6 0 1 1 4.6 14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M3.2 3.6L4.4 10.6L11 8.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
 import { sfx } from './sfx.js';
 
@@ -58,11 +60,13 @@ export class GameView {
       const n = +(im.dataset?.tries || 0); if (im.tagName !== 'IMG' || n >= 4) return;
       im.dataset.tries = n + 1; setTimeout(() => { if (im.isConnected) im.src = im.getAttribute('src'); }, 800 * (n + 1));
     }, true);
-    if (opts.celebrate) this.celebrate(900); // a friend's winning move, opened from its link
     window.addEventListener('resize', this._resize = () => this.fitBoard());
     window.addEventListener('pointerdown', this._stir = () => this.stir(), true);
-    this.showRecapFor(this.s, true);
-    this.render();
+    // a friend's move, opened from its link: it is seen being made, then told (and after a winning one the board celebrates)
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, see = opts.mode === 'msg' && !calm && (opts.celebrate || (this.s.phase !== 'over' && this.s.current === opts.myColor)) && lastTurn(this.s);
+    this.showRecapFor(this.s, true, !!see);
+    if (see) this.playTurn(see, () => { if (opts.celebrate) this.celebrate(0); });
+    else { if (opts.celebrate) this.celebrate(900); this.render(); }
     // have every portrait ready before a message needs it, and both rings before a toy lands
     this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => cardArtSrc(t, c))).concat('assets/ring-r.webp', 'assets/ring-b.webp').filter(Boolean)
       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; });
@@ -81,7 +85,7 @@ export class GameView {
   }
 
   get viewer() { return this.o.mode === 'local' ? this.s.current : this.o.myColor; }
-  get myTurn() { return this.s.phase !== 'over' && this.s.current === this.viewer && !this.busy && !this.passScreen; }
+  get myTurn() { return this.s.phase !== 'over' && this.s.current === this.viewer && !this.busy && !this.passScreen && !this.shown; }
 
   shell() {
     return `
@@ -116,6 +120,7 @@ export class GameView {
 
   // ------------------------------------------------------------ updates
   setState(s, { animate = true } = {}) {
+    this.stopReplay();
     const prev = this.s;
     this.fresh = animate ? this.diffNodes(prev, s) : new Set();
     this.s = s;
@@ -139,6 +144,48 @@ export class GameView {
       rings.forEach((r) => r.animate([{ transform: 'none' }, { offset: .28, transform: 'scale(1.07, .93)' }, { offset: .65, transform: 'scale(.98, 1.02)' }, { transform: 'none' }], { duration: 560, delay: 240, easing: soft }));
     }
   }
+
+  // Plays a turn again (js/replay.js): the board as it was, then each thing that was done. The message about it waits, so nothing of the
+  // board is covered; what cannot be seen there is told in a short note. A tap on the board goes to the end. The game itself
+  // (this.s) stays as it is; `shown` is what the board draws meanwhile.
+  async playTurn({ start, steps }, then) {
+    const run = this.replay = {}, on = () => this.replay === run && this.root.isConnected, pause = (ms) => new Promise((r) => { setTimeout(r, ms); run.skip = r; });
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, move = (el, frames, ms) => (calm ? null : el?.animate(frames, { duration: ms, fill: 'forwards' }));
+    const L = lay(this.m, this.viewer === 'blue').nodes, top = (n) => this.$(`.bl-dyn .stack[data-node="${n}"]`);
+    const clear = () => { for (const el of this.$('.toast-layer').children) el.animate([{ opacity: 1 }, { opacity: 0 }], 180).onfinish = () => el.remove(); }; // one note at a time
+    run.end = () => { clear(); this.stopReplay(); then?.(); this.render(); };
+    this.sel = null; this.ghost = null; this.pushFrom = null; this.shown = start; this.render();
+    const toys = [...new Set(steps.flatMap(({ events }) => events.filter((e) => e.kind === 'place' || e.kind === 'push').map((e) => e.id)))];
+    const urls = [...this.root.querySelectorAll('.bl-static image')].map((im) => im.getAttribute('href')).concat(toys.map((id) => (E.ownerOf(id) === this.viewer ? backSheetSrc : sheetSrc)(E.typeOf(id), E.ownerOf(id))));
+    const pics = Promise.all([...new Set(urls)].map((src) => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); }));
+    await pause(600); await Promise.race([pics, pause(2500)]);
+    let at = null;
+    for (const [i, { events, after }] of steps.entries()) {
+      if (!on()) return;
+      const e = events[0], leaves = ['smash', 'retreat'].includes(e.kind), gone = [];
+      clear();
+      for (const x of events) if (x.kind !== 'place') this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
+      if (leaves) { // the toy is knocked away, or lifted off
+        const st = top(e.node), ring = [...(st?.querySelectorAll('.team-ring') || [])].pop();
+        gone.push(move(st?.querySelector('.token'), e.kind === 'smash' ? [{ transform: 'none', opacity: 1 }, { offset: .25, transform: 'scale(1.16, .72)', opacity: 1, easing: 'ease-out' }, { transform: 'translateY(-95px) rotate(32deg) scale(.5)', opacity: 0 }] : [{ transform: 'none', opacity: 1 }, { offset: .25, transform: 'scale(1.06, .92)', opacity: 1, easing: 'ease-in' }, { transform: 'translateY(-120px) scale(1.15)', opacity: 0 }], 480), move(ring, [{ opacity: 1 }, { offset: .3, opacity: 1 }, { opacity: 0 }], 480));
+        sfx('tap'); await pause(calm ? 0 : 470); if (!on()) return;
+      }
+      this.shown = after; this.fresh = new Set(e.kind === 'place' ? [e.node] : []); this.render(); gone.forEach((a) => a?.cancel());
+      if (e.kind === 'place') { at = e.node; sfx('place'); }
+      if (e.kind === 'push') { // it slides over
+        const [ax, ay] = L[e.node], [bx, by] = L[e.dest], st = top(e.dest), from = `translate(${ax - bx}px, ${ay - by}px)`;
+        for (const el of [st?.querySelector('.token'), [...(st?.querySelectorAll('.team-ring') || [])].pop()]) if (el && !calm) el.animate([{ transform: from, easing: 'cubic-bezier(.45, 0, .3, 1)' }, { offset: .82, transform: `translate(${(bx - ax) * .04}px, ${(by - ay) * .04}px)`, easing: 'ease-in-out' }, { transform: 'none' }], 620);
+        sfx('tap');
+      }
+      if (e.kind === 'draw') { sfx('draw'); if (e.src === 'draw' && at) this.beam(at); }
+      if (events.some((x) => x.kind === 'region')) sfx('medal');
+      await pause(i < steps.length - 1 ? 1350 : this.s.phase === 'over' ? 750 : e.kind === 'place' ? 1000 : 1300);
+    }
+    if (!on()) return;
+    run.end();
+  }
+
+  stopReplay() { const run = this.replay; this.replay = null; this.shown = null; run?.skip?.(); }
 
   // The board celebrates a win (js/win.js) before the result shows; it always plays to its end. Boards without one go straight on.
   celebrate(wait = 500) {
@@ -178,7 +225,7 @@ export class GameView {
     return out;
   }
 
-  showRecapFor(s, initial = false) {
+  showRecapFor(s, initial = false, seen = false) { // seen: the move is about to be played, beams and all
     const viewer = this.viewer;
     if (s.phase === 'over' && initial) return;
     // last finished turn of the opponent
@@ -188,19 +235,19 @@ export class GameView {
     const evs = s.log.filter((e) => e.turn === last.turn && e.color === last.color && !['end', 'skip', 'start'].includes(e.kind));
     if (!evs.length) return;
     let at = null, n = 0; // the temples the opponent used, one after another
-    for (const e of evs) { if (e.kind === 'place') at = e.node; else if (e.kind === 'draw' && e.src === 'draw' && at) this.beam(at, (initial ? 1400 : 700) + 900 * n++); }
+    for (const e of evs) { if (e.kind === 'place') at = e.node; else if (!seen && e.kind === 'draw' && e.src === 'draw' && at) this.beam(at, (initial ? 1400 : 700) + 900 * n++); }
     this.recent = new Set(evs.flatMap((e) => [e.node, e.dest].filter(Boolean)));
     const name = esc(this.o.names[last.color]) + ' ';
     const lines = evs.map((e) => describeEvent(e, viewer, this.o.names)).filter(Boolean)
       .map((l) => (l.startsWith(name) ? l[name.length].toUpperCase() + l.slice(name.length + 1) : l));
-    this.recap = { color: last.color, lines, id: evs.find((e) => e.kind === 'place')?.id };
+    this.recap = { color: last.color, lines, id: evs.find((e) => e.kind === 'place')?.id, again: !!lastTurn(s) };
     if (!initial) sfx('turn');
   }
 
   // ------------------------------------------------------------ rendering
   render() {
     this.stir();
-    const s = this.s, m = this.m, me = this.viewer, op = E.other(me);
+    const s = this.shown || this.s, m = this.m, me = this.viewer, op = E.other(me);
     const flip = me === 'blue';
     const highlight = this.highlights();
     const key = m.id + flip;
@@ -211,7 +258,7 @@ export class GameView {
       this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}-blur.webp`, document.baseURI).href})`);
     }
     patch(this.$('.bl-dyn'), renderDynamic(s, m, {
-      flip, highlight, ghost: this.ghost, recent: this.recent,
+      flip, highlight, ghost: this.ghost, recent: this.shown ? null : this.recent,
     }));
     drawSprites(this.$('.bl-dyn'));
     this.land(this.fresh); this.fresh = new Set();
@@ -398,9 +445,10 @@ export class GameView {
     const btn = (act, label, cls = '') => `<button class="msg-btn ${cls}" data-act="${act}">${label}</button>`;
     const panel = (kind, pic, tag, title, text, btns = '', close = '') => `<div class="msg ${kind}">${pic}<div class="msg-txt">${tag ? `<small>${tag}</small>` : ''}<h4>${title}</h4>${text ? `<p>${text}</p>` : ''}</div>${btns ? `<div class="msg-btns">${btns}</div>` : ''}${close ? `<button class="msg-x" data-act="${close}" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>` : ''}</div>`;
     let html = '';
-    if (this.recap && !this.ghost) {
+    if (this.shown) html = '';
+    else if (this.recap && !this.ghost) {
       const { color, lines, id } = this.recap;
-      html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), btn('dismiss-recap', 'OK'));
+      html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), (this.recap.again ? `<button class="msg-btn quiet again" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : '') + btn('dismiss-recap', 'OK'));
     } else if (this.ghost) {
       const t = E.typeOf(this.ghost.id);
       html = panel('confirm', face(t, this.viewer), '', `Deploy ${TROOPS[t].name}?`, TROOPS[t].brief, btn('confirm', 'Deploy', 'go'), 'cancel');
@@ -437,6 +485,7 @@ export class GameView {
         <button class="btn go big" data-act="ready">I'm ${esc(this.o.names[s.current])}</button></div></div>`;
       return;
     }
+    if (this.shown) { if (!layer.querySelector('.sheet')) layer.innerHTML = ''; return; } // the result waits for the move
     if (this.winning) { if (!layer.querySelector('.win-cover')) layer.innerHTML = '<div class="win-cover"></div>'; return; }
     if (s.phase === 'over' && !this.dismissedOver) {
       const won = this.o.mode === 'local' ? null : s.winner === this.viewer, tally = this.o.tally?.();
@@ -515,6 +564,7 @@ export class GameView {
   }
 
   tapNode(nodeId) {
+    if (this.shown) return this.replay?.end();
     const s = this.s, pd = s.pending;
     if (!this.myTurn) return this.nodeInfo(nodeId);
     if (this.ghost) { this.ghost = null; this.render(); return; }
@@ -617,7 +667,7 @@ export class GameView {
     clearTimeout(this.botTimer);
     clearTimeout(this.tapTimer);
     clearTimeout(this.warmTimer);
-    this.stopSprites?.(); this.stopShow?.();
+    this.stopSprites?.(); this.stopShow?.(); this.stopReplay();
   }
 
   chestTap(el) {
@@ -667,6 +717,7 @@ export class GameView {
       case 'skip': return this.act({ type: 'choose', skip: true });
       case 'use': return this.act({ type: 'choose', use: true });
       case 'push-back': this.pushFrom = null; return this.render();
+      case 'replay': { const t = lastTurn(this.s); return t && this.playTurn(t, () => { this.wasMine = true; }); } // no second "Your turn!"
       case 'dismiss-recap': this.recap = null; this.recent = new Set(); return this.render();
       case 'do-draw': this.$('.sheet-layer').innerHTML = ''; sfx('draw'); return this.act({ type: 'draw' });
       case 'close-sheet': this.$('.sheet-layer').innerHTML = ''; return this.renderOverlay();

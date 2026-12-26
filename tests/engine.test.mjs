@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { MAP_LIST, MAPS } from '../js/maps.js';
 import * as E from '../js/engine.js';
 import * as Msg from '../js/msg.js';
+import { pack, unpack } from '../js/link.js';
+import { lastTurn } from '../js/replay.js';
 import { makeRound, flight, PATHS } from '../js/show.js';
 import { botTurnActions, expertAction } from '../js/bot.js';
 import { toSim, dealer, SKIP } from '../js/bot-sim.js';
@@ -356,6 +358,37 @@ test('every Quidditch show has both riders and the snitch, and opens differently
     assert.ok(left ? xs[0] > 1600 && xs.at(-1) < 0 : xs[0] < 0 && xs.at(-1) > 1600);
     for (let i = 1; i < f.at.length; i++) assert.ok(Math.abs(f.at[i].a - f.at[i - 1].a) < .4, `${way}: jerky turn`);
   }
+});
+
+test('the last turn can be undone and played again, on every map and through a link', () => {
+  const count = {}, flat = (s) => ({ st: Object.fromEntries(Object.entries(s.stacks).filter(([, v]) => v.length)), m: ['red', 'blue'].map((c) => [s.players[c].medals, s.players[c].rack.length, s.players[c].reserve.length, !!s.players[c].jam]), d: [...s.discard].sort(), t: Object.fromEntries(Object.entries(s.taken).filter(([, c]) => c)) });
+  let rnd = 5; const pick = (l) => l[(rnd = (rnd * 1103515245 + 12345) % 2147483648) % l.length];
+  for (const mapId of Object.keys(MAPS)) for (let seed = 1; seed <= 6; seed++) {
+    let s = E.newGame({ mapId, seed, first: 'red' }), before = s;
+    for (let n = 0; n < 160 && s.phase !== 'over'; n++) {
+      const c = s.current, pd = s.pending, acts = [];
+      if (!pd) { before = s; if (E.canDraw(s, c)) acts.push({ type: 'draw' }); for (const id of E.placeableRack(s, c)) for (const node of E.legalNodesForType(s, c, E.typeOf(id))) acts.push({ type: 'place', id, node }, { type: 'place', id, node }); }
+      else {
+        if (pd.kind === 'draw' || pd.kind === 'steal') acts.push({ use: true });
+        if (pd.kind === 'extra') for (const id of E.placeableRack(s, c)) for (const node of E.legalNodesForType(s, c, E.typeOf(id))) acts.push({ id, node });
+        if (pd.kind === 'smash' || pd.kind === 'retreat') for (const node of pd.targets) acts.push({ node });
+        if (pd.kind === 'push') for (const node of pd.targets) for (const dest of E.pushDestinations(s, node)) acts.push({ node, dest });
+        if (pd.kind === 'revive') for (const id of pd.targets) acts.push({ id });
+        if (pd.kind === 'pick' || pd.kind === 'snipe') s.players[c === 'red' ? 'blue' : 'red'].rack.forEach((_, index) => acts.push({ index }));
+        acts.forEach((a) => { a.type = 'choose'; });
+      }
+      let next = null; while (!next && acts.length) { const a = pick(acts); try { next = E.apply(s, a); } catch { acts.splice(acts.indexOf(a), 1); } }
+      if (!next) break; const turned = next.current !== c || next.phase === 'over'; s = next; if (!turned || s.reason === 'stuck') continue;
+      const code = pack({ v: 1, id: 'a1', n: { red: 'A', blue: 'B' }, f: c, s });
+      for (const v of [s, ...(code ? [unpack(code).s] : [])]) {
+        const t = lastTurn(v); assert.ok(t, `${mapId} ${JSON.stringify(s.log.slice(-6))}`); assert.equal(t.color, c);
+        const was = flat(before), now = flat(t.start); if (s.log.some((e) => e.kind === 'jam' && e.turn === before.turn)) for (const f of [was, now]) f.m.forEach((x) => x.pop()); // a jinx on somebody already jinxed leaves no trace
+        assert.deepEqual(now, was); assert.deepEqual(flat(t.steps.at(-1).after), flat(v));
+        for (const { events } of t.steps) for (const e of events) count[e.kind] = (count[e.kind] || 0) + 1;
+      }
+    }
+  }
+  for (const k of ['place', 'draw', 'smash', 'steal', 'retreat', 'push', 'revive', 'region', 'snipe', 'mystery', 'pick', 'jam', 'jammed']) assert.ok(count[k] > 3, `${k}: ${count[k]}`);
 });
 
 console.log(`${passed} tests passed`);
