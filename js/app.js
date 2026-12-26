@@ -5,6 +5,7 @@ import { TROOPS, cardHTML, cardArtSrc, effectIcon, lookSrc, effectText, badgeHTM
 import * as Looks from './looks.js';
 import { GameView } from './game.js';
 import { botAction } from './bot.js';
+import { BLAST, calm } from './moves.js';
 import * as Net from './net.js';
 import * as Msg from './msg.js';
 import * as Names from './names.js';
@@ -232,6 +233,7 @@ function think(s, level) {
   }).then((a) => a || botAction(s, level));
 }
 
+const blastedIn = (s, turn) => !calm() && s.log.some((e) => ['steal', 'pick'].includes(e.kind) && e.turn === turn);
 function runBot(v, g) {
   // the bot starts thinking right away; the pause only keeps its moves easy to follow
   const later = (ms) => {
@@ -253,7 +255,7 @@ function runBot(v, g) {
     later(750);
   };
   clearTimeout(v.botTimer);
-  if (v.s.current !== g.human && v.s.phase !== 'over') later(900);
+  if (v.s.current !== g.human && v.s.phase !== 'over') later(blastedIn(v.s, v.s.turn - 1) ? BLAST + 150 : 900);
 }
 
 function forfeit(s, loser) {
@@ -382,7 +384,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false } = {}) {
       const showDrawn = drewThisTurn && drawn.length;
       if (showDrawn) v.toast(`You drew: ${drawn.map((id) => TROOPS[E.typeOf(id)].name).join(', ')}`);
       clearTimeout(v.sendTimer);
-      v.sendTimer = setTimeout(() => { if (v === view) sendSheet(v, g); }, showDrawn ? 2000 : s.log.some((e) => e.kind === 'region' && e.turn === s.turn - 1) ? 1400 : 600); // otherwise just long enough to see the toy land (or the coins)
+      v.sendTimer = setTimeout(() => { if (v === view) sendSheet(v, g); }, showDrawn ? 2000 : blastedIn(s, s.turn - 1) ? BLAST + 250 : s.log.some((e) => e.kind === 'region' && e.turn === s.turn - 1) ? 1400 : 600); // otherwise just long enough to see the toy land (or the coins, or a card blasted)
     },
     onExit: () => msgHome(),
     onMenu: (v) => gameMenu(v, {

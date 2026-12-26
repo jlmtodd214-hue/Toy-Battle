@@ -1,8 +1,8 @@
 // How a change on the table is seen: toys knocked away, lifted off or pushed over, coins hopping into the chest and cards
 // dealt from the pile. The screen is always drawn as it now is; what has left is on its way out in a layer above.
 import { ownerOf, topOf, typeOf } from './engine.js';
-import { lay } from './board.js';
-import { cardBackHTML, sheetSrc, backSheetSrc } from './troops.js';
+import { lay, flatCardImg } from './board.js';
+import { cardBackHTML, sheetSrc, backSheetSrc, fireToy } from './troops.js';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NS = 'http://www.w3.org/2000/svg', soft = 'ease-in-out';
@@ -36,6 +36,7 @@ export function change(view, events, a, b, draw) {
   const won = events.filter((e) => e.kind === 'region' && e.color === me).reduce((n, e) => n + e.medals, 0), ms = won ? FIRST + (won - 1) * APART + FLY + TOLD : 0;
   view.coinsDone = performance.now() + ms; clearTimeout(view.countTimer); view.counting = !!(ms && b.pending);
   if (view.counting) view.countTimer = setTimeout(() => { view.counting = false; if (view.root.isConnected) view.render(); }, ms);
+  const lost = events.filter((e) => e.kind === 'steal' || e.kind === 'pick').map((e) => ({ e, from: cardAt(view, e.id, a) }));
   const hand = view.shownHand;
   // have the toys underneath ready for when the ones above them go
   if (['smash', 'retreat', 'push'].includes(b.pending?.kind)) view.under = b.pending.targets.map((n) => b.stacks[n].at(-2)).filter(Boolean).map((id) => { const im = new Image(); im.src = (ownerOf(id) === me ? backSheetSrc : sheetSrc)(typeOf(id), ownerOf(id)); im.decode().catch(() => {}); return im; });
@@ -57,6 +58,7 @@ export function change(view, events, a, b, draw) {
     for (const el of st.children) if (el.tagName === 'g' && !el.classList.contains('token')) el.animate([{ opacity: 0 }, { offset: .75, opacity: 0 }, { opacity: 1 }], 620);
   }
   for (const c of ['red', 'blue']) coins(view, events.filter((e) => e.kind === 'region' && e.color === c), L, c, b);
+  for (const { e, from } of lost) if (from) blasted(view, e, from, b, stack);
   if (view.shownHand && hand && view.shownHand.color === hand.color) dealt(view, hand, events);
   const foe = me === 'red' ? 'blue' : 'red', more = b.players[foe].rack.length - a.players[foe].rack.length;
   if (more > 0) [...view.root.querySelectorAll('.op-rack .card-back')].slice(-more).forEach((el, i) => el.animate([{ transform: 'translate(14px, -30px) rotate(12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: i * 110, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'backwards' }));
@@ -88,6 +90,62 @@ function coins(view, wins, L, color, s) {
       : [{ transform: `translateY(${dy}px) scale(${big})`, easing: 'cubic-bezier(.3, 0, .4, 1)' }, { offset: .78, transform: `translateY(-7px) scale(${Math.max(1.25, big * .7)})`, easing: 'ease-in' }, { transform: 'none' }], t), el);
     setTimeout(() => { n++; show(); count(); if (!hole) return; hole.classList.remove('coming'); hole.animate([{ transform: 'scale(1.45)' }, { offset: .5, transform: 'scale(.9)' }, { transform: 'none' }], { duration: 260, easing: soft }); }, t.delay + t.duration);
   });
+}
+
+// Where a card lies: in the hand on the screen, or face down among the opponent's.
+function cardAt(view, id, s) {
+  const color = ownerOf(id), mine = color === view.viewer, el = mine ? view.$(`.hand .card[data-id="${id}"]`) : view.root.querySelectorAll('.op-rack .card-back')[s.players[color].rack.indexOf(id)];
+  if (!el) return null;
+  const r = el.getBoundingClientRect(), win = view.$('.hand-win').getBoundingClientRect(), x = r.x + r.width / 2;
+  return { at: mine ? [...el.parentNode.children].indexOf(el) : -1, x: mine ? Math.min(win.right - 34, Math.max(win.x + 34, x)) : x, y: r.y + r.height / 2, w: el.offsetWidth }; // one swiped out of view goes from the edge
+}
+
+// A card blasted out of a hand: the robot charges its blaster, the bolt knocks the card out, it shows who it is, and
+// tumbles onto the discards.
+const OUT = 1650; // ms from the shot to the discards
+export const BLAST = OUT + 400; // and all of it
+function blasted(view, e, from, s, stack) {
+  const mine = ownerOf(e.id) === view.viewer, layer = view.$('.fx-layer'), o = layer.getBoundingClientRect(), W = 84, H = 112, HIT = 260, X = from.x - o.x, Y = from.y - o.y;
+  const slot = view.$(`.dcol.${mine ? 'mine' : 'theirs'} .dcard[data-k="${e.id}"]`), end = (slot || view.$('.discard-btn')).getBoundingClientRect(), tx = end.x + end.width / 2 - o.x, ty = end.y + end.height / 2 - o.y;
+  // the toy that did it, if one did
+  const i = s.log.findLastIndex((x) => x.kind === e.kind && x.id === e.id && x.turn === e.turn), did = s.log.slice(0, Math.max(0, i)).findLast((x) => x.kind === 'place' && x.color === e.color && x.turn === e.turn);
+  const toy = e.kind === 'steal' && did && topOf(s, did.node) === did.id && stack(did.node)?.querySelector('.token'), gun = toy && fireToy(toy, typeOf(did.id), !mine), wait = gun ? gun.ms : 0;
+  const sx = Math.min(o.width - W / 2 - 14, Math.max(W / 2 + 14, mine ? X : o.width - W / 2 - 62)), sy = mine ? Y - 150 : Y + 150; // where the card is shown
+  const add = (cls, x, y, w, h, html = '') => { const el = document.createElement('div'); el.className = `${cls} by-${e.color}`; el.style.cssText = `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px`; el.innerHTML = html; layer.append(el); return el; };
+  const at = (x, y, k, r) => `translate(${x - sx}px, ${y - sy}px) rotate(${r}deg) scale(${k})`, k0 = from.w / W, t = { duration: OUT, delay: wait, fill: 'both' };
+  const card = add('blast-card', sx, sy, W, H, `<div class="back">${mine ? '' : cardBackHTML(ownerOf(e.id))}</div><div class="face"><div class="dcard">${flatCardImg(e.id)}</div></div>`);
+  gone(card.animate([
+    { transform: at(X, Y, k0, 0) }, { offset: HIT / OUT, transform: at(X, Y, k0, 0), easing: 'ease-out' },
+    { offset: .21, transform: at(X + 5, Y + (mine ? 7 : -5), k0 * 1.12, 11), easing: 'cubic-bezier(.3, .5, .3, 1)' }, { offset: .42, transform: at(sx, sy, 1.06, -5), easing: soft }, { offset: .5, transform: at(sx, sy, 1, 0), easing: soft },
+    { offset: .74, transform: at(sx, sy + 3, 1, 1), opacity: 1, easing: 'cubic-bezier(.5, 0, .6, 1)' }, { transform: at(tx, ty, slot ? 36 / W : .16, mine ? -360 : 180), opacity: slot ? .8 : 0 }], t), card);
+  if (!mine) { // it turns over on the way out
+    const turn = (el, a, b) => el.animate([{ transform: `scaleX(${a})` }, { offset: .3, transform: `scaleX(${a})`, easing: 'ease-in' }, { offset: .35, transform: 'scaleX(0)', easing: 'ease-out' }, { offset: .4, transform: `scaleX(${b})` }, { transform: `scaleX(${b})` }], t);
+    card.firstChild.animate([{ opacity: 1 }, { offset: .35, opacity: 1 }, { offset: .3501, opacity: 0 }, { opacity: 0 }], t); card.lastChild.animate([{ opacity: 0 }, { offset: .35, opacity: 0 }, { offset: .3501, opacity: 1 }, { opacity: 1 }], t); turn(card.firstChild, 1, 0); turn(card.lastChild, 0, 1);
+  }
+  // the cards beside it close up only once it is gone
+  if (mine && from.at >= 0) [...view.root.querySelectorAll('.hand .card')].slice(from.at).forEach((c) => {
+    const x = c.style.getPropertyValue('--x') || '0px', was = `translateX(calc(${x} + ${view.handStep}px))`;
+    c.animate([{ transform: was }, { offset: .55, transform: was, easing: soft }, { transform: `translateX(${x})` }], { duration: 620, delay: wait, fill: 'backwards' });
+  });
+  slot?.animate([{ opacity: 0 }, { opacity: 0 }], wait + OUT - 20);
+  // "Your turn!" comes up when all this is over, unless you have already gone on
+  const sign = view.$('.turn-sign-big'), now = view.s;
+  if (sign) { sign.remove(); setTimeout(() => { if (view.s === now && view.wasMine && sign.ownerDocument.contains(view.root)) view.$('.turn-banner').replaceChildren(sign); }, wait + OUT); }
+  const boom = (cls, x, y, size, k, ms, delay) => { const el = add(cls, x, y, size, size); gone(el.animate([{ transform: 'scale(.15)', opacity: 0 }, { offset: .12, transform: `scale(${k * .6})`, opacity: 1, easing: 'ease-out' }, { transform: `scale(${k})`, opacity: 0 }], { duration: ms, delay, fill: 'both' }), el); };
+  if (toy) { // the bolt, out of the end of the blaster
+    const pic = toy.querySelector('svg'), [fx, fy] = gun?.at || [.5, .5], of = (a) => +pic.getAttribute(a), m = toy.getScreenCTM();
+    const p = new DOMPoint(of('x') + of('width') * fx, of('y') + of('height') * fy).matrixTransform(m), x = p.x - o.x, y = p.y - o.y, turn = Math.atan2(Y - y, X - x) * 180 / Math.PI, far = Math.hypot(X - x, Y - y) || 1, kick = [(x - X) / far * 9, (y - Y) / far * 9];
+    toy.animate([{ transform: 'none', easing: 'ease-out' }, { offset: .25, transform: `translate(${kick[0]}px, ${kick[1]}px)`, easing: soft }, { transform: 'none' }], { duration: 380, delay: wait });
+    const bolt = add('blast-bolt', x, y, 54, 16); bolt.style.left = `${x}px`; // its tail at the barrel
+    gone(bolt.animate([{ transform: `rotate(${turn}deg) scale(.3, .7)`, opacity: 1 }, { offset: .22, transform: `translate(${(X - x) * .1}px, ${(Y - y) * .1}px) rotate(${turn}deg)`, opacity: 1 }, { transform: `translate(${X - x}px, ${Y - y}px) rotate(${turn}deg) translateX(-40px)`, opacity: 1 }], { duration: HIT, delay: wait, easing: 'cubic-bezier(.4, .1, .8, .8)' }), bolt);
+    bolt.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], wait);
+    boom('blast-flash', x, y, 46, 1.2, 260, wait - 30);
+  }
+  boom('blast-flash', X, Y, 110, 1.25, 380, wait + HIT); boom('blast-ring', X, Y, 90, 1.35, 440, wait + HIT);
+  for (let n = 0; n < 9; n++) {
+    const a = (n / 9) * 360 + 17 * (n % 3), d = 46 + 13 * (n % 3), p = add('blast-bit', X, Y, 13, 5);
+    gone(p.animate([{ transform: `rotate(${a}deg) translateX(8px)`, opacity: 0 }, { offset: .08, opacity: 1, easing: 'cubic-bezier(.1, .6, .4, 1)' }, { transform: `rotate(${a}deg) translateX(${d}px) scale(.3)`, opacity: 0 }], { duration: 420 + 40 * (n % 3), delay: wait + HIT, fill: 'both' }), p);
+  }
 }
 
 // New cards in the hand on the screen: drawn ones come off the pile face down and turn over, others drop in.

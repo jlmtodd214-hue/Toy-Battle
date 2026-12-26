@@ -166,13 +166,13 @@ export class GameView {
       if (!on()) return;
       const e = events[0], was = this.shown;
       clear();
-      for (const x of events) if (x.kind !== 'place' && (x.kind !== 'region' || calm())) this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
+      for (const x of events) if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
       change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
       if (e.kind === 'place') { at = e.node; sfx('place'); }
       if (['push', 'smash', 'retreat'].includes(e.kind)) sfx('tap');
       if (e.kind === 'draw') { sfx('draw'); if (e.src === 'draw' && at) this.beam(at); }
       if (events.some((x) => x.kind === 'region')) sfx('medal');
-      await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : 1300);
+      await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : ['steal', 'pick'].includes(e.kind) ? 2200 : 1300);
     }
     if (!on()) return;
     run.end();
@@ -547,7 +547,7 @@ export class GameView {
     if (action.type === 'place' || action.id) sfx('place');
     if (newRegions.length) { sfx('medal'); if (calm()) this.toast(`+${newRegions.reduce((a, e) => a + e.medals, 0)} medals!`, 'gold'); } // otherwise the coins tell it (js/moves.js)
     const lines = next.log.slice(prev.log.length).filter((e) => ['smash', 'steal', 'push', 'revive', 'retreat', 'mystery', 'pick', 'jam', 'jammed'].includes(e.kind));
-    for (const e of lines) this.toast(describeEvent(e, this.viewer, this.o.names));
+    for (const e of lines) if (e.kind !== 'steal' || calm()) this.toast(describeEvent(e, this.viewer, this.o.names));
     this.setState(next);
     if (prev.pending?.src === 'draw' && !action.skip) this.beam(prev.pending.node);
     const turnOver = next.phase === 'over' || next.current !== prev.current;

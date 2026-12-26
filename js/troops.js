@@ -92,6 +92,16 @@ export function troopArt(type, color, cls = '') {
 // the same beat (playSprites), so the board is redrawn 12 times a second however many toys stand on it.
 const BEAT = LOOP_S * 1000 / FRAMES;
 const frameX = (offset, n = FRAMES) => -FRAME_PX * ((Math.floor(performance.now() / BEAT) + offset) % n);
+// Have a toy that carries a blaster charge it up now, whatever it was doing (looks.js: gun.frames = the first frame of
+// that, the one in which its own shot leaves, and where it goes on). Returns where the barrel's end is, as parts of the
+// picture, and in how many ms it fires; null for toys without one.
+export function fireToy(token, type, back) {
+  const gun = LOOKS[slot(type).look].gun, im = token.querySelector('.flip'); if (!gun || !im) return null;
+  const now = performance.now(), at = Math.floor(now / BEAT), [from, shot, on] = gun.frames;
+  im.frameNow = (n) => { const f = Math.floor(performance.now() / BEAT) - at; return (from + f < shot ? from + f : on + f - (shot - from)) % n; };
+  drawSprites(token);
+  return { at: gun[back ? 'back' : 'front'], ms: (at + shot - from) * BEAT - now };
+}
 export function troopSpriteSVG(type, color, x, y, size, seed = 0, back = false) {
   const n = LOOKS[slot(type).look].frames || FRAMES; // toys drawn in 2D (tools/render/toy2d.py) have a longer loop
   return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 ${FRAME_PX} ${FRAME_PX}" overflow="hidden">
@@ -99,7 +109,7 @@ export function troopSpriteSVG(type, color, x, y, size, seed = 0, back = false) 
 }
 export function drawSprites(root) {
   for (const im of root.getElementsByClassName('flip')) {
-    const x = String(frameX(+im.dataset.o, +im.dataset.n));
+    const x = String(im.frameNow ? -FRAME_PX * im.frameNow(+im.dataset.n) : frameX(+im.dataset.o, +im.dataset.n));
     if (im.getAttribute('x') !== x) im.setAttribute('x', x);
   }
 }
