@@ -301,21 +301,23 @@ test('the bot uses its abilities unless leaving them is clearly better', () => {
 test('link pages match index.html apart from their preview', () => {
   const strip = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').split('\n').filter((l) => !/og:(title|description|image)"|name="description"/.test(l)).join('\n');
   for (const f of ['challenge.html', 'result.html']) assert.equal(strip(f), strip('index.html'), `${f}: run python3 tools/pages.py`);
-  for (const f of ['move.html', 'challenged.html', 'over.html']) assert.equal(strip(f).replace(/  <script>[^]*?<\/script>\n/, ''), strip('index.html'), `${f}: run python3 tools/pages.py`);
+  for (const f of ['turn', 'new', 'end', 'move', 'challenged', 'over']) assert.equal(strip(`${f}.html`).replace(/<script type="module">.*<\/script>/, '<script type="module" src="js/app.js"></script>'), strip('index.html'), `${f}: run python3 tools/pages.py`);
 });
 
-// links: read whatever was stuck on behind them, in the new kind and the older ones; a cut link is refused
+// links: small, letters and digits only, nothing lost, read whatever was stuck on behind them; the older kinds still open
 globalThis.location = { href: 'https://toys.test/play/' };
-const older = (code) => { const d = code.slice(4).replace(/Q([012])/g, (_, k) => '-_Q'[k]); return `${d}.${d.length.toString(36)}z`; };
-const linkResults = [];
-for (let i = 0, s = E.newGame({ mapId: 'fort', seed: 5 }); i < 40 && s.phase !== 'over'; i++, s = E.apply(s, botAction(s, 'normal'))) {
-  const url = await Msg.linkFor({ id: 'abc', names: { red: 'Zoë', blue: 'B' }, state: s }, 'red'), code = url.split('#g=')[1], old = older(code);
-  const opens = async (c) => Msg.decodeLink(c).then((o) => o.s.turn === s.turn && o.n.red === 'Zoë', () => false);
-  linkResults.push({ url, good: await Promise.all([code, `${code}.`, `${code} hey`, `${code}hey`, old, `${old}.`, `${old}hey`, old.slice(0, old.lastIndexOf('.'))].map(opens)), cut: await Promise.all([1, 10, 300].map((n) => opens(code.slice(0, -n)))) });
+const b64u = (o) => Msg.encode(o), linkResults = [];
+for (const [k, map] of MAP_LIST.entries()) for (let i = 0, s = E.newGame({ mapId: map.id, seed: 5 + k }); i < 160 && s.phase !== 'over'; i++) {
+  const was = s.current; s = E.apply(s, botAction(s, 'normal')); if (s.current === was && s.phase !== 'over') continue;
+  const g = { id: Msg.newId(), myColor: was, names: { red: 'Zoë 🦆', blue: 'Somebody Longer' }, state: s }, url = await Msg.linkFor(g, was), code = url.split('#')[1];
+  const opens = (c) => Msg.decodeLink(c).then((o) => JSON.stringify([o.id, o.n.red, o.f, o.s.players, o.s.turn, o.s.rng, o.s.discard, o.s.taken, o.s.winner]) === JSON.stringify([g.id, g.names.red, was, s.players, s.turn, s.rng, s.discard, s.taken, s.winner]) && Object.keys(s.stacks).every((n) => (o.s.stacks[n] || []).join() === s.stacks[n].join()), () => false);
+  const old = await b64u({ v: 1, id: g.id, n: g.names, f: was, s }), nine = old.replace(/[-_Q]/g, (c) => `Q${'-_Q'.indexOf(c)}`);
+  linkResults.push({ url, good: await Promise.all([code, `${code}.`, `${code} hey`, `${code}hey`, `${old}.${old.length.toString(36)}z`, `${old}.${old.length.toString(36)}zhey`, old, `9${nine.length.toString(36).padStart(3, '0')}${nine}`].map(opens)), cut: await Promise.all([code.slice(0, -1), code.slice(0, -40), 'T', '', code.slice(0, 60) + (code[60] === 'a' ? 'b' : 'a') + code.slice(61)].map(opens)) });
 }
-test('game links hold only letters and digits, survive extra text behind them, and a cut one is refused', () => {
-  assert.ok(linkResults.length > 20);
-  for (const { url, good, cut } of linkResults) { assert.match(url, /\/move\.html#g=9[A-Za-z0-9]+$/); assert.deepEqual([good, cut], [Array(8).fill(true), Array(3).fill(false)]); }
+test('game links are short, hold only letters and digits, lose nothing, and a cut one is refused', () => {
+  assert.ok(linkResults.length > 150);
+  for (const { url, good, cut } of linkResults) { assert.match(url, /\/turn\.html#T[A-Za-z0-9]+$/); assert.ok(url.length < 300, `${url.length}`); assert.deepEqual([good, cut], [Array(8).fill(true), Array(5).fill(false)]); }
+  console.log(`   links: ${Math.min(...linkResults.map((r) => r.url.length))} to ${Math.max(...linkResults.map((r) => r.url.length))} characters, ${linkResults.length} of them`);
 });
 
 // games won against each friend: two phones, results that never get opened, lost storage, games from before the count

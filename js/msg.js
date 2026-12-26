@@ -2,6 +2,8 @@
 // each other (e.g. in iMessage). No server. Each phone also keeps its own copy
 // of every message game so it can resume and detect old links.
 
+import { pack, unpack } from './link.js';
+
 const KEY = 'tt.msg.games';
 const VERSION = 1;
 
@@ -36,23 +38,26 @@ function slim(state) {
   return s;
 }
 
-// A link's game data is only letters and digits, because Messages can cut a link short at a "-", "_" or "." in it:
+// `page` picks what the link shows in Messages: 'turn.html', 'new.html' or 'end.html' (see tools/pages.py).
+// The data is packed small (js/link.js). A game that does not fit that is sent in full, letters and digits only:
 // "9", its length (three base-36 digits), then the data with - _ Q written as Q0 Q1 Q2.
-// `page` picks what the link shows in Messages: 'move.html', 'challenged.html' or 'over.html' (see tools/pages.py).
-export async function linkFor(game, fromColor, page = 'move.html') {
-  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: slim(game.state), w: linkTally(game) };
-  const data = (await encode(env)).replace(/[-_Q]/g, (c) => `Q${'-_Q'.indexOf(c)}`);
-  return `${new URL(`./${page}`, location.href.split(/[?#]/)[0])}#g=9${data.length.toString(36).padStart(3, '0')}${data}`;
+export async function linkFor(game, fromColor, page = 'turn.html') {
+  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: game.state, w: linkTally(game) };
+  const to = new URL(`./${page}`, location.href.split(/[?#]/)[0]), small = pack(env);
+  if (small) return `${to}#${small}`;
+  const data = (await encode({ ...env, s: slim(game.state) })).replace(/[-_Q]/g, (c) => `Q${'-_Q'.indexOf(c)}`);
+  return `${to}#g=9${data.length.toString(36).padStart(3, '0')}${data}`;
 }
 
 export function readHash() {
-  const m = location.hash.match(/^#g=(.+)$/);
+  const m = location.hash.match(/^#(?:g=?|(?=T))(.*)$/);
   return m ? m[1] : null;
 }
 
 // Decode a link's game data, whatever was stuck on behind it. Also reads the older links, "<data>.<length>z" and plain
 // "<data>", and repairs those whose last "-" or "_" characters were dropped by the messaging app.
 export async function decodeLink(code) {
+  if (code[0] === 'T') return unpack(code);
   if (code[0] === '9') {
     const n = parseInt(code.slice(1, 4), 36), data = code.slice(4, 4 + n);
     if (!(data.length === n)) throw new Error('cut link');

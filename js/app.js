@@ -411,7 +411,7 @@ function sendSheet(v, g, invite = false) {
     const a = ev.target.closest('[data-act]')?.dataset.act;
     if (a !== 'msg-send' && a !== 'msg-copy') return;
     ev.stopPropagation();
-    const url = await Msg.linkFor(g, g.myColor, over ? 'over.html' : opp === 'Friend' ? 'challenged.html' : 'move.html'); // (still 'Friend' = they have not answered yet)
+    const url = await Msg.linkFor(g, g.myColor, over ? 'end.html' : opp === 'Friend' ? 'new.html' : 'turn.html'); // (still 'Friend' = they have not answered yet)
     // Only the link: Messages turns any words sent with it into a second bubble, and its preview says what it is.
     if (a === 'msg-send' && navigator.share) {
       try { await navigator.share({ url }); layer.innerHTML = ''; v.renderOverlay(); } catch { /* cancelled */ }
@@ -859,12 +859,12 @@ app.addEventListener('click', (ev) => {
 // Game links: #g=... (play by message) and ?join=CODE (online invites)
 await Promise.race([Promise.all([Names.loadNames(), Looks.loadCast(), Abil.loadAbilities()]), new Promise((r) => setTimeout(r, 2500))]);
 const params = new URLSearchParams(location.search);
-window.addEventListener('hashchange', () => { const c = Msg.readHash(); if (c) openFromLink(c); });
+window.addEventListener('hashchange', () => { const c = Msg.readHash(); if (c !== null) openFromLink(c); });
 const resend = JSON.parse(sessionStorage.getItem('tt.resend') || 'null'), resendGame = resend && Msg.get(resend.id);
 sessionStorage.removeItem('tt.resend');
 if (resendGame) {
   playMsg(resendGame, { invite: resend.invite, send: true });
-} else if (Msg.readHash()) {
+} else if (Msg.readHash() !== null) {
   openFromLink(Msg.readHash());
 } else if (params.get('join')) {
   sessionStorage.setItem('tt.join', params.get('join'));
