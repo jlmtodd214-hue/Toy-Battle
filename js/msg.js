@@ -38,7 +38,7 @@ function slim(state) {
   return s;
 }
 
-// `page` picks what the link shows in Messages: 'turn.html', 'new.html' or 'end.html' (see tools/pages.py).
+// `page` picks what the link shows in Messages: 'turn.html' or 'new.html' ('end.html' stays for links sent earlier; see tools/pages.py).
 // The data is packed small (js/link.js). A game that does not fit that is sent in full, letters and digits only:
 // "9", its length (three base-36 digits), then the data with - _ Q written as Q0 Q1 Q2.
 export async function linkFor(game, fromColor, page = 'turn.html') {

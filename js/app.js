@@ -412,7 +412,7 @@ function sendSheet(v, g, invite = false) {
     const a = ev.target.closest('[data-act]')?.dataset.act;
     if (a !== 'msg-send' && a !== 'msg-copy') return;
     ev.stopPropagation();
-    const url = await Msg.linkFor(g, g.myColor, over ? 'end.html' : opp === 'Friend' ? 'new.html' : 'turn.html'); // (still 'Friend' = they have not answered yet)
+    const url = await Msg.linkFor(g, g.myColor, !over && opp === 'Friend' ? 'new.html' : 'turn.html'); // (still 'Friend' = they have not answered yet; a finished game looks like any move, so the ending is not given away)
     // Only the link: Messages turns any words sent with it into a second bubble, and its preview says what it is.
     if (a === 'msg-send' && navigator.share) {
       try { await navigator.share({ url }); v.closeSheet(); } catch { /* cancelled */ }
@@ -454,9 +454,9 @@ async function openFromLink(code) {
     <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[s.mapId].name)}</h2></header>
     <form class="form">
       <h3>${esc(env.n[env.f])} sent you a game!</h3>
-      <p>${s.phase === 'over' ? 'This game is over.' : `It's ${needName ? 'your' : esc(env.n[mover]) + "'s"} move.`}</p>
+      <p>${s.phase === 'over' ? 'See the latest move.' : `It's ${needName ? 'your' : esc(env.n[mover]) + "'s"} move.`}</p>
       ${needName ? `<label>Your name<input name="name" maxlength="16" value="${esc(myName())}" required></label>` : ''}
-      <button class="btn go big" name="who" value="play">${s.phase === 'over' ? 'See the result' : needName ? 'Play my move' : `Play as ${esc(env.n[mover])}`}</button>
+      <button class="btn go big" name="who" value="play">${s.phase === 'over' ? 'Open the game' : needName ? 'Play my move' : `Play as ${esc(env.n[mover])}`}</button>
       <button class="btn ghosty" name="who" value="watch" formnovalidate>I sent this, just show me the board</button>
     </form>`);
   el.querySelector('form').addEventListener('submit', (ev) => {
