@@ -17,7 +17,12 @@ for name, art in BOARDS.items():
     top, mid, bot = fit(load('-top')), fit(load(art)), fit(load('-bot'))
     out = Image.new('RGB', (W * U, H * U)); y0 = START.get(name, 145) * U
     out.paste(top, (0, y0 - top.height)); out.paste(mid, (0, y0))
-    end = 440 * U; low = Image.new('RGB', (W * U, H * U - end)); low.paste(bot, (0, 0))
+    # beside the map only the country at the board's own edges, larger, so that no half of a base looks out from behind it
+    K = 1.45; big = mid.resize((round(mid.width * K), round(mid.height * K)), Image.LANCZOS); a, b = 150 * U, 440 * U; cut = (big.height - (b - a)) // 2
+    side = Image.new('RGB', (W * U, b - a)); half = W * U // 2
+    side.paste(big.crop((0, cut, half, cut + b - a)), (0, 0)); side.paste(big.crop((big.width - half, cut, big.width, cut + b - a)), (half, 0))
+    out.paste(side, (0, a), Image.fromarray(np.repeat((np.clip(np.arange(b - a) / (30 * U), 0, 1) * 255).astype('uint8')[:, None], W * U, 1)))
+    end = 393 * U; low = Image.new('RGB', (W * U, H * U - end)); low.paste(bot, (0, 0))
     if low.height > bot.height: low.paste(bot.transpose(Image.FLIP_TOP_BOTTOM), (0, bot.height))
     fade = Image.fromarray(np.repeat((np.clip(np.arange(low.height) / (34 * U), 0, 1) * 255).astype('uint8')[:, None], W * U, 1))
     out.paste(low, (0, end), fade)
