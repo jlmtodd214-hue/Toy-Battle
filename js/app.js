@@ -114,7 +114,7 @@ function home() {
   const settle = () => {
     const pos = strip.scrollLeft / step(), near = Math.max(0, Math.min(choices.length - 1, Math.round(pos)));
     // behind it all the country around that map (tools/render/homeback.py; its colours until it is there), which melts into the next as you swipe
-    const low = Math.max(0, Math.floor(pos + .001)); backs.forEach((x, i) => { if (i && Math.abs(i - pos) < 1.6 && !x.style.backgroundImage) x.style.backgroundImage = `url(assets/boards/${choices[i]}-home.webp), url(assets/boards/${choices[i]}-r-blur.webp)`; const o = i === low ? 1 : i === low + 1 ? Math.max(0, pos - low) : 0; x.style.opacity = o; x.style.visibility = o ? '' : 'hidden'; });
+    const low = Math.max(0, Math.floor(pos + .001)); backs.forEach((x, i) => { if (i && Math.abs(i - pos) < 1.6 && !x.style.backgroundImage) x.style.backgroundImage = `url(assets/boards/${choices[i]}-home2.webp), url(assets/boards/${choices[i]}-r-blur.webp)`; const o = i === low ? 1 : i === low + 1 ? Math.max(0, pos - low) : 0; x.style.opacity = o; x.style.visibility = o ? '' : 'hidden'; });
     slides.forEach((sl, i) => {
       const d = Math.max(-1, Math.min(1, i - pos)), far = Math.abs(d), off = Math.abs(i - pos) > 2.5; sl.style.visibility = off ? 'hidden' : ''; if (off) return;
       const im = sl.querySelectorAll('img'); im.forEach((x) => { x.loading = 'eager'; });

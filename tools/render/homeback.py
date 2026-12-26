@@ -26,4 +26,4 @@ for name, art in BOARDS.items():
     if low.height > bot.height: low.paste(bot.transpose(Image.FLIP_TOP_BOTTOM), (0, bot.height))
     fade = Image.fromarray(np.repeat((np.clip(np.arange(low.height) / (34 * U), 0, 1) * 255).astype('uint8')[:, None], W * U, 1))
     out.paste(low, (0, end), fade)
-    out.filter(ImageFilter.GaussianBlur(1.6)).save(f'assets/boards/{name}-home.webp', quality=74, method=6)
+    out.filter(ImageFilter.GaussianBlur(4)).save(f'assets/boards/{name}-home2.webp', quality=74, method=6)
