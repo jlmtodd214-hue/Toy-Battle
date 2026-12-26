@@ -1,4 +1,4 @@
-# Shared helpers and the first try. The mock-up of the maps as little models for the home screen (not used by the game yet): copy all to an empty folder and run cut.py, poly.py, dio.py, poly2.py, bg.py, m3.py, then home3.cjs with the game served on port 8765.
+# Shared helpers for the little models of the maps on the home screen. To make them again: copy this folder somewhere empty with lilita.ttf (Lilita One as TTF), copy ship_r.png and ship_b.png to boat_r.png and boat_b.png after poly.py, and run cut, poly, dio, poly2, full, poly3, m4, back and out in that order.
 import numpy as np,cv2,sys
 from PIL import Image,ImageFilter
 A='/home/user/Toy-Battle/assets/';W,HH=1400,1400

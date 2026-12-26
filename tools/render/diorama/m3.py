@@ -1,18 +1,19 @@
-import numpy as np,cv2
+import numpy as np,cv2,json,sys
 from PIL import Image,ImageDraw,ImageFilter
 from dio import noise,mix,col,outline
-A='/home/user/Toy-Battle/assets/boards/';W,HH=2600,2500;SC=1850;CX,CY=1300,1320;P=np.radians(46);D=4.4
+A='/home/user/Toy-Battle/assets/boards/';BX=(20,60,2580,2440) # the part of the canvas that every model is saved from
+W,HH=2600,2600;SC=1850;CX,CY=1300,1420;P=np.radians(46);D=4.4
 BW,BH,T=1.12,.64,.25 # the slab: width, depth, thickness
 # only the idea of each map: a few large bases between the two headquarters (x to the right, y away)
 E4=[['HR','a'],['HR','c'],['a','b'],['c','d'],['b','HB'],['d','HB']]
 M={'bay2d':{'nodes':{'HR':(-.34,-.03),'HB':(.35,.05),'a':(-.12,.17),'b':(.13,.18),'c':(-.13,-.17),'d':(.14,-.14)},'edges':E4+[['a','d']]},
  'winter2d':{'nodes':{'HR':(-.35,-.02),'HB':(.35,.02),'a':(-.13,.17),'b':(.13,.17),'c':(-.14,-.19),'d':(.14,-.19),'p':(0,-.01)},'edges':E4+[[k,'p'] for k in 'abcd']},
- 'clouds2d':{'nodes':{'HR':(-.36,-.03),'HB':(.36,-.03),'La':(-.15,.2),'Lb':(.15,.2),'Lc':(-.16,-.2),'Ld':(.16,-.2),'S2':(0,0)},'edges':[['HR','La'],['HR','Lc'],['La','Lb'],['Lc','Ld'],['Lb','HB'],['Ld','HB']]+[[k,'S2'] for k in('La','Lb','Lc','Ld')]}}
+ 'clouds2d':{'nodes':{'HR':(-.36,-.03),'HB':(.36,-.03),'La':(-.20,.2),'Lb':(.20,.2),'Lc':(-.17,-.2),'Ld':(.17,-.2),'S2':(0,.215)},'edges':[['HR','La'],['HR','Lc'],['La','S2'],['S2','Lb'],['Lc','Ld'],['Lb','HB'],['Ld','HB']]}}
 def proj(x,y,z):
     x,y,z=[np.asarray(v,float) for v in(x,y,z)];d=D+y*np.cos(P)-z*np.sin(P);s=D/d*SC;return CX+x*s,CY-(y*np.sin(P)+z*np.cos(P))*s,s
 def at(n):return n
 class C:
-    def __init__(s):s.a=np.zeros((HH,W,4),np.float32)
+    def __init__(s):s.mv=[];s.a=np.zeros((HH,W,4),np.float32)
     def win(s,x0,y0,rgb,al):
         h,w=al.shape;X0,Y0=max(0,x0),max(0,y0);X1,Y1=min(W,x0+w),min(HH,y0+h)
         if X1<=X0 or Y1<=Y0:return
@@ -49,9 +50,15 @@ class C:
         p=np.array(im).astype(np.float32);p[...,:3]*=p[...,3:]/255;p=cv2.resize(p,(pw,ph),interpolation=cv2.INTER_CUBIC if pw>im.width else cv2.INTER_AREA);al=np.clip(p[...,3]/255,0,1);rgb=p[...,:3]/np.maximum(al[...,None],1e-2)
         if pw>im.width:rgb=rgb+.7*(rgb-cv2.GaussianBlur(rgb,(0,0),pw/im.width*1.2))
         for _ in range(n):s.win(int(X-pw/2),int(Y-ph*foot),np.clip(rgb,0,255),al)
+    def move(s,f,x,y,w,z=0,flip=False,foot=.95,kind='bob',sh=.3):
+        if sh:s.shade(x+w*.05,y+w*.03,0,w*.42,w*.2,sh)
+        k=C();k.put(f,x,y,w,z,flip,foot,0);s.mv.append((kind,k.a))
     def save(s,f):
-        a=s.a;a=cv2.resize(np.dstack([a[...,:3]*1.0,a[...,3]]),(W//2,HH//2),interpolation=cv2.INTER_AREA);al=np.clip(a[...,3:],0,1);rgb=np.where(al>0,a[...,:3]/np.maximum(al,1e-4),0);im=Image.fromarray(np.concatenate([np.clip(rgb,0,255),al*255],2).astype(np.uint8))
-        x0,y0,x1,y1=im.getchannel('A').point(lambda v:255*(v>130)).getbbox();im.crop((max(0,x0-60),max(0,y0-4),min(im.width,x1+60),min(im.height,y1+75))).save(f);print(f,x1-x0,y1-y0)
+        def fin(a):a=cv2.resize(a[BX[1]:BX[3],BX[0]:BX[2]],None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA);al=np.clip(a[...,3:],0,1);rgb=np.where(al>0,a[...,:3]/np.maximum(al,1e-4),0);return Image.fromarray(np.concatenate([np.clip(rgb,0,255),al*255],2).astype(np.uint8))
+        im=fin(s.a);im.save(f'o-{f}.png');out=[]
+        for i,(kind,a) in enumerate(s.mv):
+            p=fin(a);b=p.getchannel('A').point(lambda v:255*(v>4)).getbbox();b=(max(0,b[0]-2),max(0,b[1]-2),min(p.width,b[2]+2),min(p.height,b[3]+2));p.crop(b).save(f'o-{f}-{i+1}.png');im.alpha_composite(p);out.append([kind,*[round(v,2) for v in(b[0]/p.width*100,b[1]/p.height*100,(b[2]-b[0])/p.width*100)],b[2]-b[0],b[3]-b[1]])
+        json.dump(out,open(f'o-{f}.json','w'));im.save(f'a-{f}.png');A_=np.array(im)[...,3];ys,xs=np.where(A_>40);print(f,im.size,xs.min(),ys.min(),xs.max(),ys.max())
 def crop(n,b):return Image.open(A+n+'.webp').convert('RGB').crop(b)
 def tile(im,w,h): # mirrored so that it has no seams
     a=np.array(im);a=np.concatenate([a,a[:,::-1]],1);a=np.concatenate([a,a[::-1]],0);a=np.tile(a,(h//a.shape[0]+1,w//a.shape[1]+1,1))[:h,:w];return Image.fromarray(a)
@@ -76,7 +83,7 @@ def planks(L):
     t[2:10]=(120,70,32,255);t[86:94]=(120,70,32,255);return t
 def bay():
     c=C();m=M['bay2d'];ground(c)
-    c.put('arm1',-.13,.36,.21,z=-.07,sh=0);c.put('arm2',.16,.36,.19,z=-.09,sh=0);c.put('arm2',-.33,.35,.14,z=-.06,sh=0,flip=True)
+    c.put('palm1',.02,.345,.20,z=-.02,sh=0);c.put('rock1',.21,.35,.11,z=-.02,sh=0);c.put('rock1',-.20,.35,.12,z=-.02,sh=0,flip=True)
     c.slab(0,0,BW,BH,.10,-T,0,tile(crop('bay2d-r-bot',(420,260,1130,860)).resize((560,470),Image.LANCZOS),1500,int(1500*BH/BW)),sea)
     posts=[]
     for e in m['edges']:
@@ -95,10 +102,11 @@ def bay():
     for k,x,y in N:
         if k[0]!='H':items.append((y,lambda x=x,y=y:isl(x,y)))
     def P_(f,x,y,w,**k):items.append((y,lambda:c.put(f,x,y,w,**k)))
-    pos={k:(x,y) for k,x,y in N};P_('ship_r',*pos['HR'],.36,foot=.88);P_('ship_b',*pos['HB'],.32,foot=.88,flip=True)
+    def G_(f,x,y,w,**k):items.append((y,lambda:c.move(f,x,y,w,**k)))
+    pos={k:(x,y) for k,x,y in N};G_('boat_r',*pos['HR'],.36,foot=.88,kind='rock');G_('boat_b',*pos['HB'],.32,foot=.88,flip=True,kind='rock')
     P_('palm1',-.47,.24,.27,foot=.9);P_('palm2x',.49,.23,.26,foot=.9);P_('palm1',-.50,-.235,.20,foot=.9);P_('rock1',.50,-.20,.13);P_('buoy2',.33,-.22,.075);P_('buoy',-.30,-.26,.07)
     for y,f in sorted(items,key=lambda i:-i[0]):f()
-    c.save('v-bay.png')
+    c.save('bay2d')
 # ---------------------------------------------------------------- Winter Wonderland
 def frost(u,v):
     V=v[:,None,None];n=noise(u,v,4,1.2,7)[...,None];f=noise(u,v,22,3,8)[...,None];cr=np.clip(1-np.abs(noise(u,v,3.4,.8,9)-.5)*18,0,1)[...,None];o=mix(col(150,150,190),col(78,78,128),np.clip(V*.9+(n-.5)*.9,0,1))+(f-.5)*18;o=o*(1-.35*cr)
@@ -118,6 +126,7 @@ def winter():
     dais=Image.new('RGB',(256,256),(168,176,204));ImageDraw.Draw(dais).ellipse([14,14,241,241],fill=(244,246,255));stone=lambda u,v:np.broadcast_to(mix(col(158,164,190),col(104,110,142),v[:,None,None]),(len(v),len(u),3))
     items=[];pos={k:at(v) for k,v in m['nodes'].items()}
     def P_(f,x,y,w,**k):items.append((y,lambda:c.put(f,x,y,w,**k)))
+    def G_(f,x,y,w,**k):items.append((y,lambda:c.move(f,x,y,w,**k)))
     for k,(x,y) in pos.items():
         if k[0]=='H':continue
         if k[0]=='p':items.append((y+.001,lambda x=x,y=y:(c.shade(x+.008,y-.012,0,.125,.12,.3),c.slab(x,y,.23,.215,.107,0,.032,dais,stone),c.put('tree',x,y-.045,.22,z=.032,sh=.25,foot=.93))))
@@ -125,8 +134,8 @@ def winter():
     P_('cabin',pos['HR'][0]-.01,pos['HR'][1]-.05,.37,foot=.93);P_('cabin_b',pos['HB'][0]+.01,pos['HB'][1]-.05,.35,foot=.93,flip=True)
     P_('fir',-.54,.12,.21);P_('fir',.54,.13,.21);P_('fir',-.53,-.24,.19);P_('fir',.53,-.24,.20);P_('snowman',-.33,-.27,.14);P_('deer2',.36,-.275,.13)
     for y,f in sorted(items,key=lambda i:-i[0]):f()
-    c.put('santa',-.02,.34,.50,z=.20,sh=0)
-    c.save('v-winter.png')
+    c.move('santa',-.02,.34,.50,z=.20,sh=0,kind='glide')
+    c.save('winter2d')
 # ---------------------------------------------------------------- City of Clouds
 def marblev(u,v):
     V=v[:,None,None];o=mix(col(238,226,222),col(176,162,206),V);j=np.abs(((u*18)%1)-.5)[None,:,None]*2;o=o*(1-.22*np.clip(1-(1-j)*16,0,1))
@@ -137,15 +146,22 @@ def way(L):
     t[:5]=(226,160,58,255);t[5:9]=(255,226,140,255);t[-5:]=(214,146,48,255);t[-9:-5]=(255,226,140,255);return t
 def clouds():
     c=C();m=M['clouds2d'];c.shade(.01,-.12,-.22,BW*.5,BH*.5,.30,44,(40,40,110),True)
-    yy,xx=np.mgrid[0:HH,0:W].astype(np.float32);cx,cy,_=proj(0,.40,-.05);r=np.hypot(xx-cx,(yy-cy)*1.12);t=(r-520)/125;hs=np.clip(t,0,1);rb=cv2.cvtColor(np.stack([(1-hs)*140,np.full_like(hs,140),np.full_like(hs,255)],2).astype(np.uint8),cv2.COLOR_HSV2RGB).astype(np.float32);c.win(0,0,rb,np.clip(t*7,0,1)*np.clip((1-t)*7,0,1)*(yy<cy)*.9)
-    c.put('isle',-.42,.42,.25,z=.13,sh=0);c.put('isle',.43,.42,.22,z=.20,sh=0,flip=True)
+    c.move('isle',-.40,.42,.25,z=.06,sh=0);c.move('isle',.41,.42,.23,z=.11,sh=0,flip=True,kind='bob2');c.move('isle',.14,.44,.17,z=.21,sh=0,kind='bob3')
     for i,(x,w) in enumerate(((-.42,.36),(-.12,.34),(.16,.36),(.42,.36))):c.put(f'puff{1+i%2}',x,.31,w,z=-.05,sh=0,n=3,flip=bool(i%2))
     sk=tile(crop('clouds2d-r-bot',(560,880,1050,1030)).resize((980,300),Image.LANCZOS),1500,816);sk=Image.blend(sk,Image.new('RGB',sk.size,(226,228,255)),.25)
     c.slab(0,0,BW,BH,.12,-.18,0,sk,lambda u,v:np.broadcast_to(mix(col(236,238,255),col(150,156,226),v[:,None,None]),(len(v),len(u),3)))
-    # the rainbow river between the castles
-    n=1200;R=np.zeros((200,n,4),np.float32);h=np.linspace(0,140,200)[:,None]*np.ones((1,n));R[...,:3]=cv2.cvtColor(np.stack([h,np.full_like(h,120),np.full_like(h,255)],2).astype(np.uint8),cv2.COLOR_HSV2RGB);R[...,3]=190*np.clip(np.minimum(np.arange(200),199-np.arange(200))/40,0,1)[:,None]*np.clip(np.minimum(np.arange(n),n-1-np.arange(n))/60,0,1)[None];c.quad(R,[(-.5,.12,0),(.5,.12,0),(.5,-.12,0),(-.5,-.12,0)])
+    # the rainbow bridge between the castles
+    n=1500;Q=260;R=np.zeros((Q,n,4),np.float32);rb=col((255,104,112),(255,170,86),(255,232,110),(132,226,122),(98,200,255),(140,150,255),(206,142,250));k=np.linspace(0,6.999,Q-40);t_=np.clip((k%1-.72)/.28,0,1)[:,None];i0=k.astype(int);R[20:-20,:,:3]=(rb[i0]*(1-t_)+rb[np.minimum(i0+1,6)]*t_)[:,None];R[...,3]=255
+    for e in(0,Q-20):R[e:e+20]=(228,164,60,255);R[e+5:e+14]=(255,232,150,255)
+    gl=np.exp(-((np.arange(n)-n*.36)/60.)**2)+np.exp(-((np.arange(n)-n*.64)/60.)**2);R[...,:3]+=(255-R[...,:3])*gl[None,:,None]*.35
+    def bow():
+        q=.10;z=.05;c.shade(0,-.03,0,.40,.13,.30,12)
+        f=np.zeros((60,n,4),np.float32);f[:]=(186,150,214,255);f[:12]=(228,164,60,255);f[12:]*=1;k=np.arange(n)%150;arch=((np.abs(k-75)/58.)**2+((59-np.arange(60)[:,None])/40.)**2)<1;f[arch]=(130,126,200,0)
+        c.quad(f,[(-.36,-q,z),(.36,-q,z),(.36,-q,0),(-.36,-q,0)]);c.quad(R,[(-.36,q,z),(.36,q,z),(.36,-q,z),(-.36,-q,z)])
     H=.06;es=sorted((ends(m,e) for e in m['edges']),key=lambda e:-(e[0][1]+e[1][1]))
+    first=True
     for a,b in es:
+        if first and a[1]+b[1]<0:first=False;bow()
         t,q,d,nn,L=road(c,a,b,.075,H,way,.34);lo=nn if nn[1]<0 else -nn;f=np.zeros((40,int(L*600)+10,4),np.float32);f[:]=(196,182,214,255);f[:8]=(226,160,58,255);k=np.arange(f.shape[1])%70;arch=(np.abs(k-35)/24.)**2+((39-np.arange(40)[:,None])/24.)**2<1;f[arch]=(120,120,190,0)
         c.quad(f,[(*(a+lo),H),(*(b+lo),H),(*(b+lo),0),(*(a+lo),0)]);c.quad(t,q)
     tp=Image.new('RGB',(256,256),(214,146,48));d=ImageDraw.Draw(tp);d.rectangle([10,10,245,245],fill=(255,226,140));d.rectangle([22,22,233,233],fill=(248,240,234))
@@ -154,17 +170,12 @@ def clouds():
         for y in(0,206):d.rectangle([x,y,x+50,y+50],fill=(255,206,84),outline=(196,120,30),width=5)
     disc=Image.new('RGB',(256,256),(255,214,110));ImageDraw.Draw(disc).ellipse([14,14,241,241],fill=(242,234,232));items=[];pos={k:at(v) for k,v in m['nodes'].items()}
     def P_(f,x,y,w,**k):items.append((y,lambda:c.put(f,x,y,w,**k)))
+    def G_(f,x,y,w,**k):items.append((y,lambda:c.move(f,x,y,w,**k)))
     for k,(x,y) in pos.items():
         if k[0] in 'LR':items.append((y,lambda x=x,y=y:(c.shade(x+.01,y-.02,0,.1,.1,.35),c.slab(x,y,.165,.15,.010,0,.082,tp,marblev))))
-        if k[0]=='S':items.append((y,lambda x=x,y=y,k=k:(c.shade(x+.01,y-.02,0,.1,.1,.35),c.slab(x,y,.26,.24,.119,0,.07,disc,marblev),c.put('pav'+k[1],x,y-.06,.20,z=.07,sh=.2,foot=.98))))
-    P_('castle',pos['HR'][0]-.02,-.09,.43,foot=.90);P_('castle_b',pos['HB'][0]+.02,-.09,.43,foot=.90)
-    P_('isle',-.60,.14,.18,z=.10,sh=0,flip=True);P_('isle',.60,.14,.18,z=.08,sh=0)
+        if k[0]=='S':items.append((y,lambda x=x,y=y,k=k:(c.shade(x+.01,y-.02,0,.1,.1,.35),c.slab(x,y,.21,.17,.084,0,.07,disc,marblev),c.put('pav'+k[1],x,y-.04,.17,z=.07,sh=.2,foot=.98))))
+    P_('castle',pos['HR'][0]-.045,-.10,.40,foot=.90);P_('castle_b',pos['HB'][0]+.045,-.10,.40,foot=.90)
+    
     for y,f in sorted(items,key=lambda i:-i[0]):f()
     for i,(x,y,w,z) in enumerate(((-.56,-.10,.22,-.14),(.56,-.10,.22,-.14),(-.52,-.26,.32,-.18),(.52,-.26,.32,-.18),(-.30,-.34,.34,-.21),(.30,-.34,.34,-.21),(0,-.35,.34,-.21),(-.47,-.36,.24,-.26),(.47,-.36,.24,-.26),(-.16,-.37,.32,-.27),(.16,-.37,.32,-.27),(-.33,-.38,.26,-.30),(.33,-.38,.26,-.30),(0,-.39,.28,-.31))):c.put(f'puff{1+i%2}',x,y,w,z=z,sh=0,n=3,flip=bool(i%2))
-    c.save('v-clouds.png')
-if __name__=='__main__':
-    from concurrent.futures import ProcessPoolExecutor as X
-    with X(3) as e:[f.result() for f in[e.submit(k) for k in(bay,winter,clouds)]]
-    s=Image.new('RGB',(1300,2400),(70,110,120));y=0
-    for n in('bay','winter','clouds'):t=Image.open(f'v-{n}.png');t.thumbnail((1300,800));s.paste(t,(650-t.width//2,y),t);y+=800
-    s.save('out3.png')
+    c.save('clouds2d')
