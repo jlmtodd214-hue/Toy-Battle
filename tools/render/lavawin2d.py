@@ -1,9 +1,9 @@
-"""The pictures for the Volcanic Jungle's win, from the four supplied ones (lavawin/*.webp, on green) and the board:
+"""The pictures for the Volcanic Jungle's win, from three supplied ones (lavawin/*.webp, on green) and the board:
   python3 tools/render/lavawin2d.py <the board's picture> [folder where the two boards are kept between runs]
   lava2d-w-{far,near}-{r,b}.webp  each temple in both colours, cut out (boxes: BOX)   lava2d-w-bare-{far,near}.webp  the jungle where it stood
   Reels, in which the painted lava flows (cells side by side, for ever round):
-  lava2d-w-erupt.webp  the fountain    lava2d-w-wave.webp  the wave, from the front    lava2d-w-edge.webp  its leading edge, from behind
-  lava2d-w-river-{far,near}.webp  the river to each temple (boxes: RIVER)    (4 by 3)    lava2d-w-fall{1,2,3}-{r,b}.webp  the temple as it goes under
+  lava2d-w-erupt.webp  the fountain
+  lava2d-w-fall{1,2,3}-{r,b}.webp  the temple as it goes under
   Pieces: lava2d-w-drops.webp (rocks, then drops), -boulders, -splash, -smoke, -crust.webp, and -bits-{r,b}.webp, blocks off the temple"""
 import os, sys, cv2, numpy as np
 from multiprocessing import Pool
@@ -62,36 +62,6 @@ def erupt():
     for _, k, (x, y, W, H) in rocks + drops[:6]:
         N = max(W, H) + 12; c = np.zeros((N, N, 4), np.float32); m = only(a, l, k); X, Y = (N - W) // 2, (N - H) // 2; c[Y:Y + H, X:X + W] = np.dstack([i, m * 255])[y:y + H, x:x + W]; c[..., :3] *= c[..., 3:] / 255; c = cv2.resize(c, (112, 112), interpolation=cv2.INTER_AREA if N > 112 else cv2.INTER_CUBIC); c[..., :3] /= np.maximum(c[..., 3:], 1) / 255; cells.append(c)
     print('rocks', len(rocks), 'drops', len(cells) - len(rocks)); save('drops', np.concatenate(cells, 1), 90)
-def wave():
-    i, a, solid = cutout('wave'); l, P = parts(solid); a = only(a, l, P[0][1]); h, w = a.shape; yy, xx = np.mgrid[:h, :w].astype(np.float32); m = molten(i, .8, .74)
-    # the front: from the crest down, its river fading out behind it
-    fade = np.clip((yy - 330) / 190, 0, 1); fade = fade * fade * (3 - 2 * fade); low = np.clip((yy - 1080) / 160, 0, 1); u = (xx - 540) / 520
-    j, b = i[320:], (a * fade)[320:]; save('wave', reel(j, b, m[320:], (u * 70 * low + 10 * (1 - low))[320:], (78 - 40 * low)[320:], .36, 8, lambda x, y, t: (4 * np.sin(y / 80 - t), 6 * np.sin(x / 120 + t) * np.clip((980 - y) / 400, 0, 1))), 84)
-    # from behind: the flat lobes at its foot, turned over
-    e, b = i[1130:1424][::-1].copy(), a[1130:1424][::-1].copy(); mm = m[1130:1424][::-1].copy(); H = len(e); y2, x2 = np.mgrid[:H, :w].astype(np.float32); f = np.clip((H - y2) / 120, 0, 1) * np.clip((x2 - 6) / 60, 0, 1); save('edge', reel(e, b * f, mm, (x2 - 540) / 9, np.full_like(y2, -46), .36, 8, lambda x, y, t: (3 * np.sin(y / 60 + t), 4 * np.sin(x / 80 + t))), 84)
-    np.save('/tmp/lavawin-tex.npy', strip(i, a))
-def strip(i, a):
-    """The painted river laid out straight, without its rocks: across = shore to shore, down = along it. Its end runs over into its beginning."""
-    W, rows, v = 256, [], 0.; g = i.max(2); rock = cv2.dilate(((g < 175) & (a > .5)).astype(np.uint8), np.ones((15, 15))); i = cv2.inpaint(i.clip(0, 255).astype(np.uint8), rock, 5, cv2.INPAINT_TELEA)
-    for y in range(205, 560):
-        xs = np.where(a[y] > .6)[0]; runs = np.split(xs, np.where(np.diff(xs) > 14)[0] + 1); r = max(runs, key=len); x0, x1 = float(r[0]), float(r[-1]); rows.append((v, y, x0, x1)); v += 1.9 / (x1 - x0)
-    R = np.float32(rows); R[:, 2:] = np.dstack([blur(R[:, k:k + 1], 9) for k in (2, 3)])[:, 0]; n = int(v * W); t = np.arange(n) / W; y, x0, x1 = (np.interp(t, R[:, 0], R[:, k]) for k in (1, 2, 3)); u = np.linspace(.1, .9, W)[None]
-    q = cv2.remap(i, (x0[:, None] + u * (x1 - x0)[:, None]).astype(np.float32), np.repeat(y[:, None], W, 1).astype(np.float32), cv2.INTER_CUBIC).astype(np.float32); m = 90; f = np.linspace(0, 1, m)[:, None, None]; f = f * f * (3 - 2 * f); q[:m] = q[:m] * f + q[-m:] * (1 - f); return q[:-m]
-# the river's way to each temple (board), and its half width there; the box of its picture
-WAY = {'far': [(1165,972,58), (1090,915,72), (1022,825,82), (1000,715,86), (1022,605,84), (1066,505,82), (1108,405,80), (1156,315,80), (1206,236,84)], 'near': [(1160,955,66), (1070,1030,84), (985,1130,92), (925,1225,94), (840,1296,94), (730,1345,94), (610,1385,96), (480,1440,102), (340,1510,110)]}
-RIVER = {'far': (890, 160, 460, 880), 'near': (200, 890, 1080, 760)}
-def river(where):
-    tex = np.load('/tmp/lavawin-tex.npy').astype(np.float32); x0, y0, w, h = RIVER[where]; k = .62; W, H = round(w * k), round(h * k); P = np.float32(WAY[where]); n = len(P); d = np.r_[0, np.cumsum(np.hypot(*np.diff(P[:, :2], axis=0).T))]
-    from scipy.interpolate import CubicSpline
-    from scipy.spatial import cKDTree
-    c = CubicSpline(d, P); s = np.arange(0, d[-1], 1.5); C = c(s); T = c(s, 1)[:, :2]; T /= np.hypot(*T.T)[:, None]; yy, xx = np.mgrid[:H, :W]; Q = np.stack([xx / k + x0, yy / k + y0], -1).reshape(-1, 2); D, I = cKDTree(C[:, :2]).query(Q); off = Q - C[I, :2]; side = (off[:, 0] * T[I, 1] - off[:, 1] * T[I, 0]).reshape(H, W); S2 = (s[I] + (off * T[I]).sum(1)).reshape(H, W); half = C[I, 2].reshape(H, W); D = D.reshape(H, W)
-    PER, N, u = 330, 12, side / half; L, TW = tex.shape[:2]; cells = []
-    for f in range(N):  # it moves on by a twelfth of its pattern each time, shores and all
-        w = (S2 / PER - f / N) * 6.28319; e = half * (1 + .07 * np.sin(w + (side > 0) * 2) + .055 * np.sin(3 * w + (side > 0) * 4)); r = (e - D) * k; al = np.clip(r + .5, 0, 1) * np.clip((S2 + 10) / 110, 0, 1); U = side / e
-        o = cv2.remap(tex, ((U * .5 + .5) * (TW - 1)).clip(0, TW - 1).astype(np.float32), ((w / 6.28319 % 1) * L).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
-        for d, c, op in ((11, (22, 112, 255), .55), (5, (12, 52, 232), .9), (1.6, (14, 22, 150), .9)): m = (np.clip((d - r) / (d * .5), 0, 1) * op)[..., None]; o = o * (1 - m) + np.float32(c) * m
-        cells.append(np.dstack([o, al * 255]))
-    save(f'river-{where}', np.concatenate([np.concatenate(cells[q:q + 4], 1) for q in (0, 4, 8)]), 80)  # 4 by 3
 FALL = [(20, 645), (672, 1322), (1366, 1994)]  # where each stage stands in the picture
 def fall(n):
     i, a, solid = cutout('temple'); k = i.shape[1] / 2000; x0, x1 = (round(v * k) for v in FALL[n]); i, a = i[:, x0:x1], a[:, x0:x1]; h, w = a.shape; yy, xx = np.mgrid[:h, :w].astype(np.float32); m = molten(i, .86, .86); pool = np.clip((yy / h - (.66, .5, .5)[n]) / .1, 0, 1); u = (xx - w * .5) / w
@@ -120,5 +90,4 @@ def job(n):
     for v in 'rb': f = f'{keep}/g_{v}.npy'; g[v] = np.load(f) if keep and os.path.exists(f) else J.ground(sys.argv[1], v)
     temples(g)
 if __name__ == '__main__':
-    with Pool(4) as p: p.map(job, ('wave', 'erupt', 'temples', 'pieces', ('fall', 0), ('fall', 1), ('fall', 2)), 1); p.map(job, (('river', 'far'), ('river', 'near')), 1)
-    os.remove('/tmp/lavawin-tex.npy')
+    with Pool(4) as p: p.map(job, ('erupt', 'temples', 'pieces', ('fall', 0), ('fall', 1), ('fall', 2)), 1)
