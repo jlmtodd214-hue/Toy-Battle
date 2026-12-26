@@ -11,6 +11,7 @@ import { GLOW } from './glow.js';
 import { PITCH } from './pitch.js';
 import { POOL } from './pool.js';
 import { PLANTS } from './wind.js';
+import { PALMS, PLANKS } from './lava.js';
 import { FLAT_LAYOUT } from './layout-flat.js';
 
 // Image space of the rendered boards (square; see tools/render).
@@ -275,6 +276,39 @@ export function renderPool(m, flip) {
   const dive = [[800, 'go'], [428, 'back']].map(([y, c]) => `<div class="dive ${c}" style="${box(-60, y, 380, 340)}">${puffs}<u><q style="background-image:url(${img('deep')})"></q></u></div>`).join('');
   const ready = `onload="const l=(n)=>{const s=new Image;s.src='assets/boards/pool2d-'+n+'.webp';return s.decode()};Promise.all([this.decode().catch(()=>{}),l('float'),l('deep'),l('jet'),l('water')]).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
   return `<div class="flow" aria-hidden="true"><div class="river sea wet" style="left:${by(x0, W)};top:${by(y0, W)};width:${by(w, W)};height:${by(h, W)};background:url(${img('water')}) 0 0 / 100% 100%">${dive}${net(1)}${net(2)}${jets}<img ${ready} src="${img(`${flip ? 'b' : 'r'}-land`)}" alt="">${parts('ball').map(float).join('')}${parts('duck').map(float).join('')}${parts('palm0').map(palm).join('')}${parts('palm1').map(palm).join('')}</div></div>`;
+}
+
+// The Volcanic Jungle (tools/render/lavaflow2d.py): two nets of bright veins creep across each other over the lava, bubbles swell
+// and burst in it, and the rocks and bridges lie over it as a cut-out that glows and dims. Smoke rises from the clefts, embers
+// from the lava, and the palms sway, each over the undergrowth behind it.
+const MOLTEN = {
+  pools: [[196, 160, 600, 620], [836, 806, 640, 690]], // x, y, width, height; the second lies below the first in every picture
+  bubbles: [[[521, 281, 75], [264, 262, 50], [620, 283, 50], [639, 545, 60], [594, 607, 55], [520, 707, 58], [725, 710, 50], [419, 400, 42]],
+    [[964, 962, 72], [1052, 1437, 80], [944, 1019, 52], [1002, 1253, 58], [932, 1354, 50], [1387, 955, 38], [1118, 1307, 42], [1161, 947, 40]]], // x, y, size
+  embers: [[480, 300], [655, 300], [610, 580], [500, 715], [730, 690], [300, 285], [960, 980], [1060, 930], [1000, 1260], [1060, 1440], [1390, 975], [1130, 1290]],
+  smoke: [[1150, 925, 1.35, 7, 1], [425, 300, .95, 6]], // x, y, size, puffs, drifts to the left?
+};
+export function renderLava(m, flip) {
+  if (m.id !== 'lava2d') return '';
+  const T = -240, H = 2000, img = (n) => `assets/boards/lava2d-${n}.webp`, by = (a, b) => `${+(a / b * 100).toFixed(3)}%`, box = (x, y, w, h, X = 0, Y = T, A = W, B = H) => `left:${by(x - X, A)};top:${by(y - Y, B)};width:${by(w, A)};height:${by(h, B)}`;
+  const bit = (n) => `background:url(${img('bits')}) ${n * 25}% 0 / 500% 100%`, N = 800;
+  const pools = MOLTEN.pools.map(([x, y, w, h], k) => {
+    const pic = (n) => `background:url(${img(n)}) 0 ${k * 100}% / ${by(640, w)} ${by(1310, h)}`;
+    const net = (n) => `<div class="vein${n}" style="width:${by(w + N, w)};height:${by(h + N, h)};--x:${by(-N, w + N)};--y:${by(-N, h + N)};background:url(${img('veins')}) ${n === 2 ? 37 : 0}% 0 / ${by(N, w + N)} ${by(N, h + N)};animation-delay:${-k * 23}s"></div>`;
+    const bubbles = MOLTEN.bubbles[k].map(([a, b, d], i) => { const t = `animation-duration:${(6.2 + (i * 5 % 7) * .55).toFixed(2)}s;animation-delay:${(-(i * 2.3 + k * 1.1)).toFixed(1)}s`, at = box(a - d / 2, b - d / 2, d, d, x, y, w, h); return `<div class="blub" style="${at};${bit(0)};${t}"></div><div class="burst" style="${at};${bit(1)};${t}"></div>`; }).join('');
+    return `<div class="molten" style="${box(x, y, w, h)};${pic('lava')}">${net(1)}${net(2)}${bubbles}<div class="crust" style="${pic('rocks')}"></div><div class="heat" style="${pic('heat')};animation-delay:${-k * 2.6}s"></div></div>`;
+  }).join('');
+  const [sw, sh] = PALMS.sheet, cut = (w, h, u, v) => `background:url(${img('palms')}) ${by(u, sw - w)} ${by(v, sh - h)} / ${by(sw, w)} ${by(sh, h)}`;
+  const palms = PALMS.at.map(([x, y, w, h, , , , , u, v]) => `<div style="${box(x, y, w, h)};${cut(w, h, u, v)}"></div>`).join('')
+    + PALMS.at.map(([x, y, w, h, cx, cy, u, v], i) => `<div class="frond" style="${box(x, y, w, h)};${cut(w, h, u, v)};transform-origin:${by(cx - x, w)} ${by(cy - y, h)};animation-duration:${(5.2 + i * 5 % 7 * .37).toFixed(2)}s;animation-delay:${(-i * 1.7).toFixed(1)}s"></div>`).join('');
+  // the planks of a bridge hang on the same ropes: they swing together along one curve, widest in the middle, each turned as the curve runs
+  const [pw, ph] = PLANKS.sheet, span = [212, 200, 121, 140, 118, 121], planks = PLANKS.at.map(([x, y, w, h, u, v, k, away, t]) => {
+    const far = span[k] * (away ? .045 : .036), d = far * Math.sin(t * Math.PI), turn = far * Math.PI / span[k] * Math.cos(t * Math.PI) * 57.3 * .6;
+    return `<div class="plank" style="${box(x, y, w, h)};background:url(${img('planks')}) ${by(u, pw - w)} ${by(v, ph - h)} / ${by(pw, w)} ${by(ph, h)};--x:${(away ? d / w * 100 : 0).toFixed(2)}%;--y:${(away ? 0 : d / h * 100).toFixed(2)}%;--r:${(away ? -turn : turn).toFixed(2)}deg;animation-delay:${(-k * 3.7 + t * .3).toFixed(2)}s"></div>`; }).join('');
+  const smoke = MOLTEN.smoke.map(([x, y, k, n, left]) => `<div class="fumes${left ? ' left' : ''}">${Array.from({ length: n }, (_, i) => `<div class="fume" style="${box((left ? W - x : x) - 65 * k, y - 72 * k, 130 * k, 130 * k)};${bit(2 + i % 3)};animation-delay:${(-11 * i / n).toFixed(2)}s"></div>`).join('')}</div>`).join('');
+  const embers = MOLTEN.embers.map(([x, y], i) => `<div class="cinder c${i % 3}" style="${box(x - 8, y - 8, 16, 16)};animation-duration:${(4.6 + i * 3 % 5 * .5).toFixed(1)}s;animation-delay:${(-i * 1.3).toFixed(1)}s"></div>`).join('');
+  const ready = `onload="const l=(n)=>{const s=new Image;s.src='assets/boards/lava2d-'+n+'.webp';return s.decode()};Promise.all(['lava','veins','rocks','heat','palms','planks'].map(l)).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
+  return `<div class="flow" aria-hidden="true"><div class="river volcano" style="${box(0, T, W, H, 0, 0, W, W)}">${pools}${planks}${palms}${smoke}${embers}<img ${ready} src="${img('bits')}" alt="" style="width:0;height:0"></div></div>`;
 }
 
 // Wind over a 2D board (tools/render/wind2d.py): now and then a veil of sand blows past behind the towers, the plants lean,
