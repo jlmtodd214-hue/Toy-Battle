@@ -414,7 +414,7 @@ M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'clouds'))), id: 'c
 M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'pool'))), id: 'pool2d', art: '', flat: true, tilted: true, painted: true, tall: [0, 1682], room: [60, 1540], hidden: true });
 
 // The Volcanic Jungle's; its arrow signs are part of the picture.
-M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'lava'))), id: 'lava2d', flat: true, tilted: true, painted: true, tall: [-55, 1560], room: [100, 1500], hidden: true });
+M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'lava'))), id: 'lava2d', art: '-2', flat: true, tilted: true, painted: true, tall: [-55, 1560], room: [100, 1500], hidden: true });
 
 // A map can give its special bases a themed name (same effect).
 export const specialName = (m, type) => m?.specialNames?.[type] || SPECIALS[type]?.name;

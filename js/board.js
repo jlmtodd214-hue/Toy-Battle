@@ -296,7 +296,7 @@ export function renderLava(m, flip) {
     const pic = (n) => `background:url(${img(n)}) 0 ${k * 100}% / ${by(640, w)} ${by(1310, h)}`;
     const net = (n) => `<div class="vein${n}" style="width:${by(w + N, w)};height:${by(h + N, h)};--x:${by(-N, w + N)};--y:${by(-N, h + N)};background:url(${img('veins')}) ${n === 2 ? 37 : 0}% 0 / ${by(N, w + N)} ${by(N, h + N)};animation-delay:${-k * 23}s"></div>`;
     const bubbles = MOLTEN.bubbles[k].map(([a, b, d], i) => { const t = `animation-duration:${(6.2 + (i * 5 % 7) * .55).toFixed(2)}s;animation-delay:${(-(i * 2.3 + k * 1.1)).toFixed(1)}s`, at = box(a - d / 2, b - d / 2, d, d, x, y, w, h); return `<div class="blub" style="${at};${bit(0)};${t}"></div><div class="burst" style="${at};${bit(1)};${t}"></div>`; }).join('');
-    return `<div class="molten" style="${box(x, y, w, h)};${pic('lava')}">${net(1)}${net(2)}${bubbles}<div class="crust" style="${pic('rocks')}"></div><div class="heat" style="${pic('heat')};animation-delay:${-k * 2.6}s"></div></div>`;
+    return `<div class="molten" style="${box(x, y, w, h)};${pic('lava')}">${net(1)}${net(2)}${bubbles}<div class="crust" style="${pic('rocks-2')}"></div><div class="heat" style="${pic('heat')};animation-delay:${-k * 2.6}s"></div></div>`;
   }).join('');
   const [sw, sh] = PALMS.sheet, cut = (w, h, u, v) => `background:url(${img('palms')}) ${by(u, sw - w)} ${by(v, sh - h)} / ${by(sw, w)} ${by(sh, h)}`;
   const palms = PALMS.at.map(([x, y, w, h, , , , , u, v]) => `<div style="${box(x, y, w, h)};${cut(w, h, u, v)}"></div>`).join('')
@@ -307,7 +307,7 @@ export function renderLava(m, flip) {
     return `<div class="plank" style="${box(x, y, w, h)};background:url(${img('planks')}) ${by(u, pw - w)} ${by(v, ph - h)} / ${by(pw, w)} ${by(ph, h)};--x:${(away ? d / w * 100 : 0).toFixed(2)}%;--y:${(away ? 0 : d / h * 100).toFixed(2)}%;--r:${(away ? -turn : turn).toFixed(2)}deg;animation-delay:${(-k * 3.7 + t * .3).toFixed(2)}s"></div>`; }).join('');
   const smoke = MOLTEN.smoke.map(([x, y, k, n, left]) => `<div class="fumes${left ? ' left' : ''}">${Array.from({ length: n }, (_, i) => `<div class="fume" style="${box((left ? W - x : x) - 65 * k, y - 72 * k, 130 * k, 130 * k)};${bit(2 + i % 3)};animation-delay:${(-11 * i / n).toFixed(2)}s"></div>`).join('')}</div>`).join('');
   const embers = MOLTEN.embers.map(([x, y], i) => `<div class="cinder c${i % 3}" style="${box(x - 8, y - 8, 16, 16)};animation-duration:${(4.6 + i * 3 % 5 * .5).toFixed(1)}s;animation-delay:${(-i * 1.3).toFixed(1)}s"></div>`).join('');
-  const ready = `onload="const l=(n)=>{const s=new Image;s.src='assets/boards/lava2d-'+n+'.webp';return s.decode()};Promise.all(['lava','veins','rocks','heat','palms','planks'].map(l)).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
+  const ready = `onload="const l=(n)=>{const s=new Image;s.src='assets/boards/lava2d-'+n+'.webp';return s.decode()};Promise.all(['lava','veins','rocks-2','heat','palms','planks'].map(l)).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
   return `<div class="flow" aria-hidden="true"><div class="river volcano" style="${box(0, T, W, H, 0, 0, W, W)}">${pools}${planks}${palms}${smoke}${embers}<img ${ready} src="${img('bits')}" alt="" style="width:0;height:0"></div></div>`;
 }
 
