@@ -76,11 +76,14 @@ const BOARD_DEFS = `
 export const lay = (m, flip) => (FLAT_LAYOUT[m.id] || LAYOUT[m.id])[flip ? 'b' : 'r'];
 
 // Terrain is a pre-rendered 3D image (tools/render); effect badges are drawn on top.
+// What hangs on the home bases, wreath and string lights: pictures laid over the ground, [name, x, y, w, h] for each view (tools/render/wreath2d.py).
+const DECO = { winter2d: { r: [['bf', 950, -120, 370, 330], ['rn', 76, 1190, 420, 404]], b: [['rf', 950, -120, 370, 330], ['bn', 76, 1190, 420, 404]] } };
+const deco = (m, flip) => (DECO[m.id]?.[flip ? 'b' : 'r'] || []).map(([n, ...at]) => [`assets/boards/${m.id}-deco-${n}`, ...at]);
 // The painted ground of a map, fetched ahead of everything else: settles once it can be drawn in one go.
 const grounds = {};
 export function groundReady(m, flip) {
   const base = `assets/boards/${m.id}-${flip ? 'b' : 'r'}`;
-  return grounds[base] ||= Promise.all([`${base}${m.art || ''}`, `${base}-bot`, `${base}-top`].map((n) => {
+  return grounds[base] ||= Promise.all([`${base}${m.art || ''}`, `${base}-bot`, `${base}-top`, ...deco(m, flip).map((d) => d[0])].map((n) => {
     const im = new Image(); im.fetchPriority = 'high'; im.src = `${n}.webp`; return im.decode().then(() => im, () => { delete grounds[base]; }); }));
 }
 
@@ -96,6 +99,7 @@ export function renderStatic(m, { flip = false } = {}) {
   // each strip is followed by a flipped copy of itself, for screens that show even more ground
   const bot = strip('bot', H - EXT.lap), top = strip('top', -EXT.top);
   out += `<g transform="translate(0 ${2 * (H + EXT.bot)}) scale(1 -1)">${bot}</g>${bot}<g transform="translate(0 ${-2 * EXT.top}) scale(1 -1)">${top}</g>${top}`;
+  for (const [src2, x, y, w, h] of deco(m, flip)) out += `<image href="${src2}.webp" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
   if (!m.painted) for (const id in m.nodes) out += signs(m.nodes[id], L.nodes[id]);
   return out + '</svg>';
 }
@@ -133,7 +137,7 @@ const pc100 = (v) => `${+(v / (W / 100)).toFixed(3)}%`;
 export function renderGlow(m, flip) {
   const G = GLOW[m.id]?.[flip ? 'b' : 'r']; if (!G) return '';
   const img = (n) => `assets/boards/${m.id}-${n}.webp`;
-  const bulbs = [1, 2, 3].map((k) => `<img class="bulbs b${k}" src="${img(`${flip ? 'b' : 'r'}-twinkle${k}`)}" alt="">`).join('');
+  const bulbs = [1, 2, 3].map((k) => `<img class="bulbs b${k}" src="${img(`${flip ? 'b' : 'r'}-lights${k}`)}" alt="">`).join('');
   return `<div class="flow cosy" aria-hidden="true">${bulbs}${lampLight(G.lamps)}${chimney(...G.smoke)}</div>`;
 }
 function lampLight(list) {

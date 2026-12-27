@@ -11,7 +11,7 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ART = { clouds2d: ['clouds2d-bits', 'clouds2d-bow-r', 'clouds2d-bow-b'], fort2d: ['fort2d-dragon-r', 'fort2d-dragon-b', 'fort2d-dragon-shade', 'fort2d-banners', 'fort2d-fire'],
   stadium2d: ['stadium2d-ride-red', 'stadium2d-ride-blue', 'stadium2d-catch2-red', 'stadium2d-catch2-blue', 'stadium2d-turn2-red', 'stadium2d-turn2-blue', 'clouds2d-bits'],
   attic2d: ['attic2d-hand', 'attic2d-hole', 'attic2d-night', 'attic2d-clods', 'attic2d-crypt-rf', 'attic2d-crypt-rn', 'attic2d-crypt-bf', 'attic2d-crypt-bn', 'fort2d-fire', 'clouds2d-bits'],
-  winter2d: ['sleigh-away', 'sleigh-toward', 'present-red', 'present-blue', 'gifts', 'smoke', 'cabin-rf', 'cabin-rn', 'cabin-bf', 'cabin-bn'].map((n) => `winter2d-${n}`).concat('clouds2d-bits'),
+  winter2d: ['sleigh-away', 'sleigh-toward', 'present-red', 'present-blue', 'gifts', 'smoke', 'cabin-rf2', 'cabin-rn2', 'cabin-bf2', 'cabin-bn2'].map((n) => `winter2d-${n}`).concat('clouds2d-bits'),
   bay2d: ['arm-reach', 'arm-whip', 'arm-back', 'arm-coil', 'gun-near', 'gun-far', 'r-turned', 'b-turned', 'splash', 'foam'].map((n) => `bay2d-${n}`).concat('fort2d-fire'),
   pool2d: ['pool2d-w-outer', 'pool2d-w-mid', 'pool2d-w-core', 'pool2d-w-foam', 'pool2d-w-splash', 'pool2d-w-ring', 'pool2d-w-bare', 'pool2d-w-rafts', 'pool2d-w-submarine', 'pool2d-w-torpedo'],
   trenches2d: ['back', 'front', 'roll', 'chute', 'heap', 'far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`]).concat('open', 'bare-far', 'bare-near', 'deck', 'puffs', 'shade').map((n) => `trenches2d-w-${n}`).concat('trenches2d-flags'),
@@ -718,13 +718,13 @@ const SHOWS = {
     const { view, color, flip, air, put, run, burst, made } = c, far = color === view.viewer, v = flip ? 'b' : 'r', END = 7400, BIG = 2360, LAND = 2900, OPEN = 4150, WAVE = 4700;
     const img = (el, name) => { el.style.backgroundImage = `url(${url(`winter2d-${name}`)})`; return el; }, pick = (t) => t[Math.floor(Math.random() * t.length)];
     const layer = () => { const el = document.createElement('div'); el.className = 'flow winshow'; view.$('.bl-static').append(el); return el; }, stay = layer(), ground = layer(); made.push(ground); view.fitBoard();
-    const [px, py, pw, ph] = far ? [950, -120, 370, 330] : [76, 1190, 420, 404], cabin = img(put(stay, 'cabin', px + pw / 2, py + ph / 2, pw, ph), `cabin-${v}${far ? 'f' : 'n'}`); made.splice(made.indexOf(cabin), 1);
+    const [px, py, pw, ph] = far ? [950, -120, 370, 330] : [76, 1190, 420, 404], cabin = img(put(stay, 'cabin', px + pw / 2, py + ph / 2, pw, ph), `cabin-${v}${far ? 'f' : 'n'}2`); made.splice(made.indexOf(cabin), 1);
     const kept = run(cabin, [{ opacity: 1 }, { opacity: 1 }], LAND + 250, 1, 'linear', 'forwards'), holder = view.$('.board-holder'), goal = Object.keys(view.m.nodes).find((n) => view.m.nodes[n].hq && view.m.nodes[n].hq !== color);
     view.$(`.stack[data-node="${goal}"]`)?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 1150, duration: 350, fill: 'both' }); c.after(() => { kept.finish(); holder.classList.add(`won-${goal}`); }); // it stays
     const night = put(ground, 'dusk', 800, 800, 3200, 3200); run(night, [{ opacity: 0 }, { opacity: .5, offset: .1 }, { opacity: .5, offset: .9 }, { opacity: 0 }], 0, END, 'linear');
     for (const [cls, ms, o] of [['snow', 5200, .95], ['snow small', 8200, .8]]) { const box = put(air, 'snowfall', 800, 700, 2000, 2400), el = document.createElement('div'); el.className = cls; box.append(el); el.animate([{ transform: 'translate(-3%, -25%)' }, { transform: 'none' }], { duration: ms, iterations: Infinity }); run(box, [{ opacity: 0 }, { opacity: o, offset: .12 }, { opacity: o, offset: .9 }, { opacity: 0 }], 0, END, 'linear'); }
 
-    run(img(put(ground, 'cabin', px + pw / 2, py + ph / 2, pw, ph), `cabin-${v}${far ? 'f' : 'n'}`), [{ opacity: 1 }, { opacity: 1 }], LAND + 250, END - LAND - 250, 'linear', 'none'); // over the dusk, so that it shines
+    run(img(put(ground, 'cabin', px + pw / 2, py + ph / 2, pw, ph), `cabin-${v}${far ? 'f' : 'n'}2`), [{ opacity: 1 }, { opacity: 1 }], LAND + 250, END - LAND - 250, 'linear', 'none'); // over the dusk, so that it shines
     // where things are: the cabin's middle and foot, and the big present over it
     const cx = far ? 1137 : 282, foot = far ? 176 : 1566, GW = far ? 372 : 474, GH = GW * 434 / 420 * (far ? .8 : .92), gy = foot + (far ? 50 : 12) - GH / 2;
     const puff = (x, y, at, s, dx, up, ms = 1100) => { const el = img(put(air, 'whiff', x, y, s, s), 'smoke'); el.style.backgroundPosition = `${pick([0, 50, 100])}% 0`; run(el, [{ transform: 'scale(.3)', opacity: 0 }, { opacity: 1, offset: .16 }, { transform: `translate(${(dx / s * 100).toFixed(0)}%, ${(-up / s * 100).toFixed(0)}%) scale(1.15) rotate(${Math.random() * 60 - 30}deg)`, opacity: 0 }], at, ms, 'cubic-bezier(.15,.6,.5,1)').onfinish = () => el.remove(); };
