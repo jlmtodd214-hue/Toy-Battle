@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MAP_LIST, MAPS } from '../js/maps.js';
 import * as E from '../js/engine.js';
+import { lay } from '../js/board.js';
 import * as Msg from '../js/msg.js';
 import { pack, unpack } from '../js/link.js';
 import { lastTurn } from '../js/replay.js';
@@ -408,6 +409,19 @@ test('the last turn can be undone and played again, on every map and through a l
     }
   }
   for (const k of ['place', 'draw', 'smash', 'steal', 'retreat', 'push', 'revive', 'region', 'snipe', 'mystery', 'pick', 'jam', 'jammed']) assert.ok(count[k] > 3, `${k}: ${count[k]}`);
+});
+
+test('every coin is drawn inside its own region, from both sides', () => {
+  for (const m of new Set(Object.values(MAPS))) for (const flip of [false, true]) {
+    const L = lay(m, flip), mid = m.regions.map((r) => [0, 1].map((k) => r.ring.reduce((n, id) => n + L.nodes[id][k], 0) / r.ring.length));
+    m.regions.forEach((r, i) => {
+      assert.equal(L.medals[i].length, r.medals, `${m.id} region ${i}: coins`);
+      for (const [x, y] of L.medals[i]) {
+        const far = mid.map(([a, b]) => Math.hypot(a - x, b - y));
+        assert.ok(far[i] <= Math.min(...far) * 1.5 + 40, `${m.id} ${flip ? 'blue' : 'red'} view: the coin of ${r.bases} is drawn elsewhere`);
+      }
+    });
+  }
 });
 
 console.log(`${passed} tests passed`);
