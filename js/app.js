@@ -94,7 +94,7 @@ function home() {
   const waiting = Object.values(Msg.all()), turns = waiting.filter((g) => g.state.phase !== 'over' && g.state.current === g.myColor).length;
   let mode = modes.some(([m]) => m === lastMode) ? lastMode : 'msg', at = Math.max(0, choices.indexOf(store.get('tt.map') || 'fort2d'));
   const el = screen(`
-    <div class="hm-bg" aria-hidden="true">${choices.map(() => '<i></i>').join('')}</div>
+    <div class="hm-bg" aria-hidden="true"></div>
     <header class="topbar"><button class="icon-btn" data-nav="rules" aria-label="How to play">${icon('book')}</button><h1 class="logo title-art">Toybox <span>Tactics</span></h1><button class="icon-btn gear" data-nav="settings" aria-label="Settings">${icon('gear')}</button></header>
     <div class="hm-stage">
       <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
@@ -103,7 +103,7 @@ function home() {
     <div class="hm-name" aria-live="polite"></div>
     <div class="hm-play"></div>
     <nav class="hm-tabs" style="--n:${modes.length}"><div class="hm-glass" aria-hidden="true"></div>${modes.map(([m, name]) => `<button class="hm-tab" data-mode="${m}">${modeIcon(m)}<span>${name}</span>${m === 'msg' && turns ? `<b class="hm-badge" aria-label="${turns} waiting for your move">${turns}</b>` : ''}</button>`).join('')}</nav>`, 'home');
-  const strip = el.querySelector('.hm-strip'), slides = [...strip.children], backs = [...el.querySelector('.hm-bg').children];
+  const strip = el.querySelector('.hm-strip'), slides = [...strip.children];
   const named = () => {
     const m = MAPS[choices[at]];
     el.querySelector('.hm-name').innerHTML = m ? `<h2>${esc(m.name)}</h2><p><i class="medal-ico"></i>${m.objective} to win</p>` : '<h2>Random</h2><p>Surprise me</p>';
@@ -113,8 +113,6 @@ function home() {
   const step = () => slides[1].offsetLeft - slides[0].offsetLeft;
   const settle = () => {
     const pos = strip.scrollLeft / step(), near = Math.max(0, Math.min(choices.length - 1, Math.round(pos)));
-    // behind it all the country around that map (tools/render/diorama/back.py; its colours until it is there), which melts into the next as you swipe
-    const low = Math.max(0, Math.floor(pos + .001)); backs.forEach((x, i) => { if (i && Math.abs(i - pos) < 1.6 && !x.style.backgroundImage) x.style.backgroundImage = `url(assets/boards/${choices[i]}-home3.webp), url(assets/boards/${choices[i]}-r-blur.webp)`; const o = i === low ? 1 : i === low + 1 ? Math.max(0, pos - low) : 0; x.style.opacity = o; x.style.visibility = o ? '' : 'hidden'; });
     slides.forEach((sl, i) => {
       const d = Math.max(-1, Math.min(1, i - pos)), far = Math.abs(d), off = Math.abs(i - pos) > 2.5; sl.style.visibility = off ? 'hidden' : ''; if (off) return;
       sl.querySelectorAll('img[data-src]').forEach((x) => { x.src = x.dataset.src; x.removeAttribute('data-src'); });
@@ -158,7 +156,7 @@ function home() {
   };
   named(); draw(); lay(); go(at, false); settle();
   strip.addEventListener('scroll', settle, { passive: true });
-  const fit = new ResizeObserver(() => { const keep = at, b = strip.parentNode.getBoundingClientRect(); el.style.setProperty('--cy', `${b.top - el.getBoundingClientRect().top + b.height / 2}px`); go(keep, false); settle(); }); fit.observe(strip); unsub.push(() => fit.disconnect());
+  const fit = new ResizeObserver(() => { const keep = at; go(keep, false); settle(); }); fit.observe(strip); unsub.push(() => fit.disconnect());
   el.addEventListener('click', (ev) => {
     const hit = (sel) => ev.target.closest(sel), tab = hit('.hm-tab'), arrow = hit('.hm-arrow'), slide = hit('.hm-slide');
     if (tab) { if (!dragged || !ev.detail) choose(tabs.indexOf(tab)); dragged = false; } else if (arrow) { sfx('tap'); go(at + +arrow.dataset.step); } else if (slide && +slide.dataset.i !== at) go(+slide.dataset.i);

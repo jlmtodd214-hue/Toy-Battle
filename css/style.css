@@ -64,9 +64,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .home { display: flex; flex-direction: column; padding: 0; overflow: hidden auto; }
 .home > * { flex: none; }
 .home { position: relative; isolation: isolate; }
-.home > .hm-bg { position: absolute; z-index: -1; inset: 0; overflow: hidden; }
-/* 430 x 800, its point 283 behind the middle of the framed map; larger where the screen would reach past its top or foot */
-.hm-bg i { --bw: max(100%, (var(--cy, 266px) - 60px) * 1.52, (var(--app-h, 100dvh) - var(--cy, 266px) + 4px) * .832); position: absolute; left: 50%; top: var(--cy, 266px); width: var(--bw); aspect-ratio: 430 / 800; transform: translate(-50%, -35.4%); background: center / 100% 100%; will-change: opacity; }
+.home > .hm-bg { position: absolute; z-index: -1; inset: 0; background: #1b1c5c url(../assets/ui/menu-night.webp) center / cover; }
 .hm-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0a081400 55%, #0a081459 68%, #0a081473); }
 .home .topbar { justify-content: space-between; margin: 0; top: 0; z-index: 7; }
 .home .topbar .gear { margin: 0; }
@@ -96,8 +94,11 @@ h1, h2, h3, h4 { text-wrap: balance; }
 @keyframes hm-puff { from { transform: none; } to { transform: scale(1.035, 1.05); } }
 @keyframes hm-erupt { from { transform: scale(.95, .84); } to { transform: scale(1.03, 1.06); } }
 @media (prefers-reduced-motion: reduce) { .hm-slide .hm-model img { animation: none !important; } }
-.hm-arrow { position: absolute; z-index: 3; top: 50%; width: 42px; height: 50px; margin-top: -25px; }
-.hm-arrow.prev { left: 10px; } .hm-arrow.next { right: 10px; } .hm-arrow.next .ico { transform: scaleX(-1); }
+.hm-arrow { position: absolute; z-index: 3; top: 50%; width: 38px; height: 38px; margin-top: -19px; border: 0; border-radius: 50%; color: #fffffff0; font-size: 17px;
+  background: radial-gradient(80% 55% at 50% 104%, #ffffff47, #fff0), linear-gradient(#ffffff33, #ffffff14), #1b1c5c33; -webkit-backdrop-filter: blur(6px) saturate(1.4); backdrop-filter: blur(6px) saturate(1.4);
+  box-shadow: inset 0 0 0 1px #ffffff66, inset 0 1.5px 1.5px #ffffffb8, inset 0 -1.5px 2px #ffffff47, 0 3px 8px #0005; }
+.hm-arrow .ico { filter: drop-shadow(0 1px 1.5px #0009); } .hm-arrow:active { transform: scale(.92); }
+.hm-arrow.prev { left: 9px; } .hm-arrow.next { right: 9px; } .hm-arrow.next .ico { transform: scaleX(-1); }
 .hm-arrow:disabled { visibility: hidden; }
 .hm-name { position: relative; pointer-events: none; padding-top: 10px; text-align: center; min-height: 66px; }
 .hm-name h2 { margin: 0 25%; white-space: nowrap; display: flex; justify-content: center; font-size: 25px; line-height: 1.1; color: #ffd66b; text-shadow: 0 2px 0 #3a1400, 0 0 3px #3a1400, 0 3px 6px #000c; }
