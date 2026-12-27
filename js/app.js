@@ -103,13 +103,13 @@ function home() {
       <div class="hm-goal" role="img"><i class="medal-ico"></i><b></b></div>
       <button class="hm-hint" aria-label="See the full list of maps"><span>Swipe or tap to see all maps</span><span>Tap to see all maps</span><span>Swipe between maps</span><i class="hm-dots">${choices.map(() => '<b></b>').join('')}</i></button>
     </div>
-    <div class="hm-name" aria-live="polite"></div>
+    <div class="hm-name"><h2 aria-live="polite"></h2><button class="hm-die" aria-label="Roll the die for a map"><i><img src="assets/ui/die.webp" alt="" draggable="false"></i></button></div>
     <div class="hm-play"></div>
     <nav class="hm-tabs" style="--n:${modes.length}"><div class="hm-glass" aria-hidden="true"></div>${modes.map(([m, name]) => `<button class="hm-tab" data-mode="${m}">${modeIcon(m)}<span>${name}</span>${m === 'msg' && turns ? `<b class="hm-badge" aria-label="${turns} waiting for your move">${turns}</b>` : ''}</button>`).join('')}</nav>`, 'home');
-  const strip = el.querySelector('.hm-strip'), slides = [...strip.children];
+  const strip = el.querySelector('.hm-strip'), slides = [...strip.children], title = el.querySelector('.hm-name h2'), die = el.querySelector('.hm-die');
   const named = () => {
     const m = MAPS[choices[at]];
-    el.querySelector('.hm-name').innerHTML = `<h2>${m ? esc(m.name) : 'Random'}</h2>`;
+    title.textContent = m ? m.name : 'Random';
     const goal = el.querySelector('.hm-goal'); goal.classList.toggle('none', !m); if (m) { goal.lastChild.textContent = m.objective; goal.setAttribute('aria-label', `${m.objective} to win`); }
     el.querySelectorAll('.hm-dots b').forEach((b, i) => b.classList.toggle('on', i === at));
     el.querySelector('.prev').disabled = !at; el.querySelector('.next').disabled = at === choices.length - 1;
@@ -125,13 +125,51 @@ function home() {
   const settle = () => {
     const pos = strip.scrollLeft / step(), near = Math.max(0, Math.min(choices.length - 1, Math.round(pos)));
     slides.forEach((sl, i) => {
-      const d = Math.max(-1, Math.min(1, i - pos)), far = Math.abs(d), off = Math.abs(i - pos) > 2.5; sl.style.visibility = off ? 'hidden' : ''; if (off) return;
+      const d = Math.max(-1, Math.min(1, i - pos)), far = Math.abs(d), off = Math.abs(i - pos) > 2.5; sl.style.visibility = off ? 'hidden' : ''; sl.classList.toggle('on', i === near); if (off) return;
       sl.querySelectorAll('img[data-src]').forEach((x) => { x.src = x.dataset.src; x.removeAttribute('data-src'); });
-      sl.classList.toggle('on', i === near); sl.style.opacity = 1 - .45 * far; sl.firstChild.style.transform = `translateX(${-4 * d}%) scale(${1 - .2 * far})`;
+      sl.style.opacity = 1 - .45 * far; sl.firstChild.style.transform = `translateX(${-4 * d}%) scale(${1 - .2 * far})`;
     });
     if (near !== at) { at = near; store.set('tt.map', choices[at]); named(); if (byHand) { byHand = false; const n = +store.get('tt.swiped') || 0; if (n < 2) { store.set('tt.swiped', n + 1); hint(); } } }
   };
   const go = (i, smooth = true) => { byHand = false; strip.scrollTo({ left: Math.max(0, Math.min(choices.length - 1, i)) * step(), behavior: smooth && !calm() ? 'smooth' : 'instant' }); };
+  // the die: tumbles while the maps race past, and stops on another one. A short way is made longer by swinging back first.
+  let rolling = false;
+  const roll = async () => {
+    if (rolling) return;
+    const from = at, to = 1 + (from + Math.floor(Math.random() * (choices.length - (from ? 2 : 1)))) % (choices.length - 1), cube = die.firstChild, pic = cube.firstChild;
+    sfx('roll'); if (calm()) { go(to); return; }
+    rolling = true; el.classList.add('rolling'); title.setAttribute('aria-live', 'off');
+    const d = to - from, way = Math.sign(d), last = choices.length - 1, spare = way > 0 ? from : last - from, back = Math.abs(d) >= 5 ? 0 : Math.min(spare, Math.ceil((7 - Math.abs(d)) / 2)), over = Math.abs(d) + 2 * back >= 5 ? 0 : Math.min(way > 0 ? last - to : to, 2);
+    const stops = [from, from - way * back, to + way * over, to].filter((x, i, l) => !i || x !== l[i - 1]), legs = stops.slice(1).map((x, i) => Math.abs(x - stops[i])), all = legs.reduce((a, b) => a + b, 0);
+    slides.forEach((sl, i) => { if (i >= Math.min(...stops) - 1 && i <= Math.max(...stops) + 1) sl.querySelectorAll('img[data-src]').forEach((x) => { x.src = x.dataset.src; x.removeAttribute('data-src'); }); });
+    const seen = Promise.all(slides.slice(Math.min(...stops), Math.max(...stops) + 1).map((sl) => sl.querySelector('img').decode().catch(() => {}))); let ready = false; seen.then(() => { ready = true; });
+    const along = (x) => { let i = 0; while (i < legs.length - 1 && x > legs[i]) x -= legs[i++]; return stops[i] + (stops[i + 1] - stops[i]) * Math.min(1, x / legs[i]); };
+    const spin = 4, time = 1500; let begun = performance.now(), going = 0;
+    strip.style.scrollSnapType = 'none';
+    await new Promise((done) => {
+      const tick = (now) => {
+        if (!el.isConnected) return done();
+        const wait = !going && !ready && now - begun < 900; if (!going && !wait) going = now;
+        const t = going ? Math.min(1, (now - going) / time) : 0, e = 1 - (1 - t) ** 2.6; // quick at first, slower and slower
+        const turns = (going ? (going - begun) / 420 : (now - begun) / 420), whole = Math.ceil(turns + spin - .001), a = going ? turns + (whole - turns) * e : turns;
+        pic.style.transform = `translateX(${-(Math.round(a * 24) % 24) / 24 * 100}%)`;
+        cube.style.transform = `translateY(${-Math.abs(Math.sin(t * Math.PI * 3)) * 15 * (1 - t) ** 1.2}px)`;
+        const x = all * (1 - (1 - t ** 1.35) ** 3), soft = Math.min(1.1, x, all - x); let pos = 0; // it turns round gently
+        for (let k = -4; k <= 4; k++) pos += along(x + soft * k / 4) / 9;
+        strip.scrollLeft = pos * step();
+        if (t < 1) requestAnimationFrame(tick); else done();
+      };
+      requestAnimationFrame(tick);
+    });
+    cube.style.transform = pic.style.transform = ''; title.setAttribute('aria-live', 'polite'); strip.scrollLeft = to * step(); settle(); strip.style.scrollSnapType = ''; el.classList.remove('rolling'); rolling = false;
+    if (el.isConnected) { sfx('place'); title.animate([{ transform: 'none' }, { transform: 'scale(1.14)' }, { transform: 'none' }], { duration: 320, easing: 'ease-out' }); }
+  };
+  // it stays in one place: just right of where the longest name ends (a very long name is written smaller)
+  const placeDie = () => {
+    const now = title.textContent, room = el.clientWidth / 2 - 66; let most = 0; title.style.fontSize = '';
+    choices.forEach((id) => { title.textContent = MAPS[id]?.name || 'Random'; most = Math.max(most, title.offsetWidth / 2); }); title.textContent = now;
+    if (most > room) { title.style.fontSize = `${Math.floor(26 * room / most)}px`; most = room; } die.style.left = `calc(50% + ${Math.round(most) + 11}px)`;
+  };
   // the kinds of game: a piece of glass that slides to the one chosen, or goes along under your finger
   const bar = el.querySelector('.hm-tabs'), glass = bar.firstChild, tabs = [...bar.querySelectorAll('.hm-tab')], last = modes.length - 1;
   let gx = modes.findIndex(([m]) => m === mode), gv = 0, aim = gx, grab = null, big = 1, running = 0, then = 0, dragged = false;
@@ -171,9 +209,10 @@ function home() {
   const centre = () => { clearTimeout(rest); if (!held) rest = setTimeout(() => { if (strip.isConnected && !held && Math.abs(strip.scrollLeft - at * step()) > 1.5) go(at); }, 160); };
   ['touchstart', 'touchend', 'touchcancel'].forEach((t) => strip.addEventListener(t, (ev) => { held = ev.touches.length > 0; centre(); }, { passive: true }));
   strip.addEventListener('scroll', () => { settle(); centre(); }, { passive: true });
-  const fit = new ResizeObserver(() => { const keep = at; go(keep, false); settle(); }); fit.observe(strip); unsub.push(() => fit.disconnect());
+  const fit = new ResizeObserver(() => { if (rolling) return; const keep = at; go(keep, false); settle(); placeDie(); }); fit.observe(strip); document.fonts?.ready.then(() => { if (el.isConnected) placeDie(); }); unsub.push(() => fit.disconnect());
   el.addEventListener('click', (ev) => {
     const hit = (sel) => ev.target.closest(sel), tab = hit('.hm-tab'), arrow = hit('.hm-arrow'), slide = hit('.hm-slide') || (hit('.hm-hint') && slides[at]);
+    if (hit('.hm-die')) { roll(); return; } if (rolling && !tab) return;
     if (tab) { if (!dragged || !ev.detail) choose(tabs.indexOf(tab)); dragged = false; } else if (arrow) { sfx('tap'); go(at + +arrow.dataset.step); } else if (slide && +slide.dataset.i !== at) go(+slide.dataset.i);
     else if (slide) { sfx('tap'); store.set('tt.lists', Math.min(3, (store.get('tt.lists') || 0) + 1)); hint(); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('[data-act=bot-level] b')) setLevel(ev);
     else if (hit('[data-act=start]')) {

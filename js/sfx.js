@@ -8,6 +8,7 @@ export function setMuted(v) { muted = v; try { localStorage.setItem('tt.muted', 
 const SOUNDS = {
   tap: [[660, 0.04, 'triangle']],
   place: [[220, 0.08, 'square'], [440, 0.1, 'triangle']],
+  roll: [[300, 0.05, 'triangle'], [420, 0.04, 'triangle'], [260, 0.05, 'triangle'], [380, 0.04, 'triangle'], [240, 0.06, 'triangle']],
   draw: [[520, 0.06, 'triangle'], [780, 0.08, 'triangle']],
   medal: [[784, 0.08, 'triangle'], [988, 0.08, 'triangle'], [1319, 0.16, 'triangle']],
   turn: [[440, 0.07, 'sine'], [660, 0.1, 'sine']],
