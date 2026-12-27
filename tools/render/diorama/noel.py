@@ -21,7 +21,8 @@ def cut(A,dust=0.,warm=(118,100,84),cold=(178,196,226)):
     w=np.clip((haze-solid)*4,0,1)[...,None];return C*(1-w)+np.array((255,250,244))*w,a,near
 # the front reindeer's legs, traced where they cross the tree behind them (from an enlargement of 500,230)
 k=860/110;legs=np.maximum(poly([(180,60),(300,60),(292,130),(256,190),(243,240),(260,275),(252,322),(226,354),(204,350),(194,310),(186,270),(174,180)],500,230,k),poly([(375,130),(345,200),(322,250),(307,300),(288,330),(262,366),(268,392),(296,404),(328,396),(348,350),(372,310),(388,270),(432,205),(482,164),(560,110),(520,60)],500,230,k))
-zone=((xx>np.where(yy>228,471,455))&(xx<620)&(yy<262))|((xx>=620)&(xx<692)&(yy<243))|((xx>=692)&(xx<835)&(yy<215))|((xx>745)&(xx<835)&(yy<224));under=(xx>514)&(xx<564)&(yy>247)&(yy<290)
+hide=ni.binary_opening(((A[...,0]>A[...,2]+22)&(A[...,0]>A[...,1]+18)&(A@L<185))|((A@L<78)&(yy>272)),iterations=1);legs*=np.clip(ni.gaussian_filter(ni.binary_closing(hide,iterations=2).astype(float),.6)*1.5-.25,0,1) # and none of the tree's snow with them
+zone=((xx>np.where(yy>228,464+(yy>256)*6,455))&(xx<620)&(yy<262))|((xx>=620)&(xx<692)&(yy<243))|((xx>=692)&(xx<835)&(yy<215))|((xx>745)&(xx<835)&(yy<224));under=(xx>514)&(xx<564)&(yy>247)&(yy<290)
 C,a,near=cut(A,ni.gaussian_filter(((xx>757)&(yy>80)&(yy<225)&(xx+yy*.35>815)).astype(float),1.5),(146,98,62));sa=np.where(under,a*legs,a*zone);sa=np.where((yy>238)&(yy<=247)&(xx>536)&(xx<556),np.minimum(sa,np.clip(legs+(yy<243),0,1)),sa)
 brown=(near&(xx<655)&(C[...,0]>C[...,2]))*np.clip(((C.max(-1)-C.min(-1))/np.maximum(C.max(-1),1)-.2)/.2,0,1)*np.clip((185-(C@L))/40,0,1);ref=np.array((140,98,70.));w=(ni.gaussian_filter(brown,.6)*.8)[...,None];SC=C*(1-w)+np.clip(ref*((C@L)/(ref@L))[...,None],0,255)*w
 # that tree gets its tip back: the one of the tree on the right, the other way round
