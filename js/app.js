@@ -1,5 +1,6 @@
 import * as E from './engine.js';
 import { MAP_LIST, MAPS, SPECIALS } from './maps.js';
+import { MODELS } from './models.js';
 import { renderPreview } from './board.js';
 import { TROOPS, cardHTML, cardArtSrc, effectIcon, lookSrc, effectText, badgeHTML } from './troops.js';
 import * as Looks from './looks.js';
@@ -96,8 +97,7 @@ function home() {
     <div class="hm-bg" aria-hidden="true">${choices.map(() => '<i></i>').join('')}</div>
     <header class="topbar"><button class="icon-btn" data-nav="rules" aria-label="How to play">${icon('book')}</button><h1 class="logo title-art">Toybox <span>Tactics</span></h1><button class="icon-btn gear" data-nav="settings" aria-label="Settings">${icon('gear')}</button></header>
     <div class="hm-stage">
-      <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-board"><div class="hm-pic ${id === 'random' ? 'random' : ''}">${id === 'random' ? RANDOM_PIC : renderPreview(MAPS[id])}</div><i class="hm-frame"></i><i class="hm-dim"></i></div></div>`).join('')}</div>
-      <button class="hm-change">Tap to change map</button>
+      <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
       <button class="icon-btn hm-arrow prev" data-step="-1" aria-label="Previous map">${icon('back')}</button><button class="icon-btn hm-arrow next" data-step="1" aria-label="Next map">${icon('back')}</button>
     </div>
     <div class="hm-name" aria-live="polite"></div>
@@ -109,16 +109,16 @@ function home() {
     el.querySelector('.hm-name').innerHTML = m ? `<h2>${esc(m.name)}</h2><p><i class="medal-ico"></i>${m.objective} to win</p>` : '<h2>Random</h2><p>Surprise me</p>';
     el.querySelector('.prev').disabled = !at; el.querySelector('.next').disabled = at === choices.length - 1;
   };
-  // the map in the middle wears the frame; those beside it are smaller and in the shade
+  // the map in the middle stands in front; those beside it are smaller and fade
   const step = () => slides[1].offsetLeft - slides[0].offsetLeft;
   const settle = () => {
     const pos = strip.scrollLeft / step(), near = Math.max(0, Math.min(choices.length - 1, Math.round(pos)));
-    // behind it all the country around that map (tools/render/homeback.py; its colours until it is there), which melts into the next as you swipe
-    const low = Math.max(0, Math.floor(pos + .001)); backs.forEach((x, i) => { if (i && Math.abs(i - pos) < 1.6 && !x.style.backgroundImage) x.style.backgroundImage = `url(assets/boards/${choices[i]}-home2.webp), url(assets/boards/${choices[i]}-r-blur.webp)`; const o = i === low ? 1 : i === low + 1 ? Math.max(0, pos - low) : 0; x.style.opacity = o; x.style.visibility = o ? '' : 'hidden'; });
+    // behind it all the country around that map (tools/render/diorama/back.py; its colours until it is there), which melts into the next as you swipe
+    const low = Math.max(0, Math.floor(pos + .001)); backs.forEach((x, i) => { if (i && Math.abs(i - pos) < 1.6 && !x.style.backgroundImage) x.style.backgroundImage = `url(assets/boards/${choices[i]}-home3.webp), url(assets/boards/${choices[i]}-r-blur.webp)`; const o = i === low ? 1 : i === low + 1 ? Math.max(0, pos - low) : 0; x.style.opacity = o; x.style.visibility = o ? '' : 'hidden'; });
     slides.forEach((sl, i) => {
       const d = Math.max(-1, Math.min(1, i - pos)), far = Math.abs(d), off = Math.abs(i - pos) > 2.5; sl.style.visibility = off ? 'hidden' : ''; if (off) return;
-      const im = sl.querySelectorAll('img'); im.forEach((x) => { x.loading = 'eager'; });
-      sl.style.transform = `translateX(${-9 * d}%) scale(${1 - .18 * far})`; const [, frame, dim] = sl.firstChild.children; dim.style.opacity = .5 * far; frame.style.opacity = Math.max(0, 1 - 1.5 * far);
+      sl.querySelectorAll('img[data-src]').forEach((x) => { x.src = x.dataset.src; x.removeAttribute('data-src'); });
+      sl.classList.toggle('on', i === near); sl.style.opacity = 1 - .45 * far; sl.style.transform = `translateX(${-4 * d}%) scale(${1 - .2 * far})`;
     });
     if (near !== at) { at = near; store.set('tt.map', choices[at]); named(); }
   };
@@ -162,7 +162,7 @@ function home() {
   el.addEventListener('click', (ev) => {
     const hit = (sel) => ev.target.closest(sel), tab = hit('.hm-tab'), arrow = hit('.hm-arrow'), slide = hit('.hm-slide');
     if (tab) { if (!dragged || !ev.detail) choose(tabs.indexOf(tab)); dragged = false; } else if (arrow) { sfx('tap'); go(at + +arrow.dataset.step); } else if (slide && +slide.dataset.i !== at) go(+slide.dataset.i);
-    else if (slide || hit('.hm-change')) { sfx('tap'); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('[data-act=bot-level] b')) setLevel(ev);
+    else if (slide) { sfx('tap'); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('[data-act=bot-level] b')) setLevel(ev);
     else if (hit('[data-act=start]')) {
       sfx('tap'); if (mode === 'online') { lobby(); return; }
       const id = choices[at] === 'random' ? anyMap() : choices[at];
