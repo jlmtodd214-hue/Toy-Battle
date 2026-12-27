@@ -1,38 +1,17 @@
 diff --git a/css/style.css b/css/style.css
-index 4ffc0f6..f54081b 100644
+index 4ffc0f6..2c798bc 100644
 --- a/css/style.css
 +++ b/css/style.css
-@@ -95,7 +95,14 @@ h1, h2, h3, h4 { text-wrap: balance; }
+@@ -95,6 +95,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
  @keyframes hm-lift { from { transform: none; } to { transform: translateY(-5%); } }
  @keyframes hm-puff { from { transform: none; } to { transform: scale(1.035, 1.05); } }
  @keyframes hm-erupt { from { transform: scale(.95, .84); } to { transform: scale(1.03, 1.06); } }
--@media (prefers-reduced-motion: reduce) { .hm-slide .hm-model img { animation: none !important; } }
-+/* Random: three boards take turns. The next one comes up over (or behind) the last before that one goes, so nothing shows through */
-+.hm-model .turn2, .hm-model .turn3 { opacity: 0; } .hm-slide.on .hm-model .still { animation: none !important; }
-+.hm-slide .hm-model .turn1 { animation: hm-turn1 13.5s linear infinite paused; } .hm-slide .hm-model .turn2 { animation: hm-turn2 13.5s linear infinite paused !important; } .hm-slide .hm-model .turn3 { animation: hm-turn3 13.5s linear infinite paused !important; }
-+.hm-slide.on .hm-model .turn1, .hm-slide.on .hm-model .turn2, .hm-slide.on .hm-model .turn3 { animation-play-state: running !important; will-change: opacity !important; } /* swiped away, it stays as it is */
-+@keyframes hm-turn1 { 0%, 32% { opacity: 1; } 35%, 91% { opacity: 0; } 95%, 100% { opacity: 1; } }
-+@keyframes hm-turn2 { 0%, 27% { opacity: 0; } 32%, 65% { opacity: 1; } 68%, 100% { opacity: 0; } }
-+@keyframes hm-turn3 { 0%, 60% { opacity: 0; } 65%, 95% { opacity: 1; } 99%, 100% { opacity: 0; } }
-+@media (prefers-reduced-motion: reduce) { .hm-slide .hm-model img, .hm-slide .hm-model img[class] { animation: none !important; } }
++.hm-slide.on .hm-model .still { animation: none !important; } /* Random's coin; only its "?" moves */
+ @media (prefers-reduced-motion: reduce) { .hm-slide .hm-model img { animation: none !important; } }
  .hm-arrow { position: absolute; z-index: 3; top: 50%; width: 38px; height: 38px; margin-top: -19px; border: 0; border-radius: 50%; color: #fffffff0; font-size: 17px;
    background: radial-gradient(80% 55% at 50% 104%, #ffffff47, #fff0), linear-gradient(#ffffff33, #ffffff14), #1b1c5c33; -webkit-backdrop-filter: blur(6px) saturate(1.4); backdrop-filter: blur(6px) saturate(1.4);
-   box-shadow: inset 0 0 0 1px #ffffff66, inset 0 1.5px 1.5px #ffffffb8, inset 0 -1.5px 2px #ffffff47, 0 3px 8px #0005; }
-diff --git a/js/app.js b/js/app.js
-index f9d01b6..a64ba8c 100644
---- a/js/app.js
-+++ b/js/app.js
-@@ -98,7 +98,7 @@ function home() {
-     <div class="hm-bg" aria-hidden="true"></div>
-     <header class="topbar"><button class="icon-btn" data-nav="rules" aria-label="How to play">${icon('book')}</button><h1 class="logo title-art">Toybox <span>Tactics</span></h1><button class="icon-btn gear" data-nav="settings" aria-label="Settings">${icon('gear')}</button></header>
-     <div class="hm-stage">
--      <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${ART[id] || id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${ART[id] || id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
-+      <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img${id === 'random' ? ' class="turn1"' : ''} data-src="assets/home/${ART[id] || id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${ART[id] || id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
-       <button class="icon-btn hm-arrow prev" data-step="-1" aria-label="Previous map">${icon('back')}</button><button class="icon-btn hm-arrow next" data-step="1" aria-label="Next map">${icon('back')}</button>
-       <div class="hm-goal" role="img"><i class="medal-ico"></i><b></b></div>
-       <button class="hm-hint" aria-label="See the full list of maps"><span>Swipe or tap to see all maps</span><span>Tap to see all maps</span><span>Swipe between maps</span><i class="hm-dots">${choices.map(() => '<b></b>').join('')}</i></button>
 diff --git a/js/models.js b/js/models.js
-index 551896d..87e1d81 100644
+index 551896d..b071898 100644
 --- a/js/models.js
 +++ b/js/models.js
 @@ -12,7 +12,7 @@ export const MODELS = {
@@ -40,7 +19,7 @@ index 551896d..87e1d81 100644
    hills2d: [['ember2', 15.94, 45.29, 67.89, 869, 121]],
    pool2d: [['rock', 20.52, 51.96, 16.25, 208, 179], ['rock2', 63.26, 51.96, 16.33, 209, 179], ['rock', 43.89, 53.73, 12.19, 156, 128]],
 -  random: [['bob', 42.5, 31.51, 15.0, 192, 298], ['rock', 14.77, 48.24, 19.69, 252, 278]],
-+  random: [['turn2', 0, 0, 100, 1280, 1190], ['turn3', 0, 0, 100, 1280, 1190], ['still', 38.28, 52.35, 23.44, 300, 240], ['bob', 43.12, 37.98, 14.30, 183, 281]], // three boards that take turns, the coin and the "?" (tools/render/diorama/lucky.py)
++  random: [['still', 38.28, 52.35, 23.44, 300, 240], ['bob', 43.12, 37.98, 14.30, 183, 281]], // the coin and the "?" (tools/render/diorama/lucky.py)
  };
  // Maps whose model is the player's own picture, under a name of its own: phones keep the old pictures
 -export const ART = { winter2d: 'noel', fort2d: 'castle', lava2d: 'jungle', trenches2d: 'sands', pool2d: 'lido', bay2d: 'lagoon', attic2d: 'crypts', rocket2d: 'station', clouds2d: 'sky', stadium2d: 'pitch', hills2d: 'shire' };
