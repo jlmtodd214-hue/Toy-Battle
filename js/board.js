@@ -385,6 +385,8 @@ const stand = (y, sy) => [y + 18, sy * .74];
 
 // A troop stands on its base as a 3D figure, in a ring of its team's colour; covered troops show as disc edges below it.
 const beatOf = (nodeId) => [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0); // so the toys do not all move in step
+const BADGE = 28.5; // how big the number badge is; the places in looks.js are for one of 22.75
+const COUNT = 23; // and the one that says how many are stacked, placed for 17
 const EDGE = 8; // how near a badge may come to the board's side
 function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   const st = s.stacks[nodeId];
@@ -403,15 +405,18 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   for (let i = n - 1; i >= 0; i--) discs += `<image class="team-ring" href="assets/ring-${ownerOf(st[depth - 1 - i])[0]}.webp" x="${-RX}" y="${i * 9 * sy - RY}" width="${2 * RX}" height="${2 * RY}" preserveAspectRatio="none"/>`;
   // The badges stand further out round a drawn toy, just clear of it (looks.js), but never past the board's edge.
   const mine = color === (opts.flip ? 'blue' : 'red'), drawn = LOOKS[slot(t).look].frames;
-  const [ox, by, px, cy] = drawn ? LOOKS[slot(t).look].badges[mine ? 'back' : 'front'] : [-66, -140, 64, -134];
-  const bx = drawn ? Math.max(ox, (EDGE - x) / k + 23) : ox, cx = drawn ? Math.min(px, (W - EDGE - x) / k - 17) : px;
+  const [ox, by, px, py] = drawn ? LOOKS[slot(t).look].badges[mine ? 'back' : 'front'] : [-66, -140, 64, -134];
+  const far = (BADGE - 22.75) / Math.hypot(ox, by + 80), ax = ox + ox * far; // a bigger one stands as much further out
+  const bx = drawn ? Math.max(ax, (EDGE - x) / k + BADGE) : ax, ay = by + (by + 80) * far - (bx - ax) * .8, // kept in at the side, it goes up instead
+    more = (COUNT - 17) / Math.hypot(px, py + 80), dx = px + px * more,
+    cx = drawn ? Math.min(dx, (W - EDGE - x) / k - COUNT) : dx, cy = py + (py + 80) * more - (dx - cx) * .8;
   const toy = `<g class="token">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, beatOf(nodeId), mine)}</g>`;
-  const badge = `<g transform="translate(${bx * k} ${by * k}) scale(${k})">
-      ${C(0, 0, 21, c.main)}<circle r="21" fill="none" stroke="#fff" stroke-width="3.5"/>
-      ${t === 0 ? `<path d="${DUCK_PATH}" transform="translate(-12 -14) scale(1)" fill="#fff" stroke="${c.dark}" stroke-width="1.6" stroke-linejoin="round"/>`
-        : `<text y="9" text-anchor="middle" font-size="26" font-weight="900" fill="#fff" stroke="${c.dark}" stroke-width="1.5" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`}
+  const badge = `<g transform="translate(${bx * k} ${ay * k}) scale(${k})">
+      <image href="assets/badge-${color[0]}.webp" x="${-BADGE}" y="${-BADGE}" width="${2 * BADGE}" height="${2 * BADGE}"/>
+      ${t === 0 ? `<path d="${DUCK_PATH}" transform="scale(${BADGE / 19}) translate(-12.5 -13.5)" fill="#fff" stroke="${c.dark}" stroke-width="1.8" stroke-linejoin="round"/>`
+        : `<text y="${BADGE * .43}" text-anchor="middle" font-size="${BADGE * 1.24}" font-weight="900" fill="#fff" stroke="${c.dark}" stroke-width="${BADGE * .13}" stroke-linejoin="round" paint-order="stroke" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`}
     </g>`;
-  const count = depth > 1 ? `<g transform="translate(${cx * k} ${cy * k}) scale(${k})">${C(0, 0, 16, '#222', 'r')}<text y="6.5" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="Nunito, sans-serif">×${depth}</text></g>` : '';
+  const count = depth > 1 ? `<g transform="translate(${cx * k} ${cy * k}) scale(${k})"><image href="assets/badge-n.webp" x="${-COUNT}" y="${-COUNT}" width="${2 * COUNT}" height="${2 * COUNT}"/><text y="${COUNT * .36}" text-anchor="middle" font-size="${COUNT * (depth > 9 ? .8 : 1.02)}" fill="#fff" font-family="'Lilita One', Nunito, sans-serif">×${depth}</text></g>` : '';
   return `<g class="stack" data-node="${nodeId}" data-side="${color[0]}" transform="translate(${x} ${y})">
     <path d="${oval(6 * sx, sh, X, Y)}${oval(0, 0, rx, ry)}" fill-rule="evenodd" fill="url(#tok-shade)"/>
     ${discs}
