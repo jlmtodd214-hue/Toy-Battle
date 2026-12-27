@@ -114,9 +114,9 @@ function home() {
     el.querySelectorAll('.hm-dots b').forEach((b, i) => b.classList.toggle('on', i === at));
     el.querySelector('.prev').disabled = !at; el.querySelector('.next').disabled = at === choices.length - 1;
   };
-  // the words under the map: about swiping until someone has swiped, about the list until it has been opened 3 times; then only dots
+  // the words under the map: about swiping until someone has swiped twice (once may be by accident), about the list until it has been opened 3 times; then only dots
   let byHand = false;
-  const hint = () => { const n = (store.get('tt.swiped') ? 1 : 0) + ((store.get('tt.lists') || 0) >= 3 ? 2 : 0); [...el.querySelector('.hm-hint').children].forEach((x, i) => x.classList.toggle('on', i === n)); };
+  const hint = () => { const n = (store.get('tt.swiped') >= 2 ? 1 : 0) + ((store.get('tt.lists') || 0) >= 3 ? 2 : 0); [...el.querySelector('.hm-hint').children].forEach((x, i) => x.classList.toggle('on', i === n)); };
   hint();
   ['pointerdown', 'wheel'].forEach((t) => strip.addEventListener(t, () => { byHand = true; }, { passive: true }));
   // the map in the middle stands in front; those beside it are smaller and fade (the picture moves, never the slide itself:
@@ -129,7 +129,7 @@ function home() {
       sl.querySelectorAll('img[data-src]').forEach((x) => { x.src = x.dataset.src; x.removeAttribute('data-src'); });
       sl.classList.toggle('on', i === near); sl.style.opacity = 1 - .45 * far; sl.firstChild.style.transform = `translateX(${-4 * d}%) scale(${1 - .2 * far})`;
     });
-    if (near !== at) { at = near; store.set('tt.map', choices[at]); named(); if (byHand && !store.get('tt.swiped')) { store.set('tt.swiped', 1); hint(); } }
+    if (near !== at) { at = near; store.set('tt.map', choices[at]); named(); if (byHand) { byHand = false; const n = +store.get('tt.swiped') || 0; if (n < 2) { store.set('tt.swiped', n + 1); hint(); } } }
   };
   const go = (i, smooth = true) => { byHand = false; strip.scrollTo({ left: Math.max(0, Math.min(choices.length - 1, i)) * step(), behavior: smooth && !calm() ? 'smooth' : 'instant' }); };
   // the kinds of game: a piece of glass that slides to the one chosen, or goes along under your finger
