@@ -1,6 +1,6 @@
 # The Quidditch Pitch's home screen model from the player's own picture, which lies on flat pink (nothing in it is pink).
 # The two riders of the old model fly over it (-1, -2).
-# python3 pitch.py <picture>   → assets/home/arena.webp, -1, -2
+# python3 pitch.py <picture>   → assets/home/pitch.webp, -1, -2
 import sys, numpy as np
 from PIL import Image
 from scipy import ndimage as ni
@@ -20,9 +20,9 @@ def hue(where,ref):
 cool=C[...,2]>C[...,0]+4;low=yy>625
 hue((xx>624)&cool,(56,122,204));hue((xx>624)&~cool&~low,(128,92,62));hue(~cool&low&((xx<110)|(xx>200)),(150,130,110));hue((xx<624)&cool,(150,130,110))
 ys,xs=np.where(a>.3);x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1;K=min(1192/(x1-x0),1000/(y1-y0));w,h=round((x1-x0)*K),round((y1-y0)*K);at=((1280-w)//2,1057-h);print('picture',x0,y0,x1,y1,'on canvas',at,w,h)
-P=np.dstack([C*(a[...,None]>0),a*255]).clip(0,255).astype('uint8');base=Image.new('RGBA',(1280,1190));base.paste(Image.fromarray(P).crop((x0,y0,x1,y1)).resize((w,h),Image.LANCZOS),at);base.save(OUT+'arena.webp',quality=88,method=6)
+P=np.dstack([C*(a[...,None]>0),a*255]).clip(0,255).astype('uint8');base=Image.new('RGBA',(1280,1190));base.paste(Image.fromarray(P).crop((x0,y0,x1,y1)).resize((w,h),Image.LANCZOS),at);base.save(OUT+'pitch.webp',quality=88,method=6)
 z=np.array(base).astype(int);print('pink left',int(((z[...,3]>60)&(np.minimum(z[...,0],z[...,2])-z[...,1]>70)).sum()))
 t=Image.new('RGBA',(1280,1190),(30,40,110,255));t.alpha_composite(base);t.save('base.png');mv=[]
 for j,(how,x,y) in enumerate((('glide',400,300),('glide2',700,238))):
-    c=open(f'{OUT}stadium2d-{j+1}.webp','rb').read();open(f'{OUT}arena-{j+1}.webp','wb').write(c);c=Image.open(f'{OUT}arena-{j+1}.webp').convert('RGBA');t.alpha_composite(c,(x,y));mv.append([how,round(x/12.8,2),round(y/11.9,2),round(c.width/12.8,2),c.width,c.height])
+    c=open(f'{OUT}stadium2d-{j+1}.webp','rb').read();open(f'{OUT}pitch-{j+1}.webp','wb').write(c);c=Image.open(f'{OUT}pitch-{j+1}.webp').convert('RGBA');t.alpha_composite(c,(x,y));mv.append([how,round(x/12.8,2),round(y/11.9,2),round(c.width/12.8,2),c.width,c.height])
 print(mv);t.convert('RGB').crop((0,200,1280,1100)).save('t.png')
