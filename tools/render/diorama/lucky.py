@@ -8,34 +8,44 @@ from fontTools.ttLib import TTFont
 H='assets/home/';W,HT=1280,1190;Y=735;Z=4
 op=lambda n:np.array(Image.open(f'{H}{n}.webp').convert('RGBA')).astype(float)
 yy,xx=np.mgrid[0:HT,0:W].astype(float);rng=np.random.default_rng(7)
-def wob(n,amp,step): return np.interp(np.arange(n),np.arange(0,n+step,step),ni.gaussian_filter1d(rng.normal(0,1,n//step+2),.7)*amp)
+def wob(n,amp,step): x=np.arange(0,n+step,step);return np.interp(np.arange(n),x,ni.gaussian_filter1d(rng.normal(0,1,len(x)),.7)*amp)
 def poly(*ps):
     m=Image.new('L',(W*Z,HT*Z));d=ImageDraw.Draw(m)
     for p in ps: d.polygon([(x*Z,y*Z) for x,y in p],fill=255)
     return np.array(m.resize((W,HT),Image.LANCZOS))/255.
 soft=lambda d,w:np.clip(d/w+.5,0,1) # 1 where the distance d is positive, w wide
 def over(o,p,m): a=(p[...,3]/255*m)[...,None];o[...,:3]=p[...,:3]*a+o[...,:3]*(1-a);o[...,3:]=a+o[...,3:]*(1-a)
-castle,snow,sea,jungle=[op(n) for n in ('castle','noel','lagoon','jungle')]
-# snow: up to its big tree, round which the river bends (behind the "?"). A touch brighter, to sit with the others
-snow[...,:3]=np.clip(snow[...,:3]*1.05+4,0,255);snow[...,3]*=~(((yy<415)&(xx>585))|((yy<470)&(xx>606)))
-snow[...,:3]+=(np.array((226,234,248))-snow[...,:3])*(np.clip(1.25-np.hypot((xx-350)/34,(yy-731)/15),0,.25)*4)[...,None] # the snowman's hat
-bank=ni.gaussian_filter1d(np.interp(np.arange(HT),[0,470,540,562,600,618,700,1190],[640,640,599,574,560,538,528,528])+wob(HT,3,26),4)
-shore=ni.gaussian_filter1d(np.interp(np.arange(W),[0,370,440,560,1280],[752,750,728,727,727])+wob(W,7,42),6)
-B=(bank[:,None]-xx);SH=(shore[None,:]-yy)
-o=np.zeros((HT,W,4));over(o,castle,soft(xx-np.where(yy>826,577,520),2)*(yy>452)+soft(xx-575,2)*(yy<=452))
-j=ni.gaussian_filter1d(np.interp(np.arange(W),[0,700,730,860,900,1060,1280],[1300,1300,826,822,772,762,740]),14)[None,:]
-over(o,jungle,soft(yy-j,16)*soft(xx-722-ni.gaussian_filter1d(wob(HT,8,22),2)[:,None],5))
-over(o,jungle,poly([(1010,760),(1012,722),(1036,713),(1050,716),(1043,702),(1056,695),(1069,697),(1076,706),(1073,716),(1100,709),(1116,718),(1126,712),(1112,700),(1100,705),(1088,699),(1096,684),(1120,675),(1139,677),(1138,664),(1150,657),(1164,660),(1175,672),(1177,686),(1196,678),(1214,682),(1230,703),(1206,703),(1226,716),(1238,740),(1238,775),(1200,790),(1100,800)]))
-over(o,sea,soft(-SH,3)*soft(584-xx,14))
-over(o,snow,soft(np.minimum(B,SH),2.5))
-# where the snow ends: a thick white lip, its blue shade, and foam on the water below it
-f0=ni.gaussian_filter1d(wob(W,1,30),6)[None,:];d=np.minimum(B,SH);edge=(o[...,3]>.9)&(yy>488)
-def tint(rgb,m): m=(m*edge)[...,None];o[...,:3]=o[...,:3]*(1-m)+np.array(rgb)*m
-tint((250,253,255),np.clip(1-abs(d-np.where(SH<B,8+f0*2.5,6))/np.where(SH<B,9+f0*2,6),0,1)**.6*.96);tint((150,182,226),np.clip(1-abs(d+2.5)/3.5,0,1)*.85)
-f=ni.gaussian_filter(rng.normal(0,1,(HT,W)),4);f=f/f.std();tint((236,252,255),np.where(SH<0,np.clip(1-abs(SH+10+f*2)/3.2,0,1)*.85*(xx<575)*(o[...,2]>o[...,1]*1.05)*(o[...,2]>o[...,0]*1.2),0))
-leaf=ni.gaussian_filter(((sea[...,2]<np.maximum(sea[...,0],sea[...,1])+4)|(yy>748)).astype(float),.8)
-over(o,sea,leaf*poly([(40,860),(46,800),(70,760),(51,735),(60,700),(54,703),(62,688),(84,676),(108,672),(75,664),(82,652),(100,648),(122,654),(134,666),(138,652),(150,642),(170,644),(177,650),(160,664),(156,672),(185,668),(203,678),(211,697),(196,692),(200,712),(206,716),(214,708),(232,708),(240,716),(252,714),(253,728),(275,745),(282,775),(262,800),(262,830),(200,870),(120,875)]))
-LAND=Image.fromarray(np.dstack([o[...,:3],o[...,3]*255]).clip(0,255).astype('uint8'));LAND.save(H+'lucky.webp',quality=88,method=6)
+castle,snow,sea,jungle,sand,shire=[op(n) for n in ('castle','noel','lagoon','jungle','sands','shire')]
+ip=lambda n,pts,amp=0,step=30,s=4:ni.gaussian_filter1d(np.interp(np.arange(n),*zip(*pts))+(wob(n,amp,step) if amp else 0),s)
+PALM=poly([(1010,760),(1012,722),(1036,713),(1050,716),(1043,702),(1056,695),(1069,697),(1076,706),(1073,716),(1100,709),(1116,718),(1126,712),(1112,700),(1100,705),(1088,699),(1096,684),(1120,675),(1139,677),(1138,664),(1150,657),(1164,660),(1175,672),(1177,686),(1196,678),(1214,682),(1230,703),(1206,703),(1226,716),(1238,740),(1238,775),(1200,790),(1100,800)])
+ISLE=poly([(40,860),(46,800),(70,760),(51,735),(60,700),(54,703),(62,688),(84,676),(108,672),(75,664),(82,652),(100,648),(122,654),(134,666),(138,652),(150,642),(170,644),(177,650),(160,664),(156,672),(185,668),(203,678),(211,697),(196,692),(200,712),(206,716),(214,708),(232,708),(240,716),(252,714),(253,728),(275,745),(282,775),(262,800),(262,830),(200,870),(120,875)])
+f0=ni.gaussian_filter1d(wob(W,1,30),6)[None,:];grain=ni.gaussian_filter(rng.normal(0,1,(HT,W)),4);grain/=grain.std()
+def tinter(o,where):
+    def t(rgb,m): m=(m*where)[...,None];o[...,:3]=o[...,:3]*(1-m)+np.array(rgb)*m
+    return t
+def four(): # battlefield, shire, sea, jungle: the castle's river between sand and grass runs out beside the sea
+    o=np.zeros((HT,W,4));over(o,castle,soft(xx-np.where(yy>826,577,540),2)*(xx<800)*~((yy<690)&(xx>735))*~((yy<452)&((xx<576)|(xx>704))))
+    r=ip(HT,[(0,704),(470,704),(600,690),(800,690),(1190,690)],3)[:,None]
+    j=ip(W,[(0,1300),(690,1300),(722,790),(860,792),(960,775),(1060,752),(1280,742)],5,40,12)[None,:]
+    over(o,shire,soft(xx-r,3)*soft(j+26-yy,3)*soft(832-yy,2))
+    over(o,jungle,soft(yy-j,12)*soft(xx-722-ip(HT,[(0,0),(1190,0)],8,22,2)[:,None],5));over(o,jungle,PALM)
+    k=ip(HT,[(0,640),(452,640),(500,592),(600,576),(1190,566)],4,26)[:,None];s=ip(W,[(0,742),(200,748),(350,744),(410,712),(560,706),(1280,706)],6,46,6)[None,:]
+    q=sand.copy();q[...,3]*=np.clip(586-26*(1-np.sqrt(np.clip(1-((452-yy)/30).clip(0,1)**2,0,1)))-xx+.5,0,1)*(yy<452)+(yy>=452);e=((yy-690)/54).clip(0,1);q[...,3]*=np.clip(xx-(48+46*(1-np.sqrt(1-e**2)))+.5,0,1);over(o,sea,soft(yy-s+8,3)*soft(584-xx,14))
+    d=np.minimum(k-xx,s-yy);over(o,q,soft(d,2.5));t=tinter(o,(o[...,3]>.9)&(yy>470))
+    wet=(s-yy<k-xx);t((214,160,92),np.where(wet&(d>0),np.clip(1-d/16,0,1)*.55,0));w=(o[...,2]>o[...,1]*1.05)&(o[...,2]>o[...,0]*1.2)
+    t((120,226,240),np.where((yy>s)&(xx<575)&w,np.clip(1-(yy-s)/34,0,1)*.6,0));t((250,255,255),np.where((yy>s-5)&(xx<575)&(w|(yy<s+2)),np.clip(1-abs(yy-s-3-grain*1.6)/5.5,0,1)**.6,0));t((236,252,255),np.where((yy>s)&(xx<575)&w,np.clip(1-abs(yy-s-15-grain*2.4)/2.6,0,1)*.7,0))
+    t((150,98,48),np.where(~wet,np.clip(1-abs(d+1)/3,0,1)*.6,0))
+    leaf=ni.gaussian_filter(((sea[...,2]<np.maximum(sea[...,0],sea[...,1])+4)|(yy>748)).astype(float),.8);over(o,sea,leaf*ISLE);return o
+def two(): # ice and fire: winter up to the lava, with a crust of dark rock between them
+    o=np.zeros((HT,W,4));over(o,jungle,soft(xx-520,2)*(yy>452)+soft(xx-560,2)*(yy<=452))
+    q=snow.copy();q[...,:3]=np.clip(q[...,:3]*1.05+4,0,255);q[...,3]*=~(((yy<415)&(xx>585))|((yy<470)&(xx>606)))
+    k=ip(HT,[(0,640),(470,640),(520,601),(545,599),(562,574),(600,560),(618,538),(735,538),(765,574),(800,586),(1190,586)],3.5,24)[:,None];d=k-xx
+    over(o,q,soft(d,2.5));t=tinter(o,(o[...,3]>.9)&(yy>476));top=yy<900+f0*0
+    rock=np.array((66,46,58))+grain[...,None]*7+np.where(d>-7,16,0)[...,None];m=np.clip((9-abs(d+9+grain*1.5))/2,0,1);t(rock,m);t((255,176,60),np.clip(1-abs(d+20+grain*1.5)/3.5,0,1)*.9)
+    t((250,253,255),np.where(top,np.clip(1-abs(d-6)/6.5,0,1)**.6*.96,0));t((255,170,90),np.where(top&(d>0),np.exp(-(np.clip(d,0,999)/26)**2)*.22,0));return o
+pack=lambda o:Image.fromarray(np.dstack([o[...,:3],o[...,3]*255]).clip(0,255).astype('uint8'))
+LANDS=[pack(four()),pack(two())]
+LAND=LANDS[0];LAND.save(H+'lucky.webp',quality=88,method=6)
 # the coin
 s=Z;w,h=300,240;c=Image.new('RGBA',(w*s,h*s));d=ImageDraw.Draw(c);E=lambda cx,cy,a,b,f:d.ellipse(((cx-a)*s,(cy-b)*s,(cx+a)*s,(cy+b)*s),fill=f)
 E(157,132,130,86,(20,8,30,120));c=c.filter(ImageFilter.GaussianBlur(9*s));d=ImageDraw.Draw(c)
@@ -55,4 +65,11 @@ cx,cy=490,Y-112;qx,qy=round(640-q.width/2+3),round(Y-2-q.height)
 P=lambda x,y,i:f"{x/12.8:.2f}, {y/11.9:.2f}, {i.width/12.8:.2f}, {i.width}, {i.height}"
 print(f"  random: [['still', {P(cx,cy,c)}], ['bob', {P(qx,qy,q)}]],")
 if len(sys.argv)>1:
-    o=Image.new('RGB',(2570,900),(60,70,130));b=LAND.crop((0,190,1280,1085));o.paste(b,(0,0),b);b=LAND.copy();b.alpha_composite(c,(cx,cy));b.alpha_composite(q,(qx,qy));b=b.crop((0,190,1280,1085));o.paste(b,(1290,0),b);o.save(sys.argv[1]+'/lucky.png')
+    o=Image.new('RGB',(2570,1800),(60,70,130))
+    for n,L in enumerate(LANDS):
+        L.save(sys.argv[1]+f'/land{n}.png')
+        for j in (0,1):
+            b=L.copy()
+            if j: b.alpha_composite(c,(cx,cy));b.alpha_composite(q,(qx,qy))
+            b=b.crop((0,190,1280,1085));o.paste(b,(j*1290,n*900),b)
+    o.save(sys.argv[1]+'/lucky.png')
