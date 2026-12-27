@@ -86,7 +86,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .hm-slide.on .hm-model .lift, .hm-slide.on .hm-model .lift2 { animation: hm-lift 2.6s ease-in-out infinite alternate !important; } .hm-slide.on .hm-model .lift2 { animation-delay: -1.4s !important; }
 .hm-slide.on .hm-model .glow { transform-origin: 50% 96%; animation: hm-puff 2.2s ease-in-out infinite alternate !important; }
 .hm-slide.on .hm-model .erupt { transform-origin: 50% 100%; animation: hm-erupt 1.5s ease-in-out infinite alternate !important; }
-.hm-model .ember { opacity: 0; } .hm-slide.on .hm-model .ember { animation: hm-ember 1.9s ease-in-out infinite alternate !important; will-change: opacity !important; }
+.hm-model .ember, .hm-model .ember2 { opacity: 0; } .hm-slide.on .hm-model .ember, .hm-slide.on .hm-model .ember2 { animation: hm-ember 1.9s ease-in-out infinite alternate !important; will-change: opacity !important; } .hm-slide.on .hm-model .ember2 { animation-duration: 1.4s !important; animation-delay: -.8s !important; }
 @keyframes hm-ember { from { opacity: 0; } to { opacity: .7; } }
 @keyframes hm-bob { from { transform: translateY(4%); } to { transform: translateY(-5%); } }
 @keyframes hm-drift { from { transform: translateX(-16%); } to { transform: translateX(16%); } }

@@ -7,7 +7,7 @@ export const MODELS = {
   clouds2d: [['bob', 13.91, 14.37, 17.42, 223, 221], ['bob2', 70.16, 12.86, 16.17, 207, 205], ['bob3', 53.67, 10.25, 12.19, 156, 154]],
   rocket2d: [['bob', 38.98, 10.76, 22.03, 282, 274], ['lift', 14.45, 35.21, 15.08, 193, 296], ['lift2', 70.47, 35.21, 15.0, 192, 296]],
   lava2d: [['ember', 10.0, 27.56, 77.73, 995, 729]],
-  attic2d: [['glow', 41.8, 44.37, 16.41, 210, 180]],
+  attic2d: [['ember', 43.52, 44.03, 14.3, 183, 172], ['ember2', 20.16, 32.44, 60.55, 775, 440]],
   bay2d: [['rock', 13.87, 33.01, 23.59, 302, 337], ['rock2', 64.4, 32.22, 22.66, 290, 326]],
   trenches2d: [['glide', 21.2, 8.6, 24.45, 313, 210], ['glide2', 56.6, 7, 22.03, 282, 193]],
   hills2d: [['drift', 36.48, 16.22, 15.78, 202, 85], ['drift2', 55.16, 11.34, 12.42, 159, 72]],
@@ -15,4 +15,4 @@ export const MODELS = {
   random: [['bob', 42.5, 31.51, 15.0, 192, 298], ['rock', 14.77, 48.24, 19.69, 252, 278]],
 };
 // Maps whose model is the player's own picture, under a name of its own: phones keep the old pictures
-export const ART = { fort2d: 'castle', lava2d: 'jungle', trenches2d: 'sands', pool2d: 'lido', bay2d: 'lagoon' };
+export const ART = { fort2d: 'castle', lava2d: 'jungle', trenches2d: 'sands', pool2d: 'lido', bay2d: 'lagoon', attic2d: 'graves' };
