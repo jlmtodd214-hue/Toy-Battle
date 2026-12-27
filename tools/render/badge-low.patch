@@ -1,0 +1,77 @@
+diff --git a/js/board.js b/js/board.js
+index 4c194d6..c555aa1 100644
+--- a/js/board.js
++++ b/js/board.js
+@@ -385,6 +385,8 @@ const stand = (y, sy) => [y + 18, sy * .74];
+ 
+ // A troop stands on its base as a 3D figure, in a ring of its team's colour; covered troops show as disc edges below it.
+ const beatOf = (nodeId) => [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0); // so the toys do not all move in step
++const BADGE = 28.5; // how big the number badge is; the places in looks.js are for one of 22.75
++const COUNT = 23; // and the one that says how many are stacked, placed for 17
+ const EDGE = 8; // how near a badge may come to the board's side
+ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
+   const st = s.stacks[nodeId];
+@@ -403,19 +405,21 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
+   for (let i = n - 1; i >= 0; i--) discs += `<image class="team-ring" href="assets/ring-${ownerOf(st[depth - 1 - i])[0]}.webp" x="${-RX}" y="${i * 9 * sy - RY}" width="${2 * RX}" height="${2 * RY}" preserveAspectRatio="none"/>`;
+   // The badges stand further out round a drawn toy, just clear of it (looks.js), but never past the board's edge.
+   const mine = color === (opts.flip ? 'blue' : 'red'), drawn = LOOKS[slot(t).look].frames;
+-  const [ox, by, px, cy] = drawn ? LOOKS[slot(t).look].badges[mine ? 'back' : 'front'] : [-66, -140, 64, -134];
+-  const bx = drawn ? Math.max(ox, (EDGE - x) / k + 23) : ox, cx = drawn ? Math.min(px, (W - EDGE - x) / k - 17) : px;
++  const [ox, by] = drawn ? LOOKS[slot(t).look].badges[mine ? 'back' : 'front'] : [-66, -140, 64, -134];
++  const far = (BADGE - 22.75) / Math.hypot(ox, by + 80), ax = ox + ox * far; // a bigger one stands as much further out
++  const bx = drawn ? Math.max(ax, (EDGE - x) / k + BADGE) : ax, ay = by + (by + 80) * far - (bx - ax) * .8, // kept in at the side, it goes up instead
++    cx = Math.max(-66, (EDGE - x) / k + COUNT), cy = (50 * sy + (n - 1) * 4.5 * sy) / k;
+   const toy = `<g class="token">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, beatOf(nodeId), mine)}</g>`;
+-  const badge = `<g transform="translate(${bx * k} ${by * k}) scale(${k})">
+-      ${C(0, 0, 21, c.main)}<circle r="21" fill="none" stroke="#fff" stroke-width="3.5"/>
+-      ${t === 0 ? `<path d="${DUCK_PATH}" transform="translate(-12 -14) scale(1)" fill="#fff" stroke="${c.dark}" stroke-width="1.6" stroke-linejoin="round"/>`
+-        : `<text y="9" text-anchor="middle" font-size="26" font-weight="900" fill="#fff" stroke="${c.dark}" stroke-width="1.5" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`}
++  const badge = `<g transform="translate(${bx * k} ${ay * k}) scale(${k})">
++      <image href="assets/badge-${color[0]}.webp" x="${-BADGE}" y="${-BADGE}" width="${2 * BADGE}" height="${2 * BADGE}"/>
++      ${t === 0 ? `<path d="${DUCK_PATH}" transform="scale(${BADGE / 19}) translate(-12.5 -13.5)" fill="#fff" stroke="${c.dark}" stroke-width="1.8" stroke-linejoin="round"/>`
++        : `<text y="${BADGE * .43}" text-anchor="middle" font-size="${BADGE * 1.24}" font-weight="900" fill="#fff" stroke="${c.dark}" stroke-width="${BADGE * .13}" stroke-linejoin="round" paint-order="stroke" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`}
+     </g>`;
+-  const count = depth > 1 ? `<g transform="translate(${cx * k} ${cy * k}) scale(${k})">${C(0, 0, 16, '#222', 'r')}<text y="6.5" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="Nunito, sans-serif">×${depth}</text></g>` : '';
++  const count = depth > 1 ? `<g transform="translate(${cx * k} ${cy * k}) scale(${k})"><image href="assets/badge-n.webp" x="${-COUNT}" y="${-COUNT}" width="${2 * COUNT}" height="${2 * COUNT}"/><text y="${COUNT * .36}" text-anchor="middle" font-size="${COUNT * (depth > 9 ? .8 : 1.02)}" fill="#fff" font-family="'Lilita One', Nunito, sans-serif">×${depth}</text></g>` : '';
+   return `<g class="stack" data-node="${nodeId}" data-side="${color[0]}" transform="translate(${x} ${y})">
+     <path d="${oval(6 * sx, sh, X, Y)}${oval(0, 0, rx, ry)}" fill-rule="evenodd" fill="url(#tok-shade)"/>
+     ${discs}
+-    ${!drawn ? toy + badge + count : mine ? count + toy + badge : badge + toy + count}
++    ${!drawn ? toy + badge + count : mine ? toy + badge + count : badge + toy + count}
+   </g>`;
+ }
+ 
+diff --git a/js/game.js b/js/game.js
+index 3a91716..52203c4 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -72,7 +72,7 @@ export class GameView {
+     this.showRecapFor(this.s, true);
+     this.render();
+     // have every portrait ready before a message needs it, and both rings before a toy lands
+-    this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => cardArtSrc(t, c))).concat('assets/ring-r.webp', 'assets/ring-b.webp').filter(Boolean)
++    this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => cardArtSrc(t, c))).concat('assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp').filter(Boolean)
+       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; });
+     this.stopSprites = playSprites(this.$('.bl-dyn'));
+     this.warmTimer = setTimeout(() => this.warm(), 2500);
+diff --git a/sw.js b/sw.js
+index fe0e16a..3582ade 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v332';
++const VERSION = 'tt-v333';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+@@ -8,7 +8,7 @@ const SHELL = [
+   'js/msg.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+-  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp',
++  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
+   'icons/toybox-192.png', 'icons/toybox-512.png', 'icons/toybox-180.png',
+ ];
+ const LINKED = /\/(challenged?|result|move|over|turn|new|end)\.html$/; // the same page as index.html, with another preview in Messages
