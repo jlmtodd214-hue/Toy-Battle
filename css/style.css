@@ -74,8 +74,8 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .hm-stage > * { --fw: min(92cqw, 108cqh); --fh: calc(var(--fw) * 1190 / 1280); }
 .hm-strip { position: absolute; inset: -10px 0 10px; display: flex; align-items: center; gap: 14px; padding: 0 calc(50cqw - var(--fw) / 2); overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 .hm-strip::-webkit-scrollbar { display: none; }
-.hm-slide { position: relative; flex: none; width: var(--fw); height: var(--fh); scroll-snap-align: center; cursor: pointer; will-change: transform; }
-.hm-model { position: absolute; inset: 0; pointer-events: none; }
+.hm-slide { position: relative; flex: none; width: var(--fw); height: var(--fh); scroll-snap-align: center; cursor: pointer; }
+.hm-model { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
 .hm-model img { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1280 / 1190; -webkit-user-drag: none; }
 /* what floats, sails or burns on it moves a little, only on the map in front */
 .hm-slide.on .hm-model img:not(:first-child) { animation: hm-bob 4.6s ease-in-out infinite alternate; will-change: transform; }

@@ -119,14 +119,15 @@ function home() {
   const hint = () => { const n = (store.get('tt.swiped') ? 1 : 0) + ((store.get('tt.lists') || 0) >= 3 ? 2 : 0); [...el.querySelector('.hm-hint').children].forEach((x, i) => x.classList.toggle('on', i === n)); };
   hint();
   ['pointerdown', 'wheel'].forEach((t) => strip.addEventListener(t, () => { byHand = true; }, { passive: true }));
-  // the map in the middle stands in front; those beside it are smaller and fade
+  // the map in the middle stands in front; those beside it are smaller and fade (the picture moves, never the slide itself:
+  // the phone works out where to stop from the slides)
   const step = () => slides[1].offsetLeft - slides[0].offsetLeft;
   const settle = () => {
     const pos = strip.scrollLeft / step(), near = Math.max(0, Math.min(choices.length - 1, Math.round(pos)));
     slides.forEach((sl, i) => {
       const d = Math.max(-1, Math.min(1, i - pos)), far = Math.abs(d), off = Math.abs(i - pos) > 2.5; sl.style.visibility = off ? 'hidden' : ''; if (off) return;
       sl.querySelectorAll('img[data-src]').forEach((x) => { x.src = x.dataset.src; x.removeAttribute('data-src'); });
-      sl.classList.toggle('on', i === near); sl.style.opacity = 1 - .45 * far; sl.style.transform = `translateX(${-4 * d}%) scale(${1 - .2 * far})`;
+      sl.classList.toggle('on', i === near); sl.style.opacity = 1 - .45 * far; sl.firstChild.style.transform = `translateX(${-4 * d}%) scale(${1 - .2 * far})`;
     });
     if (near !== at) { at = near; store.set('tt.map', choices[at]); named(); if (byHand && !store.get('tt.swiped')) { store.set('tt.swiped', 1); hint(); } }
   };
@@ -165,7 +166,11 @@ function home() {
         ${open ? `<button class="btn big resume" data-nav="${mode}-resume">${icon('play')}<span>Resume</span></button>` : ''}</div>`;
   };
   named(); draw(); lay(); go(at, false); settle();
-  strip.addEventListener('scroll', settle, { passive: true });
+  // should a swipe ever come to rest beside a map's middle, it glides the rest of the way
+  let held = false, rest = 0;
+  const centre = () => { clearTimeout(rest); if (!held) rest = setTimeout(() => { if (strip.isConnected && !held && Math.abs(strip.scrollLeft - at * step()) > 1.5) go(at); }, 160); };
+  ['touchstart', 'touchend', 'touchcancel'].forEach((t) => strip.addEventListener(t, (ev) => { held = ev.touches.length > 0; centre(); }, { passive: true }));
+  strip.addEventListener('scroll', () => { settle(); centre(); }, { passive: true });
   const fit = new ResizeObserver(() => { const keep = at; go(keep, false); settle(); }); fit.observe(strip); unsub.push(() => fit.disconnect());
   el.addEventListener('click', (ev) => {
     const hit = (sel) => ev.target.closest(sel), tab = hit('.hm-tab'), arrow = hit('.hm-arrow'), slide = hit('.hm-slide') || (hit('.hm-hint') && slides[at]);
