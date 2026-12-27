@@ -76,6 +76,14 @@ const BOARD_DEFS = `
 export const lay = (m, flip) => (FLAT_LAYOUT[m.id] || LAYOUT[m.id])[flip ? 'b' : 'r'];
 
 // Terrain is a pre-rendered 3D image (tools/render); effect badges are drawn on top.
+// The painted ground of a map, fetched ahead of everything else: settles once it can be drawn in one go.
+const grounds = {};
+export function groundReady(m, flip) {
+  const base = `assets/boards/${m.id}-${flip ? 'b' : 'r'}`;
+  return grounds[base] ||= Promise.all([`${base}${m.art || ''}`, `${base}-bot`, `${base}-top`].map((n) => {
+    const im = new Image(); im.fetchPriority = 'high'; im.src = `${n}.webp`; return im.decode().then(() => im, () => { delete grounds[base]; }); }));
+}
+
 export function renderStatic(m, { flip = false } = {}) {
   const L = lay(m, flip);
   const base = `assets/boards/${m.id}-${flip ? 'b' : 'r'}`, src = `${base}${m.art || ''}.webp`;

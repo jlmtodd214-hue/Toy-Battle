@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { hasWin, playWin, winReady } from './win.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
-import { SPECIAL_ICON, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
+import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
 import { playShow } from './show.js';
 import { lastTurn } from './replay.js';
 import { between, change, calm } from './moves.js';
@@ -67,19 +67,20 @@ export class GameView {
     window.addEventListener('pointerdown', this._stir = () => this.stir(), true);
     // a friend's winning move, opened from its link: the board as it was, then the move being made, then the celebration
     const lost = opts.celebrate && !calm() && this.s.winner !== this.viewer && lastTurn(this.s);
-    if (lost) { if (hasWin(this.m)) winReady(this.m); this.playTurn(lost, () => this.celebrate(this.s.reason === 'medals' ? 400 : 0), { wait: 2000, sealed: true }); } // (the last coins land first)
+    if (lost) { this.playTurn(lost, () => this.celebrate(this.s.reason === 'medals' ? 400 : 0), { wait: 2000, sealed: true }); } // (the last coins land first)
     else if (opts.celebrate) this.celebrate(900);
     this.showRecapFor(this.s, true);
     this.render();
     // have every portrait ready before a message needs it, and both rings before a toy lands
-    this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => cardArtSrc(t, c))).concat('assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp').filter(Boolean)
-      .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; });
+    this.ground.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => cardArtSrc(t, c))).concat('assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp').filter(Boolean)
+      .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; }); });
     this.stopSprites = playSprites(this.$('.bl-dyn'));
     this.warmTimer = setTimeout(() => this.warm(), 2500);
   }
 
   // Quietly fetch the toys that may still come, so a freshly placed one shows up at once.
   async warm() {
+    await this.ground;
     if (hasWin(this.m)) winReady(this.m);
     const me = this.viewer;
     for (const t of [0, 1, 2, 3, 4, 5, 6, 7]) for (const url of [backSheetSrc(t, me), sheetSrc(t, E.other(me))]) {
@@ -160,7 +161,7 @@ export class GameView {
     const toys = [...new Set(steps.flatMap(({ events }) => events.filter((e) => e.kind === 'place' || e.kind === 'push').map((e) => e.id)))];
     const urls = [...this.root.querySelectorAll('.bl-static image')].map((im) => im.getAttribute('href')).concat(toys.map((id) => (E.ownerOf(id) === this.viewer ? backSheetSrc : sheetSrc)(E.typeOf(id), E.ownerOf(id))));
     const pics = Promise.all([...new Set(urls)].map((src) => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); }));
-    await pause(wait); await Promise.race([pics, pause(2500)]);
+    await this.ground; await pause(wait); await Promise.race([pics, pause(2500)]); // (the wait counts from when the board can be seen)
     let at = null;
     for (const [i, { events, after }] of steps.entries()) {
       if (!on()) return;
@@ -187,7 +188,7 @@ export class GameView {
     this.winDone = (async () => {
       let show; const pause = (ms) => new Promise((r) => setTimeout(r, ms));
       try {
-        const pics = winReady(this.m); await pause(wait); await Promise.race([pics, pause(2500)]);
+        await null; await this.ground; const pics = winReady(this.m); await pause(wait); await Promise.race([pics, pause(2500)]);
         if (!this.root.isConnected) return;
         show = playWin(this, () => this.endSound(true)); await show.done;
       } catch (e) { console.error(e); } // the result shows all the same
@@ -237,6 +238,14 @@ export class GameView {
     if (!initial) sfx('turn');
   }
 
+  // The toys wait for the ground they stand on, so they never float over the blurred backdrop; on a very slow line they come anyway.
+  async arrive(m, flip) {
+    const game = this.$('.game'), t0 = performance.now(); game.classList.add('arriving');
+    await Promise.race([groundReady(m, flip), new Promise((r) => setTimeout(r, 6000))]);
+    game.classList.remove('arriving');
+    if (performance.now() - t0 > 100) this.$('.board-holder')?.animate([{ opacity: 0 }, { opacity: 1 }], 220);
+  }
+
   // ------------------------------------------------------------ rendering
   render() {
     this.stir();
@@ -245,9 +254,10 @@ export class GameView {
     const highlight = this.highlights();
     const key = m.id + flip;
     if (this.staticKey !== key) {
-      this.$('.bl-static').innerHTML = renderStatic(m, { flip }) + renderFlow(m) + renderGlow(m, flip) + renderRiver(m, flip) + renderSea(m, flip) + renderPool(m, flip) + renderLava(m, flip) + renderWind(m, flip) + renderShire(m, flip) + renderYard(m, flip) + renderPitch(m, flip) + renderCity(m, flip); this.staticKey = key;
+      this.$('.bl-static').innerHTML = renderStatic(m, { flip }) + renderFlow(m) + renderGlow(m, flip) + renderRiver(m, flip) + renderSea(m, flip) + renderPool(m, flip) + renderLava(m, flip) + renderWind(m, flip) + renderShire(m, flip) + renderYard(m, flip) + renderPitch(m, flip) + renderCity(m, flip); this.staticKey = key; this.ground = this.arrive(m, flip);
+      if (m.id === 'stadium2d') this.ground.then(() => { if (this.root.isConnected && this.staticKey === key && !this.gone) this.stopShow = playShow(this.root); });
       this.$('.bl-air').innerHTML = renderRiders(m);
-      this.stopShow?.(); this.stopShow = m.id === 'stadium2d' ? playShow(this.root) : null;
+      this.stopShow?.(); this.stopShow = null;
       this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}-blur.webp`, document.baseURI).href})`);
     }
     patch(this.$('.bl-dyn'), renderDynamic(s, m, {
@@ -680,7 +690,7 @@ export class GameView {
     window.removeEventListener('pointerdown', this._stir, true); clearTimeout(this.restTimer);
     clearTimeout(this.botTimer);
     clearTimeout(this.tapTimer);
-    clearTimeout(this.warmTimer); clearTimeout(this.countTimer);
+    this.gone = true; clearTimeout(this.warmTimer); clearTimeout(this.countTimer);
     this.stopSprites?.(); this.stopShow?.(); this.stopReplay();
   }
 

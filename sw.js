@@ -1,6 +1,6 @@
 // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
 // phones then fetch the new files in the background and switch over (see the end of js/app.js).
-const VERSION = 'tt-v334';
+const VERSION = 'tt-v335';
 const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
@@ -46,10 +46,10 @@ self.addEventListener('fetch', (e) => {
       return Promise.race([net.catch(() => saved), new Promise((r) => setTimeout(r, 400, saved))]);
     }
     if (saved) return saved;
-    if (PICTURE.test(url.pathname)) { // saved copy now, checked quietly for a newer one
+    if (PICTURE.test(url.pathname)) { // saved copy now, checked for a newer one once the board has long been up (after a deploy every picture counts as newer)
       const pic = await (await caches.open(PICTURES)).match(url.href);
       if (!pic) { checked.add(url.href); return fresh(PICTURES); }
-      if (!checked.has(url.href)) { checked.add(url.href); fresh(PICTURES).catch(() => checked.delete(url.href)); }
+      if (!checked.has(url.href)) { checked.add(url.href); e.waitUntil(new Promise((r) => setTimeout(r, 12000)).then(() => fresh(PICTURES)).catch(() => checked.delete(url.href))); }
       return pic;
     }
     return fresh(VERSION);

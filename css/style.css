@@ -513,6 +513,9 @@ body { background: var(--bg); }
 .screen { height: 100%; height: 100dvh; }
 .game { height: 100%; height: 100dvh; }
 .game .board-wrap { overflow: hidden; }
+.game.arriving .board-holder { opacity: 0; }
+.game.arriving .board-wrap::after { content: ''; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; box-sizing: border-box; border: 5px solid #0006; border-top-color: #ffc94a; border-radius: 50%; opacity: 0; animation: spin 1s linear infinite, arriving .3s .35s forwards; }
+@keyframes arriving { to { opacity: 1; } }
 .game .board-wrap::before { content: ''; position: absolute; inset: -40px; background: var(--board-img) center / cover no-repeat; transform: scale(1.15); z-index: -1; }
 .game .board-holder svg.board { overflow: visible; }
 .bl-dyn svg { position: absolute; inset: 0; will-change: transform; } /* own layers: an animated ring or toy never redraws the board behind it */

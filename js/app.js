@@ -1,7 +1,8 @@
 import * as E from './engine.js';
 import { MAP_LIST, MAPS, SPECIALS } from './maps.js';
 import { MODELS, ART } from './models.js';
-import { renderPreview } from './board.js';
+import { groundReady, renderPreview } from './board.js';
+import { hasWin, winReady } from './win.js';
 import { TROOPS, cardHTML, cardArtSrc, effectIcon, lookSrc, effectText, badgeHTML } from './troops.js';
 import * as Looks from './looks.js';
 import { GameView } from './game.js';
@@ -528,6 +529,8 @@ async function openFromLink(code) {
   }
   // First time this phone sees the game: ask who is playing here.
   const mover = s.phase === 'over' ? E.other(env.f) : s.current;
+  const map = MAPS[s.mapId]; // the board is fetched while they read this, and then what its ending needs
+  groundReady(map, mover === 'blue').then(() => { if (s.phase === 'over' && hasWin(map)) winReady(map); });
   const needName = !env.n[mover] || env.n[mover] === 'Friend';
   const el = screen(`
     <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[s.mapId].name)}</h2></header>
