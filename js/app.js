@@ -99,7 +99,8 @@ function home() {
     <div class="hm-stage">
       <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
       <button class="icon-btn hm-arrow prev" data-step="-1" aria-label="Previous map">${icon('back')}</button><button class="icon-btn hm-arrow next" data-step="1" aria-label="Next map">${icon('back')}</button>
-      <button class="hm-hint">Swipe between maps or tap to see full list</button>
+      <div class="hm-goal" role="img"><i class="medal-ico"></i><b></b></div>
+      <button class="hm-hint" aria-label="See the full list of maps"><span>Swipe between maps or tap to see full list</span><span>Tap to see full list</span><span>Swipe between maps</span><i class="hm-dots">${choices.map(() => '<b></b>').join('')}</i></button>
     </div>
     <div class="hm-name" aria-live="polite"></div>
     <div class="hm-play"></div>
@@ -107,9 +108,16 @@ function home() {
   const strip = el.querySelector('.hm-strip'), slides = [...strip.children];
   const named = () => {
     const m = MAPS[choices[at]];
-    el.querySelector('.hm-name').innerHTML = m ? `<h2>${esc(m.name)}</h2><p><i class="medal-ico"></i>${m.objective} to win</p>` : '<h2>Random</h2><p>Surprise me</p>';
+    el.querySelector('.hm-name').innerHTML = `<h2>${m ? esc(m.name) : 'Random'}</h2>`;
+    const goal = el.querySelector('.hm-goal'); goal.classList.toggle('none', !m); if (m) { goal.lastChild.textContent = m.objective; goal.setAttribute('aria-label', `${m.objective} to win`); }
+    el.querySelectorAll('.hm-dots b').forEach((b, i) => b.classList.toggle('on', i === at));
     el.querySelector('.prev').disabled = !at; el.querySelector('.next').disabled = at === choices.length - 1;
   };
+  // the words under the map: about swiping until someone has swiped, about the list until it has been opened 3 times; then only dots
+  let byHand = false;
+  const hint = () => { const n = (store.get('tt.swiped') ? 1 : 0) + ((store.get('tt.lists') || 0) >= 3 ? 2 : 0); [...el.querySelector('.hm-hint').children].forEach((x, i) => x.classList.toggle('on', i === n)); };
+  hint();
+  ['pointerdown', 'wheel'].forEach((t) => strip.addEventListener(t, () => { byHand = true; }, { passive: true }));
   // the map in the middle stands in front; those beside it are smaller and fade
   const step = () => slides[1].offsetLeft - slides[0].offsetLeft;
   const settle = () => {
@@ -119,9 +127,9 @@ function home() {
       sl.querySelectorAll('img[data-src]').forEach((x) => { x.src = x.dataset.src; x.removeAttribute('data-src'); });
       sl.classList.toggle('on', i === near); sl.style.opacity = 1 - .45 * far; sl.style.transform = `translateX(${-4 * d}%) scale(${1 - .2 * far})`;
     });
-    if (near !== at) { at = near; store.set('tt.map', choices[at]); named(); }
+    if (near !== at) { at = near; store.set('tt.map', choices[at]); named(); if (byHand && !store.get('tt.swiped')) { store.set('tt.swiped', 1); hint(); } }
   };
-  const go = (i, smooth = true) => strip.scrollTo({ left: Math.max(0, Math.min(choices.length - 1, i)) * step(), behavior: smooth && !calm() ? 'smooth' : 'instant' });
+  const go = (i, smooth = true) => { byHand = false; strip.scrollTo({ left: Math.max(0, Math.min(choices.length - 1, i)) * step(), behavior: smooth && !calm() ? 'smooth' : 'instant' }); };
   // the kinds of game: a piece of glass that slides to the one chosen, or goes along under your finger
   const bar = el.querySelector('.hm-tabs'), glass = bar.firstChild, tabs = [...bar.querySelectorAll('.hm-tab')], last = modes.length - 1;
   let gx = modes.findIndex(([m]) => m === mode), gv = 0, aim = gx, grab = null, big = 1, running = 0, then = 0, dragged = false;
@@ -161,7 +169,7 @@ function home() {
   el.addEventListener('click', (ev) => {
     const hit = (sel) => ev.target.closest(sel), tab = hit('.hm-tab'), arrow = hit('.hm-arrow'), slide = hit('.hm-slide') || (hit('.hm-hint') && slides[at]);
     if (tab) { if (!dragged || !ev.detail) choose(tabs.indexOf(tab)); dragged = false; } else if (arrow) { sfx('tap'); go(at + +arrow.dataset.step); } else if (slide && +slide.dataset.i !== at) go(+slide.dataset.i);
-    else if (slide) { sfx('tap'); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('[data-act=bot-level] b')) setLevel(ev);
+    else if (slide) { sfx('tap'); store.set('tt.lists', Math.min(3, (store.get('tt.lists') || 0) + 1)); hint(); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('[data-act=bot-level] b')) setLevel(ev);
     else if (hit('[data-act=start]')) {
       sfx('tap'); if (mode === 'online') { lobby(); return; }
       const id = choices[at] === 'random' ? anyMap() : choices[at];
