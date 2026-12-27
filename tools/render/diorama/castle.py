@@ -74,7 +74,7 @@ def tree_to(q,box,flip):
     bx=(min(p[0] for p in q),min(p[1] for p in q),max(p[0] for p in q),max(p[1] for p in q));t=Image.fromarray(t).crop(bx)
     if flip:t=t.transpose(Image.FLIP_LEFT_RIGHT)
     t=t.resize((x1-x0,y1-y0),Image.LANCZOS);o=Image.new('RGBA',(W,H));o.paste(t,(x0,y0));o=np.array(o).astype(float);return o[...,:3],o[...,3]/255
-M=np.array([253,2,251.]);key=np.clip((np.minimum(R,B)-G)/249,0,1);key[key<.12]=0;lb,n=ni.label(key>.9);sz=ni.sum(key>.9,lb,range(n+1));sz[0]=0;key*=ni.binary_dilation(sz[lb]>1,iterations=5) # pink only next to real background
+M=np.array([253,2,251.]);key=np.clip((np.minimum(R,B)-G)/249,0,1);key[key<.12]=0;lb,n=ni.label(key>.9);sz=ni.sum(key>.9,lb,range(n+1));sz[0]=0;up=(np.arange(H)[:,None]<352)&(R>G*1.15)&(B>G*1.05)&(R>70);key*=ni.binary_dilation(sz[lb]>1,iterations=5)|up;key=np.where(up&(key>.2),1,key) # pink only next to real background
 g0=g.copy()
 gy=lambda cx,cy,rx,ry:np.clip(1-np.hypot((xx-cx)/rx,(yy-cy)/ry),0,1)
 np.savez('parts.npz',fl=fl,fr=fr,key=key)
@@ -88,7 +88,7 @@ for f,q,sx in((fl,FL,-1),(fr,FR,1)):
 lay(g,A,tree*(1-key))
 # --- pink out of the edges, clouds on their own, and all of it on the game's canvas
 def clean(rgb,a):
-    k=np.clip((np.minimum(rgb[...,0],rgb[...,2])-rgb[...,1])/249,0,1);near=ni.binary_dilation(a<.5,iterations=5);k=np.where(near,k,0)
+    k=np.clip((np.minimum(rgb[...,0],rgb[...,2])-rgb[...,1])/249,0,1);near=ni.binary_dilation(a<.5,iterations=6);k=np.where(near,k,0)
     al=np.clip(np.minimum(a,1-k),0,1);al=np.clip((al-.12)/.80,0,1);q=1-k[...,None];out=np.where(near[...,None],(rgb-(1-q)*M)/np.maximum(q,.15),rgb)
     ov=np.minimum(out[...,0],out[...,2])-out[...,1];out[...,0]-=np.where(near,np.clip(ov,0,None),0);out[...,2]-=np.where(near,np.clip(ov,0,None),0)
     return np.dstack([out,al*255]).clip(0,255).astype('uint8')
