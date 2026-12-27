@@ -69,10 +69,13 @@ export class GameView {
     const lost = opts.celebrate && !calm() && this.s.winner !== this.viewer && lastTurn(this.s);
     if (lost) { this.playTurn(lost, () => this.celebrate(this.s.reason === 'medals' ? 400 : 0), { wait: 2000, sealed: true }); } // (the last coins land first)
     else if (opts.celebrate) this.celebrate(900);
-    this.showRecapFor(this.s, true);
+    // any other move of theirs, the first time its link is opened: seen being made too, and then told (a tap goes straight to the end)
+    const see = opts.arrive && !calm() && this.myTurn && lastTurn(this.s);
+    this.showRecapFor(this.s, true, !!see);
+    if (see) this.playTurn(see, null, { wait: 900 });
     this.render();
     // have every portrait ready before a message needs it, and both rings before a toy lands
-    this.ground.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => cardArtSrc(t, c))).concat('assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp').filter(Boolean)
+    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => cardArtSrc(t, c))).concat('assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp').filter(Boolean)
       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; }); });
     this.stopSprites = playSprites(this.$('.bl-dyn'));
     this.warmTimer = setTimeout(() => this.warm(), 2500);
@@ -159,9 +162,10 @@ export class GameView {
     run.end = () => { clear(); this.stopReplay(); then?.(); this.render(); };
     this.sel = null; this.ghost = null; this.pushFrom = null; this.shown = start; this.render();
     const toys = [...new Set(steps.flatMap(({ events }) => events.filter((e) => e.kind === 'place' || e.kind === 'push').map((e) => e.id)))];
-    const urls = [...this.root.querySelectorAll('.bl-static image')].map((im) => im.getAttribute('href')).concat(toys.map((id) => (E.ownerOf(id) === this.viewer ? backSheetSrc : sheetSrc)(E.typeOf(id), E.ownerOf(id))));
+    const urls = [...this.root.querySelectorAll('.bl-static image, .bl-dyn image')].map((im) => im.getAttribute('href')).concat(toys.map((id) => (E.ownerOf(id) === this.viewer ? backSheetSrc : sheetSrc)(E.typeOf(id), E.ownerOf(id))));
     const pics = Promise.all([...new Set(urls)].map((src) => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); }));
-    await this.ground; await pause(wait); await Promise.race([pics, pause(2500)]); // (the wait counts from when the board can be seen)
+    this.standing = Promise.all([this.ground, Promise.race([pics, new Promise((r) => setTimeout(r, 5000))])]); // the ground and every toy on it
+    await this.standing; if (!on()) return; await pause(wait); // (so the wait counts from when all of it can be seen)
     let at = null;
     for (const [i, { events, after }] of steps.entries()) {
       if (!on()) return;
@@ -219,7 +223,7 @@ export class GameView {
     return out;
   }
 
-  showRecapFor(s, initial = false) {
+  showRecapFor(s, initial = false, seen = false) { // seen: the move is about to be played, beams and all
     const viewer = this.viewer;
     if (s.phase === 'over' && initial) return;
     // last finished turn of the opponent
@@ -229,7 +233,7 @@ export class GameView {
     const evs = s.log.filter((e) => e.turn === last.turn && e.color === last.color && !['end', 'skip', 'start'].includes(e.kind));
     if (!evs.length) return;
     let at = null, n = 0; // the temples the opponent used, one after another
-    for (const e of evs) { if (e.kind === 'place') at = e.node; else if (e.kind === 'draw' && e.src === 'draw' && at) this.beam(at, (initial ? 1400 : 700) + 900 * n++); }
+    for (const e of evs) { if (e.kind === 'place') at = e.node; else if (!seen && e.kind === 'draw' && e.src === 'draw' && at) this.beam(at, (initial ? 1400 : 700) + 900 * n++); }
     this.recent = new Set(evs.flatMap((e) => [e.node, e.dest].filter(Boolean)));
     const name = esc(this.o.names[last.color]) + ' ';
     const lines = evs.map((e) => describeEvent(e, viewer, this.o.names)).filter(Boolean)
@@ -238,10 +242,12 @@ export class GameView {
     if (!initial) sfx('turn');
   }
 
-  // The toys wait for the ground they stand on, so they never float over the blurred backdrop; on a very slow line they come anyway.
+  // Ground and toys appear together: no toys over the blurred backdrop, no empty rings that fill one by one. On a very slow line they come as they are.
   async arrive(m, flip) {
     const game = this.$('.game'), t0 = performance.now(); game.classList.add('arriving');
-    await Promise.race([groundReady(m, flip), new Promise((r) => setTimeout(r, 6000))]);
+    const ms = (n) => new Promise((r) => setTimeout(r, n)); await null; // (the toys are drawn right after this)
+    const toys = Promise.all([...new Set([...game.querySelectorAll('.bl-dyn image')].map((im) => im.getAttribute('href')))].map((src) => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); }));
+    await Promise.race([groundReady(m, flip), ms(6000)]); await Promise.race([toys, ms(2500)]);
     game.classList.remove('arriving');
     if (performance.now() - t0 > 100) this.$('.board-holder')?.animate([{ opacity: 0 }, { opacity: 1 }], 220);
   }
@@ -254,7 +260,7 @@ export class GameView {
     const highlight = this.highlights();
     const key = m.id + flip;
     if (this.staticKey !== key) {
-      this.$('.bl-static').innerHTML = renderStatic(m, { flip }) + renderFlow(m) + renderGlow(m, flip) + renderRiver(m, flip) + renderSea(m, flip) + renderPool(m, flip) + renderLava(m, flip) + renderWind(m, flip) + renderShire(m, flip) + renderYard(m, flip) + renderPitch(m, flip) + renderCity(m, flip); this.staticKey = key; this.ground = this.arrive(m, flip);
+      this.$('.bl-static').innerHTML = renderStatic(m, { flip }) + renderFlow(m) + renderGlow(m, flip) + renderRiver(m, flip) + renderSea(m, flip) + renderPool(m, flip) + renderLava(m, flip) + renderWind(m, flip) + renderShire(m, flip) + renderYard(m, flip) + renderPitch(m, flip) + renderCity(m, flip); this.staticKey = key; this.ground = this.standing = this.arrive(m, flip);
       if (m.id === 'stadium2d') this.ground.then(() => { if (this.root.isConnected && this.staticKey === key && !this.gone) this.stopShow = playShow(this.root); });
       this.$('.bl-air').innerHTML = renderRiders(m);
       this.stopShow?.(); this.stopShow = null;
@@ -628,6 +634,7 @@ export class GameView {
     root.addEventListener('click', (ev) => {
       const a = ev.target.closest('[data-act]');
       if (a) return this.onAct(a.dataset.act, a);
+      if (this.shown && !this.replay?.sealed && ev.target.closest('.board-wrap')) return this.replay?.end();
       const hit = ev.target.closest('.hit');
       if (hit) return this.tapNode(hit.dataset.node);
       const back = ev.target.closest('.op-rack .card-back');
@@ -695,6 +702,7 @@ export class GameView {
   }
 
   chestTap(el) {
+    if (this.shown) return this.replay?.sealed ? null : this.replay?.end();
     const card = el.closest('.hand .card');
     if (card) this.onCardTap(card);
     else if (el.closest('.draw-btn')) this.onDraw();

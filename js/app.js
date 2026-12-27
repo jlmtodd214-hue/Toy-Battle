@@ -447,11 +447,11 @@ function createMsgGame(mapId, name) {
   playMsg(g, { invite: g.state.current !== myColor });
 }
 
-function playMsg(g, { invite = false, send = invite, celebrate = false } = {}) {
+function playMsg(g, { invite = false, send = invite, celebrate = false, arrive = false } = {}) {
   cleanup();
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, mode: 'msg', myColor: g.myColor, celebrate, tally: () => Msg.tally(g),
+    state: g.state, names: g.names, mode: 'msg', myColor: g.myColor, celebrate, arrive, tally: () => Msg.tally(g),
     onCommit: (s, v) => {
       // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
       const before = [...g.state.players[g.myColor].rack];
@@ -521,11 +521,11 @@ async function openFromLink(code) {
   const s = env.s, local = Msg.get(env.id);
   if (local) {
     if (Msg.progress(s) < Msg.progress(local.state)) { toast("That's an older move. Opening the latest one."); return playMsg(local); }
-    const celebrate = s.phase === 'over' && local.state.phase !== 'over'; // only the first time it is opened
+    const celebrate = s.phase === 'over' && local.state.phase !== 'over', arrive = Msg.progress(s) > Msg.progress(local.state); // only the first time it is opened
     local.state = s;
     local.names = { ...env.n, [local.myColor]: local.names[local.myColor] };
     Msg.save(local); Msg.catchUp(local, env.w);
-    return playMsg(local, { celebrate });
+    return playMsg(local, { celebrate, arrive });
   }
   // First time this phone sees the game: ask who is playing here.
   const mover = s.phase === 'over' ? E.other(env.f) : s.current;
@@ -552,7 +552,7 @@ async function openFromLink(code) {
     }
     const g = { id: env.id, myColor, names, state: s };
     Msg.save(g); Msg.catchUp(g, env.w);
-    playMsg(g, { celebrate: s.phase === 'over' && !watch });
+    playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch });
   });
 }
 
