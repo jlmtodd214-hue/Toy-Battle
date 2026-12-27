@@ -1,4 +1,4 @@
-# The three pictures in the home screen's slider, from the player's own: <phones> <bubbles> <robot> → assets/ui/mode-*.webp
+# The three pictures in the home screen's slider, from the player's own: <phone> <bubbles> <robot> → assets/ui/mode-*.webp
 import sys, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as ni
@@ -8,7 +8,7 @@ def tidy(f): # crumbs round the edge go
 def save(im,name,tall=1):
     im=im.crop(im.getchannel('A').point(lambda v:255*(v>60)).getbbox());W,H=224,176;k=min(W/im.width,H*tall/im.height);im=im.resize((round(im.width*k),round(im.height*k)),Image.LANCZOS)
     c=Image.new('RGBA',(W,H));c.paste(im,((W-im.width)//2,(H-im.height)//2));c.save(f'assets/ui/mode-{name}.webp',quality=90,method=6)
-save(tidy(sys.argv[1]),'local');save(tidy(sys.argv[2]),'msg')
+save(tidy(sys.argv[1]),'local');save(tidy(sys.argv[2]),'msg',.92)
 r=tidy(sys.argv[3])
 # the head alone, down to its neck
 k=Image.new('L',r.size);ImageDraw.Draw(k).polygon([(300,0),(1297,0),(1297,640),(1035,650),(1030,705),(872,762),(866,772),(740,800),(612,806),(600,800),(520,792),(470,770),(448,735),(395,716),(345,640),(330,480)],fill=255)
