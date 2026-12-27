@@ -1,0 +1,52 @@
+diff --git a/js/app.js b/js/app.js
+index bebcc13..8504545 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -1,6 +1,6 @@
+ import * as E from './engine.js';
+ import { MAP_LIST, MAPS, SPECIALS } from './maps.js';
+-import { MODELS } from './models.js';
++import { MODELS, ART } from './models.js';
+ import { renderPreview } from './board.js';
+ import { TROOPS, cardHTML, cardArtSrc, effectIcon, lookSrc, effectText, badgeHTML } from './troops.js';
+ import * as Looks from './looks.js';
+@@ -97,7 +97,7 @@ function home() {
+     <div class="hm-bg" aria-hidden="true"></div>
+     <header class="topbar"><button class="icon-btn" data-nav="rules" aria-label="How to play">${icon('book')}</button><h1 class="logo title-art">Toybox <span>Tactics</span></h1><button class="icon-btn gear" data-nav="settings" aria-label="Settings">${icon('gear')}</button></header>
+     <div class="hm-stage">
+-      <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
++      <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${ART[id] || id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${ART[id] || id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
+       <button class="icon-btn hm-arrow prev" data-step="-1" aria-label="Previous map">${icon('back')}</button><button class="icon-btn hm-arrow next" data-step="1" aria-label="Next map">${icon('back')}</button>
+       <div class="hm-goal" role="img"><i class="medal-ico"></i><b></b></div>
+       <button class="hm-hint" aria-label="See the full list of maps"><span>Swipe between maps or tap to see full list</span><span>Tap to see full list</span><span>Swipe between maps</span><i class="hm-dots">${choices.map(() => '<b></b>').join('')}</i></button>
+diff --git a/js/models.js b/js/models.js
+index fe8ebf5..ddc9944 100644
+--- a/js/models.js
++++ b/js/models.js
+@@ -1,7 +1,7 @@
+ // What moves on the home screen's little models of the maps (made by tools/render/diorama/out.py):
+ // [how, left %, top %, width %, its picture's width, height]; the pictures are assets/home/<map>-1.webp, -2 …
+ export const MODELS = {
+-  fort2d: [['drift', 20.23, 14.45, 17.27, 221, 92], ['drift2', 65.47, 11.68, 14.53, 186, 83]],
++  fort2d: [['drift', 20.18, 10.04, 18.83, 241, 110], ['drift2', 66.39, 8.16, 18.83, 241, 110]],
+   winter2d: [['glide', 30.7, 3.61, 35.7, 457, 307]],
+   stadium2d: [['glide', 35.78, 11.76, 13.98, 179, 188], ['glide2', 52.03, 7.98, 13.44, 172, 183]],
+   clouds2d: [['bob', 13.91, 14.37, 17.42, 223, 221], ['bob2', 70.16, 12.86, 16.17, 207, 205], ['bob3', 53.67, 10.25, 12.19, 156, 154]],
+@@ -14,3 +14,5 @@ export const MODELS = {
+   pool2d: [['rock', 19.38, 49.41, 16.25, 208, 191], ['rock2', 64.3, 49.41, 16.33, 209, 191]],
+   random: [['bob', 42.5, 31.51, 15.0, 192, 298], ['rock', 14.77, 48.24, 19.69, 252, 278]],
+ };
++// Maps whose model is the player's own picture, under a name of its own: phones keep the old pictures
++export const ART = { fort2d: 'castle' };
+diff --git a/sw.js b/sw.js
+index 71ae755..fe0e16a 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v331';
++const VERSION = 'tt-v332';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
