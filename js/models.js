@@ -12,7 +12,7 @@ export const MODELS = {
   trenches2d: [['glide', 21.2, 8.6, 24.45, 313, 210], ['glide2', 56.6, 7, 22.03, 282, 193]],
   hills2d: [['ember2', 15.94, 45.29, 67.89, 869, 121]],
   pool2d: [['rock', 20.52, 51.96, 16.25, 208, 179], ['rock2', 63.26, 51.96, 16.33, 209, 179], ['rock', 43.89, 53.73, 12.19, 156, 128]],
-  random: [['bob', 42.5, 31.51, 15.0, 192, 298], ['rock', 14.77, 48.24, 19.69, 252, 278]],
+  random: [['still', 38.12, 57.23, 24.06, 308, 188], ['bob', 41.09, 37.06, 18.59, 238, 326]],
 };
 // Maps whose model is the player's own picture, under a name of its own: phones keep the old pictures
-export const ART = { winter2d: 'noel', fort2d: 'castle', lava2d: 'jungle', trenches2d: 'sands', pool2d: 'lido', bay2d: 'lagoon', attic2d: 'crypts', rocket2d: 'station', clouds2d: 'sky', stadium2d: 'pitch', hills2d: 'shire' };
+export const ART = { winter2d: 'noel', fort2d: 'castle', lava2d: 'jungle', trenches2d: 'sands', pool2d: 'lido', bay2d: 'lagoon', attic2d: 'crypts', rocket2d: 'station', clouds2d: 'sky', stadium2d: 'pitch', hills2d: 'shire', random: 'lucky' };

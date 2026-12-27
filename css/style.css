@@ -95,6 +95,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 @keyframes hm-lift { from { transform: none; } to { transform: translateY(-5%); } }
 @keyframes hm-puff { from { transform: none; } to { transform: scale(1.035, 1.05); } }
 @keyframes hm-erupt { from { transform: scale(.95, .84); } to { transform: scale(1.03, 1.06); } }
+.hm-slide.on .hm-model .still { animation: none !important; } /* Random's coin; only its "?" moves */
 @media (prefers-reduced-motion: reduce) { .hm-slide .hm-model img { animation: none !important; } }
 .hm-arrow { position: absolute; z-index: 3; top: 50%; width: 38px; height: 38px; margin-top: -19px; border: 0; border-radius: 50%; color: #fffffff0; font-size: 17px;
   background: radial-gradient(80% 55% at 50% 104%, #ffffff47, #fff0), linear-gradient(#ffffff33, #ffffff14), #1b1c5c33; -webkit-backdrop-filter: blur(6px) saturate(1.4); backdrop-filter: blur(6px) saturate(1.4);
