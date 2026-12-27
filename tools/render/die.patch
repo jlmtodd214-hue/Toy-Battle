@@ -1,19 +1,19 @@
 diff --git a/css/style.css b/css/style.css
-index 2c798bc..007d3a8 100644
+index 2c798bc..72f9637 100644
 --- a/css/style.css
 +++ b/css/style.css
 @@ -109,6 +109,9 @@ h1, h2, h3, h4 { text-wrap: balance; }
  .hm-dots b { width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: .5; box-shadow: 0 1px 3px #000a; transition: transform .25s, opacity .25s; } .hm-dots b.on { opacity: 1; transform: scale(1.5); }
  .hm-name { position: relative; pointer-events: none; display: flex; align-items: center; justify-content: center; gap: 11px; padding-top: 9px; min-height: 43px; }
  .hm-name h2 { margin: 0; white-space: nowrap; font-size: 26px; line-height: 1.1; color: #ffd66b; text-shadow: 0 2px 0 #3a1400, 0 0 3px #3a1400, 0 3px 6px #000c; }
-+.hm-die { position: absolute; top: 50%; margin-top: -21px; width: 50px; height: 50px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; filter: drop-shadow(0 3px 4px #0009); -webkit-tap-highlight-color: transparent; }
-+.hm-die::before { content: ''; position: absolute; inset: -5px -7px; } .hm-die i { position: absolute; inset: 1px; overflow: hidden; will-change: transform; } .hm-die img { position: absolute; left: 0; top: 0; height: 100%; width: 2400%; will-change: transform; -webkit-user-drag: none; pointer-events: none; }
-+.hm-die:active { transform: scale(.92); } .rolling .hm-stage { pointer-events: none; }
++.hm-die { position: absolute; top: 50%; margin-top: -20px; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 14px; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; background: linear-gradient(#ffdf7e, #f2a92c 55%, #dd8a17); box-shadow: inset 0 2px 1px #fff3c4, inset 0 -2px 2px #b4620a80, 0 0 0 2px #5a2503, 0 5px 0 1px #8f4a08, 0 6px 0 2px #5a2503, 0 9px 9px #0008; }
++.hm-die::before { content: ''; position: absolute; inset: -6px -8px -10px; } .hm-die i { position: absolute; inset: 0 1px 2px; overflow: hidden; will-change: transform; } .hm-die img { position: absolute; left: 0; top: 0; height: 100%; width: 2400%; will-change: transform; -webkit-user-drag: none; pointer-events: none; }
++.hm-die:active, .rolling .hm-die { transform: translateY(4px); box-shadow: inset 0 2px 1px #fff3c4, inset 0 -2px 2px #b4620a80, 0 0 0 2px #5a2503, 0 1px 0 1px #8f4a08, 0 2px 0 2px #5a2503, 0 4px 5px #0008; } .rolling .hm-stage { pointer-events: none; }
  .hm-goal { position: absolute; z-index: 3; right: 9px; top: 1px; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px 0 6px; border-radius: 18px; pointer-events: none; transition: opacity .25s; font: 800 19px/1 Nunito, sans-serif; color: #fff; text-shadow: 0 1px 2px #000a;
    background: radial-gradient(80% 55% at 50% 104%, #ffffff47, #fff0), linear-gradient(#ffffff33, #ffffff14), #1b1c5c33; -webkit-backdrop-filter: blur(6px) saturate(1.4); backdrop-filter: blur(6px) saturate(1.4);
    box-shadow: inset 0 0 0 1px #ffffff66, inset 0 1.5px 1.5px #ffffffb8, inset 0 -1.5px 2px #ffffff47, 0 3px 8px #0005; }
 diff --git a/js/app.js b/js/app.js
-index f9d01b6..c3e5bbe 100644
+index f9d01b6..a8020b4 100644
 --- a/js/app.js
 +++ b/js/app.js
 @@ -103,13 +103,13 @@ function home() {
@@ -80,9 +80,9 @@ index f9d01b6..c3e5bbe 100644
 +  };
 +  // it stays in one place: just right of where the longest name ends (a very long name is written smaller)
 +  const placeDie = () => {
-+    const now = title.textContent, room = el.clientWidth / 2 - 62; let most = 0; title.style.fontSize = '';
++    const now = title.textContent, room = el.clientWidth / 2 - 66; let most = 0; title.style.fontSize = '';
 +    choices.forEach((id) => { title.textContent = MAPS[id]?.name || 'Random'; most = Math.max(most, title.offsetWidth / 2); }); title.textContent = now;
-+    if (most > room) { title.style.fontSize = `${Math.floor(26 * room / most)}px`; most = room; } die.style.left = `calc(50% + ${Math.round(most) + 5}px)`;
++    if (most > room) { title.style.fontSize = `${Math.floor(26 * room / most)}px`; most = room; } die.style.left = `calc(50% + ${Math.round(most) + 11}px)`;
 +  };
    // the kinds of game: a piece of glass that slides to the one chosen, or goes along under your finger
    const bar = el.querySelector('.hm-tabs'), glass = bar.firstChild, tabs = [...bar.querySelectorAll('.hm-tab')], last = modes.length - 1;
