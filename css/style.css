@@ -617,7 +617,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .card-tab.seam .line { fill: none; stroke: #0b1024; stroke-width: 3px; }
 
 /* one continuous top-to-bottom shade from the tab into the card (light at the top, dark at the bottom) */
-.card { --top: #e9646a; --peak: #eb7074; --bot: #c7363c;
+/* --foot: how high the frame under the picture is; the toys' feet are behind it */
+.card { --foot: 22px; --top: #e9646a; --peak: #eb7074; --bot: #c7363c;
   background: linear-gradient(180deg, var(--top) 0%, var(--c) 38%, var(--bot) 100%); }
 .card-tab.seam .s0 { stop-color: var(--peak); }
 .card-tab.seam .s1 { stop-color: var(--top); }
@@ -630,7 +631,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .card.has-img::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: 9px;
   background: linear-gradient(180deg, var(--top) 0%, var(--c) 38%, var(--bot) 100%);
   /* only the right edge and the bottom strip; the rounded corners come from border-radius */
-  clip-path: polygon(calc(100% - 6px) 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - 22px), calc(100% - 6px) calc(100% - 22px)); }
+  clip-path: polygon(calc(100% - 6px) 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - var(--foot)), calc(100% - 6px) calc(100% - var(--foot))); }
 .card.has-img .card-name, .card.has-img .card-fx { z-index: 3; }
 /* trim the picture area at the card's outer right and bottom edges (zoomed art included) */
 .card.has-img .card-art { clip-path: inset(-60% 7% -12px -60%); }
@@ -638,7 +639,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 /* pictures marked "sides": overlap the frame left and right, trimmed at the name strip; frame only covers the bottom */
 .card.has-img:has(.card-img.sides) .card-art { clip-path: inset(-60% -60% -12px 7%); }
 /* XB-42: mirror of the usual layout — overlaps the right edge, the frame covers his left side and the bottom */
-.card.has-img:has(.card-img.sides)::after { clip-path: polygon(0 0, 6px 0, 6px calc(100% - 22px), 100% calc(100% - 22px), 100% 100%, 0 100%); }
+.card.has-img:has(.card-img.sides)::after { clip-path: polygon(0 0, 6px 0, 6px calc(100% - var(--foot)), 100% calc(100% - var(--foot)), 100% 100%, 0 100%); }
 /* ability icon sits in the bottom-right corner of the picture, just above the name */
 .card-fx { top: auto; bottom: 19px; right: 3px; }
 .game .card-fx { bottom: 25px; right: 4px; }
@@ -834,9 +835,9 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .chest-front { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(160 * var(--u)); background: url(../assets/ui/chest-box.webp) 0 100% / 100% calc(449 * var(--u)); pointer-events: none; }
 .chest-front::before { content: ''; position: absolute; left: calc(124 * var(--u)); right: calc(124 * var(--u)); bottom: 100%; height: 7px; background: linear-gradient(#0000, #1a000088); }
 /* cards are taller by --tuck, the part hidden behind the front; everything printed on them moves up by as much */
-.game .chest .hand .card { width: calc(200 * var(--u)); max-width: none; aspect-ratio: auto; height: calc(267 * var(--u) + var(--tuck)); }
+.game .chest .hand .card { --foot: calc(22px + var(--tuck)); width: calc(200 * var(--u)); max-width: none; aspect-ratio: auto; height: calc(267 * var(--u) + var(--tuck)); }
 .game .chest .hand .card:not(.selected) { box-shadow: inset 0 2px 0 #fff5, 3px 5px 9px #1a0004cc, -2px 3px 7px #1a000499; }
-.game .chest .hand .card::before { bottom: calc(22px + var(--tuck)); }
+.game .chest .hand .card::before { bottom: var(--foot); }
 .game .chest .hand .card-art { bottom: calc(18px + var(--tuck)); }
 .game .chest .hand .card-fx { bottom: calc(23px + var(--tuck)); }
 .game .chest .hand .card-name { bottom: calc(3px + var(--tuck)); font-size: calc(36 * var(--u)); }
