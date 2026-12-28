@@ -1,6 +1,6 @@
 # A home screen model from the player's own picture, which lies on flat pink. What flies over the map comes out as pieces of
 # its own (-1, -2 from the left), wherever they are, as long as they don't touch it.
-# python3 model.py <picture> <name> [glow] [fly=<size of the flyers>] [top=<y of the highest one>]   → assets/home/<name>.webp …
+# python3 model.py <picture> <name> [glow] [fly=<size of the flyers>] [top=<y of the highest one>] [size=<1 fills the width>]   → assets/home/<name>.webp …
 # (clear=x0,y0,x1,y1: a smudge of haze to take away)
 # glow: the lit windows, lamps and star as one more piece, to twinkle. Prints the line for js/models.js.
 import sys, numpy as np
@@ -19,7 +19,7 @@ ins=(a>.97)&~ni.binary_dilation(bg,iterations=2);i=ni.distance_transform_edt(~in
 if 'clear' in opt: # a smudge of haze that is left: clear=x0,y0,x1,y1
     e=[int(v) for v in opt['clear'].split(',')];a*=~(ni.binary_dilation((key>.2),iterations=2)&(xx>=e[0])&(yy>=e[1])&(xx<e[2])&(yy<e[3]))
 lb,n=ni.label(ni.binary_dilation(a>.35,iterations=3));sz=ni.sum(a>.35,lb,range(n+1));sz[0]=0;big=int(np.argmax(sz));fly=sorted((j for j in range(1,n+1) if j!=big and sz[j]>2500),key=lambda j:np.nonzero(lb==j)[1].min());print('pieces',[int(v) for v in sorted(sz)[-5:]])
-base=a*(lb==big);ys,xs=np.where(base>.3);x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1;K=min(1192/(x1-x0),1000/(y1-y0));print('map',x0,y0,x1,y1,'K',round(K,3))
+base=a*(lb==big);ys,xs=np.where(base>.3);x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1;K=min(1192/(x1-x0),1000/(y1-y0))*float(opt.get('size',1));print('map',x0,y0,x1,y1,'K',round(K,3))
 def small(C,a,box,k): # shrunk with its colour weighed by what is solid
     p=np.dstack([C*(a[...,None]>0),a*255]).clip(0,255).astype('uint8');p=Image.fromarray(p).crop(box).convert('RGBa');return p.resize((round(p.width*k),round(p.height*k)),Image.LANCZOS).convert('RGBA')
 w,h=round((x1-x0)*K),round((y1-y0)*K);at=((1280-w)//2,1057-h);full=Image.new('RGBA',(1280,1190));full.paste(small(C,base,(x0,y0,x1,y1),K),at);full.save(OUT+name+'.webp',quality=88,method=6)
