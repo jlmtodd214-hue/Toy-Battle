@@ -663,7 +663,8 @@ export class GameView {
     if (this.shown) return this.replay?.end();
     const s = this.s, pd = s.pending;
     if (!this.myTurn) return this.nodeInfo(nodeId);
-    if (this.ghost || this.asks) { this.ghost = null; this.asks = false; this.render(); return; }
+    const other = this.ghost && this.ghost.node !== nodeId && this.legalFor(E.typeOf(this.ghost.id)).includes(nodeId); // another base: the toy goes there instead
+    if ((this.ghost && !other) || this.asks) { this.ghost = null; this.asks = false; this.render(); return; }
     if (this.sel && this.canSelectCards()) {
       if (this.legalFor(E.typeOf(this.sel)).includes(nodeId)) {
         this.ghost = { id: this.sel, node: nodeId };
