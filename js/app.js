@@ -190,7 +190,7 @@ function home() {
     lay(); running = still || !bar.isConnected ? 0 : requestAnimationFrame(slide);
   };
   const glide = () => { if (calm()) { gx = aim; gv = 0; big = 1; lay(); } else if (!running) { then = performance.now(); running = requestAnimationFrame(slide); } };
-  const choose = (i) => { aim = i; if (modes[i][0] !== mode) { mode = lastMode = modes[i][0]; draw(); } glide(); };
+  const choose = (i) => { aim = i; if (modes[i][0] !== mode) { sfx('tap'); mode = lastMode = modes[i][0]; draw(); } glide(); };
   bar.addEventListener('pointerdown', (ev) => { dragged = false; grab = { id: ev.pointerId, x: ev.clientX, on: false }; });
   bar.addEventListener('pointermove', (ev) => {
     if (grab?.id !== ev.pointerId) return;
@@ -218,10 +218,10 @@ function home() {
   el.addEventListener('click', (ev) => {
     const hit = (sel) => ev.target.closest(sel), tab = hit('.hm-tab'), arrow = hit('.hm-arrow'), slide = hit('.hm-slide') || (hit('.hm-hint') && slides[at]);
     if (hit('.hm-die')) { roll(); return; } if (rolling && !tab) return;
-    if (tab) { if (!dragged || !ev.detail) choose(tabs.indexOf(tab)); dragged = false; } else if (arrow) { go(at + +arrow.dataset.step); } else if (slide && +slide.dataset.i !== at) go(+slide.dataset.i);
-    else if (slide) { store.set('tt.lists', Math.min(3, (store.get('tt.lists') || 0) + 1)); hint(); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('[data-act=bot-level] b')) setLevel(ev);
+    if (tab) { if (!dragged || !ev.detail) choose(tabs.indexOf(tab)); dragged = false; } else if (arrow) { sfx('tap'); go(at + +arrow.dataset.step); } else if (slide && +slide.dataset.i !== at) go(+slide.dataset.i);
+    else if (slide) { sfx('tap'); store.set('tt.lists', Math.min(3, (store.get('tt.lists') || 0) + 1)); hint(); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('[data-act=bot-level] b')) setLevel(ev);
     else if (hit('[data-act=start]')) {
-      if (mode === 'online') { lobby(); return; }
+      sfx('tap'); if (mode === 'online') { lobby(); return; }
       const id = choices[at] === 'random' ? anyMap() : choices[at];
       if (mode === 'bot') startBot(id, botLevel()); else if (mode === 'local') setupLocal(id); else newMsgGame(id, 'home');
     }
@@ -259,7 +259,7 @@ function boardNames(back) {
     </div>`, 'names');
   el.addEventListener('click', async (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
-    if (a === 'back') { back(); }
+    if (a === 'back') { sfx('tap'); back(); }
     if (a === 'forget-key') { Names.setKey(''); boardNames(back); }
     if (a === 'save-names') {
       const btn = ev.target.closest('button'), err = el.querySelector('.err');
@@ -287,7 +287,7 @@ const levelHTML = () => `<div class="level-pick">Bot strength <span class="mode-
 const setLevel = (ev) => {
   const lv = ev.target.closest('[data-act=bot-level] b'); if (!lv) return false;
   try { localStorage.setItem('tt.botlevel', lv.dataset.l); } catch { /* storage unavailable */ }
-  lv.parentElement.querySelectorAll('b').forEach((b) => { b.className = b === lv ? 'on' : ''; }); return true;
+  lv.parentElement.querySelectorAll('b').forEach((b) => { b.className = b === lv ? 'on' : ''; }); sfx('tap'); return true;
 };
 const anyMap = () => MAP_LIST[Math.floor(Math.random() * MAP_LIST.length)].id;
 const RANDOM_PIC = `${MAP_LIST.slice(0, 4).map((m) => renderPreview(m)).join('')}<div class="dice"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="13" fill="#d8232c" stroke="#2a0f02" stroke-width="3"/><rect x="10" y="9" width="44" height="42" rx="10" fill="#f0474d"/><g fill="#fff6e0"><circle cx="20" cy="20" r="5"/><circle cx="44" cy="20" r="5"/><circle cx="32" cy="31" r="5"/><circle cx="20" cy="42" r="5"/><circle cx="44" cy="42" r="5"/></g></svg></div>`;
@@ -305,12 +305,13 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
     </div>`, 'maps');
   const cur = el.querySelector(`[data-map="${now}"]`); if (cur) { cur.classList.add('now'); cur.scrollIntoView({ block: 'center' }); }
   el.addEventListener('click', (ev) => {
-    if (ev.target.closest('[data-act=board-names]')) { boardNames(reopen); return; }
+    if (ev.target.closest('[data-act=board-names]')) { sfx('tap'); boardNames(reopen); return; }
     if (setLevel(ev)) return;
     const b = ev.target.closest('[data-map]');
     if (!b) return;
     let id = b.dataset.map;
     if (id === 'random' && !keepRandom) id = anyMap();
+    sfx('tap');
     onPick(id);
   });
 }
@@ -821,8 +822,8 @@ function settings(fromOnline = false) {
   el.querySelector('[name=mute]').onchange = (e) => setMuted(!e.target.checked);
   el.addEventListener('click', (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
-    if (a === 'cast') { castEditor(() => settings(fromOnline)); return; }
-    if (a === 'abilities') { abilityEditor(() => settings(fromOnline)); return; }
+    if (a === 'cast') { sfx('tap'); castEditor(() => settings(fromOnline)); return; }
+    if (a === 'abilities') { sfx('tap'); abilityEditor(() => settings(fromOnline)); return; }
     if (a === 'save') {
       try { Net.saveConfig(Net.parseConfig(el.querySelector('textarea').value)); toast('Saved! Reloading…'); setTimeout(() => location.reload(), 600); } catch (e) { el.querySelector('.err').textContent = e.message; }
     }
@@ -844,7 +845,7 @@ function abilityEditor(back) {
     </div>`, 'names');
   el.addEventListener('click', async (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
-    if (a === 'back') { back(); }
+    if (a === 'back') { sfx('tap'); back(); }
     if (a === 'forget-key') { Names.setKey(''); abilityEditor(back); }
     if (a === 'save-abil') {
       const btn = ev.target.closest('button'), err = el.querySelector('.err');
@@ -894,10 +895,10 @@ function castEditor(back, draft = null) {
   });
   el.addEventListener('click', async (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
-    if (a === 'back') { back(); }
+    if (a === 'back') { sfx('tap'); back(); }
     if (a === 'forget-key') { syncNames(); Names.setKey(''); reopen(); }
     if (a === 'reset') ask({ title: 'Reset all characters?', text: 'Every character goes back to its original toy and name.', yes: 'Reset', danger: true }).then((yes) => { if (yes) castEditor(back, {}); });
-    if (a === 'pick') { syncNames(); lookPicker(+ev.target.closest('.cast-row').dataset.t, draft, reopen); }
+    if (a === 'pick') { syncNames(); sfx('tap'); lookPicker(+ev.target.closest('.cast-row').dataset.t, draft, reopen); }
     if (a === 'save-cast') {
       syncNames();
       const btn = ev.target.closest('button'), err = el.querySelector('.err');
@@ -927,8 +928,9 @@ function lookPicker(t, draft, back) {
       <button class="look ${k === cur.look ? 'on' : ''}" data-look="${k}"><img src="${lookSrc(k, 'red')}" alt="" loading="lazy"><b>${esc(l.name)}</b><small>${esc(l.title)}</small></button>`).join('')}
     </div>`, 'looks');
   el.addEventListener('click', (ev) => {
-    if (ev.target.closest('[data-act=back]')) { back(); return; }
+    if (ev.target.closest('[data-act=back]')) { sfx('tap'); back(); return; }
     const k = ev.target.closest('[data-look]')?.dataset.look; if (!k) return;
+    sfx('tap');
     // keep a custom name the player typed; otherwise take the new toy's own name
     const custom = cur.name !== Looks.LOOKS[cur.look].name;
     Looks.setSlot(draft, t, k, custom ? cur.name : '');
@@ -973,6 +975,7 @@ app.addEventListener('click', (ev) => {
   const n = ev.target.closest('[data-nav]');
   if (!n) return;
   ev.preventDefault();
+  sfx('tap');
   const to = n.dataset.nav;
   if (to === 'home') home();
   else if (to === 'online') lobby();
