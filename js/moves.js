@@ -144,7 +144,8 @@ function cardAt(view, id, s) {
   const color = ownerOf(id), mine = color === view.viewer, el = mine ? view.$(`.hand .card[data-id="${id}"]`) : view.root.querySelectorAll('.op-rack .card-back')[s.players[color].rack.indexOf(id)];
   if (!el) return null;
   const r = el.getBoundingClientRect(), win = view.$('.hand-win').getBoundingClientRect(), x = r.x + r.width / 2;
-  return { at: mine ? [...el.parentNode.children].indexOf(el) : -1, x: mine ? Math.min(win.right - 34, Math.max(win.x + 34, x)) : x, y: r.y + r.height / 2, w: el.offsetWidth }; // one swiped out of view goes from the edge
+  const row = [...el.parentNode.children], mid = (q) => { const b = q.getBoundingClientRect(); return b.x + b.width / 2; };
+  return { at: row.indexOf(el), row: mine ? null : row.map(mid), x: mine ? Math.min(win.right - 34, Math.max(win.x + 34, x)) : x, y: r.y + r.height / 2, w: el.offsetWidth }; // one swiped out of view goes from the edge
 }
 
 // A card blasted out of a hand: the robot charges its blaster, the bolt knocks the card out, it shows who it is, and
@@ -169,11 +170,7 @@ function blasted(view, e, from, s, stack) {
     const turn = (el, a, b) => el.animate([{ transform: `scaleX(${a})` }, { offset: .3, transform: `scaleX(${a})`, easing: 'ease-in' }, { offset: .35, transform: 'scaleX(0)', easing: 'ease-out' }, { offset: .4, transform: `scaleX(${b})` }, { transform: `scaleX(${b})` }], t);
     card.firstChild.animate([{ opacity: 1 }, { offset: .35, opacity: 1 }, { offset: .3501, opacity: 0 }, { opacity: 0 }], t); card.lastChild.animate([{ opacity: 0 }, { offset: .35, opacity: 0 }, { offset: .3501, opacity: 1 }, { opacity: 1 }], t); turn(card.firstChild, 1, 0); turn(card.lastChild, 0, 1);
   }
-  // the cards beside it close up only once it is gone
-  if (mine && from.at >= 0) [...view.root.querySelectorAll('.hand .card')].slice(from.at).forEach((c, i) => {
-    const lie = (p) => { const s = view.handSpot(p); return `translateX(${s.x}px) translateY(${s.y}px) rotate(${s.r}deg)`; }, p = from.at + i - view.handPos, was = lie(p + 1);
-    c.animate([{ transform: was }, { offset: .55, transform: was, easing: soft }, { transform: lie(p) }], { duration: 620, delay: wait, fill: 'backwards' });
-  });
+  shaken(view, from, mine, wait + HIT);
   slot?.animate([{ opacity: 0 }, { opacity: 0 }], wait + OUT - 20);
   // "Your turn!" comes up when all this is over, unless you have already gone on
   const sign = view.$('.turn-sign-big'), now = view.s;
@@ -189,11 +186,31 @@ function blasted(view, e, from, s, stack) {
     boom('blast-flash', x, y, 46, 1.2, 260, wait - 30);
   }
   if (toy) sfx('zap', { wait }); sfx('hit', { wait: wait + HIT - 10 }); sfx('deal', { wait: wait + OUT - 90, soft: .7 });
-  boom('blast-flash', X, Y, 110, 1.25, 380, wait + HIT); boom('blast-ring', X, Y, 90, 1.35, 440, wait + HIT);
+  boom('blast-flash', X, Y, 110, 1.25, 380, wait + HIT);
   for (let n = 0; n < 9; n++) {
     const a = (n / 9) * 360 + 17 * (n % 3), d = 46 + 13 * (n % 3), p = add('blast-bit', X, Y, 13, 5);
     gone(p.animate([{ transform: `rotate(${a}deg) translateX(8px)`, opacity: 0 }, { offset: .08, opacity: 1, easing: 'cubic-bezier(.1, .6, .4, 1)' }, { transform: `rotate(${a}deg) translateX(${d}px) scale(.3)`, opacity: 0 }], { duration: 420 + 40 * (n % 3), delay: wait + HIT, fill: 'both' }), p);
   }
+}
+
+// The hit goes through the rest of the hand as a wave: each card is knocked away from it with a flash, the nearest first and
+// hardest, and they wobble back together, closing the gap. Until then they lie as they did.
+function shaken(view, from, mine, delay) {
+  const cards = [...view.root.querySelectorAll(mine ? '.hand .card' : '.op-rack .card-back')]; if (!mine && cards.length !== from.row.length - 1) return;
+  const [X, Y, R] = mine ? [13, -15, 7] : [7, 2, 17];
+  cards.forEach((c, i) => {
+    const old = i < from.at ? i : i + 1, d = old - from.at, way = Math.sign(d), far = Math.abs(d) - 1, a = .82 ** far;
+    let was, now;
+    if (mine) { was = view.handSpot(old - view.handPos); now = view.handSpot(i - view.handPos); } else { const b = c.getBoundingClientRect(); was = { x: from.row[old] - b.x - b.width / 2, y: 0, r: 0 }; now = { x: 0, y: 0, r: 0 }; }
+    // k: how much of the gap has closed; x, y, r: parts of the knock
+    const at = (k, x, y, r, s = 0) => `translateX(${was.x + (now.x - was.x) * k + X * x * a * way}px) translateY(${was.y + (now.y - was.y) * k + Y * y * a}px) rotate(${was.r + (now.r - was.r) * k + R * r * a * way}deg) scale(${1 + s * a})`;
+    const t = { duration: 980, delay: delay + far * 62, fill: 'backwards', composite: mine ? 'replace' : 'add' };
+    c.animate([{ transform: at(0, 0, 0, 0), easing: 'cubic-bezier(.1, .7, .3, 1)' }, { offset: .13, transform: at(0, 1, 1, 1, .1), easing: soft }, { offset: .34, transform: at(.35, -.45, -.35, -.55, .02), easing: soft },
+      { offset: .56, transform: at(.8, .2, .3, .3), easing: soft }, { offset: .78, transform: at(1.04, 0, -.1, -.12), easing: soft }, { transform: at(1, 0, 0, 0) }], t);
+    const flash = c.querySelector('.cboard').cloneNode(true); flash.classList.add('shock'); c.append(flash); // the card's own shape, lit up
+    gone(flash.animate([{ opacity: 0 }, { offset: .3, opacity: .95 * a }, { opacity: 0 }], { duration: 330, delay: t.delay - 15, fill: 'both' }), flash);
+    if (far < 3 && (way > 0 || !from.at || from.at > cards.length - 1)) sfx('flick', { wait: t.delay + 20, soft: .7 * a });
+  });
 }
 
 // New cards in the hand on the screen: drawn ones come off the pile face down and turn over, others drop in.

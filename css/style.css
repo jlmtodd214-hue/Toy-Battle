@@ -803,7 +803,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .by-blue { --shot: 41, 150, 255; --pale: 190, 232, 255; }
 .blast-bolt { transform-origin: 0 50%; border-radius: 8px; background: linear-gradient(90deg, rgb(var(--shot), 0), rgb(var(--shot)) 45%, #fff 82%); filter: drop-shadow(0 0 6px rgb(var(--shot))); }
 .blast-flash { border-radius: 50%; background: radial-gradient(closest-side, #fff 0 22%, rgb(var(--pale)) 38%, rgb(var(--shot), .66) 60%, rgb(var(--shot), 0)); }
-.blast-ring { border-radius: 50%; box-sizing: border-box; border: 5px solid rgb(var(--pale)); }
+.card > .cboard.shock, .card-back > .cboard.shock { z-index: 6; filter: brightness(2.1) saturate(.55); }
 .blast-bit { border-radius: 3px; background: linear-gradient(90deg, #ffb52e, #fff3b0); }
 .deal { position: absolute; z-index: 1; will-change: transform; }
 /* the card you play, on its way to the base (throwCard) */
