@@ -336,7 +336,7 @@ export class GameView {
     const canDraw = this.myTurn && !s.pending && E.canDraw(s, me);
     const n = E.drawableCount(s, me, 2);
     this.$('.draw-btn').className = `draw-btn ${me} ${canDraw ? '' : 'disabled'}`;
-    patch(this.$('.draw-btn'), `<div class="db-card">${cardBackHTML(me)}<b>+${n || 2}</b></div><small>${P[me].reserve.length} left</small>`);
+    patch(this.$('.draw-btn'), `<div class="db-card">${cardBackHTML(me).repeat(P[me].reserve.length > 2 ? 3 : Math.max(1, P[me].reserve.length))}<b>+${n || 2}</b></div><small>${P[me].reserve.length} left</small>`);
 
     // hand
     const hand = this.$('.hand');

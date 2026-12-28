@@ -169,7 +169,7 @@ function dealt(view, before, events) {
   const fresh = cards.filter((c) => { const i = had.indexOf(c.dataset.id); if (i >= 0) had.splice(i, 1); return i < 0; }); if (!fresh.length) return;
   const back = new Set(events.filter((e) => e.kind === 'retreat' || e.kind === 'revive').map((e) => e.id)), at = fresh.map((c) => cards.indexOf(c));
   view.reveal(Math.min(...at), Math.max(...at)); // slide the row so that they are in view
-  const step = view.handStep, box = view.$('.chest-box').getBoundingClientRect(), win = view.$('.hand-win').getBoundingClientRect(), pile = view.$('.draw-btn .card-back').getBoundingClientRect(), color = ownerOf(fresh[0].dataset.id); let k = 0;
+  const step = view.handStep, box = view.$('.chest-box').getBoundingClientRect(), win = view.$('.hand-win').getBoundingClientRect(), pile = view.$('.draw-btn .card-back:last-of-type').getBoundingClientRect(), color = ownerOf(fresh[0].dataset.id); let k = 0;
   fresh.forEach((card, i) => {
     const x = card.style.getPropertyValue('--x') || '0px', put = `translateX(${x})`;
     if (back.has(card.dataset.id)) { card.animate([{ transform: `${put} translateY(-60px) scale(1.08)`, opacity: 0 }, { transform: put, opacity: 1 }], { duration: 340, delay: 260, easing: 'cubic-bezier(.3, .7, .4, 1.15)', fill: 'backwards' }); sfx('deal', { wait: 420 }); return; }

@@ -172,6 +172,8 @@ export function cardHTML(id, { count = 1, locked = false, extraClass = '', still
   </div>`;
 }
 
+// The back has the hand cards' tab (hidden on the opponent's little row, where there is no room for it).
 export function cardBackHTML(color, locked = false, idx = -1) {
-  return `<div class="card-back ${color} ${locked ? 'locked' : ''}" data-index="${idx}"><span>${color === 'red' ? '♦' : '♣'}</span></div>`;
+  const top = color === 'blue' ? 'M2 23V14Q2 3 13 3H47Q58 3 58 14V23' : 'M2 23V10L30 2L58 10V23';
+  return `<div class="card-back ${color} ${locked ? 'locked' : ''}" data-index="${idx}"><svg class="back-tab" viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="${top.replace(/V23$/, 'V30').replace(/^M2 23/, 'M2 30')}Z"/><path class="line" d="${top}" vector-effect="non-scaling-stroke"/></svg></div>`;
 }

@@ -298,8 +298,12 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .card.locked { filter: grayscale(.8) brightness(.7); transform: rotate(-6deg); }
 .card-lock { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; }
 .card-back { width: 40px; height: 54px; border-radius: 8px; border: 3px solid var(--ink); display: flex; align-items: center; justify-content: center; color: #fff9; font-size: 18px;
-  background: repeating-linear-gradient(45deg, #ffffff22 0 6px, transparent 6px 12px), var(--red); flex: none; transition: transform .2s; }
-.card-back.blue { background: repeating-linear-gradient(45deg, #ffffff22 0 6px, transparent 6px 12px), var(--blue); }
+  --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.6l2.8 5.9 6.4.8-4.7 4.5 1.2 6.4L12 17.1l-5.7 3.1 1.2-6.4L2.800 9.3l6.4-.8z' fill='%23fff' fill-opacity='.34' stroke='%23fff' stroke-opacity='.34' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background: var(--star) center / 62% no-repeat, linear-gradient(#e9646a 8%, #e5484d 42%, #c7363c); flex: none; transition: transform .2s; }
+.card-back.blue { background: var(--star) center / 62% no-repeat, linear-gradient(#5891de 8%, #3b7dd8 42%, #2d64b2); }
+.back-tab { display: none; position: absolute; left: 17%; width: 66%; top: -24px; height: 31.3px; overflow: visible; }
+.back-tab .fill { fill: #e9646a; } .blue > .back-tab .fill { fill: #5891de; } .back-tab .line { fill: none; stroke: #0b1024; stroke-width: 3px; }
+.db-card .back-tab, .deal .back-tab, .blast-card .back-tab { display: block; }
 
 /* sheets & overlays: walnut boards in the chest's gold-cornered frame */
 .sheet-layer { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
@@ -828,7 +832,19 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .game .toast.gold { background: linear-gradient(#ffe489, #f0ae2e 55%, #d98f1f); color: #552a02; }
 .game .chest .draw-btn { position: absolute; left: calc(126 * var(--u)); width: calc(150 * var(--u)); bottom: calc(164 * var(--u)); }
 .game .chest .db-card .card-back { width: calc(140 * var(--u)); height: calc(187 * var(--u)); }
-.game .chest .draw-btn small { color: #fff; white-space: nowrap; font-size: calc(35 * var(--u)); text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+/* the draw pile: a small deck, how many a tap draws, and how many are left */
+.game .chest .db-card .card-back { border: calc(7 * var(--u)) solid #0b1024; border-radius: calc(24 * var(--u)); box-shadow: 0 calc(6 * var(--u)) calc(10 * var(--u)) #0007; }
+.game .chest .db-card { width: calc(140 * var(--u)); height: calc(187 * var(--u)); }
+.game .chest .db-card .card-back { position: absolute; inset: 0; width: auto; height: auto; }
+.game .chest .db-card .back-tab { top: calc(-47 * var(--u)); height: calc(61.3 * var(--u)); } .db-card .back-tab .line { stroke-width: calc(7 * var(--u)); }
+.db-card .card-back:nth-last-of-type(2) { transform: translate(calc(-7 * var(--u)), calc(1 * var(--u))) rotate(-2.5deg); filter: brightness(.88); }
+.db-card .card-back:nth-last-of-type(3) { transform: translate(calc(-13 * var(--u)), calc(2 * var(--u))) rotate(-5deg); filter: brightness(.76); }
+.db-card b { z-index: 1; }
+.game .chest .db-card b { inset: 0; font: 400 calc(82 * var(--u))/1 'Lilita One', sans-serif; color: #fff; -webkit-text-stroke: 0; text-shadow: 0 calc(4 * var(--u)) 0 #0b1024aa, 0 calc(7 * var(--u)) calc(9 * var(--u)) #0007; transition: transform .1s; }
+.db-card .card-back { --star: none !important; }
+.game .chest .draw-btn:not(.disabled):active b { transform: scale(.92); }
+.game .chest .draw-btn small { margin-top: calc(12 * var(--u)); font: 400 calc(34 * var(--u))/1 'Lilita One', sans-serif; color: #ffe9c4; white-space: nowrap; text-shadow: 0 1px 2px #000c; }
+.game .chest .draw-btn.disabled { opacity: 1; } .draw-btn.disabled .db-card { filter: brightness(.62) saturate(.75); } .draw-btn.disabled small { opacity: .75; }
 /* .hand-win is the still window, .hand the row of cards that slides behind it as one ready-drawn layer */
 .hand-win.past { --fl: 16px; }
 .game .chest .hand { position: absolute; inset: 0; margin: 0; padding: 0; overflow: visible; pointer-events: none; will-change: transform; transition: transform .28s cubic-bezier(.2, .8, .3, 1); }
