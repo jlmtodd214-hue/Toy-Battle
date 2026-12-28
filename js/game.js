@@ -105,6 +105,10 @@ export class GameView {
           <div class="prompt"></div>
           <div class="hud-me"></div>
         </div>
+        <div class="mount" aria-hidden="true"><div class="mount-lid"><img src="assets/ui/deploy-lid.webp" alt=""></div>
+          <div class="mount-plate"><img src="assets/ui/deploy-plate.webp" alt=""><div class="mount-pic"></div><div class="mount-txt"><h4></h4><p></p></div>
+            <button class="mount-x" data-act="cancel" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></svg></button>
+            <button class="mount-gem" data-act="confirm"><span><img src="assets/ui/deploy-gem.webp" alt=""><i></i><b>Deploy</b></span></button></div></div>
         <div class="chest-box">
           <button class="draw-btn" type="button"></button>
           <div class="hand-win"><div class="hand"></div></div>
@@ -491,7 +495,8 @@ export class GameView {
       html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), (this.recap.again ? `<button class="msg-btn quiet again" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : '') + btn('dismiss-recap', 'OK'));
     } else if (this.ghost) {
       const t = E.typeOf(this.ghost.id);
-      html = panel('confirm', face(t, this.viewer), '', `Deploy ${TROOPS[t].name}?`, TROOPS[t].brief, btn('confirm', 'Deploy', 'go'), 'cancel');
+      patch(this.$('.mount-pic'), cardArtSrc(t, this.viewer) ? `<img src="${cardArtSrc(t, this.viewer)}" alt="" decoding="sync">` : troopArt(t, this.viewer));
+      this.$('.mount-txt h4').textContent = `Deploy ${TROOPS[t].name}?`; this.$('.mount-txt p').textContent = TROOPS[t].brief;
     } else if (this.myTurn && pd) {
       const src = pd.ability ? esc(abilityName(pd.ability)) : typeof pd.src === 'number' ? TROOPS[pd.src].name : specialName(this.m, pd.src);
       const pic = typeof pd.src === 'number' ? face(pd.src, this.viewer) : icon(pd.src);
@@ -516,7 +521,9 @@ export class GameView {
       const t = E.typeOf(this.sel), legal = this.legalFor(t).length;
       html = panel('info', face(t, this.viewer), TROOPS[t].title, TROOPS[t].name, `${TROOPS[t].brief}${legal ? '' : ' <em>No open base for it right now.</em>'}`);
     }
+    const up = !!this.ghost && !this.shown; // the lid rises with the question and the button on it
     this.$('.chest').classList.toggle('picking', !!html && !!this.sel);
+    this.$('.chest').classList.toggle('mounted', up); this.$('.mount').setAttribute('aria-hidden', !up);
     patch(el, html); // a panel that is already up stays put and only changes its words and picture
   }
 
