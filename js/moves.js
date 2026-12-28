@@ -164,13 +164,24 @@ function blasted(view, e, from, s, stack) {
   const card = add('blast-card', sx, sy, W, H, `<div class="back">${mine ? '' : cardBackHTML(ownerOf(e.id))}</div><div class="face"><div class="dcard ${ownerOf(e.id)}" style="--v:${wear(e.id)}">${flatCardImg(e.id)}</div></div>`);
   gone(card.animate([
     { transform: at(X, Y, k0, 0) }, { offset: HIT / OUT, transform: at(X, Y, k0, 0), easing: 'ease-out' },
-    { offset: .21, transform: at(X + 5, Y + (mine ? 7 : -5), k0 * 1.12, 11), easing: 'cubic-bezier(.3, .5, .3, 1)' }, { offset: .42, transform: at(sx, sy, 1.06, -5), easing: soft }, { offset: .5, transform: at(sx, sy, 1, 0), easing: soft },
+    { offset: .21, transform: at(X + 5, Y + (mine ? 7 : 9), k0 * 1.12, 11), easing: 'cubic-bezier(.3, .5, .3, 1)' }, { offset: .42, transform: at(sx, sy, 1.06, -5), easing: soft }, { offset: .5, transform: at(sx, sy, 1, 0), easing: soft },
     { offset: .74, transform: at(sx, sy + 3, 1, 1), opacity: 1, easing: 'cubic-bezier(.5, 0, .6, 1)' }, { transform: at(tx, ty, slot ? 36 / W : .16, mine ? -360 : 180), opacity: slot ? .8 : 0 }], t), card);
   if (!mine) { // it turns over on the way out
     const turn = (el, a, b) => el.animate([{ transform: `scaleX(${a})` }, { offset: .3, transform: `scaleX(${a})`, easing: 'ease-in' }, { offset: .35, transform: 'scaleX(0)', easing: 'ease-out' }, { offset: .4, transform: `scaleX(${b})` }, { transform: `scaleX(${b})` }], t);
     card.firstChild.animate([{ opacity: 1 }, { offset: .35, opacity: 1 }, { offset: .3501, opacity: 0 }, { opacity: 0 }], t); card.lastChild.animate([{ opacity: 0 }, { offset: .35, opacity: 0 }, { offset: .3501, opacity: 1 }, { opacity: 1 }], t); turn(card.firstChild, 1, 0); turn(card.lastChild, 0, 1);
   }
   shaken(view, from, mine, wait + HIT);
+  if (!mine) { // until it is hit it lies in its place in the stack, under the cards that cover it
+    const rack = view.$('.op-rack'), next = rack.querySelectorAll('.card-back')[0]?.getBoundingClientRect(), box = document.createElement('div');
+    box.innerHTML = cardBackHTML(ownerOf(e.id), false, from.at); const still = box.firstElementChild;
+    still.style.cssText += ';position:absolute;margin:0;left:0;top:0'; rack.insertBefore(still, rack.children[from.at] || null);
+    const b = still.getBoundingClientRect(); still.style.left = `${from.x - b.x - b.width / 2}px`; still.style.top = `${next ? next.y - b.y : from.y - b.y - b.height / 2}px`;
+    gone(still.animate([{ opacity: 1 }, { opacity: 1 }], wait + HIT + 20), still); card.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], wait + HIT);
+  }
+  if (mine) { // and your chest is jolted, down and to and fro (never up: its foot stays off the screen's edge)
+    const way = X < o.width / 2 ? -1 : 1, at = (y, r) => `translateY(${y}px) rotate(${r * way}deg)`;
+    view.$('.chest').animate([{ transform: 'none', easing: 'cubic-bezier(.1, .7, .3, 1)' }, { offset: .12, transform: at(9, .75), easing: soft }, { offset: .32, transform: at(3.5, -.4), easing: soft }, { offset: .54, transform: at(5, .28), easing: soft }, { offset: .77, transform: at(1.5, -.1), easing: soft }, { transform: 'none' }], { duration: 760, delay: wait + HIT });
+  }
   slot?.animate([{ opacity: 0 }, { opacity: 0 }], wait + OUT - 20);
   // "Your turn!" comes up when all this is over, unless you have already gone on
   const sign = view.$('.turn-sign-big'), now = view.s;
