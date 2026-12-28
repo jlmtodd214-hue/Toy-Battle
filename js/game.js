@@ -75,7 +75,7 @@ export class GameView {
     if (see) this.playTurn(see, null, { wait: 900 });
     this.render();
     // have every portrait ready before a message needs it, and both rings before a toy lands
-    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat('assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp').filter(Boolean)
+    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat(['ask-g', 'ask-r', 'ask-p', 'gem-r', 'gem-p', 'slim', 'slim-mid'].map((n) => `assets/ui/${n}.webp`), 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp').filter(Boolean)
       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; }); });
     this.stopSprites = playSprites(this.$('.bl-dyn'));
     this.warmTimer = setTimeout(() => this.warm(), 2500);
@@ -106,9 +106,10 @@ export class GameView {
           <div class="hud-me"></div>
         </div>
         <div class="mount" aria-hidden="true"><div class="mount-lid"><img src="assets/ui/deploy-lid.webp" alt=""></div>
-          <div class="mount-plate"><img src="assets/ui/deploy-plate2.webp" alt=""><div class="mount-pic"></div><div class="mount-txt"><h4></h4><p></p></div>
+          <div class="mount-plate"><img class="mount-bg" src="assets/ui/deploy-plate2.webp" alt="" decoding="sync"><div class="mount-pic"></div><div class="mount-txt"><small></small><h4></h4><p></p></div>
             <button class="mount-x" data-act="cancel" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></svg></button>
-            <button class="mount-gem" data-act="confirm"><span><img src="assets/ui/deploy-gem2.webp" alt=""><i></i><b>Deploy</b></span></button></div></div>
+            <button class="mount-gem" data-act="confirm"><span><img src="assets/ui/deploy-gem2.webp" alt="" decoding="sync"><i></i><b>Deploy</b></span></button>
+            <button class="mount-skip" data-act="skip">Skip</button></div></div>
         <div class="chest-box">
           <button class="draw-btn" type="button"></button>
           <div class="hand-win"><div class="hand"></div></div>
@@ -488,40 +489,51 @@ export class GameView {
     const icon = (k) => `<div class="msg-pic base">${SPECIAL_ICON[k] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${SPECIAL_ICON[k]}</svg>` : '<b>★</b>'}</div>`;
     const btn = (act, label, cls = '') => `<button class="msg-btn ${cls}" data-act="${act}">${label}</button>`;
     const panel = (kind, pic, tag, title, text, btns = '', close = '') => `<div class="msg ${kind}">${pic}<div class="msg-txt">${tag ? `<small>${tag}</small>` : ''}<h4>${title}</h4>${text ? `<p>${text}</p>` : ''}</div>${btns ? `<div class="msg-btns">${btns}</div>` : ''}${close ? `<button class="msg-x" data-act="${close}" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>` : ''}</div>`;
-    let html = '';
+    const bare = (t) => { const src = cardArtSrc(t, this.viewer); return src ? `<img src="${src}" alt="" decoding="sync">` : troopArt(t, this.viewer); };
+    let html = '', lid = null; // a question with one button goes on the chest's lid with a jewel; anything that needs the board keeps to the low plate
     if (this.shown) html = '';
     else if (this.recap && !this.ghost) {
       const { color, lines, id } = this.recap;
       html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), (this.recap.again ? `<button class="msg-btn quiet again" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : '') + btn('dismiss-recap', 'OK'));
     } else if (this.ghost) {
       const t = E.typeOf(this.ghost.id);
-      patch(this.$('.mount-pic'), cardArtSrc(t, this.viewer) ? `<img src="${cardArtSrc(t, this.viewer)}" alt="" decoding="sync">` : troopArt(t, this.viewer));
-      this.$('.mount-txt h4').textContent = `Deploy ${TROOPS[t].name}?`; this.$('.mount-txt p').textContent = TROOPS[t].brief;
+      lid = { pic: bare(t), title: `Deploy ${TROOPS[t].name}?`, text: TROOPS[t].brief, act: 'confirm', label: 'Deploy' };
     } else if (this.myTurn && pd) {
       const src = pd.ability ? esc(abilityName(pd.ability)) : typeof pd.src === 'number' ? TROOPS[pd.src].name : specialName(this.m, pd.src);
       const pic = typeof pd.src === 'number' ? face(pd.src, this.viewer) : icon(pd.src);
-      const ask = (title, text, btns = '', skip = true) => panel('effect', pic, src, title, text, btns + (skip && !pd.mandatory ? btn('skip', 'Skip', 'quiet') : ''));
+      const toy = typeof pd.src === 'number' && !pd.ability;
+      // the toy in the picture needs no name; a base or a random ability does, and then the text is one short line
+      const jewel = (color, act, label, title, text, short = text) => { lid = { pic: typeof pd.src === 'number' ? bare(pd.src) : pic, tag: toy ? '' : src, title, text: toy ? text : short, color, act, label, skip: !pd.mandatory }; };
+      const ask = (title, text, btns = '', skip = true) => panel('effect', pic, toy ? '' : src, title, text, btns + (skip && !pd.mandatory ? btn('skip', 'Skip', 'quiet') : ''));
       switch (pd.kind) {
         case 'order': { // two halves: tap the ability that goes first
           const half = (first, pic, name, does) => `<button class="msg half" data-act="first" data-first="${first}">${pic}<div class="msg-txt"><small>${name}</small><h4>${does}</h4></div></button>`;
           html = `<div class="which"><b>Which goes first?</b><div>${half('troop', face(pd.src, this.viewer), TROOPS[pd.src].name, DOES[pd.src])}${half('base', icon(pd.special), specialName(this.m, pd.special), DOES[pd.special])}</div></div>`; break;
         }
-        case 'draw': html = ask(`Draw ${pd.n} Troop${pd.n > 1 ? 's' : ''}?`, 'From your reserve.', btn('use', 'Draw', 'go')); break;
-        case 'steal': html = ask('Blast a Troop?', "Discards 1 random Troop from your opponent's rack.", btn('use', 'Blast!', 'go')); break;
+        case 'draw': jewel('p', 'use', 'Draw', `Draw ${pd.n} Troop${pd.n > 1 ? 's' : ''}?`, 'From your reserve.'); break;
+        case 'steal': jewel('r', 'use', 'Blast!', 'Blast a Troop?', "Discards 1 random Troop from your opponent's rack.", 'Discards 1 at random.'); break;
         case 'extra': html = ask('Place 1 extra Troop', 'Pick a card, then a base.'); break;
         case 'smash': html = ask('Smash an enemy Troop', 'Tap one right next to your Troop.'); break;
         case 'retreat': html = ask('Bring a Troop back', 'Tap one of your other Troops to return it to your rack.'); break;
         case 'push': html = this.pushFrom ? ask('Push it where?', 'Tap a glowing base.', btn('push-back', 'Back', 'quiet'))
           : ask('Push an enemy Troop', 'Tap one right next to your Troop.'); break;
-        case 'revive': html = ask('Revive a Troop?', 'Brings one of yours back from the discard.', btn('revive', 'Choose', 'go')); break;
-        case 'pick': html = ask('Discard a Troop?', "Choose 1 from your opponent's hand.", btn('pick', 'Choose', 'go')); break;
+        case 'revive': jewel('g', 'revive', 'Revive', 'Revive a Troop?', 'Brings one of yours back from the discard.', 'From your discard pile.'); break;
+        case 'pick': jewel('r', 'pick', 'Discard', 'Discard a Troop?', "Choose 1 from your opponent's hand.", 'Pick 1 from their hand.'); break;
         case 'snipe': html = ask('Pin down a card', "Tap a card on your opponent's rack (top). They can't place it next turn.", '', false); break;
       }
     } else if (this.sel && this.myTurn) {
       const t = E.typeOf(this.sel), legal = this.legalFor(t).length;
       html = panel('info', face(t, this.viewer), TROOPS[t].title, TROOPS[t].name, `${TROOPS[t].brief}${legal ? '' : ' <em>No open base for it right now.</em>'}`);
     }
-    const up = !!this.ghost && !this.shown; // the lid rises with the question and the button on it
+    const up = !!lid; // the lid rises with the question and the button on it, and goes down still showing them
+    if (lid) {
+      const put = (sel, k, v) => { const e = this.$(sel); if (e[k] !== v) e[k] = v; }, src = (sel, v) => { const e = this.$(sel); if (e.getAttribute('src') !== v) e.setAttribute('src', v); };
+      const deploy = lid.act === 'confirm', c = lid.color || 'g';
+      patch(this.$('.mount-pic'), lid.pic); put('.mount-txt small', 'textContent', lid.tag || ''); put('.mount-txt h4', 'textContent', lid.title); put('.mount-txt p', 'textContent', lid.text);
+      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : `assets/ui/ask-${c}.webp`); src('.mount-gem img', c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
+      put('.mount-gem b', 'textContent', lid.label); this.$('.mount-gem').dataset.act = lid.act;
+      this.$('.mount').className = `mount ${c}${deploy ? ' deploy' : ''}${lid.skip ? ' skips' : ''}${lid.label.length > 6 ? ' long' : ''}${lid.tag ? ' tagged' : ''}`;
+    }
     this.$('.chest').classList.toggle('picking', !!html && !!this.sel);
     this.$('.chest').classList.toggle('mounted', up); this.$('.mount').setAttribute('aria-hidden', !up);
     patch(el, html); // a panel that is already up stays put and only changes its words and picture
@@ -669,6 +681,9 @@ export class GameView {
   // ------------------------------------------------------------ input
   bind() {
     const root = this.root;
+    for (const t of ['pointerdown', 'pointerup', 'pointercancel']) root.addEventListener(t, (ev) => { // the jewel goes in under the finger
+      this.$('.mount-gem')?.classList.toggle('down', t === 'pointerdown' && !!ev.target.closest?.('.mount-gem'));
+    }, { passive: true });
     root.addEventListener('click', (ev) => {
       const a = ev.target.closest('[data-act]');
       if (a) return this.onAct(a.dataset.act, a);
@@ -813,7 +828,29 @@ export class GameView {
     this.sheet(`<h3>Draw ${E.drawableCount(this.s, this.viewer, 2)} Troop(s)?</h3><p>This uses your whole turn.</p><button class="btn go big" data-act="do-draw">Draw</button>`);
   }
 
+  // The jewel springs back with a flash, and the lid waits for it before it goes down.
+  press() {
+    sfx('tap', { rate: 0.82 });
+    const chest = this.$('.chest'); chest.classList.remove('hit'); void chest.offsetWidth; chest.classList.add('hit');
+    clearTimeout(this.hitTimer); this.hitTimer = setTimeout(() => chest.classList.remove('hit'), 620);
+    if (calm()) return;
+    // sparks struck off its gold frame: thrown out fast, slowed by the air, pulled down, burnt out; each press its own
+    const mount = this.$('.mount'), a = mount.getBoundingClientRect(), b = this.$('.mount-gem').getBoundingClientRect(), R = b.width / 2, cx = b.x - a.x + R, cy = b.y - a.y + R, N = 30, off = Math.random() * 6.3;
+    for (let i = 0; i < N; i++) {
+      const way = off + (i + Math.random() * 1.1) / N * 2 * Math.PI, burst = Math.random() ** 1.7, v = R * (4 + 11 * burst), life = .26 + .32 * Math.random(), drag = 5.5, fall = R * 15, thick = .7 + Math.random() * .8;
+      const x0 = cx + Math.cos(way) * R * .93, y0 = cy + Math.sin(way) * R * .93, frames = [];
+      for (let k = 0; k <= 7; k++) {
+        const t = life * k / 7, e = Math.exp(-drag * t), go = v * (1 - e) / drag, vx = Math.cos(way) * v * e, vy = Math.sin(way) * v * e + fall * t;
+        const long = Math.min(1.8, .25 + Math.hypot(vx, vy) / (R * 6)) * (k ? 1 : .3) * (1 - .4 * k / 7);
+        frames.push({ transform: `translate(${(x0 + Math.cos(way) * go).toFixed(1)}px, ${(y0 + Math.sin(way) * go + fall * t * t / 2).toFixed(1)}px) rotate(${(Math.atan2(vy, vx) + Math.PI / 2).toFixed(3)}rad) scale(${(thick * (1 - .35 * k / 7)).toFixed(2)}, ${long.toFixed(2)})`, opacity: k === 7 ? 0 : k > 4 ? .8 : 1 });
+      }
+      const spark = mount.appendChild(document.createElement('u'));
+      spark.animate(frames, { duration: life * 1000, delay: 25 + Math.random() * 45, fill: 'none' }).finished.catch(() => {}).then(() => spark.remove());
+    }
+  }
+
   onAct(act, el) {
+    if (el?.classList?.contains('mount-gem')) this.press();
     switch (act) {
       case 'confirm': return this.confirmGhost();
       case 'cancel': this.ghost = null; return this.render();
