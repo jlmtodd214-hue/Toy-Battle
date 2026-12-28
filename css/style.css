@@ -1357,3 +1357,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .card .card-fx, .game .chest .hand .card .card-fx { background: linear-gradient(#fff7e2, #e9cf9b); border: 1.5px solid #4a3326; border-radius: 5px; box-shadow: 0 .6px 0 #4a3326, inset 0 1px 0 #fff; }
 .dcard > .board-in { position: absolute; left: 7.2%; top: 5.4%; width: 85.6%; height: 75.8%; background: url(../assets/ui/card-board2.webp) 0 0 / 100% 100%; }
 .dcol .cboard.wear > i { opacity: .4; }
+/* Hook's feather lies over the frame; below it the frame is in front as usual */
+.card.has-img:has(.card-img.plume) .card-art { clip-path: polygon(-60% -60%, 160% -60%, 160% 24%, 93% 24%, 93% calc(100% + 12px), -60% calc(100% + 12px)); }
+.card:has(.card-img.plume) > .front { --t: 18%; clip-path: polygon(calc(100% - var(--s)) var(--t), calc(100% - var(--bw)) var(--t), calc(100% - var(--bw)) 100%, var(--bw) 100%, var(--bw) var(--f), calc(100% - var(--s)) var(--f)); }
+.dart.plume { clip-path: polygon(0 0, 100% 0, 100% 48%, 69.6% 48%, 69.6% 100%, 0 100%); }
+.dcard > .front.plume { clip-path: polygon(90% 18%, 96.7% 18%, 96.7% 97.5%, 3.3% 97.5%, 3.3% 79.17%, 90% 79.17%); }

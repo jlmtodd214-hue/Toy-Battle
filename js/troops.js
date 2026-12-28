@@ -57,7 +57,7 @@ const CARD_ART = {
   trex2: { red: 'assets/cards/trex.webp', blue: 'assets/cards/trex.webp' }, // Stomper uses Roxy's card picture
   rattles: { red: 'assets/cards/skull-red.webp', blue: 'assets/cards/skull-blue.webp' }, // Skully's card
   knight: { red: 'assets/cards/knight-red.webp', blue: 'assets/cards/knight-blue.webp' }, // Jumbo's card
-  monkey: { red: 'assets/cards/monkey-red.webp', blue: 'assets/cards/monkey-blue.webp' }, // Hook's card
+  monkey: { red: 'assets/cards/monkey-red.webp', blue: 'assets/cards/monkey-blue.webp', plume: true }, // Hook's card
   duck: { red: 'assets/cards/duck-red.webp', blue: 'assets/cards/duck-blue.webp', sides: true }, // Kwak's card
   commando: { red: 'assets/cards/capn-red.webp', blue: 'assets/cards/capn-blue.webp', sides: true }, // Cap'n's card
   volt: { red: 'assets/cards/robot3-red.webp', blue: 'assets/cards/robot3-blue.webp', zoom: 1.25, sides: true }, // XB-42's card
@@ -66,12 +66,12 @@ const CARD_ART = {
 export const cardArtSrc = (type, color = 'red') => CARD_ART[slot(type).look]?.[color] || null;
 
 // The same picture painted on the card's board (tools/render/painted.py, then toon.py 1): hand cards and discards
-export const paintedSrc = (type, color = 'red') => cardArtSrc(type, color)?.replace('.webp', '-toon.webp') || null;
+export const paintedSrc = (type, color = 'red') => cardArtSrc(type, color)?.replace('.webp', '-toon2.webp') || null;
 
 // Still card picture and its overlap options (sides / zoom / dx) for the 2D boards.
 export function cardArtInfo(type, color = 'red') {
   const a = CARD_ART[slot(type).look], f = a?.[color];
-  return f ? { src: paintedSrc(type, color), sides: !!a.sides, zoom: a.zoom || 0, dx: a.dx || 0 } : null;
+  return f ? { src: paintedSrc(type, color), sides: !!a.sides, plume: !!a.plume, zoom: a.zoom || 0, dx: a.dx || 0 } : null;
 }
 
 export function cardArtImg(type, color = 'red') {
@@ -80,7 +80,8 @@ export function cardArtImg(type, color = 'red') {
   // zoom: show the picture larger (anchored near its upper middle so the head stays in view)
   const st = [a?.dx ? `translate:${a.dx}% 0` : '', a?.zoom ? `scale:${a.zoom};transform-origin:50% 22%` : ''].filter(Boolean).join(';');
   // sides: the picture may overlap the frame on the right as well as the left (still trimmed at the bottom)
-  return f ? `<img class="troop-art card-img${a.sides ? ' sides' : ''}" src="${paintedSrc(type, color)}" alt="" draggable="false"${st ? ` style="${st}"` : ''}>` : '';
+  // plume: the top of the picture may (Hook's feather)
+  return f ? `<img class="troop-art card-img${a.sides ? ' sides' : ''}${a.plume ? ' plume' : ''}" src="${paintedSrc(type, color)}" alt="" draggable="false"${st ? ` style="${st}"` : ''}>` : '';
 }
 
 export function troopArt(type, color, cls = '') {

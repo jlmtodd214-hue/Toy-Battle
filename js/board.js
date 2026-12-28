@@ -359,9 +359,9 @@ export function flatCardImg(id) {
   const svg = `<svg viewBox="${-CARD_W / 2} ${-CARD_H / 2} ${CARD_W} ${CARD_H}" aria-hidden="true">${flatCardSVG(id)}</svg>`;
   // the picture's place in the 90 x 120 card (scaled 1.14 about (45,76), a zoomed one also about its 22% line), and the
   // box that trims it on the frame's side
-  const x = 45 - 40 * k + (z === 1 ? 1.14 * .8 * (art?.dx || 0) : 0), y = 76 + 1.14 * (27.24 - 20.24 * z - 76), box = art?.sides ? [5.8, -65, 145, 181] : [-55, -65, art ? 139.2 : 200, 181];
+  const x = 45 - 40 * k + (z === 1 ? 1.14 * .8 * (art?.dx || 0) : 0), y = 76 + 1.14 * (27.24 - 20.24 * z - 76), box = art?.sides ? [5.8, -65, 145, 181] : [-55, -65, art && !art.plume ? 139.2 : 200, 181];
   const pct = (v, of) => `${(100 * v / of).toFixed(2)}%`;
-  return `${piece()}<i class="board-in"></i><div class="dart" style="left:${pct(box[0], 90)};top:${pct(box[1], 120)};width:${pct(box[2], 90)};height:${pct(box[3], 120)}"><img src="${art ? art.src : src(t, color)}" alt="" style="left:${pct(x - box[0], box[2])};top:${pct(y - box[1], box[3])};width:${pct(80 * k, box[2])};height:${pct(92 * k, box[3])}"></div>${art ? piece(art.sides ? 'front sides' : 'front') : ''}${svg}${piece('wear')}`;
+  return `${piece()}<i class="board-in"></i><div class="dart${art?.plume ? ' plume' : ''}" style="left:${pct(box[0], 90)};top:${pct(box[1], 120)};width:${pct(box[2], 90)};height:${pct(box[3], 120)}"><img src="${art ? art.src : src(t, color)}" alt="" style="left:${pct(x - box[0], box[2])};top:${pct(y - box[1], box[3])};width:${pct(80 * k, box[2])};height:${pct(92 * k, box[3])}"></div>${art ? piece(`front${art.sides ? ' sides' : ''}${art.plume ? ' plume' : ''}`) : ''}${svg}${piece('wear')}`;
 }
 
 // On a map seen straight down the toys are still seen at an angle: lay their disc back to match, a little lower
