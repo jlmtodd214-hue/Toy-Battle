@@ -1,8 +1,8 @@
 diff --git a/css/style.css b/css/style.css
-index f9dcc17..4c67bcc 100644
+index f9dcc17..63af387 100644
 --- a/css/style.css
 +++ b/css/style.css
-@@ -392,24 +392,38 @@ svg .bob.t3, .troop-art.t3.idle { animation: stomp 2.2s ease-in-out infinite; }
+@@ -392,24 +392,39 @@ svg .bob.t3, .troop-art.t3.idle { animation: stomp 2.2s ease-in-out infinite; }
  @keyframes wiggle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
  @keyframes pulse { 50% { box-shadow: 0 0 0 4px #ffd34d55; } }
  
@@ -30,16 +30,17 @@ index f9dcc17..4c67bcc 100644
 +.game .board-holder > .pads { inset: auto; }
 +.pad { --t: calc(var(--i) * 30ms); position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%) scaleY(var(--q)); transition: opacity .2s; }
 +.pad div { position: absolute; inset: 0; }
-+.pad .pq, .pad .pc, .pad .pad-shade, .pad .pad-run { background: url(../assets/ui/pad-clasp.webp) 0 0 / 1000% 100% no-repeat; }
++.pad .pq, .pad .pc, .pad .pad-shade, .pad .pad-run { background: url(../assets/ui/pad-toy.webp) 0 0 / 1000% 100% no-repeat; }
 +.pad .q0 { --x: 1; --y: -1; --k: 0; } .pad .q1 { --x: 1; --y: 1; --k: 1; background-position-x: 11.1111%; } .pad .q2 { --x: -1; --y: 1; --k: 2; background-position-x: 22.2222%; } .pad .q3 { --x: -1; --y: -1; --k: 3; background-position-x: 33.3333%; }
-+.pad .c0 { --f: scale(1, 0); transform-origin: 50% 0; background-position-x: 44.4444%; } .pad .c1 { --f: scale(0, 1); transform-origin: 100% 50%; background-position-x: 55.5556%; }
-+.pad .c2 { --f: scale(1, 0); transform-origin: 50% 100%; background-position-x: 66.6667%; } .pad .c3 { --f: scale(0, 1); transform-origin: 0 50%; background-position-x: 77.7778%; }
++.pad .c0 { --f: scale(1, 0); transform-origin: 50% 14%; background-position-x: 44.4444%; } .pad .c1 { --f: scale(0, 1); transform-origin: 95% 50%; background-position-x: 55.5556%; }
++.pad .c2 { --f: scale(1, 0); transform-origin: 50% 88%; background-position-x: 66.6667%; } .pad .c3 { --f: scale(0, 1); transform-origin: 5% 50%; background-position-x: 77.7778%; }
 +.pad .pad-shade { background-position-x: 88.8889%; } .pad .pad-run { background-position-x: 100%; }
 +.pad .pq { animation: padPop .24s calc(var(--t) + var(--k) * 80ms) both; }
 +.pad .pc { animation: padLatch .22s calc(var(--t) + var(--j) * 80ms + .2s) both; }
 +.pad .pad-shade { animation: fade .25s calc(var(--t) + .4s) both; }
 +.pad .pad-ring { animation: padClick .3s calc(var(--t) + .53s) both; } /* the last clasp shuts */
-+.pad .pad-glow { inset: -13%; border-radius: 50%; background: radial-gradient(closest-side, #0000 48%, var(--h) 72%, #0000 100%); opacity: 0; animation: padIn .3s calc(var(--t) + .55s) both, padGlow 1.8s calc(var(--t) + .85s) ease-in-out infinite; }
++.pad .pad-lay { transform: translateY(-2%) scaleY(.727); }
++.pad .pad-glow { inset: -11%; transform: scaleY(.78); border-radius: 50%; background: radial-gradient(closest-side, #0000 48%, var(--h) 72%, #0000 100%); opacity: 0; animation: padIn .3s calc(var(--t) + .55s) both, padGlow 1.8s calc(var(--t) + .85s) ease-in-out infinite; }
 +.pad .pad-run { animation: fade .3s calc(var(--t) + .6s) both, padRun 2.8s linear infinite; }
 +.pads.picked .pad:not(.on) { opacity: .5; } .pads.picked .pad:not(.on) .pad-glow, .pads.picked .pad:not(.on) .pad-run { visibility: hidden; }
 +.pad.on .pad-in { animation: padPick .36s both; }
@@ -60,7 +61,7 @@ index f9dcc17..4c67bcc 100644
  .ghost-token { opacity: .8; animation: ghosty 1s ease-in-out infinite; }
  @keyframes recent { 50% { opacity: .25; } }
 diff --git a/js/board.js b/js/board.js
-index 9c06a03..be7e97e 100644
+index 9c06a03..2869eaf 100644
 --- a/js/board.js
 +++ b/js/board.js
 @@ -422,15 +422,16 @@ const signs = (n, [x, y, sx, sy]) => (n.special && n.special !== 'restrict' ? `<
@@ -76,15 +77,15 @@ index 9c06a03..be7e97e 100644
 -    <circle class="pad-fill" r="${r}" fill="url(#hl-${kind})"/><circle class="pad-wave" r="${r}"/>
 -    <circle class="pad-edge" r="${r}"/><circle class="pad-line" r="${r}"/><circle class="pad-shine" r="${r - 5}"/>
 -    <g class="pad-marks edge">${marks}</g><g class="pad-marks">${marks}</g></g>`;
-+// A base that can be played on gets a wooden toy ring clipped round it (tools/render/pads/make.py): its lengths pop in one after
++// A base that can be played on gets a wooden toy ring clipped round it (tools/render/pads/angle.py): its lengths pop in one after
 +// another, a clasp folds over each joint, a light runs round it, and it comes undone when it goes. Plain elements over the ground, under the toys (.pads).
-+const PAD = 96; // how far out it reaches
++const PAD = 100; // how far out it reaches
 +export function renderPads(m, flip, highlight, picked) {
 +  const L = lay(m, flip), pc = (v) => `${(v / 16).toFixed(3)}%`;
 +  return [...(highlight || [])].sort((a, b) => L.nodes[a[0]][1] - L.nodes[b[0]][1]).map(([id, kind], i) => {
-+    const [x, y0, sx, sy, ry] = L.nodes[id], w = 2 * PAD * (m.nodes[id].hq ? 1.27 : 1) * sx * 256 / 208;
-+    return `<div class="pad pad-${kind}${id === picked ? ' on' : ''}" data-k="${id}-${kind}" style="left:${pc(x)};top:${pc(ry ?? y0)};width:${pc(w)};--q:${(sy / sx).toFixed(3)};--h:${HL[id === picked ? 'on' : kind]};--i:${i}"><div class="pad-in"><div class="pad-glow"></div><div class="pad-shade"></div>`
-+      + `<div class="pad-ring">${[0, 1, 2, 3].map((k) => `<div class="pq q${k}"></div>`).join('')}${[1, 2, 3, 0].map((k, j) => `<div class="pc c${k}" style="--j:${j}"></div>`).join('')}</div><div class="pad-run"></div></div></div>`;
++    const [x, y0, sx, sy, ry] = L.nodes[id], w = 2 * PAD * (m.nodes[id].hq ? 1.27 : 1) * sx * 256 / 232, q = Math.min(.84, Math.max(.62, sy / sx)) / .73; // drawn lying down already: as flat as its ground, but never quite seen from straight above
++    return `<div class="pad pad-${kind}${id === picked ? ' on' : ''}" data-k="${id}-${kind}" style="left:${pc(x)};top:${pc(ry ?? y0)};width:${pc(w)};--q:${q.toFixed(3)};--h:${HL[id === picked ? 'on' : kind]};--i:${i}"><div class="pad-in"><div class="pad-glow"></div><div class="pad-shade"></div>`
++      + `<div class="pad-ring">${[0, 1, 2, 3].map((k) => `<div class="pq q${k}"></div>`).join('')}${[1, 2, 3, 0].map((k, j) => `<div class="pc c${k}" style="--j:${j}"></div>`).join('')}</div><div class="pad-lay"><div class="pad-run"></div></div></div></div>`;
 +  }).join('');
  }
  
