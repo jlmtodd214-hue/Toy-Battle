@@ -47,11 +47,13 @@ def rim(e, w=1.5, col=(58, 24, 4)): # a thin dark outline, so that it stands off
 cells = []; whole = np.zeros((N, N))
 for k in range(4):
     e = band.copy(); d = np.where(q == k, np.minimum(f, 1 - f) * np.pi / 2 * rr, -1); e[..., 3] *= np.clip((d - .5) * S + .5, 0, 1); e = rim(e, 1.1); whole = np.maximum(whole, e[..., 3]); cells.append(small(e, C, C))
-K = 44 / 256 # a clasp's height on the drawing -> on the cell
+TALL = 14.5; K = 38 / 256 # half as tall as it ends up (just over the band); a clasp's height on the drawing -> on the cell
 for k in range(4):
     t = np.radians(-90 + 90 * k); ox, oy = (r0 + r1) / 2 * np.cos(t), (r0 + r1) / 2 * np.sin(t); mid = 455
-    e = look(cx + mid * np.cos(t) + (X - ox) / K, cy + mid * np.sin(t) + (Y - oy) / K); lx, ly = (X - ox), (Y - oy); along = lx * np.cos(t) + ly * np.sin(t); side = np.abs(-lx * np.sin(t) + ly * np.cos(t))
-    half = (61 + (along / K + 128) / 256 * 20) * K; e[..., 3] *= np.clip((half - side) * S + .5, 0, 1) * np.clip((22.5 - np.abs(along)) * S + .5, 0, 1); e[..., :3] = ((e[..., :3] / 255 - .5) * 1.12 + .56).clip(0, 1) * 255; e = rim(e, 1.5); whole = np.maximum(whole, e[..., 3]); cells.append(small(e, C, C))
+    lx, ly = X - ox, Y - oy; al = lx * np.cos(t) + ly * np.sin(t); sd = -lx * np.sin(t) + ly * np.cos(t); side = np.abs(sd)
+    along = np.sign(al) * np.where(np.abs(al) < 5, np.abs(al), 5 + (np.abs(al) - 5) * (19.4 - 5) / (TALL - 5)) # the rivet keeps its shape, the ends are drawn in
+    e = look(cx + (mid + along / K) * np.cos(t) - sd / K * np.sin(t), cy + (mid + along / K) * np.sin(t) + sd / K * np.cos(t))
+    half = (61 + (along / K + 128) / 256 * 20) * K; e[..., 3] *= np.clip((half - side) * S + .5, 0, 1) * np.clip((TALL - np.abs(al)) * S + .5, 0, 1); e[..., :3] = ((e[..., :3] / 255 - .5) * 1.12 + .56).clip(0, 1) * 255; e = rim(e, 1.5); whole = np.maximum(whole, e[..., 3]); cells.append(small(e, C, C))
 a = small(np.dstack([whole] * 4), C, C)[..., 3] / 255; sh = np.zeros((C, C, 4)); sh[..., :3] = (20, 8, 2); sh[..., 3] = np.clip(nd.gaussian_filter(np.roll(a, 6, 0), 3.5) * .75, 0, .7) * 255; cells.append(sh)
 tail = (ang + 90 + 720) % 360; t = np.where(tail > 270, (np.maximum(tail - 270, 0) / 90) ** 2.2, np.clip(1 - tail / 7, 0, 1)); li = np.zeros((C, C, 4)); li[..., :3] = (255, 246, 205); li[..., 3] = t * np.clip(np.minimum(rad - r0, r1 - rad) + .5, 0, 1) * 235; cells.append(li)
 save(np.hstack(cells), 'assets/ui/pad-clasp.webp')
