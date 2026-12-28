@@ -728,10 +728,27 @@ export class GameView {
     // tapping a card that is partly out of view slides it in as well
     const i = [...card.parentNode.querySelectorAll('.card')].indexOf(card);
     this.handPos = Math.min(i, Math.max(i - HAND_SHOWN + 1, this.handPos || 0));
+    const held = card.parentNode.querySelector('.selected'), pose = held && getComputedStyle(held).transform;
+    this.putting?.cancel();
     this.sel = this.sel === id ? null : id;
     this.ghost = null; this.recap = null;
     sfx('pick');
     this.render();
+    if (held && !calm()) this.putDown(held, pose);
+  }
+
+  // The card that was held goes back the way it came: up a touch, down into its place, a small bounce.
+  putDown(card, pose) {
+    const cards = [...card.parentNode.children], now = cards.findIndex((c) => c.classList.contains('selected'));
+    const x = (parseFloat(card.style.getPropertyValue('--x')) || 0) + (now < 0 ? 0 : Math.sign(cards.indexOf(card) - now) * 5);
+    const at = (y, scale, turn) => `translateX(${x}px) translateY(${y}px) scale(${scale}) rotate(${turn}deg)`;
+    this.putting = card.animate([
+      { transform: pose, zIndex: 1, easing: 'ease-out' },
+      { transform: at(new DOMMatrix(pose).f - 4, 1.13, -4.5), zIndex: 1, offset: 0.24, easing: 'cubic-bezier(.5, 0, .8, .6)' },
+      { transform: at(3, 0.97, 1), zIndex: 1, offset: 0.66, easing: 'ease-out' },
+      { transform: at(-2, 1.012, 0), zIndex: 1, offset: 0.83, easing: 'ease-in-out' },
+      { transform: at(0, 1, 0), zIndex: 1 },
+    ], 440);
   }
 
   onDraw() {

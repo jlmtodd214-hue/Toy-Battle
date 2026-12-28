@@ -834,7 +834,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .game .chest .hand > .card { position: absolute; left: 10px; bottom: 0; pointer-events: auto; touch-action: none; transform: translateX(var(--x, 0)); transform-origin: 50% 88%; transition: transform .26s cubic-bezier(.2, .8, .3, 1), z-index 0s .2s; }
 .game .chest .hand > .card.locked { transform: translateX(var(--x, 0)) rotate(-6deg) !important; }
 /* a picked card: it dips, springs up at a tilt and settles, bigger and with a shadow, while its neighbours make room */
-.game .chest .hand > .card.selected { z-index: 1; transform: translateX(var(--x, 0)) translateY(calc(-15px + var(--low, 0px))) scale(1.12) rotate(-3deg); transition: z-index 0s; animation: pick-up .52s; }
+.game .chest .hand > .card.selected { z-index: 2; transform: translateX(var(--x, 0)) translateY(calc(-15px + var(--low, 0px))) scale(1.12) rotate(-3deg); transition: z-index 0s; animation: pick-up .52s; }
 @media (max-height: 760px) { .game .chest .hand { --low: 9px; } } /* less room below the card's description */
 @keyframes pick-up {
   0% { transform: translateX(var(--x, 0)); animation-timing-function: ease-in; }
@@ -844,7 +844,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 }
 .game .chest .hand > .card:not(.selected):has(~ .selected) { transform: translateX(calc(var(--x, 0px) - 5px)); }
 .game .chest .hand > .selected ~ .card { transform: translateX(calc(var(--x, 0px) + 5px)); }
-.game .chest .hand > .card::after { content: ''; position: absolute; z-index: -2; inset: 0; border-radius: 14px; background: #1a0004; filter: blur(7px); opacity: 0; transition: opacity .2s, transform .24s; pointer-events: none; }
+.game .chest .hand > .card::after { content: ''; position: absolute; z-index: -2; inset: 0; border-radius: 14px; background: #1a0004; filter: blur(7px); opacity: 0; transition: opacity .34s, transform .34s; pointer-events: none; }
 .game .chest .hand > .card.selected::after { opacity: .8; transform: translate(12px, 5px); }
 /* the chest's front, drawn again above the cards so their bottoms are tucked in behind it */
 .chest-front { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(160 * var(--u)); background: url(../assets/ui/chest-box.webp) 0 100% / 100% calc(449 * var(--u)); pointer-events: none; }
