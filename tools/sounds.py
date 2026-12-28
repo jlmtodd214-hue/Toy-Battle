@@ -1,4 +1,4 @@
-"""The game's sounds, one after another in a single file: assets/sounds.mp3, and where each one is: js/sounds.js.
+"""The game's sounds, one after another in a single file: assets/sounds2.mp3, and where each one is: js/sounds.js.
   python3 tools/sounds.py <folder with the unpacked recordings>
 Recordings, all CC0, from opengameart.org: Kenney's "54 Casino sound effects", "50 RPG sound effects" and "Interface sounds"
 (folders kenney_casino-audio, RPGsounds_Kenney, iface), rubberduck's "100 CC0 SFX" (100-CC0-SFX_0) and "12 coin sound effects" (coin).
@@ -38,6 +38,7 @@ def win():
 lose=lambda:mix(*[(sg.sosfilt(sg.butter(2,2600,'low',fs=SR,output='sos'),bell(N(n),s,.5)),.8,t) for n,s,t in ((67,.8,0),(63,.8,.24),(60,1.6,.48),(55,1.6,.5))])
 SOUNDS={ # name: the sound (or several, played in turn), how loud its strongest 30 ms are
  'tap':([rec('select_002',.9,hi=5000)],.10),
+ 'spot':([rec('chip-lay-1',.85,hi=8000,cut=.12)],.13), # a base chosen, before the toy is put there
  'pick':([rec('card-slide-3',cut=.16),rec('card-slide-1',cut=.16)],.13),
  'deal':([rec('card-slide-4',cut=.18),rec('card-slide-6',cut=.18),rec('card-slide-8',cut=.18)],.12),
  'place':([place('bookPlace1','chip-lay-3',150),place('bookPlace2','chip-lay-1',140),place('bookPlace3','chip-lay-3',160)],.30),
@@ -64,7 +65,7 @@ for name,(takes,level) in SOUNDS.items():
         where[name].append([round(at/SR,4),round(len(a)/SR,3)]);out+=[a,np.zeros(int(GAP*SR))];at+=len(a)+int(GAP*SR)
         print(f'{name:6s} {len(a)/SR:5.2f} s  peak {abs(a).max():.2f}')
 a=np.concatenate(out);enc=lambda x,f:subprocess.run(['ffmpeg','-y','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-b:a','112k',f],input=x.astype(np.float32).tobytes(),check=True)
-enc(a,'assets/sounds.mp3')
-open('js/sounds.js','w').write('// Made by tools/sounds.py: where each sound is in assets/sounds.mp3, in seconds from its beginning: [start, length]. MARK: when the short tone at the front comes.\n'
+enc(a,'assets/sounds2.mp3')
+open('js/sounds.js','w').write('// Made by tools/sounds.py: where each sound is in assets/sounds2.mp3, in seconds from its beginning: [start, length]. MARK: when the short tone at the front comes.\n'
  f'export const MARK = {MARK};\nexport const WHERE = {{\n'+''.join(f"  {k}: {json.dumps(v)},\n" for k,v in where.items())+'};\n')
 print('all',round(len(a)/SR,1),'s')

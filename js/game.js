@@ -600,6 +600,7 @@ export class GameView {
     if (this.sel && this.canSelectCards()) {
       if (this.legalFor(E.typeOf(this.sel)).includes(nodeId)) {
         this.ghost = { id: this.sel, node: nodeId };
+        sfx('spot');
         return this.render();
       }
       this.sel = null;
