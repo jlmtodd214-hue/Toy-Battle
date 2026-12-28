@@ -32,14 +32,14 @@ index 1c11712..5dffcb7 100644
    }).join('');
  }
 diff --git a/js/game.js b/js/game.js
-index 036a0c5..3db6a68 100644
+index 036a0c5..0a730d7 100644
 --- a/js/game.js
 +++ b/js/game.js
 @@ -44,6 +44,7 @@ export function describeEvent(e, viewer, names) {
  }
  
  // what the rings round the bases sound like as they are built (.pad in the css): when each length lands and each clasp shuts, in ms
-+const ROW = 160; // ms between one row and the next
++const ROW = 300; // ms between one row and the next
  const BUILD = [[215, 'wood', 1], [415, 'wood', 1], [645, 'clasp', 1], [745, 'wood', 1], [965, 'clasp', 1.06], [1065, 'wood', 1], [1295, 'clasp', 1.12], [1455, 'clamp', 1]];
  
  export class GameView {
@@ -53,7 +53,7 @@ index 036a0c5..3db6a68 100644
      el.classList.toggle('picked', !!this.ghost && highlight.length > 0);
 +    // the row nearest to you is built first, then one row after another away from you; they pulse in that order too
 +    const tops = [...next.values()].map((p) => [parseFloat(p.style.top), p]).sort((a, b) => b[0] - a[0]); let row = 0, y = tops[0]?.[0];
-+    const rows = tops.map(([top, p]) => { if (y - top > 4) { row++; y = top; } return [row, p]; }), step = Math.min(ROW, 800 / Math.max(1, row));
++    const rows = tops.map(([top, p]) => { if (y - top > 4) { row++; y = top; } return [row, p]; }), step = Math.min(ROW, 1800 / Math.max(1, row));
 +    for (const [k, p] of rows) p.style.setProperty('--t', `${Math.round(k * step)}ms`);
      el.append(...next.values());
      if (next.size || !highlight.length) (this.clicks || []).forEach(clearTimeout); // put back: no more of its sounds
