@@ -178,8 +178,9 @@ function dealt(view, before, events) {
       { offset: t(touch), transform: `${put} translateY(4px) scale(1.03, .955) rotate(${lean}deg)`, easing: 'cubic-bezier(.2, .6, .4, 1)' },
       { offset: t(touch + (1 - touch) * .4), transform: `${put} translateY(-4px) scale(.995, 1.01) rotate(${-lean * .7}deg)`, easing: 'cubic-bezier(.6, 0, .8, .5)' },
       { offset: t(touch + (1 - touch) * .74), transform: `${put} translateY(1px) scale(1.006, .99) rotate(${lean * .25}deg)`, easing: 'ease-out' }, { transform: put }]; };
-    if (back.has(card.dataset.id)) { card.animate([{ transform: `${put} translateY(-60px) scale(1.08)`, opacity: 0, easing: 'ease-in' }, ...land(0, .36)], { duration: 560, delay: 260, fill: 'backwards' }); sfx('deal', { wait: 420 }); return; }
-    const delay = 60 + 150 * k++; sfx('deal', { wait: delay + 40 }); const w = card.offsetWidth, left = win.x + 10 + (at[i] - view.handPos) * step - box.x, h = w * 267 / 200, top = pile.bottom - box.y - h;
+    if (back.has(card.dataset.id)) { card.animate([{ transform: `${put} translateY(-60px) scale(1.08)`, opacity: 0, easing: 'ease-in' }, ...land(0, .36)], { duration: 560, delay: 260, fill: 'backwards' }); sfx('land', { wait: 460 }); return; }
+    const delay = 60 + 150 * k++; sfx('deal', { wait: delay + 40 }); sfx('land', { wait: delay + 725 }); // as it touches the bottom
+    const w = card.offsetWidth, left = win.x + 10 + (at[i] - view.handPos) * step - box.x, h = w * 267 / 200, top = pile.bottom - box.y - h;
     const el = document.createElement('div'); el.className = 'deal'; el.style.cssText = `left:${left}px;top:${top}px;width:${w}px;height:${h}px`; el.innerHTML = cardBackHTML(color, false, -1, i + 2); view.$('.hand-win').after(el);
     const sx = pile.x + pile.width / 2 - box.x - left - w / 2, sy = pile.y + pile.height / 2 - box.y - top - h / 2, r = pile.width / w;
     gone(el.animate([{ transform: `translate(${sx}px, ${sy}px) scale(${r})`, opacity: 0, easing: 'linear' }, { offset: .04, transform: `translate(${sx}px, ${sy}px) scale(${r})`, opacity: 1, easing: 'cubic-bezier(.4, 0, .4, 1)' }, { offset: .76, transform: 'translateY(-14px) scale(1.04)', opacity: 1, easing: 'ease-in' }, { transform: 'translateY(-14px) scale(0, 1.04)', opacity: 1 }], { duration: 460, delay, fill: 'backwards' }), el);
