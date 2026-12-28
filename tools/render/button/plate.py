@@ -32,7 +32,7 @@ def jewel(name):
     return Image.fromarray((np.dstack([g_[...,:3]*(1-w_[...,None])+chestgold(g_[...,:3])*gr_[...,None]*w_[...,None],g_[...,3]]).clip(0,1)*255).round().astype('uint8'))
 gem=jewel('gem2')
 # rect: the plate; g: the jewel's middle and size; x: the knob for the cancel button; pill: a tab on the frame; both: bolts right too; two: split in halves
-def build(name,rect,g,x,inner_gain,out_shadow,light='#4dff5e',pill=None,both=False,two=False,crop=None):
+def build(name,rect,g,x,inner_gain,out_shadow,light='#4dff5e',pill=None,both=False,two=False,crop=None,hollow=False):
     b=np.zeros((H*K,W*K,4));x0,y0,x1,y1=rect;gx,gy,gr=g or (-999,-999,1);cx,cy=x or (-999,-999)
     base=rrect(x0,y0,x1,y1,13);corners=[(x0+9,y0+9),(x0+9,y1-9)]+([(x1-9,y0+9),(x1-9,y1-9)] if both else [])
     U=base|octa(gx,gy,gr+4.5)|circ(cx,cy,15.5)
@@ -45,7 +45,8 @@ def build(name,rect,g,x,inner_gain,out_shadow,light='#4dff5e',pill=None,both=Fal
     I=dil(ero(I,7),7);G=U&~I
     over(b,col('#120500'),soft(np.roll(U,int(3*K),0),1.7 if out_shadow else 1.2)*.75)
     over(b,col('#4a1c02'),soft(dil(U,1.6)))
-    wd=wood('assets/ui/menu-wood.webp',y0,y1,x0,x1,(60,10,900,145),inner_gain);over(b,wd,soft(I))
+    if hollow:b*=1-soft(I)[...,None]
+    else:over(b,wood('assets/ui/menu-wood.webp',y0,y1,x0,x1,(60,10,900,145),inner_gain),soft(I))
     e=nd.distance_transform_edt(I)/K  # carved in: dark under the top edge
     up=np.zeros_like(e);run=np.zeros(W*K)
     for r in range(H*K):run=np.where(I[r],run+1/K,0);up[r]=run
@@ -72,6 +73,8 @@ gem.resize((330,330),Image.LANCZOS).save('assets/ui/deploy-gem2.webp',quality=92
 for k,n,light in(('g',None,'#4dff5e'),('r','ruby','#ff4a3a'),('p','amethyst','#b45cff')):
     build(f'assets/ui/ask-{k}.webp',(13,474,417,535),(365,501,46),None,1.05,False,light,(236,521,310,547,12))
     if n:jewel(n).resize((330,330),Image.LANCZOS).save(f'assets/ui/gem-{k}.webp',quality=92,method=6)
+build('assets/ui/draw-plate.webp',(13,474,417,535),(365,501,46),(301,475),1.05,False,'#b45cff')
+build('assets/ui/carved.webp',(9,440,421,560),None,None,1.05,True,both=True,crop=(5,436,425,567),hollow=True)
 build('assets/ui/slim.webp',(9,472,421,542),None,None,1.05,True,both=True,crop=(5,468,425,549))
 build('assets/ui/slim-mid.webp',(9,472,421,542),None,None,1.05,True,pill=(142,452,288,479,12),both=True,two=True,crop=(115,448,315,549))
 # the lid itself, taller and without its clasp

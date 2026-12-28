@@ -1,0 +1,377 @@
+diff --git a/css/style.css b/css/style.css
+index 3ec2058..52ade8c 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -491,24 +491,28 @@ img.troop-art { width: 100%; height: 100%; object-fit: contain; display: block;
+ .rm-label small { font-size: 12px; color: #fff9; }
+ 
+ /* turn banner */
+-/* a wooden sign with an enamel plate in your colour: it floats in over the middle of the board, a shine crosses it, and it drifts off */
+-.turn-banner { position: absolute; inset: var(--top-h, 60px) 0 var(--tray-h, 196px); display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 15; }
+-.turn-sign-big { position: relative; opacity: 0; border: solid #0000; border-width: 23px 14px; border-image: url(../assets/ui/menu-frame.webp) 100 185 / 29px 54px stretch; border-radius: 24px;
+-  box-shadow: 0 12px 26px -4px #000a; will-change: transform, opacity; animation: signIn 2.1s .3s linear both; }
+-.turn-sign-big b { position: relative; display: block; overflow: hidden; margin: -1px; padding: 10px 32px 12px; border-radius: 10px; white-space: nowrap; font: 400 clamp(30px, 10vw, 42px)/1 'Lilita One', sans-serif; letter-spacing: .5px;
+-  color: #fff6dc; text-shadow: 0 2px 0 var(--ink), 0 3px 6px #0007; background: radial-gradient(90% 120% at 50% 0, var(--hi), var(--mid) 60%, var(--lo)); box-shadow: inset 0 3px 7px #0007, inset 0 -2px 0 #fff2; }
+-.turn-sign-big.red b { --hi: #f4696c; --mid: #d8353c; --lo: #a81d27; --ink: #6d0d16; }
+-.turn-sign-big.blue b { --hi: #5ea6f5; --mid: #2f74d0; --lo: #1b4f9f; --ink: #0e2f68; }
+-.turn-sign-big b::after { content: ''; position: absolute; inset: -20% auto -20% 0; width: 34%; background: linear-gradient(90deg, #fff0, #ffffff59 50%, #fff0); transform: translateX(-130%) skewX(-18deg); will-change: transform; animation: signShine .9s .85s cubic-bezier(.45, .05, .35, 1) both; }
+-.turn-sign-big.quick { animation-duration: 1.5s; } /* against the bot turns come round fast */
+-.turn-sign-big.quick b::after { animation-duration: .75s; animation-delay: .6s; }
++/* the chest's plate on two chains: it drops in from under the bar, swings a little, a shine crosses the letters, and it is pulled up again */
++.turn-banner { position: absolute; inset: var(--top-h, 60px) 0 var(--tray-h, 196px); overflow: hidden; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 15; }
++.turn-sign-big { position: relative; margin-top: -30px; padding: 13px 34px 15px; will-change: transform; transform: translateY(-120vh); transform-origin: 50% -46vh; animation: signIn 2.3s .25s linear both; }
++.turn-sign-big::before { content: ''; position: absolute; z-index: -1; inset: -4px -3px -7px; border: 30px solid #0000; border-image: url(../assets/ui/slim.webp) 90 fill / 30px stretch; }
++.turn-sign-big i { position: absolute; z-index: -2; bottom: calc(100% - 6px); left: 26px; width: 12px; height: 100vh; background: url(../assets/ui/chain.webp) 50% 100% / 12px 32px repeat-y; }
++.turn-sign-big i + i { left: auto; right: 26px; }
++.turn-sign-big b { position: relative; display: block; overflow: hidden; padding: 4px 4px 6px; white-space: nowrap; font: 400 clamp(32px, 10.5vw, 44px)/1 'Lilita One', sans-serif; letter-spacing: .5px; color: #ffcf52; text-shadow: 0 -1px 0 #2a0f02, 0 2px 0 #a5520c, 0 3px 1px #2a0f02, 0 0 14px #ff9d2a66; }
++.turn-sign-big b::after { content: ''; position: absolute; inset: -20% auto -20% 0; width: 30%; background: linear-gradient(90deg, #fff0, #ffffff4d 50%, #fff0); transform: translateX(-130%) skewX(-18deg); will-change: transform; animation: signShine .9s 1s cubic-bezier(.45, .05, .35, 1) both; }
++.turn-sign-big.quick { animation-duration: 1.75s; } /* against the bot turns come round fast */
++.turn-sign-big.quick b::after { animation-duration: .7s; animation-delay: .8s; }
+ @keyframes signIn {
+-  0% { opacity: 0; transform: translateY(26px) scale(.88); animation-timing-function: cubic-bezier(.16, .8, .3, 1); }
+-  20% { opacity: 1; transform: none; animation-timing-function: linear; }
+-  80% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.5, 0, .8, .4); }
+-  100% { opacity: 0; transform: translateY(-18px) scale(.97); }
++  0% { transform: translateY(-60vh); animation-timing-function: cubic-bezier(.3, 0, .7, 1); }
++  17% { transform: translateY(16px) rotate(.9deg); animation-timing-function: ease-in-out; }
++  26% { transform: translateY(-7px) rotate(-1.1deg); animation-timing-function: ease-in-out; }
++  37% { transform: translateY(2px) rotate(.75deg); animation-timing-function: ease-in-out; }
++  50% { transform: rotate(-.45deg); animation-timing-function: ease-in-out; }
++  64% { transform: rotate(.2deg); animation-timing-function: ease-in-out; }
++  79% { transform: none; animation-timing-function: ease-out; }
++  84% { transform: translateY(9px); animation-timing-function: cubic-bezier(.6, 0, .9, .6); }
++  100% { transform: translateY(-60vh); }
+ }
+-@keyframes signShine { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(330%) skewX(-18deg); } }
++@keyframes signShine { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(400%) skewX(-18deg); } }
+ 
+ /* board figure + rings */
+ svg .stack .bob { transform-origin: 50% 100%; }
+@@ -834,6 +838,19 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .mounted .mount-gem i { animation: gemGlint 3.2s .7s ease-in-out infinite; }
+ @keyframes gemGlint { 0% { opacity: 0; transform: scale(.3) rotate(-20deg); } 9% { opacity: 1; transform: scale(1.1); } 20%, 100% { opacity: 0; transform: scale(.4) rotate(25deg); } }
+ .hud-me { transition: visibility 0s .19s; } .mounted .hud-me { visibility: hidden; transition: none; }
++.game .mount-deck .card-back { position: absolute; left: calc(82 * var(--u)); top: calc(96 * var(--u)); width: calc(134 * var(--u)); height: calc(174 * var(--u)); transform: rotate(8deg); filter: drop-shadow(0 2px 3px #000a); }
++.game .mount-deck .card-back:not(:last-child) { transform: translateX(calc(-32 * var(--u))) rotate(-9deg); }
++.game .mount-deck .card-back span { display: none; }
++/* what is chosen or looked up lies on the chest's own planks, inside its gold frame */
++.sheet.carved { left: 6px; right: 6px; border-width: 30px 30px 32px; border-image: url(../assets/ui/carved.webp) 90 90 96 / 30px 30px 32px stretch; padding: 0 0 2px; margin: 0; overflow: visible; max-height: none; background: none; gap: 8px; }
++.sheet.carved::before { content: ''; position: absolute; z-index: -1; inset: -22px -23px -22px; border-radius: 9px; background: linear-gradient(#a4541a5c, #6b30105c), url(../assets/ui/menu-wood.webp) 50% 0 / 560px auto; box-shadow: inset 0 9px 12px -2px #120400, inset 0 0 14px 2px #120400cc; }
++.sheet.carved h3 { padding-right: 34px; font-size: 23px; line-height: 1.1; color: #f7c04a; text-shadow: 0 -1px 0 #2a0f02, 0 1.5px 0 #ffd98a44, 0 0 3px #1a0600; }
++.sheet.carved p { color: #fbeccd; font-size: 14.5px; text-shadow: 0 1px 2px #1a0600; }
++.sheet.carved .stack-list { max-height: 56vh; overflow: hidden auto; margin: 0 -8px; padding: 22px 8px 6px; justify-content: center; -webkit-overflow-scrolling: touch; }
++.sheet.carved .stack-list.pick > div { transition: transform .12s; }
++.sheet.carved .stack-list.pick > div:active { transform: translateY(2px) scale(.94); }
++.sheet .sheet-x { left: auto; right: -18px; top: -18px; width: 30px; height: 30px; padding: 7px; pointer-events: auto; }
++.sheet .sheet-x::before { inset: -10px; }
+ @media (prefers-reduced-motion: reduce) { .mount, .mount * { transition: none !important; } }
+ /* choosing which of two abilities goes first: the message in two halves, each a button */
+ .which { animation: msgIn .26s cubic-bezier(.22, .8, .36, 1); }
+@@ -873,6 +890,18 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .bl-fx svg.board { position: absolute; inset: 0; }
+ .fx-layer { position: absolute; inset: 0; z-index: 14; }
+ .coin-fly { position: absolute; will-change: transform; }
++.coin-fly b { display: block; height: 100%; will-change: transform; }
++.lid-coins i, .rim-coins i { position: relative; }
++.coin-glint { position: absolute; inset: -6%; border-radius: 50%; overflow: hidden; }
++.coin-glint s { position: absolute; inset: -30% 0; background: linear-gradient(100deg, #fff0 30%, #fffbe6e0 48%, #fffbe6e0 54%, #fff0 70%); transform: translateX(-110%); animation: coinGlint .42s ease-in-out both; }
++.coin-glint s + s { inset: 0; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff, #fff3b0aa 22%, #ffd24a00 60%); transform: none; animation: coinFlash .5s ease-out both; }
++@keyframes coinGlint { to { transform: translateX(110%); } }
++@keyframes coinFlash { from { opacity: 1; } to { opacity: 0; } }
++.board-holder .jolt { position: absolute; pointer-events: none; }
++.jolt > i, .jolt > u, .jolt > b { position: absolute; }
++.jolt > i { -webkit-mask: radial-gradient(closest-side, #000 74%, #0000 98%); mask: radial-gradient(closest-side, #000 74%, #0000 98%); }
++.jolt > u { background: url(../assets/ui/dust.webp) 0 0 / 300% 100%; opacity: 0; will-change: transform, opacity; }
++.jolt > b { opacity: 0; clip-path: polygon(18% 6%, 74% 0, 100% 46%, 78% 100%, 22% 88%, 0 48%); background: linear-gradient(160deg, #e9dfcc, #a39682 45%, #5d5346); }
+ .coin-fly img { display: block; width: 100%; height: 100%; will-change: transform; filter: drop-shadow(0 2px 2px #0007); }
+ .coin-gain { position: absolute; font: 400 22px/1 'Lilita One', sans-serif; color: #ffe27a; -webkit-text-stroke: 4px #3a1400; paint-order: stroke fill; text-shadow: 0 2px 3px #000a; }
+ .lid-coins i.coming, .rim-coins i.coming { background: radial-gradient(circle at 50% 65%, #6b2e08, #2a0f02 75%); box-shadow: inset 0 2px 3px #000d, 0 1px 0 #ffbf7a77; }
+diff --git a/js/app.js b/js/app.js
+index f9dbc0f..82126b7 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -382,7 +382,7 @@ function runBot(v, g) {
+     later(750);
+   };
+   clearTimeout(v.botTimer);
+-  if (v.s.current !== g.human && v.s.phase !== 'over') later(blastedIn(v.s, v.s.turn - 1) ? BLAST + 150 : 900);
++  if (v.s.current !== g.human && v.s.phase !== 'over') later(Math.max(blastedIn(v.s, v.s.turn - 1) ? BLAST + 150 : 900, (v.coinsDone || 0) - performance.now()));
+ }
+ 
+ function forfeit(s, loser) {
+diff --git a/js/board.js b/js/board.js
+index eebe7fc..46d519c 100644
+--- a/js/board.js
++++ b/js/board.js
+@@ -87,6 +87,12 @@ export function groundReady(m, flip) {
+     const im = new Image(); im.fetchPriority = 'high'; im.src = `${n}.webp`; return im.decode().then(() => im, () => { delete grounds[base]; }); }));
+ }
+ 
++// A round piece of the painted ground, soft at its edge, to lay over the same spot and shake.
++export function groundPatch(m, flip, x, y, r) {
++  const wf = WIDE[m.id] || 1, pc = (v) => `${(v * 100).toFixed(3)}%`, d = 2 * r, w = W * wf, left = x - r + W * (wf - 1) / 2;
++  return `<i style="left:${pc((x - r) / W)};top:${pc((y - r) / H)};width:${pc(d / W)};height:${pc(d / H)};background:url(assets/boards/${m.id}-${flip ? 'b' : 'r'}${m.art || ''}.webp) ${pc(left / (w - d))} ${pc((y - r) / (H - d))} / ${pc(w / d)} ${pc(H / d)} no-repeat"></i>`;
++}
++
+ export function renderStatic(m, { flip = false } = {}) {
+   const L = lay(m, flip);
+   const base = `assets/boards/${m.id}-${flip ? 'b' : 'r'}`, src = `${base}${m.art || ''}.webp`;
+diff --git a/js/game.js b/js/game.js
+index f25a75f..a4a56e4 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -75,7 +75,7 @@ export class GameView {
+     if (see) this.playTurn(see, null, { wait: 900 });
+     this.render();
+     // have every portrait ready before a message needs it, and both rings before a toy lands
+-    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat(['ask-g', 'ask-r', 'ask-p', 'gem-r', 'gem-p', 'slim', 'slim-mid'].map((n) => `assets/ui/${n}.webp`), 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp').filter(Boolean)
++    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat(['ask-g', 'ask-r', 'ask-p', 'draw-plate', 'carved', 'chain', 'dust', 'gem-r', 'gem-p', 'slim', 'slim-mid'].map((n) => `assets/ui/${n}.webp`), 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp').filter(Boolean)
+       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; }); });
+     this.stopSprites = playSprites(this.$('.bl-dyn'));
+     this.warmTimer = setTimeout(() => this.warm(), 2500);
+@@ -135,8 +135,8 @@ export class GameView {
+   setState(s, { animate = true } = {}) {
+     this.stopReplay();
+     const prev = this.s, events = animate ? between(prev, s) : [];
+-    if (s.current !== prev.current || s.phase === 'over') { this.sel = null; this.ghost = null; this.pushFrom = null; }
+-    const show = (placed) => { this.s = s; this.fresh = placed; if (animate && s.phase === 'over' && prev.phase !== 'over') this.celebrate(s.reason === 'medals' ? 900 : 500); this.render(); }; // the last coins land first
++    if (s.current !== prev.current || s.phase === 'over') { this.sel = null; this.ghost = null; this.asks = false; this.pushFrom = null; }
++    const show = (placed) => { this.s = s; this.fresh = placed; if (animate && s.phase === 'over' && prev.phase !== 'over') this.celebrate(s.reason === 'medals' ? Math.max(900, (this.coinsDone || 0) - performance.now() - 300) : 500); this.render(); }; // the last coins land first
+     if (events) change(this, events, prev, s, show); else show(this.diffNodes(prev, s));
+   }
+ 
+@@ -341,7 +341,7 @@ export class GameView {
+     const mineNow = this.myTurn && !s.pending;
+     if (mineNow && !this.wasMine) {
+       const tb = this.$('.turn-banner'), sign = document.createElement('div');
+-      sign.className = `turn-sign-big ${me}${this.o.mode === 'bot' ? ' quick' : ''}`; sign.innerHTML = '<b>Your turn!</b>';
++      sign.className = `turn-sign-big ${me}${this.o.mode === 'bot' ? ' quick' : ''}`; sign.innerHTML = '<i></i><i></i><b>Your turn!</b>';
+       sign.addEventListener('animationend', (ev) => { if (ev.target === sign && ev.animationName === 'signIn') sign.remove(); });
+       tb.replaceChildren(sign);
+     }
+@@ -495,9 +495,12 @@ export class GameView {
+     else if (this.recap && !this.ghost) {
+       const { color, lines, id } = this.recap;
+       html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), (this.recap.again ? `<button class="msg-btn quiet again" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : '') + btn('dismiss-recap', 'OK'));
++    } else if (this.asks && this.myTurn && !pd && !this.sel && !this.ghost && E.canDraw(s, this.viewer)) {
++      const n = E.drawableCount(s, this.viewer, 2);
++      lid = { pic: `<div class="mount-deck">${[1, 0].slice(2 - n).map((i) => cardBackHTML(this.viewer, false, -1, s.players[this.viewer].reserve.length + 5 * i)).join('')}</div>`, title: `Draw ${n} Troop${n > 1 ? 's' : ''}?`, text: 'This uses your whole turn.', color: 'p', act: 'do-draw', label: 'Draw', cancel: true };
+     } else if (this.ghost) {
+       const t = E.typeOf(this.ghost.id);
+-      lid = { pic: bare(t), title: `Deploy ${TROOPS[t].name}?`, text: TROOPS[t].brief, act: 'confirm', label: 'Deploy' };
++      lid = { pic: bare(t), title: `Deploy ${TROOPS[t].name}?`, text: TROOPS[t].brief, act: 'confirm', label: 'Deploy', cancel: true };
+     } else if (this.myTurn && pd) {
+       const src = pd.ability ? esc(abilityName(pd.ability)) : typeof pd.src === 'number' ? TROOPS[pd.src].name : specialName(this.m, pd.src);
+       const pic = typeof pd.src === 'number' ? face(pd.src, this.viewer) : icon(pd.src);
+@@ -530,9 +533,9 @@ export class GameView {
+       const put = (sel, k, v) => { const e = this.$(sel); if (e[k] !== v) e[k] = v; }, src = (sel, v) => { const e = this.$(sel); if (e.getAttribute('src') !== v) e.setAttribute('src', v); };
+       const deploy = lid.act === 'confirm', c = lid.color || 'g';
+       patch(this.$('.mount-pic'), lid.pic); put('.mount-txt small', 'textContent', lid.tag || ''); put('.mount-txt h4', 'textContent', lid.title); put('.mount-txt p', 'textContent', lid.text);
+-      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : `assets/ui/ask-${c}.webp`); src('.mount-gem img', c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
++      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : lid.cancel ? 'assets/ui/draw-plate.webp' : `assets/ui/ask-${c}.webp`); src('.mount-gem img', c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
+       put('.mount-gem b', 'textContent', lid.label); this.$('.mount-gem').dataset.act = lid.act;
+-      this.$('.mount').className = `mount ${c}${deploy ? ' deploy' : ''}${lid.skip ? ' skips' : ''}${lid.label.length > 6 ? ' long' : ''}${lid.tag ? ' tagged' : ''}`;
++      this.$('.mount').className = `mount ${c}${lid.cancel ? ' deploy' : ''}${lid.skip ? ' skips' : ''}${lid.label.length > 6 ? ' long' : ''}${lid.tag ? ' tagged' : ''}`;
+     }
+     this.$('.chest').classList.toggle('picking', !!html && !!this.sel);
+     this.$('.chest').classList.toggle('mounted', up); this.$('.mount').setAttribute('aria-hidden', !up);
+@@ -577,7 +580,7 @@ export class GameView {
+   }
+   sheet(html) {
+     this.$('.sheet-layer').classList.remove('sending', 'leaving');
+-    this.$('.sheet-layer').innerHTML = `<div class="sheet-bg" data-act="close-sheet"></div><div class="sheet">${html}<button class="btn ghosty" data-act="close-sheet">Close</button></div>`;
++    this.$('.sheet-layer').innerHTML = `<div class="sheet-bg" data-act="close-sheet"></div><div class="sheet carved">${html}<button class="mount-x sheet-x" data-act="close-sheet" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></svg></button></div>`;
+   }
+ 
+   nodeInfo(nodeId) {
+@@ -601,7 +604,7 @@ export class GameView {
+     let next;
+     try { next = E.apply(this.s, action); } catch (e) { this.toast(e.message); return; }
+     const prev = this.s;
+-    this.sel = null; this.ghost = null; this.pushFrom = null; this.recap = null; this.recent = new Set();
++    this.sel = null; this.ghost = null; this.asks = false; this.pushFrom = null; this.recap = null; this.recent = new Set();
+     const newRegions = next.log.slice(prev.log.length).filter((e) => e.kind === 'region' && e.color === this.viewer);
+     if (newRegions.length) { if (calm()) this.toast(`+${newRegions.reduce((a, e) => a + e.medals, 0)} medals!`, 'gold'); } // otherwise the coins tell it (js/moves.js)
+     const lines = next.log.slice(prev.log.length).filter((e) => ['smash', 'steal', 'push', 'revive', 'retreat', 'mystery', 'pick', 'jam', 'jammed'].includes(e.kind));
+@@ -619,7 +622,7 @@ export class GameView {
+     const jam = lines.find((e) => e.kind === 'jam' && e.color === prev.current);
+     if (jam && next.phase !== 'over') {
+       this.afterJam = finish;
+-      const told = () => { if (this.afterJam) this.$('.sheet-layer').innerHTML = `<div class="sheet-bg"></div><div class="sheet"><h3>You got ${esc(abilityName('jam'))}!</h3>
++      const told = () => { if (this.afterJam) this.$('.sheet-layer').innerHTML = `<div class="sheet-bg"></div><div class="sheet carved"><h3>You got ${esc(abilityName('jam'))}!</h3>
+         <p>Your opponent's next character ability won't work.</p><button class="btn go big" data-act="jam-ok">OK</button></div>`; };
+       setTimeout(told, this.coinsDone - performance.now()); // any coins won land first
+       return;
+@@ -640,7 +643,7 @@ export class GameView {
+     if (this.shown) return this.replay?.end();
+     const s = this.s, pd = s.pending;
+     if (!this.myTurn) return this.nodeInfo(nodeId);
+-    if (this.ghost) { this.ghost = null; this.render(); return; }
++    if (this.ghost || this.asks) { this.ghost = null; this.asks = false; this.render(); return; }
+     if (this.sel && this.canSelectCards()) {
+       if (this.legalFor(E.typeOf(this.sel)).includes(nodeId)) {
+         this.ghost = { id: this.sel, node: nodeId };
+@@ -802,7 +805,7 @@ export class GameView {
+     const held = card.parentNode.querySelector('.selected'), pose = held && getComputedStyle(held).transform;
+     this.putting?.cancel();
+     this.sel = this.sel === id ? null : id;
+-    this.ghost = null; this.recap = null;
++    this.ghost = null; this.recap = null; this.asks = false;
+     sfx('pick');
+     this.render();
+     if (held && !calm()) this.putDown(held, pose);
+@@ -825,7 +828,7 @@ export class GameView {
+   onDraw() {
+     if (!this.myTurn || this.s.pending) return;
+     if (!E.canDraw(this.s, this.viewer)) return this.toast(this.s.players[this.viewer].rack.length >= E.RACK_MAX ? 'Your rack is full (8).' : 'Your reserve is empty.');
+-    this.sheet(`<h3>Draw ${E.drawableCount(this.s, this.viewer, 2)} Troop(s)?</h3><p>This uses your whole turn.</p><button class="btn go big" data-act="do-draw">Draw</button>`);
++    this.asks = !this.asks || !!this.sel; this.sel = null; this.ghost = null; this.recap = null; sfx('pick'); this.render();
+   }
+ 
+   // The jewel springs back with a flash, and the lid waits for it before it goes down.
+@@ -853,7 +856,7 @@ export class GameView {
+     if (el?.classList?.contains('mount-gem')) this.press();
+     switch (act) {
+       case 'confirm': return this.confirmGhost();
+-      case 'cancel': this.ghost = null; return this.render();
++      case 'cancel': this.ghost = null; this.asks = false; return this.render();
+       case 'skip': return this.act({ type: 'choose', skip: true });
+       case 'use': return this.act({ type: 'choose', use: true });
+       case 'first': { // tapping a half that needs nothing more to be chosen uses it at once
+@@ -864,7 +867,7 @@ export class GameView {
+       case 'push-back': this.pushFrom = null; return this.render();
+       case 'replay': { const t = lastTurn(this.s); return t && this.playTurn(t, () => { this.wasMine = true; }); } // no second "Your turn!"
+       case 'dismiss-recap': this.recap = null; this.recent = new Set(); return this.render();
+-      case 'do-draw': this.$('.sheet-layer').innerHTML = ''; return this.act({ type: 'draw' });
++      case 'do-draw': this.asks = false; return this.act({ type: 'draw' });
+       case 'close-sheet': return this.closeSheet();
+       case 'jam-ok': { this.$('.sheet-layer').innerHTML = ''; const f = this.afterJam; this.afterJam = null; return f?.(); }
+       case 'ready': this.passScreen = false; this.showRecapFor(this.s); return this.render();
+@@ -873,12 +876,12 @@ export class GameView {
+       case 'rematch': return this.o.onRematch?.();
+       case 'revive': {
+         const ids = this.s.pending.targets;
+-        this.sheet(`<h3>Revive a Troop</h3><div class="stack-list pick">${ids.map((id) => `<div data-act="revive-pick" data-id="${id}">${cardHTML(id)}</div>`).join('')}</div>`);
++        this.sheet(`<h3>Revive a Troop</h3><p>Tap the one you want back.</p><div class="stack-list pick">${ids.map((id) => `<div data-act="revive-pick" data-id="${id}">${cardHTML(id)}</div>`).join('')}</div>`);
+         return;
+       }
+       case 'pick': {
+         const cards = this.s.players[E.other(this.viewer)].rack;
+-        this.sheet(`<h3>${esc(abilityName('pick'))}</h3><p>Choose 1 Troop from your opponent's hand to discard.</p><div class="stack-list pick">${cards.map((id, i) => `<div data-act="pick-card" data-index="${i}">${cardHTML(id)}</div>`).join('')}</div>`);
++        this.sheet(`<h3>${esc(abilityName('pick'))}</h3><p>Tap 1 of your opponent's Troops to discard it.</p><div class="stack-list pick">${cards.map((id, i) => `<div data-act="pick-card" data-index="${i}">${cardHTML(id)}</div>`).join('')}</div>`);
+         return;
+       }
+       case 'pick-card': {
+diff --git a/js/moves.js b/js/moves.js
+index 9272697..9bd2a13 100644
+--- a/js/moves.js
++++ b/js/moves.js
+@@ -1,7 +1,7 @@
+ // How a change on the table is seen: toys knocked away, lifted off or pushed over, coins hopping into the chest and cards
+ // dealt from the pile. The screen is always drawn as it now is; what has left is on its way out in a layer above.
+ import { ownerOf, topOf, typeOf } from './engine.js';
+-import { lay, flatCardImg } from './board.js';
++import { lay, flatCardImg, groundPatch } from './board.js';
+ import { sfx } from './sfx.js';
+ import { cardBackHTML, wear, sheetSrc, backSheetSrc, fireToy } from './troops.js';
+ 
+@@ -11,7 +11,7 @@ const GO = {
+   smash: [{ transform: 'none', opacity: 1, easing: 'ease-out' }, { offset: .2, transform: 'scale(1.3, .55)', opacity: 1, easing: 'cubic-bezier(.1, .6, .5, 1)' }, { offset: .68, transform: 'translateY(-95px) rotate(26deg) scale(.88)', opacity: 1 }, { transform: 'translateY(-120px) rotate(44deg) scale(.5)', opacity: 0 }],
+   retreat: [{ transform: 'none', opacity: 1, easing: 'ease-out' }, { offset: .2, transform: 'scale(1.1, .86)', opacity: 1, easing: 'cubic-bezier(.4, 0, .6, 1)' }, { offset: .7, transform: 'translateY(-105px) scale(1.06)', opacity: 1 }, { transform: 'translateY(-150px) scale(1.02)', opacity: 0 }],
+ };
+-const FLY = 640, FIRST = 80, APART = 120, TOLD = 450; // coins, in ms: one's flight, the first's start, between two, and the last count's stay before a message
++const FLY = 640, BOUNCE = 250, FIRST = 80, APART = 120, TOLD = 650; // coins, in ms: one's flight, the first's start, between two, and the last count's stay before a message
+ const topRing = (st) => [...(st?.querySelectorAll('.team-ring') || [])].pop();
+ const gone = (a, el) => { a.onfinish = a.oncancel = () => el.remove(); };
+ 
+@@ -53,6 +53,7 @@ export function change(view, events, a, b, draw) {
+   draw(placed);
+   if (view.viewer !== me) return; // one phone for two: the board turned round, behind the "pass the phone" screen
+   for (const { how } of leaving) sfx(how === 'smash' ? 'smash' : 'lift', { wait: 60 });
++  for (const e of events) if (e.kind === 'smash' && leaving.length) jolt(view, e.node, stack(e.node));
+   if (slid.length) sfx('push');
+   if (leaving.length) {
+     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'board'); svg.setAttribute('viewBox', view.$('.bl-dyn svg.board').getAttribute('viewBox'));
+@@ -77,6 +78,31 @@ export function change(view, events, a, b, draw) {
+   if (more > 0) [...view.root.querySelectorAll('.op-rack .card-back')].slice(-more).forEach((el, i) => el.animate([{ transform: 'translate(14px, -30px) rotate(12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: i * 110, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'backwards' }));
+ }
+ 
++// A smashed base: the piece of ground it stands on is knocked down and springs back, dust rolls out from under it and chips fly.
++const HIT_AT = 100; // ms: when the toy on it is flattened
++function jolt(view, node, st) {
++  const [x, y, k] = lay(view.m, view.viewer === 'blue').nodes[node], ground = groundPatch(view.m, view.viewer === 'blue', x, y + 8 * k, 128 * k), low = document.createElement('div'), high = document.createElement('div');
++  const at = view.$('.bl-dyn svg.board')?.getScreenCTM(), home = view.$('.bl-static').getBoundingClientRect(); if (!at) return;
++  for (const el of [low, high]) { el.className = 'jolt'; el.style.cssText = `left:${at.e - home.x}px;top:${at.f - home.y}px;width:${1600 * at.a}px;height:${1600 * at.d}px`; } // exactly over the board
++  low.innerHTML = ground; view.$('.bl-static').append(low); view.$('.bl-fx').append(high);
++  const shake = [[0, 0, 1], [0, 7, .955], [-3, -4, 1.02], [2.4, 2.4, .99], [-1.2, -1, 1.004], [0, 0, 1]], o = { duration: 430, delay: HIT_AT, easing: 'ease-out' };
++  low.firstElementChild.animate(shake.map(([a, b, c]) => ({ transform: `translate(${a}%, ${b * .55}%) scale(${c})` })), o);
++  for (const el of [st?.querySelector('.token'), topRing(st)]) el?.animate(shake.map(([a, b]) => ({ transform: `translate(${a * 1.6}px, ${b * 1.4}px)` })), o); // whoever stood underneath is shaken too
++  const pc = (v) => `${(v / 16).toFixed(2)}%`, R = Math.random, puff = (at, size, far, up, wait, life, dark) => {
++    const el = document.createElement('u'), px = x + Math.cos(at) * 58 * k, py = y + 34 * k + Math.sin(at) * 30 * k, w = size * k; el.style.cssText = `left:${pc(px - w / 2)};top:${pc(py - w / 2)};width:${pc(w)};height:${pc(w)};background-position:${Math.floor(R() * 3) * 50}% 0`;
++    high.append(el); const dx = Math.cos(at) * far, dy = Math.sin(at) * far * .5, turn = (R() - .5) * 70;
++    el.animate([{ transform: 'scale(.35)', opacity: 0, easing: 'cubic-bezier(.1, .7, .4, 1)' }, { offset: .12, opacity: dark }, { offset: .5, transform: `translate(${dx * .85}%, ${dy * .85 - up * .5}%) rotate(${turn * .6}deg) scale(1.05)`, opacity: dark * .75, easing: 'ease-in-out' }, { transform: `translate(${dx}%, ${dy - up}%) rotate(${turn}deg) scale(1.4)`, opacity: 0 }], { duration: life, delay: HIT_AT + wait, fill: 'both' });
++  };
++  for (let i = 0; i < 11; i++) puff((i + R() * .8) / 11 * 2 * Math.PI, 82 + R() * 46, 62 + R() * 40, 8 + R() * 22, R() * 40, 620 + R() * 380, .8);
++  for (let i = 0; i < 9; i++) { // chips of stone
++    const at = -Math.PI * (.06 + .88 * R()), v = 190 + R() * 240, life = .42 + R() * .2, s = (7 + R() * 9) * k, el = document.createElement('b'), spin = (R() - .5) * 900, frames = [];
++    el.style.cssText = `left:${pc(x - s / 2)};top:${pc(y + 14 * k - s / 2)};width:${pc(s)};height:${pc(s * .8)}`; high.append(el);
++    for (let j = 0; j <= 6; j++) { const t = life * j / 6; frames.push({ transform: `translate(${(Math.cos(at) * v * t * k / s * 100 * .8).toFixed(0)}%, ${((Math.sin(at) * v * t + 520 * t * t) * k / s * 100).toFixed(0)}%) rotate(${(spin * t).toFixed(0)}deg)`, opacity: j === 6 ? 0 : 1 }); }
++    el.animate(frames, { duration: life * 1000, delay: HIT_AT + 10, fill: 'both' });
++  }
++  setTimeout(() => { low.remove(); high.remove(); }, 1300);
++}
++
+ // The card you play leaves the hand, flies to its base and turns over in the air; edge-on it is gone, and the toy comes out of
+ // the turn (land in js/game.js). Returns how long that takes in ms and where the toy
+ // comes out (so far above its base, so much bigger), or null when there is nothing to show.
+@@ -122,20 +148,23 @@ function coins(view, wins, L, color, s) {
+   const count = () => {
+     if (!got++) { layer.append(tag); tag.animate([{ opacity: 0 }, { opacity: 1 }], 120); }
+     tag.textContent = `+${got}`; tag.animate([{ transform: 'scale(1.45)' }, { offset: .5, transform: 'scale(.94)' }, { transform: 'none' }], { duration: 260, easing: soft });
+-    if (got === spots.length) gone(tag.animate([{ opacity: 1 }, { offset: .72, opacity: 1 }, { opacity: 0 }], { duration: view.counting ? TOLD : 1300, fill: 'forwards' }), tag);
++    if (got === spots.length) gone(tag.animate([{ opacity: 1 }, { offset: .72, opacity: 1 }, { opacity: 0 }], { duration: TOLD, fill: 'forwards' }), tag);
+   };
+   const holesFor = spots.map((_, i) => holes[n + i]); for (const h of holesFor) h?.classList.add('coming');
+   spots.forEach(([x, y, k], i) => {
+     const hole = holesFor[i], to = (hole?.offsetWidth ? hole : box.querySelector('.coin-count')).getBoundingClientRect(), size = hole?.offsetWidth ? to.width * 1.12 : 18;
+     const from = new DOMPoint(x, y - 4 * k).matrixTransform(at), big = 52 * k * at.a / size, tx = to.x + to.width / 2 - o.x, ty = to.y + to.height / 2 - o.y, dx = from.x - o.x - tx, dy = from.y - o.y - ty;
+-    const el = document.createElement('div'); el.className = 'coin-fly'; el.style.cssText = `width:${size}px;height:${size}px;left:${tx - size / 2}px;top:${ty - size / 2}px`; el.innerHTML = '<img src="assets/coin.webp" alt="">'; layer.append(el);
+-    const t = { duration: FLY, delay: FIRST + i * APART, fill: 'both' };
++    const el = document.createElement('div'); el.className = 'coin-fly'; el.style.cssText = `width:${size}px;height:${size}px;left:${tx - size / 2}px;top:${ty - size / 2}px`; el.innerHTML = '<b><img src="assets/coin.webp" alt=""></b>'; layer.append(el);
++    const t = { duration: FLY, delay: FIRST + i * APART, fill: 'both' }, img = el.querySelector('img');
+     el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { ...t, easing: 'cubic-bezier(.45, .05, .6, 1)' });
+     // a hop, then down into the chest; or up and over into the opponent's sockets
+-    gone(el.firstChild.animate(dy < 0 ? [{ transform: `translateY(${dy}px) scale(${big})`, easing: 'ease-out' }, { offset: .34, transform: `translateY(${dy - 34}px) scale(${big * 1.2})`, easing: 'cubic-bezier(.5, 0, .85, .75)' }, { transform: 'none' }]
+-      : [{ transform: `translateY(${dy}px) scale(${big})`, easing: 'cubic-bezier(.3, 0, .4, 1)' }, { offset: .78, transform: `translateY(-7px) scale(${Math.max(1.25, big * .7)})`, easing: 'ease-in' }, { transform: 'none' }], t), el);
++    el.firstChild.animate(dy < 0 ? [{ transform: `translateY(${dy}px) scale(${big})`, easing: 'ease-out' }, { offset: .34, transform: `translateY(${dy - 34}px) scale(${big * 1.2})`, easing: 'cubic-bezier(.5, 0, .85, .75)' }, { transform: 'none' }]
++      : [{ transform: `translateY(${dy}px) scale(${big})`, easing: 'cubic-bezier(.3, 0, .4, 1)' }, { offset: .78, transform: `translateY(-7px) scale(${Math.max(1.25, big * .7)})`, easing: 'ease-in' }, { transform: 'none' }], t);
++    // it turns over as it flies, and jumps once in its socket before it lies still
++    img.animate([1, .15, -1, -.15, 1, .15, -1, -.15, 1].map((s, j) => ({ transform: `scaleX(${s})`, easing: j % 2 ? 'ease-out' : 'ease-in' })), { ...t, duration: FLY * .9 });
++    gone(img.animate([{ transform: 'scale(1.22, .8)', easing: 'cubic-bezier(.2, .7, .5, 1)' }, { offset: .42, transform: 'translateY(-46%) scale(.97, 1.05)', easing: 'cubic-bezier(.5, 0, .8, .4)' }, { offset: .8, transform: 'scale(1.1, .92)', easing: 'ease-out' }, { transform: 'none' }], { duration: BOUNCE, delay: t.delay + FLY }), el);
+     sfx('coin', { wait: t.delay + t.duration - 15, rate: 2 ** (CLINK[Math.min(i, CLINK.length - 1)] / 12), soft: mine ? 1 : .6 });
+-    setTimeout(() => { n++; show(); count(); if (!hole) return; hole.classList.remove('coming'); hole.animate([{ transform: 'scale(1.45)' }, { offset: .5, transform: 'scale(.9)' }, { transform: 'none' }], { duration: 260, easing: soft }); }, t.delay + t.duration);
++    setTimeout(() => { n++; show(); count(); if (hole) setTimeout(() => { hole.classList.remove('coming'); const g = document.createElement('u'); g.className = 'coin-glint'; g.innerHTML = '<s></s><s></s>'; hole.append(g); setTimeout(() => g.remove(), 700); }, BOUNCE - 16); }, t.delay + t.duration);
+   });
+ }
+ 
+diff --git a/sw.js b/sw.js
+index a3f4a9f..e7679c5 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v385';
++const VERSION = 'tt-v386';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+@@ -8,7 +8,7 @@ const SHELL = [
+   'js/msg.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+-  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/slim-mid.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
++  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/slim-mid.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
+   'icons/toybox-192.png', 'icons/toybox-512.png', 'icons/toybox-180.png',
+ ];
+ const LINKED = /\/(challenged?|result|move|over|turn|new|end)\.html$/; // the same page as index.html, with another preview in Messages
