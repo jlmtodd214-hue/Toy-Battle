@@ -422,15 +422,16 @@ const signs = (n, [x, y, sx, sy]) => (n.special && n.special !== 'restrict' ? `<
 // Marked bases: a pad of light lying on the ground, drawn as circles in the ground's own perspective.
 // place = you may deploy here, on = the base you picked, target = enemy, own = your troop, dest = push it here
 const HL = { place: '#ffc935', on: '#35d45c', target: '#ff3d3d', own: '#35d6ff', dest: '#ffc935' };
-const HL_DEFS = Object.entries(HL).map(([k, c]) => `<radialGradient id="hl-${k}"><stop offset=".35" stop-color="${c}" stop-opacity=".06"/><stop offset="1" stop-color="${c}" stop-opacity=".5"/></radialGradient>`).join('');
-const arc = (r, mid, half) => { const at = (d) => `${(r * Math.cos(d * Math.PI / 180)).toFixed(1)} ${(r * Math.sin(d * Math.PI / 180)).toFixed(1)}`; return `M${at(mid - half)}A${r} ${r} 0 0 1 ${at(mid + half)}`; };
-function padSVG([x, y0, sx, sy, ry], r, kind, id) {
-  const a = r - 16, b = r + 22;
-  const marks = `<path d="${kind === 'target' ? `M${a} 0H${b}M${-a} 0H${-b}M0 ${a}V${b}M0 ${-a}V${-b}` : [45, 135, 225, 315].map((d) => arc(r + 17, d, 17)).join('')}"/>`;
-  return `<g class="pad pad-${kind}" data-node="${id}" style="--h:${HL[kind]}" transform="translate(${x} ${ry ?? y0}) scale(${sx} ${sy})">
-    <circle class="pad-fill" r="${r}" fill="url(#hl-${kind})"/><circle class="pad-wave" r="${r}"/>
-    <circle class="pad-edge" r="${r}"/><circle class="pad-line" r="${r}"/><circle class="pad-shine" r="${r - 5}"/>
-    <g class="pad-marks edge">${marks}</g><g class="pad-marks">${marks}</g></g>`;
+// A base that can be played on gets a wooden toy ring clipped round it (tools/render/pads/angle.py): its lengths drop in from above,
+// each with a clasp over its joint, the last with two. It comes undone when it goes. Plain elements over the ground, under the toys (.pads).
+const PAD = 108; // how far out it reaches
+export function renderPads(m, flip, highlight, picked) {
+  const L = lay(m, flip), pc = (v) => `${(v / 16).toFixed(3)}%`;
+  return [...(highlight || [])].sort((a, b) => L.nodes[a[0]][1] - L.nodes[b[0]][1]).map(([id, kind], i) => {
+    const [x, y0, sx, sy, ry] = L.nodes[id], w = 2 * PAD * (m.nodes[id].hq ? 1.27 : 1) * sx * 256 / 232, q = Math.min(.84, Math.max(.62, sy / sx)) / .73; // drawn lying down already: as flat as its ground, but never quite seen from straight above
+    return `<div class="pad pad-${kind}${id === picked ? ' on' : ''}" data-k="${id}-${kind}" style="left:${pc(x)};top:${pc(ry ?? y0)};width:${pc(w)};--q:${q.toFixed(3)};--h:${HL[id === picked ? 'on' : kind]};--i:${i}"><div class="pad-in"><div class="pad-glow"></div>${[0, 1, 2, 3].map((k) => `<div class="pad-shade q${k}"></div>`).join('')}`
+      + `<div class="pad-ring">${[0, 1, 2, 3].map((k) => `<div class="pq q${k}"></div>`).join('')}${[1, 2, 3, 0].map((k) => `<div class="pc c${k}"></div><div class="ps c${k}"></div>`).join('')}</div></div></div>`;
+  }).join('');
 }
 
 // Soft shadow under a troop's disc: a gradient that matches a 2px blur, without filtering on every redraw.
@@ -447,7 +448,7 @@ export function standing(m, flip, node) {
 export function renderDynamic(s, m, opts = {}) {
   const L = lay(m, !!opts.flip);
   opts = { ...opts, above: !!m.flat && !m.tilted };
-  let out = `<svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${opts.highlight?.length ? `<defs>${HL_DEFS}</defs>` : ''}`;
+  let out = `<svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
   out += '<g class="medals">';
   m.regions.forEach((r, i) => {
     const taken = s.taken[i];
@@ -461,11 +462,7 @@ export function renderDynamic(s, m, opts = {}) {
   if (opts.recent) for (const id of opts.recent) out += `<g class="recent">${ring(id, 82, '', 'stroke="#0b1024" stroke-opacity=".4" stroke-width="9"')}${ring(id, 82, '', 'stroke="#fff" stroke-width="4.5"')}</g>`;
   let marked = '';
   if (opts.highlight) {
-    const picked = opts.ghost?.node;
-    out += `<g class="hl ${picked ? 'picked' : ''}">`;
-    for (const [id, kind] of opts.highlight) out += padSVG(L.nodes[id], m.nodes[id].hq ? 104 : 80, id === picked ? 'on' : kind, id);
     if (!m.painted) for (const [id] of opts.highlight) marked += signs(m.nodes[id], L.nodes[id]); // keep them readable on top of the pads
-    out += '</g>';
   }
   out += `</svg><svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs>${SHADE}</defs>${marked}`;
   // troops, far to near so nearer figures overlap farther ones

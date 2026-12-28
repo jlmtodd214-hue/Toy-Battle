@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { hasWin, playWin, winReady } from './win.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
-import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, W as IMG_W, H as IMG_H } from './board.js';
+import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, renderPads, contentBox, flatCardImg, W as IMG_W, H as IMG_H } from './board.js';
 import { playShow } from './show.js';
 import { lastTurn } from './replay.js';
 import { between, change, calm, throwCard, throwFoe } from './moves.js';
@@ -42,6 +42,9 @@ export function describeEvent(e, viewer, names) {
     default: return '';
   }
 }
+
+// what the rings round the bases sound like as they are built (.pad in the css): when each length lands and each clasp shuts, in ms
+const BUILD = [[215, 'wood', 1], [415, 'wood', 1], [645, 'clasp', 1], [745, 'wood', 1], [965, 'clasp', 1.06], [1065, 'wood', 1], [1295, 'clasp', 1.12], [1455, 'clamp', 1]];
 
 export class GameView {
   constructor(root, opts) {
@@ -99,7 +102,7 @@ export class GameView {
     return `
     <div class="game">
       <header class="hud hud-top"></header>
-      <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div><div class="bl-fx"></div><div class="bl-air"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
+      <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="pads" aria-hidden="true"></div><div class="bl-dyn"></div><div class="bl-fx"></div><div class="bl-air"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
       <footer class="hand-area chest">
         <div class="chest-lid">
           <div class="prompt"></div>
@@ -295,6 +298,7 @@ export class GameView {
       this.stopShow?.(); this.stopShow = null;
       this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}-blur.webp`, document.baseURI).href})`);
     }
+    this.renderPads(m, flip, highlight);
     patch(this.$('.bl-dyn'), renderDynamic(s, m, {
       flip, highlight, ghost: this.ghost, recent: this.shown ? null : this.recent,
     }));
@@ -470,7 +474,7 @@ export class GameView {
     const vb = `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
     holder.querySelectorAll('svg.board').forEach((el) => { if (el.getAttribute('viewBox') !== vb) el.setAttribute('viewBox', vb); });
     const k = cw / w;
-    for (const flow of holder.querySelectorAll('.flow')) Object.assign(flow.style, { left: `${(-x * k).toFixed(1)}px`, top: `${(-y * k).toFixed(1)}px`, width: `${(IMG_W * k).toFixed(1)}px`, height: `${(IMG_H * k).toFixed(1)}px` });
+    for (const flow of holder.querySelectorAll('.flow, .pads')) Object.assign(flow.style, { left: `${(-x * k).toFixed(1)}px`, top: `${(-y * k).toFixed(1)}px`, width: `${(IMG_W * k).toFixed(1)}px`, height: `${(IMG_H * k).toFixed(1)}px` });
   }
 
   canSelectCards() {
@@ -480,6 +484,22 @@ export class GameView {
   }
 
   legalFor(t) { return E.legalNodesForType(this.s, this.viewer, t); }
+
+  // The rings round the bases that can be played on (js/board.js). One that is no longer needed comes apart first.
+  renderPads(m, flip, highlight) {
+    const el = this.$('.pads'), had = [...el.children].filter((p) => !p.classList.contains('off'));
+    const html = renderPads(m, flip, highlight, this.ghost?.node); if (el._pads === html) return; el._pads = html;
+    const box = document.createElement('div'); box.innerHTML = html;
+    const next = new Map([...box.children].map((p) => [p.dataset.k, p]));
+    for (const p of had) {
+      const n = next.get(p.dataset.k); next.delete(p.dataset.k);
+      if (n) { p.className = n.className; p.style.cssText = n.style.cssText; } else if (calm()) p.remove(); else { p.classList.add('off'); setTimeout(() => p.remove(), 420); }
+    }
+    el.classList.toggle('picked', !!this.ghost && highlight.length > 0);
+    el.append(...next.values());
+    if (next.size || !highlight.length) (this.clicks || []).forEach(clearTimeout); // put back: no more of its sounds
+    if (next.size && !calm()) this.clicks = BUILD.map(([at, name, rate]) => setTimeout(() => { if (this.root.isConnected) sfx(name, { rate }); }, at));
+  }
 
   highlights() {
     const out = [];

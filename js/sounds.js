@@ -1,4 +1,4 @@
-// Made by tools/sounds.py: where each sound is in assets/sounds4.mp3, in seconds from its beginning: [start, length]. MARK: when the short tone at the front comes.
+// Made by tools/sounds.py: where each sound is in assets/sounds5.mp3, in seconds from its beginning: [start, length]. MARK: when the short tone at the front comes.
 export const MARK = 0.05;
 export const WHERE = {
   tap: [[0.105, 0.069]],
@@ -19,4 +19,7 @@ export const WHERE = {
   stop: [[12.3649, 0.284]],
   land: [[12.6991, 0.253], [13.0018, 0.253]],
   flick: [[13.3045, 0.117], [13.4717, 0.11], [13.6315, 0.123]],
+  wood: [[13.8046, 0.2]],
+  clasp: [[14.0546, 0.2]],
+  clamp: [[14.3046, 0.2]],
 };
