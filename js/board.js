@@ -422,15 +422,15 @@ const signs = (n, [x, y, sx, sy]) => (n.special && n.special !== 'restrict' ? `<
 // Marked bases: a pad of light lying on the ground, drawn as circles in the ground's own perspective.
 // place = you may deploy here, on = the base you picked, target = enemy, own = your troop, dest = push it here
 const HL = { place: '#ffc935', on: '#35d45c', target: '#ff3d3d', own: '#35d6ff', dest: '#ffc935' };
-// A base that can be played on gets a wooden toy ring clipped round it (tools/render/pads/angle.py): its lengths drop in from above,
-// each with a clasp over its joint, the last with two. It comes undone when it goes. Plain elements over the ground, under the toys (.pads).
+// A base that can be played on gets a wooden toy ring clipped round it (tools/render/pads/angle.py): it drops in from above and lies still
+// (its lengths and clasps are apart in the picture, so that it can come undone when it goes). Plain elements over the ground, under the toys (.pads).
 const PAD = 108; // how far out it reaches
 export function renderPads(m, flip, highlight, picked) {
   const L = lay(m, flip), pc = (v) => `${(v / 16).toFixed(3)}%`;
   return [...(highlight || [])].sort((a, b) => L.nodes[a[0]][1] - L.nodes[b[0]][1]).map(([id, kind]) => {
     const [x, y0, sx, sy, ry] = L.nodes[id], w = 2 * PAD * (m.nodes[id].hq ? 1.27 : 1) * sx * 256 / 232, q = Math.min(.84, Math.max(.62, sy / sx)) / .73; // drawn lying down already: as flat as its ground, but never quite seen from straight above
-    return `<div class="pad pad-${kind}${id === picked ? ' on' : ''}" data-k="${id}-${kind}" style="left:${pc(x)};top:${pc(ry ?? y0)};width:${pc(w)};--q:${q.toFixed(3)};--h:${HL[id === picked ? 'on' : kind]}"><div class="pad-in"><div class="pad-glow"></div>${[0, 1, 2, 3].map((k) => `<div class="pad-shade q${k}"></div>`).join('')}`
-      + `<div class="pad-ring">${[0, 1, 2, 3].map((k) => `<div class="pq q${k}"></div>`).join('')}${[1, 2, 3, 0].map((k) => `<div class="pc c${k}"></div><div class="ps c${k}"></div>`).join('')}</div></div></div>`;
+    return `<div class="pad pad-${kind}${id === picked ? ' on' : ''}" data-k="${id}-${kind}" style="left:${pc(x)};top:${pc(ry ?? y0)};width:${pc(w)};--q:${q.toFixed(3)};--h:${HL[id === picked ? 'on' : kind]}"><div class="pad-in"><div class="pad-glow"></div><div class="pad-shade"></div>`
+      + `<div class="pad-ring">${[0, 1, 2, 3].map((k) => `<div class="pq q${k}"></div>`).join('')}${[0, 1, 3, 2].map((k) => `<div class="pc c${k}"></div>`).join('')}</div></div></div>`;
   }).join('');
 }
 
