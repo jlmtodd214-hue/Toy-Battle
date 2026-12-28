@@ -3,6 +3,7 @@ sheet: cards-red.webp and cards-blue.webp, six pieces of board side by side, eac
 Drawn in the hand cards' shape, 200 wide and 267 high with the tab above it (62 more), three points to each."""
 import sys, cv2, numpy as np
 K = 3; W, H, TAB = 200, 267, 62; P = 12  # P: room around it, for the shadow
+WEAR = 'wear' in sys.argv
 TOP = {'red': ((233, 100, 106), (229, 72, 77), (190, 48, 56)), 'blue': ((88, 145, 222), (59, 125, 216), (40, 92, 168))}
 PAPER = np.float32((246, 226, 200))
 def shape(team, Z):
@@ -28,7 +29,12 @@ def make(team, kind):
     a, b, c = (np.float32(q) for q in TOP[team]); k = np.clip((v + 20) / 287, 0, 1)[..., None]; col = np.where(k < .42, a + (b - a) * k / .42, b + (c - b) * (k - .42) / .58)
     def streaks(across, along, t):                                                                                      # noise drawn out along the direction t
         L = int(np.hypot(h, w)) + 8; n = cv2.resize(R.standard_normal((int(L / K / along) + 3, int(L / K / across) + 3)).astype(np.float32), (L, L), interpolation=cv2.INTER_CUBIC); M = cv2.getRotationMatrix2D((L / 2, L / 2), t, 1); M[:, 2] += (w / 2 - L / 2, h / 2 - L / 2); n = cv2.warpAffine(n, M, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT); return n / n.std()
-    lay = lambda col, q, m: col * (1 - np.clip(m, 0, 1)[..., None]) + np.float32(q) * np.clip(m, 0, 1)[..., None]
+    over = [np.zeros((h, w, 3), np.float32), np.zeros((h, w), np.float32), False]                                      # the wear alone, to go over what is painted on the board
+    def lay(col, q, m):
+        m = np.clip(m, 0, 1)
+        if over[2]: over[0] = over[0] * (1 - m)[..., None] + np.float32(q) * m[..., None]; over[1] = over[1] * (1 - m) + m
+        return _lay(col, q, m)
+    _lay = lambda col, q, m: col * (1 - np.clip(m, 0, 1)[..., None]) + np.float32(q) * np.clip(m, 0, 1)[..., None]
     amt = (.55, 1, 1.5)[level - 1]
     col = col * (1 + .045 * amt * noise(26) + .035 * amt * noise(7) + .02 * amt * noise(1.2))[..., None]           # handled unevenly, and a little grain
     bare = np.broadcast_to(np.float32((214, 176, 128)), col.shape).copy() * (1 + .05 * noise(3) + .05 * noise(1))[..., None]    # what is under the paint: brown board, or wood with its grain
@@ -40,6 +46,7 @@ def make(team, kind):
     near = np.minimum.reduce([np.hypot(u - p, v - q) for p, q in ((8, 8), (192, 8), (8, 259), (192, 259))])
     n = .6 * noise(9) + .5 * noise(3.2) + .3 * noise(1.4); reach = (1.2 + 7 * np.exp(-(near / 30) ** 2)) * amt      # rubbed most at the corners
     rub = np.clip((reach + 2.6 * amt * n + 1.3 * grain - d) / 1.5, 0, 1) * np.clip(1.2 - d / 26, 0, 1); lip = np.clip(cv2.GaussianBlur(rub, (0, 0), 2.2) * 2 - rub, 0, 1) * (1 - rub); col = lay(col, c * .55, lip * .45); col = lay(col, bare, rub * .94)
+    over[2] = True
     def stroke(n, long, wide, q, op, bend=.12, lean=None):
         nonlocal col
         for _ in range(n):
@@ -56,8 +63,11 @@ def make(team, kind):
     for p in [] if wood else FOLD[kind]: fold(*p)
     for px, py, size in [] if wood else PEEL[kind]:                                                                    # peeled: bare board with a torn, whitish rim
         e = np.hypot(u - px, (v - py) * 1.15) + size * (.16 * noise(13) + .07 * noise(4)); col = lay(col, c * .4, np.clip((size + 3.4 - e) / 3, 0, 1) * .45); col = lay(col, PAPER, np.clip((size + 1 - e) / 1.1, 0, 1) * .5); col = lay(col, bare * .62 + b * .38, np.clip((size - 1 - e) / 1.4, 0, 1) * .8)
+    over[2] = False
     if not wood:                                                                                                        # a mark left by a cup, and smudges
         r = np.hypot(u - (52, 150, 30, 178, 96, 60)[kind], v - (214, 236, 20, 200, 262, 226)[kind]); col = lay(col, c * .5, np.exp(-((r - 47) / 2.6) ** 2) * np.clip(.35 + .5 * noise(20), 0, 1) * .3 * (level - 1)); col = lay(col, c * .45, np.clip(noise(30) - 1, 0, 1) * .3)
+    over[2] = False
+    if WEAR: return np.dstack([(over[0] / np.maximum(over[1], 1e-3)[..., None])[..., ::-1].clip(0, 255), over[1] * out]).astype(np.uint8)
     # no outline: the piece's own thickness instead, lit from above: a light upper edge, a shaded lower one
     s = cv2.GaussianBlur(np.pad(out, 20).astype(np.float32) / 255, (0, 0), 1.5 * K); gy = cv2.Sobel(s, cv2.CV_32F, 0, 1)[20:-20, 20:-20]; gx = cv2.Sobel(s, cv2.CV_32F, 1, 0)[20:-20, 20:-20]; lit = (gy * .85 + gx * .5) * K * 1.3
     col = lay(col, (255, 240, 220), np.clip(lit, 0, 1) * .5); col = lay(col, c * .3, np.clip(-lit, 0, 1) * .62)
@@ -65,7 +75,9 @@ def make(team, kind):
     shade = np.clip(np.maximum(sh(1.6, 0, .6, .85), sh(4, 1.5, 3.5, .62)), 0, 1); a = m + shade * (1 - m); col = (col * m[..., None] + np.float32((26, 0, 4)) * (shade * (1 - m))[..., None]) / np.maximum(a, 1e-4)[..., None]
     return np.dstack([col[..., ::-1].clip(0, 255), a * 255]).astype(np.uint8)
 if __name__ == '__main__':
-    if sys.argv[2:] in ([], ['sheet']):
+    if WEAR:
+        for t in TOP: cv2.imwrite(f'{sys.argv[1]}/wear-{t}.webp', np.hstack([cv2.resize(make(t, i), (448, 706), interpolation=cv2.INTER_AREA) for i in range(6)]), [cv2.IMWRITE_WEBP_QUALITY, 80])
+    elif sys.argv[2:] in ([], ['sheet']):
         for t in TOP: cv2.imwrite(f'{sys.argv[1]}/cards-{t}.webp', np.hstack([cv2.resize(make(t, i), (448, 706), interpolation=cv2.INTER_AREA) for i in range(6)]), [cv2.IMWRITE_WEBP_QUALITY, 88])
     else:
         for l in sys.argv[2:]:
