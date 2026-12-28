@@ -661,9 +661,10 @@ export class GameView {
     const hand = this.$('.hand'), box = this.$('.chest-box');
     box.addEventListener('wheel', (ev) => {
       ev.preventDefault();
-      this.slideHand((this.handPos || 0) + (ev.deltaX || ev.deltaY) / 120);
+      if (!this.wheeling) this.flicked = Math.round(this.handPos || 0);
+      this.wheeling = true; this.slideHand((this.handPos || 0) + (ev.deltaX || ev.deltaY) / 120); this.flick();
       clearTimeout(this.wheelTimer);
-      this.wheelTimer = setTimeout(() => this.slideHand(Math.round(this.handPos)), 160);
+      this.wheelTimer = setTimeout(() => { this.wheeling = false; this.slideHand(Math.round(this.handPos)); this.flick(); }, 160);
     }, { passive: false });
     box.addEventListener('pointerdown', (ev) => {
       this.tapDone = false;
@@ -677,11 +678,13 @@ export class GameView {
         ev.preventDefault();
         d.speed = 0.6 * (d.speed || 0) + 0.4 * (ev.clientX - d.lastX) / Math.max(1, ev.timeStamp - d.lastT); // px per ms
         d.lastX = ev.clientX; d.lastT = ev.timeStamp;
-        return this.slideHand(d.pos - (ev.clientX - d.slideX) / this.handStep);
+        this.slideHand(d.pos - (ev.clientX - d.slideX) / this.handStep);
+        return this.flick();
       }
       if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
         const k = Math.round(this.handPos || 0) + 1, one = hand.querySelectorAll('.card')[k]; // a card that is in the open, in no stack
         d.pos = one && !one.classList.contains('selected') ? Math.min(this.handEnd, Math.max(0, k - new DOMMatrix(getComputedStyle(one).transform).m41 / this.handStep)) : this.handPos || 0; // may still be gliding: carry on from what is seen
+        this.flicked = Math.round(d.pos);
         d.sliding = true; d.slideX = d.lastX = ev.clientX; d.lastT = ev.timeStamp;
         hand.classList.add('sliding');
       }
@@ -719,13 +722,24 @@ export class GameView {
     else if (el.closest('.draw-btn')) this.onDraw();
   }
 
+  // The sound of the cards going from one stack to the other: one for each that has passed since the last. over: ms they take to get there.
+  flick(over = 0) {
+    const pos = this.handPos || 0, was = this.flicked ?? 0, n = Math.round(pos) - was;
+    if (Math.abs(pos - was) < 0.6 || !n) return; // a finger that trembles halfway is not heard
+    this.flicked = Math.round(pos); const now = performance.now(), many = Math.abs(n);
+    for (let i = 0; i < many; i++) {
+      const at = Math.max(now + over * (i + 0.3) / many, (this.flickAt || 0) + 55); this.flickAt = at;
+      sfx('flick', { wait: at - now, rate: n > 0 ? 1.04 : 0.94 }); // back onto the pile it comes from is a touch lower
+    }
+  }
+
   // Finger lifted after sliding the hand: glide on a little, then settle on a whole card.
   endSlide(ev) {
     const d = this.swipe;
     if (!d?.sliding || d.id !== ev.pointerId) return;
     this.$('.hand').classList.remove('sliding');
     const flick = ev.timeStamp - d.lastT < 80 ? (d.speed || 0) * 180 / this.handStep : 0;
-    this.slideHand(Math.round(this.handPos - flick));
+    this.slideHand(Math.round(this.handPos - flick)); this.flick(200);
     this.suppressClick = true;
     setTimeout(() => { this.suppressClick = false; }, 50);
   }

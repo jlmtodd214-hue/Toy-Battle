@@ -1,4 +1,4 @@
-"""The game's sounds, one after another in a single file: assets/sounds3.mp3, and where each one is: js/sounds.js.
+"""The game's sounds, one after another in a single file: assets/sounds4.mp3, and where each one is: js/sounds.js.
   python3 tools/sounds.py <folder with the unpacked recordings>
 Recordings, all CC0, from opengameart.org: Kenney's "54 Casino sound effects", "50 RPG sound effects" and "Interface sounds"
 (folders kenney_casino-audio, RPGsounds_Kenney, iface), rubberduck's "100 CC0 SFX" (100-CC0-SFX_0) and "12 coin sound effects" (coin).
@@ -51,7 +51,8 @@ SOUNDS={ # name: the sound (or several, played in turn), how loud its strongest 
  'turn':([mix((bell(N(79),.7),.8,0),(bell(N(84),1.),1,.13))],.14),
  'win':([win()],.24),'lose':([lose()],.17),
  'roll':([rec('dice-shake-3',hi=8000,cut=1.35)],.15),'stop':([mix((rec('die-throw-4',cut=.3),1,0),(thud(150),.4,0))],.24),
- 'land':([mix((rec(b,.86,hi=2600,cut=.3),1,0),(thud(f),.85,0),(rec('card-place-2',.8,hi=4500,cut=.15),.2,.004)) for b,f in (('bookPlace2',150),('bookPlace3',138))],.24)} # a drawn card drops into the chest
+ 'land':([mix((rec(b,.86,hi=2600,cut=.3),1,0),(thud(f),.85,0),(rec('card-place-2',.8,hi=4500,cut=.15),.2,.004)) for b,f in (('bookPlace2',150),('bookPlace3',138))],.24), # a drawn card drops into the chest
+ 'flick':([mix((rec(a,r,lo=220,hi=6500,cut=.12),1,0),(rec(c,.95,lo=160,hi=4500,cut=.07),.22,.035)) for a,r,c in (('card-slide-2',1.,'card-place-4'),('card-slide-5',.94,'card-place-2'),('card-slide-8',.97,'card-place-1'))],.075)} # swiping: one card slides off a stack and onto the other
 def room(a): # a touch of the room around it
     o=np.r_[a,np.zeros(int(.07*SR))]
     for t,g in ((.011,.13),(.019,.10),(.031,.07),(.047,.045)): i=int(t*SR);o[i:i+len(a)]+=a*g
@@ -66,7 +67,7 @@ for name,(takes,level) in SOUNDS.items():
         where[name].append([round(at/SR,4),round(len(a)/SR,3)]);out+=[a,np.zeros(int(GAP*SR))];at+=len(a)+int(GAP*SR)
         print(f'{name:6s} {len(a)/SR:5.2f} s  peak {abs(a).max():.2f}')
 a=np.concatenate(out);enc=lambda x,f:subprocess.run(['ffmpeg','-y','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-b:a','112k',f],input=x.astype(np.float32).tobytes(),check=True)
-enc(a,'assets/sounds3.mp3')
-open('js/sounds.js','w').write('// Made by tools/sounds.py: where each sound is in assets/sounds3.mp3, in seconds from its beginning: [start, length]. MARK: when the short tone at the front comes.\n'
+enc(a,'assets/sounds4.mp3')
+open('js/sounds.js','w').write('// Made by tools/sounds.py: where each sound is in assets/sounds4.mp3, in seconds from its beginning: [start, length]. MARK: when the short tone at the front comes.\n'
  f'export const MARK = {MARK};\nexport const WHERE = {{\n'+''.join(f"  {k}: {json.dumps(v)},\n" for k,v in where.items())+'};\n')
 print('all',round(len(a)/SR,1),'s')
