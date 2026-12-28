@@ -1355,7 +1355,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .hud-top:has(.sniping) .rim-coins i, .hud-top:has(.sniping .card-back:nth-child(5)) .rim-info { display: none; } .hud-top:has(.sniping) .rim-coins .coin-count { margin-left: 0; }
 .hud-top:has(.sniping) .rim-cards { margin-right: 4px; } .hud-top:has(.sniping .card-back:nth-child(5)) .rim-cards { flex: 1 1 0; min-width: 0; }
 .game .op-rack.sniping { width: 100%; height: auto; justify-content: center; gap: 7px; padding-top: 10px; }
-.game .op-rack.sniping .card-back { flex: 0 1 32px; width: 32px; height: auto; aspect-ratio: 10 / 13; margin: 0; box-shadow: none; filter: drop-shadow(0 0 .8px var(--gold)) drop-shadow(0 0 .8px var(--gold)) drop-shadow(0 0 1px var(--gold)) drop-shadow(0 2px 2px #000a); }
+.game .op-rack.sniping .card-back { flex: 0 1 32px; width: 32px; height: auto; aspect-ratio: 10 / 13; margin: 0; box-shadow: none; filter: drop-shadow(1.1px 0 0 #fffbe6) drop-shadow(-1.1px 0 0 #fffbe6) drop-shadow(0 1.1px 0 #fffbe6) drop-shadow(0 -1.1px 0 #fffbe6) drop-shadow(0 0 3px #ffc21f) drop-shadow(0 2px 2px #000a); } /* nearly white: gold is lost between red cards and brown wood */
 .game .op-rack.sniping .card-back::after { content: ''; position: absolute; inset: -16px -3.5px -14px; }
 .game .op-rack.sniping .card-back.locked { transform: none; animation: none; filter: grayscale(.7); opacity: .4; }
 /* room for the tabs of the row below */
