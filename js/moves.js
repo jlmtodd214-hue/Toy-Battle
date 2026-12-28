@@ -137,9 +137,9 @@ function blasted(view, e, from, s, stack) {
     card.firstChild.animate([{ opacity: 1 }, { offset: .35, opacity: 1 }, { offset: .3501, opacity: 0 }, { opacity: 0 }], t); card.lastChild.animate([{ opacity: 0 }, { offset: .35, opacity: 0 }, { offset: .3501, opacity: 1 }, { opacity: 1 }], t); turn(card.firstChild, 1, 0); turn(card.lastChild, 0, 1);
   }
   // the cards beside it close up only once it is gone
-  if (mine && from.at >= 0) [...view.root.querySelectorAll('.hand .card')].slice(from.at).forEach((c) => {
-    const x = c.style.getPropertyValue('--x') || '0px', was = `translateX(calc(${x} + ${view.handStep}px))`;
-    c.animate([{ transform: was }, { offset: .55, transform: was, easing: soft }, { transform: `translateX(${x})` }], { duration: 620, delay: wait, fill: 'backwards' });
+  if (mine && from.at >= 0) [...view.root.querySelectorAll('.hand .card')].slice(from.at).forEach((c, i) => {
+    const lie = (p) => { const s = view.handSpot(p); return `translateX(${s.x}px) translateY(${s.y}px) rotate(${s.r}deg)`; }, p = from.at + i - view.handPos, was = lie(p + 1);
+    c.animate([{ transform: was }, { offset: .55, transform: was, easing: soft }, { transform: lie(p) }], { duration: 620, delay: wait, fill: 'backwards' });
   });
   slot?.animate([{ opacity: 0 }, { opacity: 0 }], wait + OUT - 20);
   // "Your turn!" comes up when all this is over, unless you have already gone on

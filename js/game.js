@@ -370,13 +370,14 @@ export class GameView {
     this.fitBoard();
   }
 
-  // Lay the cards out in one row inside the chest: four show in full, the rest wait behind the right wall,
-  // and the row slides sideways (handPos = how many cards have gone past on the left).
+  // Lay the cards out in one row inside the chest: four show in full, the rest wait in a tight stack under the fourth,
+  // and those gone past in another under the first.
+  // Sliding the row deals them from one stack to the other (handPos = how many cards have gone past on the left).
   layoutHand() {
     const hand = this.$('.hand'), cards = [...hand.querySelectorAll('.card')], u = this.$('.chest-box').offsetWidth / 1229;
     this.handEnd = Math.max(0, cards.length - HAND_SHOWN);
     this.handStep = CARD_STEP * u;
-    cards.forEach((c, i) => c.style.setProperty('--x', `${(i * this.handStep).toFixed(1)}px`));
+    hand.classList.toggle('many', this.handEnd > 0);
     this.slideHand(this.handPos);
   }
 
@@ -386,12 +387,23 @@ export class GameView {
     if (b > pos + HAND_SHOWN - 1 || a < pos) this.slideHand(Math.min(a, Math.max(0, b - HAND_SHOWN + 1)));
   }
 
-  // Runs on every frame of a swipe: only moves the finished row, so nothing is measured or redrawn.
+  // Where the card at a place in the row lies (0 is the first in view): from the fourth on each peeks out a little less.
+  handSpot(p) {
+    if (p < 0) { const peek = (-p) ** 0.8; return { x: -1.9 * peek, y: -2.4 * peek, r: -0.5 * peek, deep: -p }; }
+    const deep = Math.max(0, p - HAND_SHOWN + 1), peek = deep ** 0.8;
+    return { x: Math.min(p, HAND_SHOWN - 1) * this.handStep + 3.1 * peek, y: -2.4 * peek, r: 0.7 * peek, deep };
+  }
+
+  // Runs on every frame of a swipe: only moves the finished cards, so nothing is measured or redrawn.
   slideHand(pos) {
     this.handPos = Math.min(this.handEnd, Math.max(0, pos || 0));
     const hand = this.$('.hand');
-    hand.style.transform = `translate3d(${(-this.handPos * this.handStep).toFixed(1)}px,0,0)`;
-    hand.parentNode.classList.toggle('past', this.handPos > 0.02); // cards fade out beside the draw pile
+    [...hand.children].forEach((c, i) => {
+      if (!c.classList.contains('card')) return;
+      const { x, y, r, deep } = this.handSpot(i - this.handPos), st = c.style;
+      st.setProperty('--x', `${x.toFixed(1)}px`); st.setProperty('--y', `${y.toFixed(1)}px`); st.setProperty('--r', `${r.toFixed(2)}deg`); st.setProperty('--z', deep > 0 ? (i < this.handPos ? i - 9 : -i) : 1);
+      c.classList.toggle('under', deep > 0.5);
+    });
   }
 
   // Zoom the board so the playable area fills the space between the HUD and the tray.
@@ -668,7 +680,8 @@ export class GameView {
         return this.slideHand(d.pos - (ev.clientX - d.slideX) / this.handStep);
       }
       if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
-        d.pos = -new DOMMatrix(getComputedStyle(hand).transform).m41 / this.handStep; // may still be gliding: carry on from what is seen
+        const k = Math.round(this.handPos || 0) + 1, one = hand.querySelectorAll('.card')[k]; // a card that is in the open, in no stack
+        d.pos = one && !one.classList.contains('selected') ? Math.min(this.handEnd, Math.max(0, k - new DOMMatrix(getComputedStyle(one).transform).m41 / this.handStep)) : this.handPos || 0; // may still be gliding: carry on from what is seen
         d.sliding = true; d.slideX = d.lastX = ev.clientX; d.lastT = ev.timeStamp;
         hand.classList.add('sliding');
       }
@@ -743,11 +756,11 @@ export class GameView {
     const x = (parseFloat(card.style.getPropertyValue('--x')) || 0) + (now < 0 ? 0 : Math.sign(cards.indexOf(card) - now) * 5);
     const at = (y, scale, turn) => `translateX(${x}px) translateY(${y}px) scale(${scale}) rotate(${turn}deg)`;
     this.putting = card.animate([
-      { transform: pose, zIndex: 1, easing: 'ease-out' },
-      { transform: at(new DOMMatrix(pose).f - 4, 1.13, -4.5), zIndex: 1, offset: 0.24, easing: 'cubic-bezier(.5, 0, .8, .6)' },
-      { transform: at(3, 0.97, 1), zIndex: 1, offset: 0.66, easing: 'ease-out' },
-      { transform: at(-2, 1.012, 0), zIndex: 1, offset: 0.83, easing: 'ease-in-out' },
-      { transform: at(0, 1, 0), zIndex: 1 },
+      { transform: pose, zIndex: 3, easing: 'ease-out' },
+      { transform: at(new DOMMatrix(pose).f - 4, 1.13, -4.5), zIndex: 3, offset: 0.24, easing: 'cubic-bezier(.5, 0, .8, .6)' },
+      { transform: at(3, 0.97, 1), zIndex: 3, offset: 0.66, easing: 'ease-out' },
+      { transform: at(-2, 1.012, 0), zIndex: 3, offset: 0.83, easing: 'ease-in-out' },
+      { transform: at(0, 1, 0), zIndex: 3 },
     ], 440);
   }
 
