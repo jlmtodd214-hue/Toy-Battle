@@ -87,6 +87,11 @@ const backBtn = (to = 'home') => `<button class="icon-btn" data-nav="${to}" aria
 // --------------------------------------------------------------- home
 let updateReady = false;
 const useUpdate = () => { if (updateReady && app.querySelector('.title-art')) location.reload(); };
+// falling snow behind the map, for the holidays: the bigger (nearer) a flake, the faster it falls
+const snow = () => Array.from({ length: 40 }, (_, i) => {
+  const near = ((i * 11) % 40) / 39, r = Math.random, size = 4 + 7 * near ** 1.6, fall = 17 - 8 * near + 2 * r();
+  return `<b style="left:${((i + r()) / 40 * 100).toFixed(1)}%;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;--o:${(.62 + .33 * near).toFixed(2)};animation-duration:${fall.toFixed(1)}s;animation-delay:-${(r() * fall).toFixed(1)}s"><i style="animation-duration:${(2.8 + 2.4 * r()).toFixed(1)}s;animation-delay:-${(r() * 5).toFixed(1)}s"></i></b>`;
+}).join('');
 let lastMode = 'msg'; // the kind of game chosen on the home screen: Message whenever the app is opened
 function home() {
   if (updateReady) return location.reload();
@@ -95,7 +100,7 @@ function home() {
   const waiting = Object.values(Msg.all()), turns = waiting.filter((g) => g.state.phase !== 'over' && g.state.current === g.myColor).length;
   let mode = modes.some(([m]) => m === lastMode) ? lastMode : 'msg', at = Math.max(0, choices.indexOf(store.get('tt.map') || 'fort2d'));
   const el = screen(`
-    <div class="hm-bg" aria-hidden="true"></div>
+    <div class="hm-bg" aria-hidden="true">${snow()}</div>
     <header class="topbar"><button class="icon-btn" data-nav="rules" aria-label="How to play">${icon('book')}</button><h1 class="logo title-art">Toybox <span>Tactics</span></h1><button class="icon-btn gear" data-nav="settings" aria-label="Settings">${icon('gear')}</button></header>
     <div class="hm-stage">
       <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${ART[id] || id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${ART[id] || id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
