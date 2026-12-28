@@ -1,0 +1,5 @@
+.pad:not(.off) .pq, .pad:not(.off) .pc, .pad .ps { animation: none !important; }
+.pad:not(.off) .pad-ring { animation: padPlop .58s both !important; }
+.pad:not(.off) .pad-shade { animation: padShade .27s both !important; }
+.pad:not(.off) .pad-glow { animation: padIn .6s .25s both !important; }
+@keyframes padPlop { 0% { transform: translateY(-80%) scale(1.14); opacity: 0; animation-timing-function: cubic-bezier(.5, .1, .95, .6); } 16% { opacity: 1; } 46% { transform: translateY(2%) scale(1.07, .88); opacity: 1; animation-timing-function: cubic-bezier(.2, .7, .5, 1); } 66% { transform: translateY(-8%) scale(.99, 1.02); animation-timing-function: ease-in; } 84% { transform: translateY(.8%) scale(1.02, .97); } 100% { transform: none; opacity: 1; } }
