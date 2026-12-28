@@ -2,11 +2,11 @@
 import * as E from './engine.js';
 import { hasWin, playWin, winReady } from './win.js';
 import { MAPS, SPECIALS, specialName } from './maps.js';
-import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, FLAT_DEFS, W as IMG_W, H as IMG_H } from './board.js';
+import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, W as IMG_W, H as IMG_H } from './board.js';
 import { playShow } from './show.js';
 import { lastTurn } from './replay.js';
 import { between, change, calm } from './moves.js';
-import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
+import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
 
@@ -75,7 +75,7 @@ export class GameView {
     if (see) this.playTurn(see, null, { wait: 900 });
     this.render();
     // have every portrait ready before a message needs it, and both rings before a toy lands
-    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].map((t) => cardArtSrc(t, c))).concat('assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp').filter(Boolean)
+    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat('assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp').filter(Boolean)
       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; }); });
     this.stopSprites = playSprites(this.$('.bl-dyn'));
     this.warmTimer = setTimeout(() => this.warm(), 2500);
@@ -98,7 +98,6 @@ export class GameView {
   shell() {
     return `
     <div class="game">
-      <svg class="flat-defs" width="0" height="0" aria-hidden="true"><defs>${FLAT_DEFS}</defs></svg>
       <header class="hud hud-top"></header>
       <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div><div class="bl-fx"></div><div class="bl-air"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
       <footer class="hand-area chest">
@@ -336,7 +335,7 @@ export class GameView {
     const canDraw = this.myTurn && !s.pending && E.canDraw(s, me);
     const n = E.drawableCount(s, me, 2);
     this.$('.draw-btn').className = `draw-btn ${me} ${canDraw ? '' : 'disabled'}`;
-    patch(this.$('.draw-btn'), `<div class="db-card">${[2, 1, 0].filter((i) => !i || P[me].reserve.length > i).map((i) => cardBackHTML(me, false, -1, P[me].reserve.length + 5 * i)).join('')}<b>+${n || 2}</b></div><small>${P[me].reserve.length} left</small>`);
+    patch(this.$('.draw-btn'), `<div class="db-card">${[2, 1, 0].filter((i) => !i || P[me].reserve.length > i).map((i) => cardBackHTML(me, false, -1, P[me].reserve.length + 5 * i)).join('')}<u style="--v:${P[me].reserve.length % 6}">${piece('wear')}</u><b>+${n || 2}</b></div><small>${P[me].reserve.length} left</small>`);
 
     // hand
     const hand = this.$('.hand');

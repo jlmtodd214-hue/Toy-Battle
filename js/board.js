@@ -338,36 +338,30 @@ export function renderWind(m, flip) {
   return `<div class="flow" aria-hidden="true"><div class="wind${flip ? ' back' : ''}" style="left:0;top:${pc(T, W)};width:100%;height:${pc(H, W)}">${plants}<div class="gust">${veils}</div>${flags}<img src="${img(`${flip ? 'b' : 'r'}-over`)}" alt="" style="top:${pc(-40 - T, H)};height:${pc(1640, H)}"><div class="gust">${weed}</div></div></div>`;
 }
 
-// ---- discarded cards: the hand card on its piece of worn board (.piece), redrawn in plain SVG (same geometry as the hand card's CSS, laid out in a
+// ---- discarded cards: the hand card on its piece of worn board (.cboard), redrawn in plain SVG (same geometry as the hand card's CSS, laid out in a
 // 90 x 120 box). Plain SVG draws identically in every browser.
 const CARD_W = 112, CARD_H = 149;
-export const FLAT_DEFS = `
-  <radialGradient id="fc-panel" gradientUnits="userSpaceOnUse" cx="45" cy="39.1" r="66.5"><stop offset="0" stop-color="#fbf6ea"/><stop offset=".62" stop-color="#e3dccd"/><stop offset="1" stop-color="#b3a996"/></radialGradient>
-  <linearGradient id="fc-pin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".4"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
-  <linearGradient id="fc-fx" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d7dce3"/></linearGradient>
-  <filter id="fc-ds" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.4"/><feOffset dy="2" result="o"/><feFlood flood-color="#000" flood-opacity=".33"/><feComposite in2="o" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
-// part: 'under' = what lies behind the picture, 'over' = what lies in front of it (see flatCardImg)
-function flatCardSVG(id, part) {
+// the number, the name and the ability, which lie in front of the picture (see flatCardImg)
+function flatCardSVG(id) {
   const t = +id[1];
-  const badge = t === 0 ? `<path d="${DUCK_PATH}" transform="translate(36 -16) scale(.75)" fill="#fff" stroke="#0b1024" stroke-width="1.6" stroke-linejoin="round"/>`
-    : `<text x="45" y="-2" text-anchor="middle" font-size="17" fill="#fff" stroke="#0b1024" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`;
-  const fx = t === 7 ? '' : `<g filter="url(#fc-ds)"><rect x="63.5" y="72.5" width="19" height="19" rx="5.5" fill="url(#fc-fx)" stroke="#000" stroke-opacity=".47"/><g transform="translate(64 73) scale(${(18 / 24).toFixed(4)})">${effectIconInner(t)}</g></g>`;
-  const under = `<rect x="9" y="9" width="72" height="86" rx="6" fill="url(#fc-panel)"/><rect x="9" y="9" width="72" height="8" rx="6" fill="url(#fc-pin)"/>`;
+  const badge = t === 0 ? `<path d="${DUCK_PATH}" transform="translate(36 -16) scale(.75)" fill="#fcefd4"/>`
+    : `<text x="45" y="-2" text-anchor="middle" font-size="17" fill="#fcefd4" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`;
+  const fx = t === 7 ? '' : `<g><rect x="63.5" y="72.5" width="19" height="19" rx="5" fill="#f1e4c8" stroke="#4a3326" stroke-width="1.5"/><g transform="translate(64 73) scale(${(18 / 24).toFixed(4)})">${effectIconInner(t)}</g></g>`;
   const over = `${badge}
-    <text x="45" y="110" text-anchor="middle" font-size="14" fill="#fff" stroke="#000" stroke-opacity=".55" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round" font-family="'Lilita One', Nunito, sans-serif">${TROOPS[t].name}</text>
+    <text x="45" y="110" text-anchor="middle" font-size="14" fill="#fcefd4" font-family="'Lilita One', Nunito, sans-serif">${TROOPS[t].name}</text>
     ${fx}`;
-  return `<g transform="scale(${(CARD_W / 90).toFixed(4)}) translate(-45 -60)">${part === 'under' ? under : over}</g>`;
+  return `<g transform="scale(${(CARD_W / 90).toFixed(4)}) translate(-45 -60)">${over}</g>`;
 }
-// The same flat card on its own, for the discard columns (needs FLAT_DEFS on the page). Its picture is an ordinary
-// <img> between two drawings: Safari could leave a picture inside a drawing blank when it was added during a game.
+// The same flat card on its own, for the discard columns. Its picture is an ordinary
+// <img> under the drawing: Safari could leave a picture inside a drawing blank when it was added during a game.
 export function flatCardImg(id) {
   const t = +id[1], color = id[0] === 'r' ? 'red' : 'blue', art = cardArtInfo(t, color), z = art?.zoom || 1, k = 1.14 * z;
-  const svg = (part) => `<svg viewBox="${-CARD_W / 2} ${-CARD_H / 2} ${CARD_W} ${CARD_H}" aria-hidden="true">${flatCardSVG(id, part)}</svg>`;
+  const svg = `<svg viewBox="${-CARD_W / 2} ${-CARD_H / 2} ${CARD_W} ${CARD_H}" aria-hidden="true">${flatCardSVG(id)}</svg>`;
   // the picture's place in the 90 x 120 card (scaled 1.14 about (45,76), a zoomed one also about its 22% line), and the
   // box that trims it on the frame's side
   const x = 45 - 40 * k + (z === 1 ? 1.14 * .8 * (art?.dx || 0) : 0), y = 76 + 1.14 * (27.24 - 20.24 * z - 76), box = art?.sides ? [5.8, -65, 145, 181] : [-55, -65, art ? 139.2 : 200, 181];
   const pct = (v, of) => `${(100 * v / of).toFixed(2)}%`;
-  return `${piece()}${svg('under')}<div class="dart" style="left:${pct(box[0], 90)};top:${pct(box[1], 120)};width:${pct(box[2], 90)};height:${pct(box[3], 120)}"><img src="${art ? art.src : src(t, color)}" alt="" style="left:${pct(x - box[0], box[2])};top:${pct(y - box[1], box[3])};width:${pct(80 * k, box[2])};height:${pct(92 * k, box[3])}"></div>${art ? piece(art.sides ? 'front sides' : 'front') : ''}${svg('over')}`;
+  return `${piece()}<i class="board-in"></i><div class="dart" style="left:${pct(box[0], 90)};top:${pct(box[1], 120)};width:${pct(box[2], 90)};height:${pct(box[3], 120)}"><img src="${art ? art.src : src(t, color)}" alt="" style="left:${pct(x - box[0], box[2])};top:${pct(y - box[1], box[3])};width:${pct(80 * k, box[2])};height:${pct(92 * k, box[3])}"></div>${art ? piece(art.sides ? 'front sides' : 'front') : ''}${svg}${piece('wear')}`;
 }
 
 // On a map seen straight down the toys are still seen at an angle: lay their disc back to match, a little lower

@@ -65,10 +65,13 @@ const CARD_ART = {
 // Path of a look's still card picture for this team, or null when it has none.
 export const cardArtSrc = (type, color = 'red') => CARD_ART[slot(type).look]?.[color] || null;
 
+// The same picture painted on the card's board (tools/render/painted.py): hand cards and discards
+export const paintedSrc = (type, color = 'red') => cardArtSrc(type, color)?.replace('.webp', '-brush.webp') || null;
+
 // Still card picture and its overlap options (sides / zoom / dx) for the 2D boards.
 export function cardArtInfo(type, color = 'red') {
   const a = CARD_ART[slot(type).look], f = a?.[color];
-  return f ? { src: f, sides: !!a.sides, zoom: a.zoom || 0, dx: a.dx || 0 } : null;
+  return f ? { src: paintedSrc(type, color), sides: !!a.sides, zoom: a.zoom || 0, dx: a.dx || 0 } : null;
 }
 
 export function cardArtImg(type, color = 'red') {
@@ -77,7 +80,7 @@ export function cardArtImg(type, color = 'red') {
   // zoom: show the picture larger (anchored near its upper middle so the head stays in view)
   const st = [a?.dx ? `translate:${a.dx}% 0` : '', a?.zoom ? `scale:${a.zoom};transform-origin:50% 22%` : ''].filter(Boolean).join(';');
   // sides: the picture may overlap the frame on the right as well as the left (still trimmed at the bottom)
-  return f ? `<img class="troop-art card-img${a.sides ? ' sides' : ''}" src="${f}" alt="" draggable="false"${st ? ` style="${st}"` : ''}>` : '';
+  return f ? `<img class="troop-art card-img${a.sides ? ' sides' : ''}" src="${paintedSrc(type, color)}" alt="" draggable="false"${st ? ` style="${st}"` : ''}>` : '';
 }
 
 export function troopArt(type, color, cls = '') {
@@ -137,7 +140,7 @@ export const effectIconInner = (t) => ICON[t];
 
 // The piece of worn board a card is printed on (assets/ui/cards-*.webp): six of them, each worn in its own way.
 // A toy's three copies get three different ones, and each card keeps its own.
-export const piece = (cls = '') => `<i class="piece ${cls}"><i></i></i>`;
+export const piece = (cls = '') => `<i class="cboard ${cls}"><i></i></i>`;
 export const wear = (id) => (+id[1] + 'abc'.indexOf(id[2])) % 6;
 
 // Small white duck silhouette used instead of a number for the wild card (strength 0).
@@ -153,7 +156,7 @@ export function cardHTML(id, { count = 1, locked = false, extraClass = '', still
   const tr = TROOPS[t];
   return `
   <div class="card ${color} ${locked ? 'locked' : ''} ${cardArtImg(t, color) ? 'has-img' : ''} ${extraClass}" data-id="${id}" data-type="${t}" style="--v:${wear(id)}">
-    ${piece()}${piece('front')}
+    ${piece()}${piece('front')}${piece('wear')}
     <div class="card-badge">${badgeHTML(t)}</div>
     <div class="card-art">${cardArtImg(t, color) || troopArt(t, color, still ? '' : 'idle')}</div>
     <div class="card-name">${tr.name}</div>
