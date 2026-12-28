@@ -234,6 +234,9 @@ SK_LIFT = [(0, 0), (.08, 0), (.13, -8), (.24, 44), (.285, 48), (.33, -16), (.36,
 SK_TURN = [(0, 0), (.08, 0), (.13, -10), (.24, 2), (.285, 8), (.33, -84), (.36, -108), (.43, -96), (.52, 0), (.57, 38), (.61, 88), (.635, 78), (.67, 46), (.71, 88), (.735, 78), (.8, 40), (.88, -6), (.94, 0), (1, 0)]
 SK_LEAN = [(0, 0), (.08, 0), (.24, 1), (.285, 1.1), (.34, -1.1), (.43, -.8), (.52, 0), (.59, .25), (.615, -.35), (.67, .2), (.715, -.35), (.78, 0), (1, 0)]
 SK_BASH = [(0, 0), (.2, 0), (.285, .5), (.345, -.6), (.5, 0), (.57, -.35), (.605, -.4), (.625, 1), (.67, -.35), (.705, -.4), (.725, 1), (.78, -.3), (.86, 0), (1, 0)]
+# Skully stands on guard for a while between the slash and the shield: 17 frames more, 76 in all
+def later(keys, at=.525, by=17, n=56): return [(p * n / (n + by + 3), v) for p, v in keys if p < at] + [((.52 * n + by) / (n + by + 3), 0)] + [((p * n + by) / (n + by + 3) if p < 1 else 1, v) for p, v in keys if p > at]
+SK_LIFT, SK_TURN, SK_LEAN, SK_BASH = map(later, (SK_LIFT, SK_TURN, SK_LEAN, SK_BASH)); SK = {'over': [(9 / 76, 17.1 / 76)], 'at': ((34.3 + 17) / 76, (39.9 + 17) / 76)}
 # Hook stabs: 'aim' is where the blade points, 'thrust' how far the fist is pushed out along 'line', 'step' how far the toy lunges onto its front foot
 HK_AIM = [(0, 0), (.16, 0), (.2, 7), (.33, -86), (.42, -90), (.475, -88), (.62, -88), (.8, 5), (.88, -2), (.94, 0), (1, 0)]
 HK_THRUST = [(0, 0), (.16, 0), (.33, -100), (.42, -112), (.475, 122), (.5, 110), (.55, 116), (.62, 108), (.78, -8), (.88, 0), (1, 0)]
@@ -244,14 +247,14 @@ def fencer(toy, **more):
     for s in ('front', 'back'): T[s].update({'n': 56, 'breaths': 2, 'sway': .55, **more[s]})
     return T
 def still(T, side, n): p = T[side]['parts'][n]; T[side]['parts'][n] = (p[0], p[1], 0, *p[3:])  # the arm is moved otherwise now
-TOYS['skully2'] = fencer('skully', front={'nod': 1.3, 'lean': (26, 14), 'leans': SK_LEAN, 'sword': {
+TOYS['skully2'] = fencer('skully', front={'n': 76, 'breaths': 3, 'nod': 1.3, 'lean': (26, 14), 'leans': SK_LEAN, 'sword': {
     'arm': [(250, 470), (300, 480), (335, 505), (342, 470), (366, 484), (398, 487), (412, 498), (362, 562), (350, 605), (250, 612)], 'at': (383, 434), 'r': (34, 44), 'ball': 43,
     'hand': [(-115, 50), (110, 50), (215, 380), (290, 380), (290, 455), (252, 480), (262, 520), (255, 600), (292, 622), (292, 705), (100, 705), (-115, 560)], 'grip': (192, 578),
-    'edge': ((58, 104), (160, 470)), 'lift': SK_LIFT, 'wrist': SK_TURN, 'over': [(.16, .305)], 'behind': False, 'clang': ((.612, .712), (655, 415))}},
-  back={'nod': 1.3, 'lean': (-26, 14), 'leans': SK_LEAN, 'sword': {
+    'edge': ((58, 104), (160, 470)), 'lift': SK_LIFT, 'wrist': SK_TURN, 'over': SK['over'], 'behind': False, 'clang': (SK['at'], (655, 415))}},
+  back={'n': 76, 'breaths': 3, 'nod': 1.3, 'lean': (-26, 14), 'leans': SK_LEAN, 'sword': {
     'arm': [(508, 424), (532, 428), (558, 418), (572, 400), (595, 430), (625, 455), (668, 452), (666, 566), (642, 572), (594, 606), (556, 560), (535, 500), (512, 445)], 'at': (530, 386), 'r': (32, 40), 'ball': 38,
     'hand': [(638, 350), (690, 350), (740, 90), (900, 90), (900, 250), (815, 500), (790, 620), (722, 642), (625, 642), (625, 590), (648, 584), (666, 562), (670, 450), (638, 430)], 'grip': (716, 528),
-    'edge': ((815, 110), (745, 420)), 'lift': SK_LIFT, 'wrist': SK_TURN, 'over': [(.16, .305)], 'behind': True, 'clang': ((.612, .712), None)}})
+    'edge': ((815, 110), (745, 420)), 'lift': SK_LIFT, 'wrist': SK_TURN, 'over': SK['over'], 'behind': True, 'clang': (SK['at'], None)}})
 TOYS['hook2'] = fencer('hook', front={'n': 44, 'cell': 368, 'nod': 1.1, 'lean': (44, 10), 'leans': HK_LEAN, 'step': (-84, 16, 430), 'sword': {
     'arm': [(250, 512), (300, 533), (310, 522), (328, 565), (352, 600), (352, 628), (300, 652), (262, 642)], 'at': (345, 556), 'r': (36, 44),
     'hand': [(-115, 50), (110, 50), (200, 420), (264, 425), (264, 500), (254, 530), (262, 600), (268, 630), (302, 638), (302, 705), (60, 705), (-115, 500)], 'grip': (200, 598),
@@ -417,7 +420,7 @@ def swoosh(col, al, edge, cell, u, step, S, body):         # the light the blade
         w = np.clip(w * brim, 0, 1); pre = pre * (1 - w[..., None]) + np.float32(c) * w[..., None]; al = al + w * (1 - al)
     M, big = 36, 4; path = [edge(u - 2.6 * step * n / M) for n in range(M + 1)]; w = np.zeros((CELL * big, wide * big), np.float32)
     for n in range(M - 1, -1, -1):
-        (t1, f1, a1), (t2, f2, a2) = path[n], path[n + 1]; fast = np.clip((abs(a1 - a2) / (2.6 * step / M) - 14) / 22, 0, 1)   # turns so fast (radians in a loop)
+        (t1, f1, a1), (t2, f2, a2) = path[n], path[n + 1]; fast = np.clip((abs(a1 - a2) / (2.6 / M) - .25) / .39, 0, 1)   # turns so fast (radians in a loop)
         if fast > 0:
             q = n / M; in1, in2 = t1 + (f1 - t1) * (1 - q), t2 + (f2 - t2) * (1 - q - 1 / M); one = np.zeros_like(w)
             cv2.fillPoly(one, [np.array([cell(z) * big * 16 for z in (t1, t2, in2, in1)]).astype(np.int32)], 1, cv2.LINE_AA, 4); w = np.maximum(w, one * float(fast) * (1 - q) ** 1.2)
@@ -433,11 +436,11 @@ def swoosh(col, al, edge, cell, u, step, S, body):         # the light the blade
     star = lambda p, r, q: np.clip(np.exp(-np.abs(x - p[0]) / (r * .16) - np.abs(y - p[1]) / r) + np.exp(-np.abs(x - p[0]) / r - np.abs(y - p[1]) / (r * .16)), 0, 1) * q
     if 'clang' in S and S['clang'][1]:
         for z in S['clang'][0]:
-            v = (u - z) / .075
+            v = (u - z) / (4.2 * step)
             if 0 <= v < 1:
                 p = cell(np.float32(S['clang'][1]) + [PX, 60]); q = 1 - v; lay(np.exp(-((x - p[0]) ** 2 + (y - p[1]) ** 2) / 260) * .9 * q, (110, 215, 255)); lay(star(p, 21 * (.6 + v), min(1, q * 1.4)), (225, 250, 255))
                 for n in range(8): d = -1.57 + (n - 3.5) * .5; r = 9 + 26 * (1 - q * q); lay(np.exp(-((x - p[0] - r * np.cos(d)) ** 2 + (y - p[1] - r * np.sin(d) - 9 * v * v) ** 2) / 6.5) * q ** .5, (130, 235, 255))
-    if 'glint' in S and abs(v := (u - S['glint']) / .05) < 1: lay(star(cell(edge(u)[0]) + [0, 3], 12 * (1 - abs(v)) + 2, 1 - abs(v)), (255, 255, 255))
+    if 'glint' in S and abs(v := (u - S['glint']) / (2.6 * step)) < 1: lay(star(cell(edge(u)[0]) + [0, 3], 12 * (1 - abs(v)) + 2, 1 - abs(v)), (255, 255, 255))
     return pre / np.maximum(al, 1e-3)[..., None], al
 
 def leg_back(front, down): return (1 - front) * down
@@ -550,5 +553,7 @@ if __name__ == '__main__':
                     q = cv2.cvtColor(was.astype(np.uint8), cv2.COLOR_BGR2HSV).astype(np.float32); m = (q[..., 0] > 88) & (q[..., 0] < 150); q[..., 1] = np.where(m, np.minimum(q[..., 1] * .5, 70), q[..., 1])
                     c = c * k + cv2.cvtColor(q.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32) * (1 - k)
                 f = frames(c, a, dict(T[side], hair=color if T.get('swap') else None, team=color)); b = '-back' if side == 'back' else ''
-                Image.fromarray(cv2.cvtColor(np.hstack(f), cv2.COLOR_BGRA2RGBA)).save(f'assets/troops/{name}-{color}{b}-anim.webp', quality=74, alpha_quality=75, method=6)
-                if side == 'front': cv2.imwrite(f'assets/troops/{name}-{color}.webp', f[0][:, (f[0].shape[1] - CELL) // 2:][:, :CELL], [cv2.IMWRITE_WEBP_QUALITY, 88])
+                still = f[0]
+                rows = 2 if len(f) * f[0].shape[1] > 16383 else 1; m = len(f) // rows; f = [np.hstack(f[q * m:q * m + m]) for q in range(rows)] if rows > 1 else [np.hstack(f)]  # a long loop goes in two rows (looks.js: rows)
+                Image.fromarray(cv2.cvtColor(np.vstack(f), cv2.COLOR_BGRA2RGBA)).save(f'assets/troops/{name}-{color}{b}-anim.webp', quality=74, alpha_quality=75, method=6)
+                if side == 'front': cv2.imwrite(f'assets/troops/{name}-{color}.webp', still[:, (still.shape[1] - CELL) // 2:][:, :CELL], [cv2.IMWRITE_WEBP_QUALITY, 88])

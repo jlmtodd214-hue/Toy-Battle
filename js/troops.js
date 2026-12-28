@@ -95,7 +95,7 @@ export function troopArt(type, color, cls = '') {
 // Animated toy for the board SVG: a one-frame window sliding over the sprite sheet. Every toy turns its page on
 // the same beat (playSprites), so the board is redrawn 12 times a second however many toys stand on it.
 const BEAT = LOOP_S * 1000 / FRAMES;
-const frameX = (offset, n = FRAMES) => -FRAME_PX * ((Math.floor(performance.now() / BEAT) + offset) % n);
+const frameNow = (offset, n = FRAMES) => (Math.floor(performance.now() / BEAT) + offset) % n;
 // Have a toy that carries a blaster charge it up now, whatever it was doing (looks.js: gun.frames = the first frame of
 // that, the one in which its own shot leaves, and where it goes on). Returns where the barrel's end is, as parts of the
 // picture, and in how many ms it fires; null for toys without one.
@@ -107,14 +107,16 @@ export function fireToy(token, type, back) {
   return { at: gun[back ? 'back' : 'front'], ms: (at + shot - from) * BEAT - now };
 }
 export function troopSpriteSVG(type, color, x, y, size, seed = 0, back = false) {
-  const n = LOOKS[slot(type).look].frames || FRAMES; // toys drawn in 2D (tools/render/toy2d.py) have a longer loop
+  const { frames: n = FRAMES, rows = 1 } = LOOKS[slot(type).look]; // toys drawn in 2D (tools/render/toy2d.py) have a longer loop, a very long one lies in two rows
   return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 ${FRAME_PX} ${FRAME_PX}" overflow="hidden">
-    <image class="flip" data-o="${Math.round(seed * 0.37 / LOOP_S * FRAMES) % n}" data-n="${n}" href="${back ? backSheetSrc(type, color) : sheetSrc(type, color)}" width="${FRAME_PX * n}" height="${FRAME_PX}"/></svg>`;
+    <image class="flip" data-o="${Math.round(seed * 0.37 / LOOP_S * FRAMES) % n}" data-n="${n}" data-row="${n / rows}" href="${back ? backSheetSrc(type, color) : sheetSrc(type, color)}" width="${FRAME_PX * n / rows}" height="${FRAME_PX * rows}"/></svg>`;
 }
 export function drawSprites(root) {
   for (const im of root.getElementsByClassName('flip')) {
-    const x = String(im.frameNow ? -FRAME_PX * im.frameNow(+im.dataset.n) : frameX(+im.dataset.o, +im.dataset.n));
+    const n = +im.dataset.n, row = +im.dataset.row || n, f = im.frameNow ? im.frameNow(n) : frameNow(+im.dataset.o, n);
+    const x = String(-FRAME_PX * (f % row)), y = String(-FRAME_PX * Math.floor(f / row));
     if (im.getAttribute('x') !== x) im.setAttribute('x', x);
+    if (row < n && im.getAttribute('y') !== y) im.setAttribute('y', y);
   }
 }
 // Returns a function that stops the loop. Nothing runs while the app is in the background.
