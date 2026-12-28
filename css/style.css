@@ -1352,9 +1352,9 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .card:not(.has-img) > .front { display: none; }
 .card-back, .game .card-back, .game .chest .db-card .card-back, .game .chest .deal .card-back, .blast-card .card-back { position: relative; border: 0; background: none; box-shadow: none; }
 .game .chest .db-card .card-back { position: absolute; }
-/* the opponent's little row: no room for the tab */
-.game .op-rack .card-back { overflow: hidden; border-radius: 4px; box-shadow: -1px 1px 3px #1a0004cc; }
-.game .op-rack.sniping .card-back { border-radius: 6px; box-shadow: 0 0 0 2px var(--gold), 0 2px 5px #000a; }
+/* the opponent's little row, tabs and all */
+.game .op-rack { height: 32px; } .game .op-rack .card-back { width: 21px; height: 27px; margin: 5px 0 0 calc(var(--step) - 21px); box-shadow: none; filter: drop-shadow(-1px .5px 1px #1a0004b0); }
+.game .op-rack.sniping .card-back { width: 30px; height: 39px; margin: 8px 0 0 -4px; box-shadow: none; filter: drop-shadow(0 0 .8px var(--gold)) drop-shadow(0 0 .8px var(--gold)) drop-shadow(0 0 1px var(--gold)) drop-shadow(0 2px 2px #000a); }
 /* room for the tabs of the row below */
 .stack-list { row-gap: 34px; }
 /* the small discards: the same pieces */
