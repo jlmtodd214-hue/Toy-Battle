@@ -1,0 +1,87 @@
+diff --git a/css/style.css b/css/style.css
+index 77d099a..488bf59 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -804,6 +804,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .blast-bolt { transform-origin: 0 50%; border-radius: 8px; background: linear-gradient(90deg, rgb(var(--shot), 0), rgb(var(--shot)) 45%, #fff 82%); filter: drop-shadow(0 0 6px rgb(var(--shot))); }
+ .blast-flash { border-radius: 50%; background: radial-gradient(closest-side, #fff 0 22%, rgb(var(--pale)) 38%, rgb(var(--shot), .66) 60%, rgb(var(--shot), 0)); }
+ .blast-ring { border-radius: 50%; box-sizing: border-box; border: 5px solid rgb(var(--pale)); }
++.blast-ring.wide { border-width: 2.5px; }
++.card > .cboard.shock, .card-back > .cboard.shock { z-index: 6; filter: brightness(2.1) saturate(.55); }
+ .blast-bit { border-radius: 3px; background: linear-gradient(90deg, #ffb52e, #fff3b0); }
+ .deal { position: absolute; z-index: 1; will-change: transform; }
+ /* the card you play, on its way to the base (throwCard) */
+diff --git a/js/moves.js b/js/moves.js
+index bd5bea5..3498f6e 100644
+--- a/js/moves.js
++++ b/js/moves.js
+@@ -144,7 +144,8 @@ function cardAt(view, id, s) {
+   const color = ownerOf(id), mine = color === view.viewer, el = mine ? view.$(`.hand .card[data-id="${id}"]`) : view.root.querySelectorAll('.op-rack .card-back')[s.players[color].rack.indexOf(id)];
+   if (!el) return null;
+   const r = el.getBoundingClientRect(), win = view.$('.hand-win').getBoundingClientRect(), x = r.x + r.width / 2;
+-  return { at: mine ? [...el.parentNode.children].indexOf(el) : -1, x: mine ? Math.min(win.right - 34, Math.max(win.x + 34, x)) : x, y: r.y + r.height / 2, w: el.offsetWidth }; // one swiped out of view goes from the edge
++  const row = [...el.parentNode.children], mid = (q) => { const b = q.getBoundingClientRect(); return b.x + b.width / 2; };
++  return { at: row.indexOf(el), row: mine ? null : row.map(mid), x: mine ? Math.min(win.right - 34, Math.max(win.x + 34, x)) : x, y: r.y + r.height / 2, w: el.offsetWidth }; // one swiped out of view goes from the edge
+ }
+ 
+ // A card blasted out of a hand: the robot charges its blaster, the bolt knocks the card out, it shows who it is, and
+@@ -169,11 +170,7 @@ function blasted(view, e, from, s, stack) {
+     const turn = (el, a, b) => el.animate([{ transform: `scaleX(${a})` }, { offset: .3, transform: `scaleX(${a})`, easing: 'ease-in' }, { offset: .35, transform: 'scaleX(0)', easing: 'ease-out' }, { offset: .4, transform: `scaleX(${b})` }, { transform: `scaleX(${b})` }], t);
+     card.firstChild.animate([{ opacity: 1 }, { offset: .35, opacity: 1 }, { offset: .3501, opacity: 0 }, { opacity: 0 }], t); card.lastChild.animate([{ opacity: 0 }, { offset: .35, opacity: 0 }, { offset: .3501, opacity: 1 }, { opacity: 1 }], t); turn(card.firstChild, 1, 0); turn(card.lastChild, 0, 1);
+   }
+-  // the cards beside it close up only once it is gone
+-  if (mine && from.at >= 0) [...view.root.querySelectorAll('.hand .card')].slice(from.at).forEach((c, i) => {
+-    const lie = (p) => { const s = view.handSpot(p); return `translateX(${s.x}px) translateY(${s.y}px) rotate(${s.r}deg)`; }, p = from.at + i - view.handPos, was = lie(p + 1);
+-    c.animate([{ transform: was }, { offset: .55, transform: was, easing: soft }, { transform: lie(p) }], { duration: 620, delay: wait, fill: 'backwards' });
+-  });
++  shaken(view, from, mine, wait + HIT);
+   slot?.animate([{ opacity: 0 }, { opacity: 0 }], wait + OUT - 20);
+   // "Your turn!" comes up when all this is over, unless you have already gone on
+   const sign = view.$('.turn-sign-big'), now = view.s;
+@@ -189,13 +186,33 @@ function blasted(view, e, from, s, stack) {
+     boom('blast-flash', x, y, 46, 1.2, 260, wait - 30);
+   }
+   if (toy) sfx('zap', { wait }); sfx('hit', { wait: wait + HIT - 10 }); sfx('deal', { wait: wait + OUT - 90, soft: .7 });
+-  boom('blast-flash', X, Y, 110, 1.25, 380, wait + HIT); boom('blast-ring', X, Y, 90, 1.35, 440, wait + HIT);
++  boom('blast-flash', X, Y, 110, 1.25, 380, wait + HIT); boom('blast-ring', X, Y, 90, 1.35, 440, wait + HIT); boom('blast-ring wide', X, Y, 90, 2.7, 640, wait + HIT + 50);
+   for (let n = 0; n < 9; n++) {
+     const a = (n / 9) * 360 + 17 * (n % 3), d = 46 + 13 * (n % 3), p = add('blast-bit', X, Y, 13, 5);
+     gone(p.animate([{ transform: `rotate(${a}deg) translateX(8px)`, opacity: 0 }, { offset: .08, opacity: 1, easing: 'cubic-bezier(.1, .6, .4, 1)' }, { transform: `rotate(${a}deg) translateX(${d}px) scale(.3)`, opacity: 0 }], { duration: 420 + 40 * (n % 3), delay: wait + HIT, fill: 'both' }), p);
+   }
+ }
+ 
++// The hit goes through the rest of the hand as a wave: each card is knocked away from it with a flash, the nearest first and
++// hardest, and they wobble back together, closing the gap. Until then they lie as they did.
++function shaken(view, from, mine, delay) {
++  const cards = [...view.root.querySelectorAll(mine ? '.hand .card' : '.op-rack .card-back')]; if (!mine && cards.length !== from.row.length - 1) return;
++  const [X, Y, R] = mine ? [13, -15, 7] : [7, 2, 17];
++  cards.forEach((c, i) => {
++    const old = i < from.at ? i : i + 1, d = old - from.at, way = Math.sign(d), far = Math.abs(d) - 1, a = .82 ** far;
++    let was, now;
++    if (mine) { was = view.handSpot(old - view.handPos); now = view.handSpot(i - view.handPos); } else { const b = c.getBoundingClientRect(); was = { x: from.row[old] - b.x - b.width / 2, y: 0, r: 0 }; now = { x: 0, y: 0, r: 0 }; }
++    // k: how much of the gap has closed; x, y, r: parts of the knock
++    const at = (k, x, y, r, s = 0) => `translateX(${was.x + (now.x - was.x) * k + X * x * a * way}px) translateY(${was.y + (now.y - was.y) * k + Y * y * a}px) rotate(${was.r + (now.r - was.r) * k + R * r * a * way}deg) scale(${1 + s * a})`;
++    const t = { duration: 980, delay: delay + far * 62, fill: 'backwards', composite: mine ? 'replace' : 'add' };
++    c.animate([{ transform: at(0, 0, 0, 0), easing: 'cubic-bezier(.1, .7, .3, 1)' }, { offset: .13, transform: at(0, 1, 1, 1, .1), easing: soft }, { offset: .34, transform: at(.35, -.45, -.35, -.55, .02), easing: soft },
++      { offset: .56, transform: at(.8, .2, .3, .3), easing: soft }, { offset: .78, transform: at(1.04, 0, -.1, -.12), easing: soft }, { transform: at(1, 0, 0, 0) }], t);
++    const flash = c.querySelector('.cboard').cloneNode(true); flash.classList.add('shock'); c.append(flash); // the card's own shape, lit up
++    gone(flash.animate([{ opacity: 0 }, { offset: .3, opacity: .95 * a }, { opacity: 0 }], { duration: 330, delay: t.delay - 15, fill: 'both' }), flash);
++    if (far < 3 && (way > 0 || !from.at || from.at > cards.length - 1)) sfx('flick', { wait: t.delay + 20, soft: .7 * a });
++  });
++}
++
+ // New cards in the hand on the screen: drawn ones come off the pile face down and turn over, others drop in.
+ function dealt(view, before, events) {
+   const cards = [...view.root.querySelectorAll('.hand .card')], had = [...before.ids];
+diff --git a/sw.js b/sw.js
+index 438d247..e695494 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v378';
++const VERSION = 'tt-v379';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
