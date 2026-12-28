@@ -2,7 +2,7 @@
 // but players can swap which toy plays it and rename it. Saved per device.
 export const LOOKS = {
   bop: { file: 0, name: 'Bop', title: 'Jack-in-the-Box', quote: 'Surprise!' },
-  rattles: { file: 'skully2', frames: 76, rows: 2, badges: { front: [-93, -166, 68, -146], back: [-70, -157, 78, -150] }, name: 'Rattles', title: 'Skeleton Warrior', quote: 'I have a bone to pick!' },
+  rattles: { file: 'skully2', frames: 76, rows: 2, rest: [[0, 4], [31, 45], [71, 75]], badges: { front: [-93, -166, 68, -146], back: [-70, -157, 78, -150] }, name: 'Rattles', title: 'Skeleton Warrior', quote: 'I have a bone to pick!' },
   rumble: { file: 2, name: 'Rumble', title: 'Tin Drummer', quote: 'Fall in, troops!' },
   cosmo: { file: 3, name: 'Cosmo', title: 'Toy Astronaut', quote: 'One small step for toys!' },
   dusty: { file: 4, name: 'Dusty', title: 'Toy Cowboy', quote: 'Yee-haw, over the fence!' },
