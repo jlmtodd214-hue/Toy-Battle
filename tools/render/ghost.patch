@@ -1,0 +1,92 @@
+diff --git a/css/style.css b/css/style.css
+index 684731d..e5e83b6 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -392,8 +392,8 @@ svg .bob.t3, .troop-art.t3.idle { animation: stomp 2.2s ease-in-out infinite; }
+ @keyframes wiggle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+ @keyframes pulse { 50% { box-shadow: 0 0 0 4px #ffd34d55; } }
+ 
+-/* a base that can be played on: a thin wooden ring with gold clasps drops round it and lies still; it comes apart when it goes
+-   (renderPads). Only transform and opacity move */
++/* a base that can be played on has a faint ring of wood with gold clasps round it; on the one you choose the real ring drops, and it
++   comes apart when it goes (renderPads). Only transform and opacity move */
+ .pads { position: absolute; pointer-events: none; background: url(../assets/ui/pad-toy2.webp) 0 0 / 0 0 no-repeat; } /* the picture is fetched before it is needed */
+ .game .board-holder > .pads { inset: auto; }
+ .pad { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%) scaleY(var(--q)); transition: opacity .2s; }
+@@ -402,17 +402,16 @@ svg .bob.t3, .troop-art.t3.idle { animation: stomp 2.2s ease-in-out infinite; }
+ .pad .q0 { --x: 1; --y: -1; } .pad .q1 { --x: 1; --y: 1; background-position-x: 11.1111%; } .pad .q2 { --x: -1; --y: 1; background-position-x: 22.2222%; } .pad .q3 { --x: -1; --y: -1; background-position-x: 33.3333%; }
+ .pad .pc.c0 { --f: scale(1, 0); transform-origin: 50% 14%; background-position-x: 44.4444%; } .pad .pc.c1 { --f: scale(0, 1); transform-origin: 95% 50%; background-position-x: 55.5556%; }
+ .pad .pc.c2 { --f: scale(1, 0); transform-origin: 50% 88%; background-position-x: 66.6667%; } .pad .pc.c3 { --f: scale(0, 1); transform-origin: 5% 50%; background-position-x: 77.7778%; }
+-.pad .pad-shade { background-position-x: 88.8889%; animation: padShade .27s both; }
+-.pad .pad-ring { animation: padPlop .58s both; }
+-.pad .pad-glow { inset: -11%; transform: scaleY(.78); border-radius: 50%; background: radial-gradient(closest-side, #0000 48%, var(--h) 72%, #0000 100%); opacity: 0; animation: padIn .6s .25s both; }
+-.pads.picked .pad:not(.on) { opacity: .5; } .pads.picked .pad:not(.on) .pad-glow { visibility: hidden; }
+-.pad.on .pad-in { animation: padPick .36s both; }
+-.pads .pad.off { opacity: 1; } .pad.off .pad-ring, .pad.off .pad-in { animation: none; } .pad.off .pad-glow, .pad.off .pad-shade { animation: fadeOut .12s both; }
+-.pad.off .pc { animation: padOpen .13s ease-in both; } .pad.off .pq { animation: padOff .26s .09s cubic-bezier(.2, .6, .5, 1) both; }
+-@keyframes padPick { 0% { transform: none; } 32% { transform: scale(.88); } 68% { transform: scale(1.05); } 100% { transform: none; } }
++.pad .pad-shade { background-position-x: 88.8889%; opacity: 0; } .pad.on .pad-shade { opacity: 1; animation: padShade .27s both; }
++.pad .pad-ring { opacity: .62; animation: padGhost .25s both; } .pad.on .pad-ring { opacity: 1; animation: padPlop .58s both; }
++.pad .pad-glow { inset: -11%; transform: scaleY(.78); border-radius: 50%; background: radial-gradient(closest-side, #0000 48%, var(--h) 72%, #0000 100%); opacity: .75; animation: padGhostGlow .25s both; } .pad.on .pad-glow { opacity: .5; animation: padIn .6s .25s both; }
++.pad.off:not(.on) { opacity: 0; } .pad.off .pad-ring { animation: none; } .pad.off .pad-glow, .pad.off .pad-shade { animation: fadeOut .12s both; }
++.pad.on.off .pc { animation: padOpen .13s ease-in both; } .pad.on.off .pq { animation: padOff .26s .09s cubic-bezier(.2, .6, .5, 1) both; }
++@keyframes padGhost { from { opacity: 0; } }
++@keyframes padGhostGlow { from { opacity: 0; } }
+ @keyframes padOpen { from { transform: none; opacity: 1; } 70% { opacity: 1; } to { transform: var(--f); opacity: 0; } }
+ @keyframes padOff { from { transform: none; opacity: 1; } to { transform: translate(calc(var(--x) * 20%), calc(var(--y) * 20%)) rotate(22deg) scale(.75); opacity: 0; } }
+-@keyframes padIn { 0% { opacity: 0; } 14% { opacity: 1; } 100% { opacity: .35; } }
++@keyframes padIn { 0% { opacity: 0; } 14% { opacity: 1; } 100% { opacity: .5; } }
+ @keyframes padPlop { 0% { transform: translateY(-80%) scale(1.14); opacity: 0; animation-timing-function: cubic-bezier(.5, .1, .95, .6); } 16% { opacity: 1; } 46% { transform: translateY(2%) scale(1.07, .88); opacity: 1; animation-timing-function: cubic-bezier(.2, .7, .5, 1); } 66% { transform: translateY(-8%) scale(.99, 1.02); animation-timing-function: ease-in; } 84% { transform: translateY(.8%) scale(1.02, .97); } 100% { transform: none; opacity: 1; } }
+ @keyframes padShade { from { transform: translateY(5%) scale(1.18); opacity: 0; } to { transform: none; opacity: 1; } }
+ @media (prefers-reduced-motion: reduce) { .pad *, .pad.on .pad-in { animation: none !important; } .pad .pad-glow { opacity: .8; } }
+diff --git a/js/game.js b/js/game.js
+index 0e7b5b1..49b480a 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -43,7 +43,7 @@ export function describeEvent(e, viewer, names) {
+   }
+ }
+ 
+-// what the rings round the bases sound like as they land and bounce (padPlop in the css): ms, sound, how loud
++// what the ring round the base you choose sounds like as it lands and bounces (padPlop in the css): ms, sound, how loud
+ const LANDS = [[262, 'wood', 1.2], [266, 'clamp', .72], [485, 'wood', .36]];
+ 
+ export class GameView {
+@@ -485,7 +485,7 @@ export class GameView {
+ 
+   legalFor(t) { return E.legalNodesForType(this.s, this.viewer, t); }
+ 
+-  // The rings round the bases that can be played on (js/board.js). One that is no longer needed comes apart first.
++  // The rings round the bases that can be played on (js/board.js): faint ones, and a real one drops on the base you choose. That one comes apart when it goes.
+   renderPads(m, flip, highlight) {
+     const el = this.$('.pads'), had = [...el.children].filter((p) => !p.classList.contains('off'));
+     const html = renderPads(m, flip, highlight, this.ghost?.node); if (el._pads === html) return; el._pads = html;
+@@ -495,10 +495,10 @@ export class GameView {
+       const n = next.get(p.dataset.k); next.delete(p.dataset.k);
+       if (n) { p.className = n.className; p.style.setProperty('--h', n.style.getPropertyValue('--h')); } else if (calm()) p.remove(); else { p.classList.add('off'); setTimeout(() => p.remove(), 420); }
+     }
+-    el.classList.toggle('picked', !!this.ghost && highlight.length > 0);
+     el.append(...next.values());
+-    if (next.size || !highlight.length) (this.clicks || []).forEach(clearTimeout); // put back: no more of its sounds
+-    if (next.size && !calm()) this.clicks = LANDS.map(([ms, name, soft]) => setTimeout(() => { if (this.root.isConnected) sfx(name, { soft }); }, ms));
++    const on = highlight.length ? this.ghost?.node : null; if (on === el._on) return;
++    el._on = on; (this.clicks || []).forEach(clearTimeout); // another base, or put back: no more of the last one's sounds
++    if (on && !calm()) this.clicks = LANDS.map(([ms, name, soft]) => setTimeout(() => { if (this.root.isConnected) sfx(name, { soft }); }, ms));
+   }
+ 
+   highlights() {
+@@ -683,11 +683,12 @@ export class GameView {
+     if (this.shown) return this.replay?.end();
+     const s = this.s, pd = s.pending;
+     if (!this.myTurn) return this.nodeInfo(nodeId);
+-    if (this.ghost || this.asks) { this.ghost = null; this.asks = false; this.render(); return; }
++    const other = this.ghost && this.ghost.node !== nodeId && this.legalFor(E.typeOf(this.ghost.id)).includes(nodeId); // another base: the toy goes there instead
++    if ((this.ghost && !other) || this.asks) { this.ghost = null; this.asks = false; this.render(); return; }
+     if (this.sel && this.canSelectCards()) {
+       if (this.legalFor(E.typeOf(this.sel)).includes(nodeId)) {
+         this.ghost = { id: this.sel, node: nodeId };
+-        sfx('spot');
++        if (calm()) sfx('spot'); // otherwise its ring is heard as it lands
+         return this.render();
+       }
+       this.sel = null;
