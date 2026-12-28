@@ -58,6 +58,7 @@ function morphChildren(parent, next) {
 export function patch(el, html) {
   if (!el || el._html === html) return;
   el._html = html;
+  for (const o of el.querySelectorAll('.leaving')) o.remove(); // on its way out and no part of what is drawn: not to be taken for what replaces it
   if (!el.firstChild) { el.innerHTML = html; return; }
   const tmp = el.cloneNode(false); // same namespace as el, so SVG fragments parse as SVG
   tmp.innerHTML = html;

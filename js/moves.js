@@ -1,7 +1,7 @@
 // How a change on the table is seen: toys knocked away, lifted off or pushed over, coins hopping into the chest and cards
 // dealt from the pile. The screen is always drawn as it now is; what has left is on its way out in a layer above.
 import { ownerOf, topOf, typeOf } from './engine.js';
-import { lay, flatCardImg, groundPatch } from './board.js';
+import { lay, flatCardImg, groundPatch, standing } from './board.js';
 import { sfx } from './sfx.js';
 import { cardBackHTML, wear, sheetSrc, backSheetSrc, fireToy } from './troops.js';
 
@@ -134,6 +134,36 @@ export function throwCard(view, id) {
   sfx('deal', { soft: .8 });
   setTimeout(() => x.remove(), ms);
   return { ms, up, big };
+}
+
+// The opponent's card comes out of their cards at the top, turns its face up on the way to the base, and there it turns into
+// the toy, as yours does. s: the state it is played from. Returns what throwCard does, and a way to take it off at once.
+export function throwFoe(view, id, node, s) {
+  const color = ownerOf(id), at = view.$('.bl-dyn svg.board')?.getScreenCTM(), i = s.players[color].rack.indexOf(id), rack = [...view.root.querySelectorAll('.op-rack .card-back')], back = rack[i] || rack.at(-1);
+  if (calm() || color === view.viewer || !back || !at) return null;
+  const [x, y, k] = standing(view.m, view.viewer === 'blue', node), m = new DOMMatrix([at.a, at.b, at.c, at.d, at.e, at.f]).translate(x, y), layer = view.$('.fx-layer'), o = layer.getBoundingClientRect(), W = 84, H = 112;
+  const room = (m.f - view.$('.hud-top .rim').getBoundingClientRect().bottom) / m.d / k, big = Math.min(1.2, Math.max(1.04, room / 165)), up = Math.min(48, Math.max(8, (room - 150 * big) * k));
+  const to = new DOMPoint(0, -78 * k * big - up).matrixTransform(m), end = 172 * k * big * m.a / H, b = back.getBoundingClientRect(), k0 = back.offsetWidth / W;
+  const X = to.x - o.x, Y = to.y - o.y, dx = b.x + b.width / 2 - o.x - X, dy = b.y + b.height / 2 - o.y - Y, ms = Math.round(640 + Math.min(160, Math.hypot(dx, dy) * .35)), show = Math.max(1, end * 1.25), t = { duration: ms, fill: 'both' };
+  // across, down, and the card itself, each in its own box: so its way is a curve
+  const across = document.createElement('div'), down = document.createElement('div'), card = document.createElement('div');
+  across.className = 'blast-card foe-card'; across.style.cssText = `left:${X - W / 2}px;top:${Y - H / 2}px;width:${W}px;height:${H}px`;
+  card.innerHTML = `<div class="back">${cardBackHTML(color)}</div><div class="face"><div class="dcard ${color}" style="--v:${wear(id)}">${flatCardImg(id)}</div><i class="thrown-light"></i></div>`;
+  down.append(card); across.append(down); layer.append(across);
+  across.animate([{ transform: `translateX(${dx}px)`, easing: 'cubic-bezier(.5, 0, .3, 1)' }, { offset: .7, transform: 'none' }, { transform: 'none' }], t);
+  down.animate([{ transform: `translateY(${dy}px)`, easing: 'cubic-bezier(.35, .1, .25, 1)' }, { offset: .7, transform: 'translateY(-6px)', easing: soft }, { transform: 'none' }], t);
+  const way = Math.sign(-dx) || 1, size = (a) => `scale(${a})`, F = .34, G = .43, Z = .87; // it turns over between F - .09 and G, and becomes the toy from Z on
+  card.animate([{ transform: `${size(k0)} rotate(0deg)`, easing: 'ease-out' }, { offset: F, transform: `${size(k0 + (show - k0) * .7)} rotate(${way * 9}deg)`, easing: 'ease-out' }, { offset: .62, transform: `${size(show)} rotate(${way * -2}deg)`, easing: soft }, { offset: Z, transform: `${size(end * 1.03)} rotate(0deg)` }, { transform: `${size(end * 1.03)} rotate(0deg)` }], t);
+  const [bk, fc] = card.children;
+  bk.animate([{ transform: 'none' }, { offset: F - .09, transform: 'none', easing: 'ease-in' }, { offset: F, transform: 'scaleX(0)' }, { transform: 'scaleX(0)' }], t);
+  fc.animate([{ transform: 'scaleX(0)' }, { offset: F, transform: 'scaleX(0)', easing: 'ease-out' }, { offset: G, transform: 'none' }, { offset: Z, transform: 'none', easing: 'cubic-bezier(.5, 0, .9, .7)' }, { transform: 'scaleX(0)' }], t);
+  fc.lastChild.animate([{ opacity: 0 }, { offset: Z - .06, opacity: 0, easing: 'ease-in' }, { opacity: .9 }], t);
+  const gap = back.animate([{ opacity: 0 }, { opacity: 0 }], ms + 60);
+  const glow = document.createElement('div'), g = H * end * 1.7; glow.className = 'thrown-glow'; glow.style.cssText = `left:${X - g / 2}px;top:${Y - g / 2}px;width:${g}px;height:${g}px`; layer.append(glow);
+  gone(glow.animate([{ transform: 'scale(.35)', opacity: 0, easing: 'ease-out' }, { offset: .3, transform: 'scale(.85)', opacity: .95, easing: 'ease-out' }, { transform: 'scale(1.15)', opacity: 0 }], { duration: 330, delay: ms - 100, fill: 'both' }), glow);
+  sfx('deal', { soft: .7 });
+  const off = () => across.remove(); setTimeout(off, ms);
+  return { ms, up, big, off: () => { off(); glow.remove(); gap.cancel(); } };
 }
 
 // Coins won leave the board one after another and drop into the sockets of the player who won them, which fill as they land.

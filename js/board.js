@@ -438,6 +438,12 @@ const SHADE = `<radialGradient id="tok-shade">${[[.8, .35], [.85, .33], [.88, .2
 
 // Two stacked drawings: what lies on the ground (coins, rings) and what stands on it (toys, tap areas). They
 // animate at different moments, so keeping them apart means neither redraws the other.
+// Where a toy stands on a base, and how big: [x, y, scale].
+export function standing(m, flip, node) {
+  let [x, y, sx, sy] = lay(m, flip).nodes[node]; if (m.flat && !m.tilted) [y] = stand(y, sy);
+  return [x, y, sx];
+}
+
 export function renderDynamic(s, m, opts = {}) {
   const L = lay(m, !!opts.flip);
   opts = { ...opts, above: !!m.flat && !m.tilted };

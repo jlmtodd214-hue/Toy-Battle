@@ -367,16 +367,21 @@ function runBot(v, g) {
     const s = v.s, move = think(s, g.level);
     v.botTimer = setTimeout(async () => { const a = await move; if (v.s === s) step(a); }, ms);
   };
-  const step = (action) => {
+  const step = (action, flown) => { // flown: its card has come to the base
     if (v !== view) return;
     const s = v.s;
     if (s.phase === 'over' || s.current === g.human) return;
     const next = E.apply(s, action);
+    if (!flown && v.foePlays(next.log.slice(s.log.length), s, () => { if (v === view && v.s === s) step(action, true); })) return;
+    v.hush = next.current === g.human; // its message and Replay wait until all of the move has been seen
     v.setState(next);
     g.state = next; store.set('tt.bot', g);
     if (next.phase === 'over' || next.current === g.human) {
       if (next.phase === 'over') v.endSound();
-      v.showRecapFor(next); v.render();
+      // told once it has been seen, and not over a card you have already picked up
+      const tell = () => { if (v !== view || v.s !== next) return; v.hush = false; if (!v.sel && !v.asks && !v.shown) v.showRecapFor(next); v.render(); };
+      if (calm() || next.phase === 'over') return tell();
+      setTimeout(tell, blastedIn(next, next.turn - 1) ? BLAST : 850);
       return;
     }
     later(750);

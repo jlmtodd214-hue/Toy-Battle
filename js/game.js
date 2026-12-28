@@ -5,7 +5,7 @@ import { MAPS, SPECIALS, specialName } from './maps.js';
 import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, W as IMG_W, H as IMG_H } from './board.js';
 import { playShow } from './show.js';
 import { lastTurn } from './replay.js';
-import { between, change, calm, throwCard } from './moves.js';
+import { between, change, calm, throwCard, throwFoe } from './moves.js';
 import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
@@ -159,7 +159,7 @@ export class GameView {
         rings.forEach((r) => r.animate([{ transform: 'none' }, { offset: .28, transform: 'scale(1.07, .93)' }, { offset: .65, transform: 'scale(.98, 1.02)' }, { transform: 'none' }], { duration: 560, delay: 275, easing: soft }));
         for (const el of st.children) if (el.tagName === 'g' && el !== toy) el.animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], 370); // its numbers
         const { under } = thrown;
-        if (under) { toy.before(under); under.animate([{ transform: 'none', opacity: 1 }, { offset: .78, transform: 'none', opacity: 1, easing: 'ease-in' }, { transform: 'scale(1.18, .35)', opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => under.remove(); }
+        if (under) { under.classList.add('leaving'); toy.before(under); under.animate([{ transform: 'none', opacity: 1 }, { offset: .78, transform: 'none', opacity: 1, easing: 'ease-in' }, { transform: 'scale(1.18, .35)', opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => under.remove(); }
         continue;
       }
       toy.animate([{ opacity: 0 }, { opacity: 1 }], 110);
@@ -167,6 +167,19 @@ export class GameView {
       top.animate([{ transform: 'scale(.75)', opacity: 0 }, { offset: .3, transform: 'none', opacity: 1 }, { offset: .47, transform: 'scale(1.14, .86)' }, { offset: .66, transform: 'scale(.95, 1.06)' }, { offset: .84, transform: 'scale(1.025, .975)' }, { transform: 'none', opacity: 1 }], { duration: 800, easing: soft });
       rings.forEach((r) => r.animate([{ transform: 'none' }, { offset: .28, transform: 'scale(1.07, .93)' }, { offset: .65, transform: 'scale(.98, 1.02)' }, { transform: 'none' }], { duration: 560, delay: 240, easing: soft }));
     }
+  }
+
+  // The opponent's card flies to its base (js/moves.js); then go() puts the toy there. False when there is nothing to fly.
+  foePlays(events, s, go) {
+    const e = events?.find((x) => x.kind === 'place'), how = e && throwFoe(this, e.id, e.node, s); if (!how) return false;
+    this.foeCard = how;
+    how.go = () => {
+      if (this.foeCard !== how) return; this.foeCard = null; if (!this.root.isConnected) return;
+      const under = this.$(`.bl-dyn .stack[data-node="${e.node}"] .token`); under?.remove(); this.thrown = { ...how, node: e.node, under };
+      go(); this.thrown = null;
+    };
+    setTimeout(how.go, how.ms);
+    return true;
   }
 
   // Plays a turn again (js/replay.js): the board as it was, then each thing that was done. The message about it waits, so nothing of the
@@ -189,7 +202,8 @@ export class GameView {
       const e = events[0], was = this.shown;
       clear();
       for (const x of events) if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
-      change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
+      const go = () => change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
+      if (this.foePlays(events, was, () => { if (on()) go(); })) { await pause(this.foeCard.ms + 10); if (!on()) return; } else go();
       if (e.kind === 'place') at = e.node;
       if (e.kind === 'draw' && e.src === 'draw' && at) this.beam(at);
       await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : ['steal', 'pick'].includes(e.kind) ? 2200 : 1300);
@@ -198,7 +212,7 @@ export class GameView {
     run.end();
   }
 
-  stopReplay() { const run = this.replay; this.replay = null; this.shown = null; run?.skip?.(); }
+  stopReplay() { this.foeCard?.off(); this.foeCard = null; const run = this.replay; this.replay = null; this.shown = null; run?.skip?.(); }
 
   // The board celebrates a win (js/win.js) before the result shows; it always plays to its end. Boards without one go straight on.
   celebrate(wait = 500) {
@@ -318,7 +332,7 @@ export class GameView {
     patch(this.$('.hud-me'), `
       <div class="lid-coins" role="img" aria-label="${got} of ${m.objective} medals"><div>${sockets(0, half)}</div><div>${sockets(half, m.objective)}<span class="coin-count" aria-hidden="true">${got}<small>/${m.objective}</small></span></div></div>
       <div class="lid-row">
-        <div></div>
+        <div>${this.o.mode === 'bot' && this.myTurn && !s.pending && !this.shown && !this.recap && !this.hush && lastTurn(s) ? `<button class="lid-replay" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : ''}</div>
         <div class="turn-sign ${active ? 'lit' : ''}">${P[me].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : turnText}</div>
         <div><button class="brass discard-btn" data-act="discard" aria-label="Discard pile, ${s.discard.length} cards">${ICON_BIN}<b>${s.discard.length}</b></button></div>
       </div>`);
@@ -491,6 +505,12 @@ export class GameView {
     const panel = (kind, pic, tag, title, text, btns = '', close = '') => `<div class="msg ${kind}">${pic}<div class="msg-txt">${tag ? `<small>${tag}</small>` : ''}<h4>${title}</h4>${text ? `<p>${text}</p>` : ''}</div>${btns ? `<div class="msg-btns">${btns}</div>` : ''}${close ? `<button class="msg-x" data-act="${close}" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>` : ''}</div>`;
     const bare = (t) => { const src = cardArtSrc(t, this.viewer); return src ? `<img src="${src}" alt="" decoding="sync">` : troopArt(t, this.viewer); };
     let html = '', lid = null; // a question with one button goes on the chest's lid with a jewel; anything that needs the board keeps to the low plate
+    const bot = this.o.mode === 'bot', told = this.recap;
+    if (bot && told && !this.shown && !told.timer) told.timer = setTimeout(() => { // read by now: it makes way, and Replay stays on the chest
+      told.timer = 0; if (this.recap !== told || this.shown || !this.root.isConnected) return;
+      const away = () => { if (this.recap === told) { this.recap = null; this.render(); } }, msg = el.querySelector('.msg'); if (calm() || !msg) return away();
+      msg.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(10px) scale(.96)', opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).onfinish = away;
+    }, 3200);
     if (this.shown) html = '';
     else if (this.recap && !this.ghost) {
       const { color, lines, id } = this.recap;
