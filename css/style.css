@@ -1314,12 +1314,12 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 
 /* cards are pieces of worn board, no outline: a sheet of six side by side, --v says which.
    .cboard covers the card, the <i> in it is the picture, which reaches past it for the tab and the shadow */
-.card, .card-back, .dcard { --sheet: url(../assets/ui/cards-red.webp); --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -74 224 353' preserveAspectRatio='none'%3E%3Cpath d='M34 0H40V-31L100 -56L160 -31V0H166A34 34 0 0 1 200 34V233A34 34 0 0 1 166 267H34A34 34 0 0 1 0 233V34A34 34 0 0 1 34 0Z' fill='none' stroke='%23ffd34d' stroke-width='11' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.card, .card-back, .dcard { --sheet: url(../assets/ui/cards2-red.webp); --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -74 224 353' preserveAspectRatio='none'%3E%3Cpath d='M34 0H40V-31L100 -56L160 -31V0H166A34 34 0 0 1 200 34V233A34 34 0 0 1 166 267H34A34 34 0 0 1 0 233V34A34 34 0 0 1 34 0Z' fill='none' stroke='%23ffd34d' stroke-width='11' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .db-card { --wear: url(../assets/ui/wear-red.webp); }
 .blue > .db-card { --wear: url(../assets/ui/wear-blue.webp); }
 .card, .dcard { --wear: url(../assets/ui/wear-red.webp); }
 .card.blue, .dcard.blue { --wear: url(../assets/ui/wear-blue.webp); }
-.card.blue, .card-back.blue, .dcard.blue { --sheet: url(../assets/ui/cards-blue.webp); --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -74 224 353' preserveAspectRatio='none'%3E%3Cpath d='M34 0H40V-16Q40 -53 66 -53H134Q160 -53 160 -16V0H166A34 34 0 0 1 200 34V233A34 34 0 0 1 166 267H34A34 34 0 0 1 0 233V34A34 34 0 0 1 34 0Z' fill='none' stroke='%23ffd34d' stroke-width='11' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.card.blue, .card-back.blue, .dcard.blue { --sheet: url(../assets/ui/cards2-blue.webp); --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -74 224 353' preserveAspectRatio='none'%3E%3Cpath d='M34 0H40V-16Q40 -53 66 -53H134Q160 -53 160 -16V0H166A34 34 0 0 1 200 34V233A34 34 0 0 1 166 267H34A34 34 0 0 1 0 233V34A34 34 0 0 1 34 0Z' fill='none' stroke='%23ffd34d' stroke-width='11' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .cboard { position: absolute; inset: 0; pointer-events: none; }
 .cboard > i { position: absolute; left: -6%; width: 112%; top: -27.72%; height: 132.21%; background: var(--sheet) calc(var(--v, 0) * 20%) 0 / 600% 100% no-repeat; }
 .card, .game .card { --bw: 2px; background: none; border-color: transparent; box-shadow: none; isolation: isolate; }
@@ -1328,7 +1328,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .game .card.selected, .game .chest .hand .card, .game .chest .hand .card:not(.selected) { box-shadow: none; }
 .card > .cboard { inset: calc(-1 * var(--bw)); }
 .card.selected > .cboard:not(.front) > i { background: var(--ring) 0 0 / 100% 100% no-repeat, var(--sheet) calc(var(--v, 0) * 20%) 0 / 600% 100% no-repeat; }
-.card::before, .game .card::before, .game .chest .hand .card::before { inset: 4px 4px calc(var(--foot) - 2px); border-radius: 0; background: url(../assets/ui/card-board.webp) 0 0 / 100% 100%; box-shadow: none; z-index: 0; }
+.card::before, .game .card::before, .game .chest .hand .card::before { inset: 4px 4px calc(var(--foot) - 2px); border-radius: 0; background: url(../assets/ui/card-board2.webp) 0 0 / 100% 100%; box-shadow: none; z-index: 0; }
 /* the same piece again over the picture: the frame at the right (left for XB-42) and the strip with the name */
 .card > .front { z-index: 2; --s: calc(6px + var(--bw)); --f: calc(100% - var(--foot) - var(--bw)); clip-path: polygon(calc(100% - var(--s)) 0, calc(100% - var(--bw)) 0, calc(100% - var(--bw)) 100%, var(--bw) 100%, var(--bw) var(--f), calc(100% - var(--s)) var(--f)); }
 .card:has(.card-img.sides) > .front { clip-path: polygon(var(--bw) 0, var(--s) 0, var(--s) var(--f), calc(100% - var(--bw)) var(--f), calc(100% - var(--bw)) 100%, var(--bw) 100%); }
@@ -1347,13 +1347,13 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 /* what is on a card is painted on its board: cream lettering with the paint missing here and there, and the
    board's scratches and creases (the same sheet's .wear) going over the picture and the lettering */
 .cboard.wear { z-index: 4; }
-.cboard.wear > i { background-image: var(--wear); opacity: .72; }
+.cboard.wear > i { background-image: var(--wear); opacity: .66; }
 .card .card-art img { filter: none !important; }
-.card .card-name, .game .card .card-badge, .game .chest .db-card b { color: #fcefd4; text-shadow: 0 0 1px #3a0a08aa, 0 1px 0 #3a0a0855; }
+.card .card-name, .game .card .card-badge, .game .chest .db-card b { color: #fff3d6; text-shadow: 0 1px 0 #3a0a0899, 0 0 2px #3a0a08cc; }
 .card .card-name, .game .card .card-badge { -webkit-mask: url(../assets/ui/chip.webp) calc(var(--v, 0) * -37px) 0 / 84px; mask: url(../assets/ui/chip.webp) calc(var(--v, 0) * -37px) 0 / 84px; }
 .game .chest .db-card b { -webkit-mask: url(../assets/ui/chip-big.webp) 0 0 / 120px; mask: url(../assets/ui/chip-big.webp) 0 0 / 120px; }
 .db-card > u { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.game .card .card-badge svg path { stroke: none; fill: #fcefd4; }
-.card .card-fx { background: #f1e4c8; border: 1.5px solid #4a3326; border-radius: 5px; box-shadow: none; }
-.dcard > .board-in { position: absolute; left: 7.2%; top: 5.4%; width: 85.6%; height: 75.8%; background: url(../assets/ui/card-board.webp) 0 0 / 100% 100%; }
+.game .card .card-badge svg path { stroke: #3b0d0a; stroke-width: 1.1px; paint-order: stroke; fill: #fff3d6; }
+.card .card-fx, .game .chest .hand .card .card-fx { background: linear-gradient(#fff7e2, #e9cf9b); border: 1.5px solid #4a3326; border-radius: 5px; box-shadow: 0 .6px 0 #4a3326, inset 0 1px 0 #fff; }
+.dcard > .board-in { position: absolute; left: 7.2%; top: 5.4%; width: 85.6%; height: 75.8%; background: url(../assets/ui/card-board2.webp) 0 0 / 100% 100%; }
 .dcol .cboard.wear > i { opacity: .4; }

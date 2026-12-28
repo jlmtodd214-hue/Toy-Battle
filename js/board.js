@@ -344,11 +344,11 @@ const CARD_W = 112, CARD_H = 149;
 // the number, the name and the ability, which lie in front of the picture (see flatCardImg)
 function flatCardSVG(id) {
   const t = +id[1];
-  const badge = t === 0 ? `<path d="${DUCK_PATH}" transform="translate(36 -16) scale(.75)" fill="#fcefd4"/>`
-    : `<text x="45" y="-2" text-anchor="middle" font-size="17" fill="#fcefd4" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`;
-  const fx = t === 7 ? '' : `<g><rect x="63.5" y="72.5" width="19" height="19" rx="5" fill="#f1e4c8" stroke="#4a3326" stroke-width="1.5"/><g transform="translate(64 73) scale(${(18 / 24).toFixed(4)})">${effectIconInner(t)}</g></g>`;
+  const badge = t === 0 ? `<path d="${DUCK_PATH}" transform="translate(36 -16) scale(.75)" fill="#fff3d6"/>`
+    : `<text x="45" y="-2" text-anchor="middle" font-size="17" fill="#fff3d6" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`;
+  const fx = t === 7 ? '' : `<g><rect x="63.5" y="72.5" width="19" height="19" rx="5" fill="#f5e6c2" stroke="#4a3326" stroke-width="1.5"/><g transform="translate(64 73) scale(${(18 / 24).toFixed(4)})">${effectIconInner(t)}</g></g>`;
   const over = `${badge}
-    <text x="45" y="110" text-anchor="middle" font-size="14" fill="#fcefd4" font-family="'Lilita One', Nunito, sans-serif">${TROOPS[t].name}</text>
+    <text x="45" y="110" text-anchor="middle" font-size="14" fill="#fff3d6" font-family="'Lilita One', Nunito, sans-serif">${TROOPS[t].name}</text>
     ${fx}`;
   return `<g transform="scale(${(CARD_W / 90).toFixed(4)}) translate(-45 -60)">${over}</g>`;
 }

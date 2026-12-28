@@ -65,8 +65,8 @@ const CARD_ART = {
 // Path of a look's still card picture for this team, or null when it has none.
 export const cardArtSrc = (type, color = 'red') => CARD_ART[slot(type).look]?.[color] || null;
 
-// The same picture painted on the card's board (tools/render/painted.py): hand cards and discards
-export const paintedSrc = (type, color = 'red') => cardArtSrc(type, color)?.replace('.webp', '-brush.webp') || null;
+// The same picture painted on the card's board (tools/render/painted.py, then toon.py 1): hand cards and discards
+export const paintedSrc = (type, color = 'red') => cardArtSrc(type, color)?.replace('.webp', '-toon.webp') || null;
 
 // Still card picture and its overlap options (sides / zoom / dx) for the 2D boards.
 export function cardArtInfo(type, color = 'red') {
