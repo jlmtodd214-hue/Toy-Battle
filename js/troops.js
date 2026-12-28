@@ -135,19 +135,10 @@ const ICON = {
 export const effectIcon = (t) => `<svg viewBox="0 0 24 24" class="fx-icon">${ICON[t]}</svg>`;
 export const effectIconInner = (t) => ICON[t];
 
-// A full card as HTML.
-// Tab on top of a troop card: rounded arch for Blue, pointed gable for Red.
-export function cardTab(color, seam = false) {
-  if (seam) {
-    // hand cards: the tab's outline ends exactly at the card's top edge, and its fill runs on
-    // down over the card's border so the tab and card read as one shape
-    const top = color === 'blue' ? 'M2 23V14Q2 3 13 3H47Q58 3 58 14V23' : 'M2 23V10L30 2L58 10V23';
-    const g = `tabg-${color}`;
-    return `<svg class="card-tab seam" viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s0"/><stop offset="0.77" class="s1"/><stop offset="1" class="s1"/></linearGradient></defs><path class="fill" style="fill:url(#${g})" d="${top.replace(/V23$/, 'V30').replace(/^M2 23/, 'M2 30')}Z"/><path class="line" d="${top}" vector-effect="non-scaling-stroke"/></svg>`;
-  }
-  const d = color === 'blue' ? 'M2 30V14Q2 3 13 3H47Q58 3 58 14V30' : 'M2 30V15L30 2L58 15V30';
-  return `<svg class="card-tab" viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" vector-effect="non-scaling-stroke"/></svg>`;
-}
+// The piece of worn board a card is printed on (assets/ui/cards-*.webp): six of them, each worn in its own way.
+// A toy's three copies get three different ones, and each card keeps its own.
+const piece = (cls = '') => `<i class="piece ${cls}"><i></i></i>`;
+const wear = (id) => (+id[1] + 'abc'.indexOf(id[2])) % 6;
 
 // Small white duck silhouette used instead of a number for the wild card (strength 0).
 export const DUCK_PATH = 'M3 9.5C4.6 10.6 6 11 7.6 10.9C8.6 9.6 10.4 8.9 12.6 9.2C12 8.1 11.8 6.9 12.2 5.7C12.9 3.7 15 2.6 17 3.1C18.6 3.5 19.6 4.7 19.9 6.1L23 6.9L20 8.4C19.6 9.6 18.7 10.6 17.6 11.1C19.6 12.1 20.9 13.8 20.8 15.8C20.6 19 17.4 21 13 21H9C5.3 21 2.6 18.7 2.4 15.4C2.3 13.2 2.6 11.3 3 9.5Z';
@@ -161,8 +152,8 @@ export function cardHTML(id, { count = 1, locked = false, extraClass = '', still
   const color = id[0] === 'r' ? 'red' : 'blue';
   const tr = TROOPS[t];
   return `
-  <div class="card ${color} ${locked ? 'locked' : ''} ${cardArtImg(t, color) ? 'has-img' : ''} ${extraClass}" data-id="${id}" data-type="${t}">
-    ${cardTab(color, true)}
+  <div class="card ${color} ${locked ? 'locked' : ''} ${cardArtImg(t, color) ? 'has-img' : ''} ${extraClass}" data-id="${id}" data-type="${t}" style="--v:${wear(id)}">
+    ${piece()}${piece('front')}
     <div class="card-badge">${badgeHTML(t)}</div>
     <div class="card-art">${cardArtImg(t, color) || troopArt(t, color, still ? '' : 'idle')}</div>
     <div class="card-name">${tr.name}</div>
@@ -172,8 +163,7 @@ export function cardHTML(id, { count = 1, locked = false, extraClass = '', still
   </div>`;
 }
 
-// The back has the hand cards' tab (hidden on the opponent's little row, where there is no room for it).
-export function cardBackHTML(color, locked = false, idx = -1) {
-  const top = color === 'blue' ? 'M2 23V14Q2 3 13 3H47Q58 3 58 14V23' : 'M2 23V10L30 2L58 10V23';
-  return `<div class="card-back ${color} ${locked ? 'locked' : ''}" data-index="${idx}"><svg class="back-tab" viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="${top.replace(/V23$/, 'V30').replace(/^M2 23/, 'M2 30')}Z"/><path class="line" d="${top}" vector-effect="non-scaling-stroke"/></svg></div>`;
+// v: which of the six pieces
+export function cardBackHTML(color, locked = false, idx = -1, v = Math.max(0, idx)) {
+  return `<div class="card-back ${color} ${locked ? 'locked' : ''}" data-index="${idx}" style="--v:${v % 6}">${piece()}</div>`;
 }
