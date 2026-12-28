@@ -87,7 +87,7 @@ TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp',
       ([(470, -25), (590, -25), (590, 60), (520, 140), (476, 132)], (492, 125), -7, 1.7, 130),
       ([(0, 310), (190, 325), (215, 288), (340, 293), (352, 430), (300, 450), (240, 510), (150, 515), (0, 430)], (290, 360), -3.4, -.6, 0),
       ([(510, 270), (650, 275), (755, 450), (755, 650), (580, 660), (580, 500), (600, 440), (550, 412)], (570, 330), -3, .7, 0)]}},
- 'robot2': {'drawn': 'blue', 'paint': (.88, .98), 'art': {'front': 'assets/cards/robot-{}.webp', 'back': 'tools/render/toys2d/robot-back.webp'},  # looks about, charges and fires
+ 'robot3': {'drawn': 'blue', 'paint': (.88, .98), 'art': {'front': 'assets/cards/robot3-{}.webp', 'back': 'tools/render/toys2d/robot-back.webp'},  # looks about, charges and fires
   'front': {'feet': (365, 984), 'neck': (370, 322), 'hip': 700, 'nod': 1, 'n': 56, 'breaths': 2, 'sway': .45, 'holes': [], 'lean': (-32, 20),
     'head': [(110, -60), (565, -60), (565, 260), (505, 332), (420, 325), (310, 310), (250, 285), (190, 250), (110, 150)],
     'parts': [
@@ -299,7 +299,7 @@ def alight(c, T, u):                                      # what shines on the t
         c = lay(c, cv2.GaussianBlur(m, (0, 0), 9) * .75 * glass, (225, 185, 40)); c = lay(c, cv2.GaussianBlur(m, (0, 0), 1.2) * glass, (255, 250, 150))
     if 'lens' in T:
         p, (rx, ry) = T['lens']; k = told(LOAD, u); r = np.hypot((x - p[0]) / rx, (y - p[1]) / ry); on = np.clip((1.12 - r) * 7, 0, 1)
-        c = lay(c, on * max(0, -k), (70, 60, 40)); c = lay(c, on * max(0, k) * .9, pale); c = lay(c, np.clip(1.2 - r * 1.3, 0, 1) * max(0, k), (255, 255, 255))
+        c = lay(c, on * max(0, -k), (50, 42, 78) if T['team'] == 'red' else (70, 60, 40)); c = lay(c, on * max(0, k) * .9, pale); c = lay(c, np.clip(1.2 - r * 1.3, 0, 1) * max(0, k), (255, 255, 255))
     return c
 
 def blast(col, al, m, aim, vent, u, team):                # light drawn into the barrel m, the flash and the short bolt along 'aim', the steam from 'vent'
