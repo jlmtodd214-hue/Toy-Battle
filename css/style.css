@@ -824,17 +824,28 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .game .chest .draw-btn small { margin-top: calc(12 * var(--u)); font: 400 calc(34 * var(--u))/1 'Lilita One', sans-serif; color: #ffe9c4; white-space: nowrap; text-shadow: 0 1px 2px #000c; }
 .game .chest .draw-btn.disabled { opacity: 1; } .draw-btn.disabled .db-card { filter: brightness(.62) saturate(.75); } .draw-btn.disabled small { opacity: .75; }
 /* .hand-win is the still window, .hand the row of cards that slides behind it as one ready-drawn layer */
-.hand-win.past { --fl: 16px; }
+.hand-win.past { --lx: 0px; -webkit-mask-image: linear-gradient(90deg, #0000, #000 16px) !important; mask-image: linear-gradient(90deg, #0000, #000 16px) !important; }
 .game .chest .hand { position: absolute; inset: 0; margin: 0; padding: 0; overflow: visible; pointer-events: none; will-change: transform; transition: transform .28s cubic-bezier(.2, .8, .3, 1); }
 .game .chest .hand.sliding { transition: none; }
 .hand-win { position: absolute; z-index: 1; left: calc(288 * var(--u) - 10px); width: calc(910 * var(--u) + 10px); height: calc(267 * var(--u) + var(--tuck) + 60px); bottom: calc(160 * var(--u) - var(--tuck)); pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, #0000, #000 var(--fl, 0px)); mask-image: linear-gradient(90deg, #0000, #000 var(--fl, 0px));
   /* the right side follows the chest's leaning wall, so waiting cards are behind it */
   --x0: calc(10px - 288 * var(--u)); --y0: calc(100% + 160 * var(--u) - var(--tuck));
-  clip-path: polygon(0 0, calc(1128 * var(--u) + var(--x0)) 0, calc(1128 * var(--u) + var(--x0)) calc(var(--y0) - 449 * var(--u)), calc(1124 * var(--u) + var(--x0)) calc(var(--y0) - 449 * var(--u)), calc(1124 * var(--u) + var(--x0)) calc(var(--y0) - 211 * var(--u)), calc(1137 * var(--u) + var(--x0)) 100%, 0 100%); }
-.game .chest .hand > .card { position: absolute; left: 10px; bottom: 0; pointer-events: auto; touch-action: none; transform: translateX(var(--x, 0)); transition: transform .28s cubic-bezier(.2, .8, .3, 1), box-shadow .15s; }
-.game .chest .hand > .card.locked { transform: translateX(var(--x, 0)) rotate(-6deg); }
-.game .chest .hand > .card.selected { z-index: 1; transform: translateX(var(--x, 0)) translateY(-16px) scale(1.06); }
+  clip-path: polygon(var(--lx, -16px) 0, calc(1128 * var(--u) + var(--x0)) 0, calc(1128 * var(--u) + var(--x0)) calc(var(--y0) - 449 * var(--u)), calc(1124 * var(--u) + var(--x0)) calc(var(--y0) - 449 * var(--u)), calc(1124 * var(--u) + var(--x0)) calc(var(--y0) - 211 * var(--u)), calc(1137 * var(--u) + var(--x0)) 100%, var(--lx, -16px) 100%); }
+.game .chest .hand > .card { position: absolute; left: 10px; bottom: 0; pointer-events: auto; touch-action: none; transform: translateX(var(--x, 0)); transform-origin: 50% 88%; transition: transform .26s cubic-bezier(.2, .8, .3, 1), z-index 0s .2s; }
+.game .chest .hand > .card.locked { transform: translateX(var(--x, 0)) rotate(-6deg) !important; }
+/* a picked card: it dips, springs up at a tilt and settles, bigger and with a shadow, while its neighbours make room */
+.game .chest .hand > .card.selected { z-index: 1; transform: translateX(var(--x, 0)) translateY(calc(-15px + var(--low, 0px))) scale(1.12) rotate(-3deg); transition: z-index 0s; animation: pick-up .52s; }
+@media (max-height: 760px) { .game .chest .hand { --low: 9px; } } /* less room below the card's description */
+@keyframes pick-up {
+  0% { transform: translateX(var(--x, 0)); animation-timing-function: ease-in; }
+  13% { transform: translateX(var(--x, 0)) translateY(3px) scale(.96); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  50% { transform: translateX(var(--x, 0)) translateY(calc(-21px + var(--low, 0px) * 1.5)) scale(1.155) rotate(-6.5deg); animation-timing-function: ease-in-out; }
+  76% { transform: translateX(var(--x, 0)) translateY(calc(-12px + var(--low, 0px))) scale(1.105) rotate(-1.5deg); animation-timing-function: ease-in-out; }
+}
+.game .chest .hand > .card:not(.selected):has(~ .selected) { transform: translateX(calc(var(--x, 0px) - 5px)); }
+.game .chest .hand > .selected ~ .card { transform: translateX(calc(var(--x, 0px) + 5px)); }
+.game .chest .hand > .card::after { content: ''; position: absolute; z-index: -2; inset: 0; border-radius: 14px; background: #1a0004; filter: blur(7px); opacity: 0; transition: opacity .2s, transform .24s; pointer-events: none; }
+.game .chest .hand > .card.selected::after { opacity: .8; transform: translate(12px, 5px); }
 /* the chest's front, drawn again above the cards so their bottoms are tucked in behind it */
 .chest-front { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(160 * var(--u)); background: url(../assets/ui/chest-box.webp) 0 100% / 100% calc(449 * var(--u)); pointer-events: none; }
 .chest-front::before { content: ''; position: absolute; left: calc(124 * var(--u)); right: calc(124 * var(--u)); bottom: 100%; height: 7px; background: linear-gradient(#0000, #1a000088); }
@@ -1314,12 +1325,12 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 
 /* cards are pieces of worn board, no outline: a sheet of six side by side, --v says which.
    .cboard covers the card, the <i> in it is the picture, which reaches past it for the tab and the shadow */
-.card, .card-back, .dcard { --sheet: url(../assets/ui/cards2-red.webp); --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -74 224 353' preserveAspectRatio='none'%3E%3Cpath d='M34 0H40V-31L100 -56L160 -31V0H166A34 34 0 0 1 200 34V233A34 34 0 0 1 166 267H34A34 34 0 0 1 0 233V34A34 34 0 0 1 34 0Z' fill='none' stroke='%23ffd34d' stroke-width='11' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.card, .card-back, .dcard { --sheet: url(../assets/ui/cards2-red.webp); }
 .db-card { --wear: url(../assets/ui/wear-red.webp); }
 .blue > .db-card { --wear: url(../assets/ui/wear-blue.webp); }
 .card, .dcard { --wear: url(../assets/ui/wear-red.webp); }
 .card.blue, .dcard.blue { --wear: url(../assets/ui/wear-blue.webp); }
-.card.blue, .card-back.blue, .dcard.blue { --sheet: url(../assets/ui/cards2-blue.webp); --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -74 224 353' preserveAspectRatio='none'%3E%3Cpath d='M34 0H40V-16Q40 -53 66 -53H134Q160 -53 160 -16V0H166A34 34 0 0 1 200 34V233A34 34 0 0 1 166 267H34A34 34 0 0 1 0 233V34A34 34 0 0 1 34 0Z' fill='none' stroke='%23ffd34d' stroke-width='11' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.card.blue, .card-back.blue, .dcard.blue { --sheet: url(../assets/ui/cards2-blue.webp); }
 .cboard { position: absolute; inset: 0; pointer-events: none; }
 .cboard > i { position: absolute; left: -6%; width: 112%; top: -27.72%; height: 132.21%; background: var(--sheet) calc(var(--v, 0) * 20%) 0 / 600% 100% no-repeat; }
 .card, .game .card { --bw: 2px; background: none; border-color: transparent; box-shadow: none; isolation: isolate; }
@@ -1327,7 +1338,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .game .card { --bw: 3px; }
 .game .card.selected, .game .chest .hand .card, .game .chest .hand .card:not(.selected) { box-shadow: none; }
 .card > .cboard { inset: calc(-1 * var(--bw)); }
-.card.selected > .cboard:not(.front) > i { background: var(--ring) 0 0 / 100% 100% no-repeat, var(--sheet) calc(var(--v, 0) * 20%) 0 / 600% 100% no-repeat; }
 .card::before, .game .card::before, .game .chest .hand .card::before { inset: 4px 4px calc(var(--foot) - 2px); border-radius: 0; background: url(../assets/ui/card-board2.webp) 0 0 / 100% 100%; box-shadow: none; z-index: 0; }
 /* the same piece again over the picture: the frame at the right (left for XB-42) and the strip with the name */
 .card > .front { z-index: 2; --s: calc(6px + var(--bw)); --f: calc(100% - var(--foot) - var(--bw)); clip-path: polygon(calc(100% - var(--s)) 0, calc(100% - var(--bw)) 0, calc(100% - var(--bw)) 100%, var(--bw) 100%, var(--bw) var(--f), calc(100% - var(--s)) var(--f)); }
