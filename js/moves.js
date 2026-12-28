@@ -172,12 +172,18 @@ function dealt(view, before, events) {
   const step = view.handStep, box = view.$('.chest-box').getBoundingClientRect(), win = view.$('.hand-win').getBoundingClientRect(), pile = view.$('.draw-btn .card-back:last-of-type').getBoundingClientRect(), color = ownerOf(fresh[0].dataset.id); let k = 0;
   fresh.forEach((card, i) => {
     const x = card.style.getPropertyValue('--x') || '0px', put = `translateX(${x})`;
-    if (back.has(card.dataset.id)) { card.animate([{ transform: `${put} translateY(-60px) scale(1.08)`, opacity: 0 }, { transform: put, opacity: 1 }], { duration: 340, delay: 260, easing: 'cubic-bezier(.3, .7, .4, 1.15)', fill: 'backwards' }); sfx('deal', { wait: 420 }); return; }
+    const lean = i % 2 ? -2.4 : 2.4;
+    // how a card comes to rest in the chest from the moment it drops: it lands at a slight tilt, gives a little, hops, and rocks upright
+    const land = (from, touch) => { const t = (u) => from + (1 - from) * u; return [
+      { offset: t(touch), transform: `${put} translateY(4px) scale(1.03, .955) rotate(${lean}deg)`, easing: 'cubic-bezier(.2, .6, .4, 1)' },
+      { offset: t(touch + (1 - touch) * .4), transform: `${put} translateY(-4px) scale(.995, 1.01) rotate(${-lean * .7}deg)`, easing: 'cubic-bezier(.6, 0, .8, .5)' },
+      { offset: t(touch + (1 - touch) * .74), transform: `${put} translateY(1px) scale(1.006, .99) rotate(${lean * .25}deg)`, easing: 'ease-out' }, { transform: put }]; };
+    if (back.has(card.dataset.id)) { card.animate([{ transform: `${put} translateY(-60px) scale(1.08)`, opacity: 0, easing: 'ease-in' }, ...land(0, .36)], { duration: 560, delay: 260, fill: 'backwards' }); sfx('deal', { wait: 420 }); return; }
     const delay = 60 + 150 * k++; sfx('deal', { wait: delay + 40 }); const w = card.offsetWidth, left = win.x + 10 + (at[i] - view.handPos) * step - box.x, h = w * 267 / 200, top = pile.bottom - box.y - h;
     const el = document.createElement('div'); el.className = 'deal'; el.style.cssText = `left:${left}px;top:${top}px;width:${w}px;height:${h}px`; el.innerHTML = cardBackHTML(color, false, -1, i + 2); view.$('.hand-win').after(el);
     const sx = pile.x + pile.width / 2 - box.x - left - w / 2, sy = pile.y + pile.height / 2 - box.y - top - h / 2, r = pile.width / w;
     gone(el.animate([{ transform: `translate(${sx}px, ${sy}px) scale(${r})`, opacity: 0, easing: 'linear' }, { offset: .04, transform: `translate(${sx}px, ${sy}px) scale(${r})`, opacity: 1, easing: 'cubic-bezier(.4, 0, .4, 1)' }, { offset: .76, transform: 'translateY(-14px) scale(1.04)', opacity: 1, easing: 'ease-in' }, { transform: 'translateY(-14px) scale(0, 1.04)', opacity: 1 }], { duration: 460, delay, fill: 'backwards' }), el);
     card.animate([{ opacity: 0 }, { opacity: 0 }], delay + 460);
-    card.animate([{ transform: `${put} translateY(-14px) scale(0, 1.04)`, easing: 'ease-out' }, { offset: .5, transform: `${put} translateY(-14px) scale(1.04)`, easing: soft }, { transform: put }], { duration: 300, delay: delay + 460, fill: 'backwards' });
+    card.animate([{ transform: `${put} translateY(-14px) scale(0, 1.04)`, easing: 'ease-out' }, { offset: .27, transform: `${put} translateY(-14px) scale(1.04)`, easing: 'cubic-bezier(.5, 0, .9, .6)' }, ...land(.27, .28)], { duration: 560, delay: delay + 460, fill: 'backwards' });
   });
 }
