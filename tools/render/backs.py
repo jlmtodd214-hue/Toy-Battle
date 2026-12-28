@@ -3,7 +3,7 @@ Drawn in the hand cards' shape, 200 wide and 267 high with the tab above it (62 
 import sys, cv2, numpy as np
 K = 3; W, H, TAB = 200, 267, 62; P = 4  # P: room around it
 TOP = {'red': ((233, 100, 106), (229, 72, 77), (190, 48, 56)), 'blue': ((88, 145, 222), (59, 125, 216), (40, 92, 168))}
-INK = np.float32((11, 16, 36)); PAPER = np.float32((246, 226, 200))
+PAPER = np.float32((246, 226, 200))
 def shape(team, Z):
     h, w = int((H + TAB + 2 * P) * Z), int((W + 2 * P) * Z); at = lambda x, y: [int(round((x + P) * Z * 16)), int(round((y + P + TAB) * Z * 16))]
     def box(i, r):
@@ -15,7 +15,7 @@ def shape(team, Z):
     m = np.zeros((h, w), np.uint8); cv2.fillPoly(m, [np.array([at(*t(*q)) for q in p], np.int32)], 255, cv2.LINE_AA, 4); k = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(2 * r * Z) + 1,) * 2)
     inner = np.maximum(box(10, 24), cv2.erode(m, k(4.6))); tab = cv2.dilate(m, k(4.6)); tab[int((P + TAB + 30) * Z):] = 0; return np.maximum(box(0, 34), tab), inner
 def make(team, kind):
-    level = {'board': 2, 'wood': 2, 'oldwood': 3}[kind]; wood = kind != 'board'; R = np.random.default_rng(13 + level + 5 * wood); out, inn = shape(team, K); h, w = inn.shape; y, x = np.mgrid[0:h, 0:w].astype(np.float32); u = x / K - P; v = y / K - P - TAB
+    level = {'board': 2, 'wood': 2, 'oldwood': 3}[kind]; wood = kind != 'board'; R = np.random.default_rng(13 + level + 5 * wood); out, _ = shape(team, K); inn = out; h, w = inn.shape; y, x = np.mgrid[0:h, 0:w].astype(np.float32); u = x / K - P; v = y / K - P - TAB
     def noise(s, seed=None): n = cv2.resize(R.standard_normal((int(h / K / s) + 3, int(w / K / s) + 3)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC); return n / n.std()
     a, b, c = (np.float32(q) for q in TOP[team]); k = np.clip((v + 20) / 287, 0, 1)[..., None]; col = np.where(k < .42, a + (b - a) * k / .42, b + (c - b) * (k - .42) / .58)
     def streaks(across, along, t):                                                                                      # noise drawn out along the direction t
@@ -29,7 +29,7 @@ def make(team, kind):
         bend = 5 * noise(60); line = np.interp((u + bend + .05 * v + 60) * 2, np.arange(700), cv2.GaussianBlur(R.standard_normal((1, 700)).astype(np.float32), (0, 0), 2.2)[0] * 2.7).astype(np.float32); grain = .75 * line + .55 * streaks(1.3, 45, 0)
         knot = np.hypot((u - 150) / 9, (v - 88) / 15); grain = grain + 1.8 * np.sin(knot * 5) * np.exp(-(knot / 1.7) ** 2); bare = np.float32((226, 181, 122)) * (1 + .13 * grain)[..., None]; col = col * (1 + .075 * grain)[..., None]; col = lay(col, a * .32, np.clip(grain - 1.35, 0, 1) * .42)
     d = cv2.distanceTransform((inn > 128).astype(np.uint8), cv2.DIST_L2, 5) / K                                       # from the edge inwards
-    near = np.minimum.reduce([np.hypot(u - p, v - q) for p, q in ((14, 14), (186, 14), (14, 253), (186, 253))])
+    near = np.minimum.reduce([np.hypot(u - p, v - q) for p, q in ((8, 8), (192, 8), (8, 259), (192, 259))])
     n = .6 * noise(9) + .5 * noise(3.2) + .3 * noise(1.4); reach = (1.2 + 7 * np.exp(-(near / 30) ** 2)) * amt      # rubbed most at the corners
     rub = np.clip((reach + 2.6 * amt * n + 1.3 * grain - d) / 1.5, 0, 1) * np.clip(1.2 - d / 26, 0, 1); lip = np.clip(cv2.GaussianBlur(rub, (0, 0), 2.2) * 2 - rub, 0, 1) * (1 - rub); col = lay(col, c * .55, lip * .45); col = lay(col, bare, rub * .94)
     def stroke(n, long, wide, q, op, bend=.12, lean=None):
@@ -48,9 +48,9 @@ def make(team, kind):
     if not wood: fold((200, 192), (138, 267), .85); fold((0, 62), (52, 0), .6)
     if not wood:                                                                                                        # a mark left by a cup, and smudges
         r = np.hypot(u - 52, v - 214); col = lay(col, c * .5, np.exp(-((r - 47) / 2.6) ** 2) * np.clip(.35 + .5 * noise(20), 0, 1) * .3 * (level - 1)); col = lay(col, c * .45, np.clip(noise(30) - 1, 0, 1) * .3)
-    ink = np.broadcast_to(INK, col.shape).copy(); D = cv2.distanceTransform((out > 128).astype(np.uint8), cv2.DIST_L2, 5) / K; corner = np.minimum.reduce([np.hypot(u - p, v - q) for p, q in ((8, 8), (192, 8), (8, 259), (192, 259))])
-    chip = np.clip((1.2 * amt + 3.4 * amt * np.exp(-(corner / 26) ** 2) + 1.9 * amt * (.7 * noise(6) + .5 * noise(2.2)) + .8 * grain - 2 - D) / 1.3, 0, 1); ink = lay(ink, bare * .92, chip * .85)  # the dark rim, nicked
-    m = inn[..., None] / 255.; col = ink * (1 - m) + col * m
+    # no outline: the piece's own thickness instead, lit from above: a light upper edge, a shaded lower one
+    s = cv2.GaussianBlur(np.pad(out, 20).astype(np.float32) / 255, (0, 0), 1.5 * K); gy = cv2.Sobel(s, cv2.CV_32F, 0, 1)[20:-20, 20:-20]; gx = cv2.Sobel(s, cv2.CV_32F, 1, 0)[20:-20, 20:-20]; lit = (gy * .85 + gx * .5) * K * 1.3
+    col = lay(col, (255, 240, 220), np.clip(lit, 0, 1) * .5); col = lay(col, c * .3, np.clip(-lit, 0, 1) * .62)
     return np.dstack([col[..., ::-1].clip(0, 255), out]).astype(np.uint8)
 if __name__ == '__main__':
     for l in sys.argv[2:] or ('board', 'wood', 'oldwood'):
