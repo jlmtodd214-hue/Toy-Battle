@@ -237,11 +237,16 @@ SK_BASH = [(0, 0), (.2, 0), (.285, .5), (.345, -.6), (.5, 0), (.57, -.35), (.605
 # Skully stands on guard for a while between the slash and the shield: 17 frames more, 76 in all
 def later(keys, at=.525, by=17, n=56): return [(p * n / (n + by + 3), v) for p, v in keys if p < at] + [((.52 * n + by) / (n + by + 3), 0)] + [((p * n + by) / (n + by + 3) if p < 1 else 1, v) for p, v in keys if p > at]
 SK_LIFT, SK_TURN, SK_LEAN, SK_BASH = map(later, (SK_LIFT, SK_TURN, SK_LEAN, SK_BASH)); SK = {'over': [(9 / 76, 17.1 / 76)], 'at': ((34.3 + 17) / 76, (39.9 + 17) / 76)}
-# Hook stabs: 'aim' is where the blade points, 'thrust' how far the fist is pushed out along 'line', 'step' how far the toy lunges onto its front foot
-HK_AIM = [(0, 0), (.16, 0), (.2, 7), (.33, -86), (.42, -90), (.475, -88), (.62, -88), (.8, 5), (.88, -2), (.94, 0), (1, 0)]
-HK_THRUST = [(0, 0), (.16, 0), (.33, -100), (.42, -112), (.475, 122), (.5, 110), (.55, 116), (.62, 108), (.78, -8), (.88, 0), (1, 0)]
-HK_STEP = [(0, 0), (.16, 0), (.33, -.42), (.42, -.5), (.475, 1), (.5, .93), (.55, .97), (.62, .9), (.78, -.06), (.86, 0), (1, 0)]
-HK_LEAN = [(0, 0), (.16, 0), (.33, .8), (.42, 1), (.475, -1), (.62, -.9), (.78, .12), (.88, 0), (1, 0)]
+# Hook stabs: 'aim' is where the blade points, 'thrust' how far the fist is pushed out along 'line'; drawn back, Hook changes to the drawing of the
+# stab ('stab': the drawing, its scale and place in the other one, the arm that shoots out: outline, tip, way; from STAB[0] to STAB[1])
+HF = 60; at_ = lambda *keys: [(p / HF, v) for p, v in keys]
+STAB = (25.5 / HF, 36.5 / HF)
+HK_AIM = at_((0, 0), (12, 0), (14, 7), (21, -78), (25, -86), (26, -86), (36, -70), (41, 6), (45, -2), (48, 0), (60, 0))
+HK_THRUST = at_((0, 0), (12, 0), (21, -92), (25, -112), (26, -112), (36, -40), (41, 6), (46, 0), (60, 0))
+HK_NEAR = at_((0, 1), (13, 1), (21, .6), (25, .45), (26, .45), (36, .5), (40, 1), (60, 1))
+HK_LEAN = at_((0, 0), (12, 0), (21, .8), (25, 1.1), (26, 1.1), (36, .1), (40, .25), (45, 0), (60, 0))
+HK_PUSH = at_((0, -1), (25.4, -1), (26, -.55), (27, 1.12), (28, 1.02), (29, .94), (31, 1), (34, .97), (35, .9), (36, -.35), (60, -1))
+HK_STEP = at_((0, 1), (25.4, 1), (26, .6), (27, -.12), (28.5, .04), (30, 0), (34, 0), (35, .05), (36, .5), (60, 1))
 def fencer(toy, **more):
     T = copy.deepcopy(TOYS[toy])
     for s in ('front', 'back'): T[s].update({'n': 56, 'breaths': 2, 'sway': .55, **more[s]})
@@ -255,14 +260,18 @@ TOYS['skully2'] = fencer('skully', front={'n': 76, 'breaths': 3, 'nod': 1.3, 'le
     'arm': [(508, 424), (532, 428), (558, 418), (572, 400), (595, 430), (625, 455), (668, 452), (666, 566), (642, 572), (594, 606), (556, 560), (535, 500), (512, 445)], 'at': (530, 386), 'r': (32, 40), 'ball': 38,
     'hand': [(638, 350), (690, 350), (740, 90), (900, 90), (900, 250), (815, 500), (790, 620), (722, 642), (625, 642), (625, 590), (648, 584), (666, 562), (670, 450), (638, 430)], 'grip': (716, 528),
     'edge': ((815, 110), (745, 420)), 'lift': SK_LIFT, 'wrist': SK_TURN, 'over': SK['over'], 'behind': True, 'clang': (SK['at'], None)}})
-TOYS['hook2'] = fencer('hook', front={'n': 44, 'cell': 368, 'nod': 1.1, 'lean': (44, 10), 'leans': HK_LEAN, 'step': (-84, 16, 430), 'sword': {
+TOYS['hook2'] = fencer('hook', front={'n': HF, 'nod': 1.1, 'lean': (40, 10), 'leans': HK_LEAN,
+  'stab': {'art': 'tools/render/toys2d/hook-stab-front.webp', 'k': .74, 'to': (-32, 13), 'zoom': .05, 'arm': [(-60, 560), (180, 500), (430, 510), (520, 620), (500, 780), (400, 900), (100, 930), (-60, 900)], 'from': (500, 640), 'tip': (25, 795), 'way': (-.95, .3), 'push': 62, 'step': (34, -12), 'hop': 10,
+    'cloth': [[(790, 0), (1166, 0), (1166, 250), (1100, 240), (940, 212), (826, 204), (780, 120)], [(830, 868), (890, 880), (890, 952), (835, 950)]]}, 'sword': {
     'arm': [(250, 512), (300, 533), (310, 522), (328, 565), (352, 600), (352, 628), (300, 652), (262, 642)], 'at': (345, 556), 'r': (36, 44),
     'hand': [(-115, 50), (110, 50), (200, 420), (264, 425), (264, 500), (254, 530), (262, 600), (268, 630), (302, 638), (302, 705), (60, 705), (-115, 500)], 'grip': (200, 598),
-    'edge': ((90, 130), (165, 500)), 'aim': HK_AIM, 'thrust': HK_THRUST, 'line': (-.88, .46), 'tilt': 1.2, 'over': [], 'behind': False, 'glint': .495}},
-  back={'n': 44, 'cell': 368, 'nod': 1.1, 'lean': (-44, 10), 'leans': HK_LEAN, 'step': (84, 16, 450), 'sword': {
+    'edge': ((90, 130), (165, 500)), 'aim': HK_AIM, 'thrust': HK_THRUST, 'line': (-.88, .46), 'tilt': 1.15, 'near': 1, 'over': [], 'behind': False}},
+  back={'n': HF, 'nod': 1.1, 'lean': (-40, 10), 'leans': HK_LEAN,
+  'stab': {'art': 'tools/render/toys2d/hook-stab-back.webp', 'k': .81, 'to': (66, -55), 'zoom': -.02, 'arm': [(790, 420), (1100, 230), (1230, 260), (1180, 420), (1030, 680), (800, 700), (770, 600)], 'from': (760, 580), 'tip': (1143, 300), 'way': (.7, -.71), 'push': 62, 'step': (-34, 12), 'hop': 26,
+    'cloth': [[(130, 0), (430, 0), (535, 180), (528, 240), (480, 252), (340, 205), (130, 270)], [(660, 640), (690, 540), (770, 520), (780, 660), (700, 684), (692, 780), (640, 780)], [(640, 850), (750, 880), (750, 930), (610, 910)]]}, 'sword': {
     'arm': [(592, 512), (640, 530), (655, 520), (690, 545), (692, 600), (676, 628), (610, 626), (552, 630), (540, 618), (562, 575)], 'at': (555, 560), 'r': (36, 44),
     'hand': [(640, 420), (700, 420), (760, 90), (880, 90), (880, 400), (835, 620), (720, 705), (622, 705), (622, 630), (672, 624), (690, 600), (688, 545), (655, 520), (640, 495)], 'grip': (712, 588),
-    'edge': ((790, 137), (735, 490)), 'aim': HK_AIM, 'thrust': HK_THRUST, 'line': (.78, -.62), 'tilt': .42, 'over': [], 'behind': True, 'glint': .495}})
+    'edge': ((790, 137), (735, 490)), 'aim': HK_AIM, 'thrust': HK_THRUST, 'line': (.78, -.62), 'tilt': .42, 'near': .6, 'over': [], 'behind': True}})
 for s in ('front', 'back'): still(TOYS['skully2'], s, 1); still(TOYS['hook2'], s, 1)
 for s, d in (('front', 9), ('back', -9)):                # the shield meets the sword
     p = TOYS['skully2'][s]['parts'][2]; TOYS['skully2'][s]['parts'][2] = (p[0], p[1], d, SK_BASH, 0)
@@ -396,7 +405,8 @@ def sword(c, a, S, F, k, wide_=CELL):                                  # cuts th
         else: l = np.radians(told(S['lift'], u) + idle) * way; w = l + np.radians(told(S['wrist'], u) + idle) * way; g = p + rot(G - P, l)
         d = rot(axis, w)
         wide = min(long, abs((left if d[0] < 0 else right) - g[0])); high = min(long, g[1] - top) if d[1] < 0 else long  # its tip goes round an oval that fits the cell
-        return l, s, w, p, g, d, max((1 / np.hypot(d[0] / wide, d[1] / high) - short) / (long - short), .3)
+        near = 1 - (1 - told(HK_NEAR, u)) * S['near'] if 'near' in S else 1.  # the blade turns towards whoever is stabbed
+        return l, s, w, p, g, d, near * max((1 / np.hypot(d[0] / wide, d[1] / high) - short) / (long - short), .3)
     def lay(p, u, idle, by):
         l, s, w, at, g, d, m = pose(u, idle, by); X, Y = xx - at[0], yy - at[1]; X, Y = X * np.cos(l) + Y * np.sin(l), -X * np.sin(l) + Y * np.cos(l)
         if s != 1: q = (G - P) / np.linalg.norm(G - P); z = (X * q[0] + Y * q[1]) * (1 / s - 1); X, Y = X + z * q[0], Y + z * q[1]
@@ -413,26 +423,24 @@ def sword(c, a, S, F, k, wide_=CELL):                                  # cuts th
     if 'ball' in S: g = disc(P, S['ball']); c[:] = np.where((g > 0)[..., None] & (rest < .9)[..., None], fill(rest), c); rest = np.maximum(rest, g)  # the shoulder is whole again
     return rest, lay, edge  # no crumbs beside the cut
 
-def swoosh(col, al, edge, cell, u, step, S, body):         # the light the blade leaves behind it, the sparks where it hits, the glint at its tip
+def swoosh(col, al, edge, cell, u, step, S, body, stab=None):         # the light the blade leaves behind it, the sparks where it hits, the glint at its tip
     wide = al.shape[1]; y, x = np.mgrid[0:CELL, 0:wide].astype(np.float32); pre = col * al[..., None]; brim = np.clip(np.minimum(np.minimum(x, wide - 1 - x), np.minimum(y, CELL - 1 - y)) / 9, 0, 1)
     def lay(w, c):
         nonlocal pre, al
         w = np.clip(w * brim, 0, 1); pre = pre * (1 - w[..., None]) + np.float32(c) * w[..., None]; al = al + w * (1 - al)
-    M, big = 36, 4; path = [edge(u - 2.6 * step * n / M) for n in range(M + 1)]; w = np.zeros((CELL * big, wide * big), np.float32)
-    for n in range(M - 1, -1, -1):
+    M, big = 36, 4; path = [edge(u - 2.6 * step * n / M) for n in range(M + 1)] if not stab else [(0, 0, 0)] * (M + 1); w = np.zeros((CELL * big, wide * big), np.float32)
+    for n in range(M - 1, -1, -1) if not stab else ():
         (t1, f1, a1), (t2, f2, a2) = path[n], path[n + 1]; fast = np.clip((abs(a1 - a2) / (2.6 / M) - .25) / .39, 0, 1)   # turns so fast (radians in a loop)
         if fast > 0:
             q = n / M; in1, in2 = t1 + (f1 - t1) * (1 - q), t2 + (f2 - t2) * (1 - q - 1 / M); one = np.zeros_like(w)
             cv2.fillPoly(one, [np.array([cell(z) * big * 16 for z in (t1, t2, in2, in1)]).astype(np.int32)], 1, cv2.LINE_AA, 4); w = np.maximum(w, one * float(fast) * (1 - q) ** 1.2)
     if w.max() > 0:
         w = cv2.resize(cv2.GaussianBlur(w, (0, 0), 3), (wide, CELL), interpolation=cv2.INTER_AREA); keep = 1 - body if S['behind'] != any(p <= u < q for p, q in S['over']) else 1; lay(cv2.GaussianBlur(w, (0, 0), 4) * .35 * keep, (255, 225, 190)); lay(w * .8 * keep, (255, 252, 246))
-    if 'thrust' in S:
-        now, was = edge(u), edge(u - 1.5 * step); far = told(S['thrust'], u) - told(S['thrust'], u - 1.5 * step)
-        if far > 60:
-            t, f = cell(now[0]), cell(now[1]); d = (t - f) / np.linalg.norm(t - f); X, Y = (x - t[0]) * d[0] + (y - t[1]) * d[1], -(x - t[0]) * d[1] + (y - t[1]) * d[0]; k = min(1, far / 200)
-            for side, long, thick, at in ((0, 112, 8, 7), (-15, 74, 2, -16), (15, 74, 2, -16), (-24, 46, 1.5, -40), (24, 46, 1.5, -40)):
-                v = (at - X) / long; w = np.where((v > 0) & (v < 1), np.clip(v * 5, 0, 1) * (1 - np.clip(v, 0, 1)), 0) * np.exp(-((Y - side) / (thick * np.clip(.35 + v * 1.2, .35, 1))) ** 2) * k
-                lay(cv2.GaussianBlur(w.astype(np.float32), (0, 0), .8) * (.62 if side == 0 else .9) * (1 - body if S['behind'] else 1), (255, 252, 246))
+    if stab:                                              # the point shoots out
+        t, d, far = stab; X, Y = (x - t[0]) * d[0] + (y - t[1]) * d[1], -(x - t[0]) * d[1] + (y - t[1]) * d[0]
+        for side, long, thick, at in ((-13, 62, 1.7, -8), (13, 62, 1.7, -8), (-22, 44, 1.4, -26), (22, 44, 1.4, -26)):
+            v = (at - X) / long; w = np.where((v > 0) & (v < 1), np.clip(v * 5, 0, 1) * (1 - np.clip(v, 0, 1)), 0) * np.exp(-((Y - side) / (thick * np.clip(.35 + v * 1.2, .35, 1))) ** 2) * far
+            lay(cv2.GaussianBlur(w.astype(np.float32), (0, 0), .7), (255, 252, 246))
     star = lambda p, r, q: np.clip(np.exp(-np.abs(x - p[0]) / (r * .16) - np.abs(y - p[1]) / r) + np.exp(-np.abs(x - p[0]) / r - np.abs(y - p[1]) / (r * .16)), 0, 1) * q
     if 'clang' in S and S['clang'][1]:
         for z in S['clang'][0]:
@@ -440,8 +448,24 @@ def swoosh(col, al, edge, cell, u, step, S, body):         # the light the blade
             if 0 <= v < 1:
                 p = cell(np.float32(S['clang'][1]) + [PX, 60]); q = 1 - v; lay(np.exp(-((x - p[0]) ** 2 + (y - p[1]) ** 2) / 260) * .9 * q, (110, 215, 255)); lay(star(p, 21 * (.6 + v), min(1, q * 1.4)), (225, 250, 255))
                 for n in range(8): d = -1.57 + (n - 3.5) * .5; r = 9 + 26 * (1 - q * q); lay(np.exp(-((x - p[0] - r * np.cos(d)) ** 2 + (y - p[1] - r * np.sin(d) - 9 * v * v) ** 2) / 6.5) * q ** .5, (130, 235, 255))
-    if 'glint' in S and abs(v := (u - S['glint']) / (2.6 * step)) < 1: lay(star(cell(edge(u)[0]) + [0, 3], 12 * (1 - abs(v)) + 2, 1 - abs(v)), (255, 255, 255))
+    if stab and stab[2] < 0: lay(star(stab[0], 15, min(1, -stab[2])), (255, 255, 255))
     return pre / np.maximum(al, 1e-3)[..., None], al
+
+def lunge(T, like):                                       # the drawing of the stab, laid where the standing toy is; returns it as it is at a moment
+    Q = T['stab']; H, W = like; i = cv2.imread(Q['art'], -1); g = i.shape[0]; c, a = clean(i, []); k = Q['k'] * g / 1000; ox, oy = Q['to']
+    M = np.float32([[k, 0, PX + ox - PX * k], [0, k, 60 + oy - 60 * k]]); 
+    if T['team'] == 'blue':                               # the pink edges too, where the cloth and the feather are
+        w = np.zeros(a.shape, np.float32); [cv2.fillPoly(w, [(np.float32(q) * 1000 / g + [PX, 60]).astype(np.int32)], 1) for q in Q['cloth']]
+        w = cv2.GaussianBlur(w, (0, 0), 1.5)[..., None]; c = blue(c) * (1 - w) + blue(c, True) * w
+    p = cv2.warpAffine(np.dstack([c, np.ones_like(a)]) * a[..., None], M, (W, H), flags=cv2.INTER_AREA if k < 1 else cv2.INTER_LINEAR); on = lambda q: np.float32([q[0] * Q['k'] + ox + PX, q[1] * Q['k'] + oy + 60])
+    arm = cv2.GaussianBlur(cv2.fillPoly(np.zeros((H, W), np.float32), [np.array([on(q) for q in Q['arm']]).astype(np.int32)], 1), (0, 0), 16); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); way = np.float32(Q['way']) / np.hypot(*Q['way']); root = on(Q['from'])
+    far = np.clip(((xx - root[0]) * way[0] + (yy - root[1]) * way[1]) / 260, 0, 1) * arm
+    def at(u, dx, dy):
+        push = (told(HK_PUSH, u) - 1) * Q['push']; s = told(HK_STEP, u); x, y = Q['step'][0] * s + dx * .7, Q['step'][1] * s + dy * .5 - Q['hop'] * max(0, 1 - abs(u * HF - 26.4) / 1.6)
+        z = 1 + Q['zoom'] * told(HK_PUSH, u); fx, fy = T['feet'][0] + PX, T['feet'][1] + 60; mx, my = fx + (xx - x - fx) / z, fy + (yy - y - fy) / z
+        q = cv2.remap(p, (mx - far * way[0] * push).astype(np.float32), (my - far * way[1] * push).astype(np.float32), cv2.INTER_LINEAR)
+        t = on(Q['tip']); n = int(np.clip(t[1], 0, H - 1)), int(np.clip(t[0], 0, W - 1)); return q, np.float32([fx, fy]) + (t + way * push - [fx, fy]) * z + np.float32([x[n], y[n]]), way
+    return at
 
 def leg_back(front, down): return (1 - front) * down
 def frames(c, a, T):
@@ -460,6 +484,7 @@ def frames(c, a, T):
         q = cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_BGR2HSV); g = cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(T['visor'], np.int32) + [PX, 60]], 1)
         g = cv2.dilate(((q[..., 2] > 72) & (g > 0)).astype(np.uint8), np.ones((9, 9))) * cv2.erode(g, np.ones((5, 5))); c = cv2.inpaint(c.astype(np.uint8), g, 9, cv2.INPAINT_TELEA).astype(np.float32)
     base = c; steel = None
+    jab = lunge(T, a.shape) if 'stab' in T else None
     if 'sword' in T: k = T.get('tall', TALL) / 1000; a, steel, edge = sword(c, a, T['sword'], F, k, T.get('cell', CELL))
     under = None; whole, pieces, seam = np.ones((H, W), np.float32), [], np.zeros((H, W), np.uint8)
     disc = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
@@ -510,7 +535,9 @@ def frames(c, a, T):
         for pa, src, free, behind in pieces:
             q = bend_by(np.dstack([c if src is None else src, np.ones_like(a)]) * pa[..., None], *total(free)); p = over(p, q) if behind else over(q, p)
         if steel:
-            sx, sy = T['sword']['at']; q = total(); by = np.float32([q[0][sy + 60, sx + PX], q[1][sy + 60, sx + PX]]); idle = 2.2 * np.sin(t + .6); rest = p[..., 3]; p = steel(p, u, idle, by)
+            sx, sy = T['sword']['at']; q = total(); by = np.float32([q[0][sy + 60, sx + PX], q[1][sy + 60, sx + PX]]); idle = 2.2 * np.sin(t + .6); rest = p[..., 3]; stab = None
+            if jab and STAB[0] <= u < STAB[1]: p, tip, way = jab(u, dx, dy); stab = (tip, way, {26: .75, 27: 1, 28: -1, 29: -.4}.get(i, 0))
+            else: p = steel(p, u, idle, by)
         k = T.get('tall', TALL) / 1000; wide = T.get('cell', CELL); gx, gy = wide / 2, 218          # where the feet stand in the cell
         toy = cv2.warpAffine(cv2.GaussianBlur(p, (0, 0), 1.6), np.float32([[k, 0, gx - (F[0] + PX) * k], [0, k, gy - (F[1] + 60) * k]]), (wide, CELL), flags=cv2.INTER_LINEAR)
         # its shadow lies on the ground, away to the left like the others'
@@ -522,7 +549,7 @@ def frames(c, a, T):
         col = (toy[..., :3] + np.array(SHADE, np.float32) * (sh * (1 - ta))[..., None]) / np.maximum(al, 1e-3)[..., None]
         if steel and not NOFX:
             on = lambda q: np.float32([gx + (q[0] - F[0] - PX) * k, gy + (q[1] - F[1] - 60) * k]); w = cv2.warpAffine(rest, np.float32([[k, 0, gx - (F[0] + PX) * k], [0, k, gy - (F[1] + 60) * k]]), (wide, CELL))
-            col, al = swoosh(col, al, lambda q: edge(q, idle, by), on, u, 1 / T['n'], T['sword'], w)
+            col, al = swoosh(col, al, lambda q: edge(q, idle, by), on, u, 1 / T['n'], T['sword'], w, stab and (on(stab[0]), stab[1], stab[2]))
         if 'fires' in T and not NOFX:
             (mx, my), end, aim = T['fires']; q = total(pieces[0][2]); mx, my = mx + q[0][my + 60, mx + PX], my + q[1][my + 60, mx + PX]
             col, al = fire(col, al, (gx + (mx - F[0]) * k, gy + (my - F[1]) * k), end, aim, u - FIRE, T['team'])
