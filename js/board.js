@@ -87,6 +87,12 @@ export function groundReady(m, flip) {
     const im = new Image(); im.fetchPriority = 'high'; im.src = `${n}.webp`; return im.decode().then(() => im, () => { delete grounds[base]; }); }));
 }
 
+// A round piece of the painted ground, soft at its edge, to lay over the same spot and shake.
+export function groundPatch(m, flip, x, y, r) {
+  const wf = WIDE[m.id] || 1, pc = (v) => `${(v * 100).toFixed(3)}%`, d = 2 * r, w = W * wf, left = x - r + W * (wf - 1) / 2;
+  return `<i style="left:${pc((x - r) / W)};top:${pc((y - r) / H)};width:${pc(d / W)};height:${pc(d / H)};background:url(assets/boards/${m.id}-${flip ? 'b' : 'r'}${m.art || ''}.webp) ${pc(left / (w - d))} ${pc((y - r) / (H - d))} / ${pc(w / d)} ${pc(H / d)} no-repeat"></i>`;
+}
+
 export function renderStatic(m, { flip = false } = {}) {
   const L = lay(m, flip);
   const base = `assets/boards/${m.id}-${flip ? 'b' : 'r'}`, src = `${base}${m.art || ''}.webp`;

@@ -1,7 +1,7 @@
 // How a change on the table is seen: toys knocked away, lifted off or pushed over, coins hopping into the chest and cards
 // dealt from the pile. The screen is always drawn as it now is; what has left is on its way out in a layer above.
 import { ownerOf, topOf, typeOf } from './engine.js';
-import { lay, flatCardImg } from './board.js';
+import { lay, flatCardImg, groundPatch } from './board.js';
 import { sfx } from './sfx.js';
 import { cardBackHTML, wear, sheetSrc, backSheetSrc, fireToy } from './troops.js';
 
@@ -11,7 +11,7 @@ const GO = {
   smash: [{ transform: 'none', opacity: 1, easing: 'ease-out' }, { offset: .2, transform: 'scale(1.3, .55)', opacity: 1, easing: 'cubic-bezier(.1, .6, .5, 1)' }, { offset: .68, transform: 'translateY(-95px) rotate(26deg) scale(.88)', opacity: 1 }, { transform: 'translateY(-120px) rotate(44deg) scale(.5)', opacity: 0 }],
   retreat: [{ transform: 'none', opacity: 1, easing: 'ease-out' }, { offset: .2, transform: 'scale(1.1, .86)', opacity: 1, easing: 'cubic-bezier(.4, 0, .6, 1)' }, { offset: .7, transform: 'translateY(-105px) scale(1.06)', opacity: 1 }, { transform: 'translateY(-150px) scale(1.02)', opacity: 0 }],
 };
-const FLY = 640, FIRST = 80, APART = 120, TOLD = 450; // coins, in ms: one's flight, the first's start, between two, and the last count's stay before a message
+const FLY = 640, BOUNCE = 250, FIRST = 80, APART = 120, TOLD = 650; // coins, in ms: one's flight, the first's start, between two, and the last count's stay before a message
 const topRing = (st) => [...(st?.querySelectorAll('.team-ring') || [])].pop();
 const gone = (a, el) => { a.onfinish = a.oncancel = () => el.remove(); };
 
@@ -53,6 +53,7 @@ export function change(view, events, a, b, draw) {
   draw(placed);
   if (view.viewer !== me) return; // one phone for two: the board turned round, behind the "pass the phone" screen
   for (const { how } of leaving) sfx(how === 'smash' ? 'smash' : 'lift', { wait: 60 });
+  for (const e of events) if (e.kind === 'smash' && leaving.length) jolt(view, e.node, stack(e.node));
   if (slid.length) sfx('push');
   if (leaving.length) {
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'board'); svg.setAttribute('viewBox', view.$('.bl-dyn svg.board').getAttribute('viewBox'));
@@ -75,6 +76,31 @@ export function change(view, events, a, b, draw) {
   const foe = me === 'red' ? 'blue' : 'red', more = b.players[foe].rack.length - a.players[foe].rack.length;
   for (let i = 0; i < Math.min(more, 4); i++) sfx('deal', { wait: 40 + i * 110, soft: .6 });
   if (more > 0) [...view.root.querySelectorAll('.op-rack .card-back')].slice(-more).forEach((el, i) => el.animate([{ transform: 'translate(14px, -30px) rotate(12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: i * 110, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'backwards' }));
+}
+
+// A smashed base: the piece of ground it stands on is knocked down and springs back, dust rolls out from under it and chips fly.
+const HIT_AT = 100; // ms: when the toy on it is flattened
+function jolt(view, node, st) {
+  const [x, y, k] = lay(view.m, view.viewer === 'blue').nodes[node], ground = groundPatch(view.m, view.viewer === 'blue', x, y + 8 * k, 128 * k), low = document.createElement('div'), high = document.createElement('div');
+  const at = view.$('.bl-dyn svg.board')?.getScreenCTM(), home = view.$('.bl-static').getBoundingClientRect(); if (!at) return;
+  for (const el of [low, high]) { el.className = 'jolt'; el.style.cssText = `left:${at.e - home.x}px;top:${at.f - home.y}px;width:${1600 * at.a}px;height:${1600 * at.d}px`; } // exactly over the board
+  low.innerHTML = ground; view.$('.bl-static').append(low); view.$('.bl-fx').append(high);
+  const shake = [[0, 0, 1], [0, 7, .955], [-3, -4, 1.02], [2.4, 2.4, .99], [-1.2, -1, 1.004], [0, 0, 1]], o = { duration: 430, delay: HIT_AT, easing: 'ease-out' };
+  low.firstElementChild.animate(shake.map(([a, b, c]) => ({ transform: `translate(${a}%, ${b * .55}%) scale(${c})` })), o);
+  for (const el of [st?.querySelector('.token'), topRing(st)]) el?.animate(shake.map(([a, b]) => ({ transform: `translate(${a * 1.6}px, ${b * 1.4}px)` })), o); // whoever stood underneath is shaken too
+  const pc = (v) => `${(v / 16).toFixed(2)}%`, R = Math.random, puff = (at, size, far, up, wait, life, dark) => {
+    const el = document.createElement('u'), px = x + Math.cos(at) * 58 * k, py = y + 34 * k + Math.sin(at) * 30 * k, w = size * k; el.style.cssText = `left:${pc(px - w / 2)};top:${pc(py - w / 2)};width:${pc(w)};height:${pc(w)};background-position:${Math.floor(R() * 3) * 50}% 0`;
+    high.append(el); const dx = Math.cos(at) * far, dy = Math.sin(at) * far * .5, turn = (R() - .5) * 70;
+    el.animate([{ transform: 'scale(.35)', opacity: 0, easing: 'cubic-bezier(.1, .7, .4, 1)' }, { offset: .12, opacity: dark }, { offset: .5, transform: `translate(${dx * .85}%, ${dy * .85 - up * .5}%) rotate(${turn * .6}deg) scale(1.05)`, opacity: dark * .75, easing: 'ease-in-out' }, { transform: `translate(${dx}%, ${dy - up}%) rotate(${turn}deg) scale(1.4)`, opacity: 0 }], { duration: life, delay: HIT_AT + wait, fill: 'both' });
+  };
+  for (let i = 0; i < 11; i++) puff((i + R() * .8) / 11 * 2 * Math.PI, 82 + R() * 46, 62 + R() * 40, 8 + R() * 22, R() * 40, 620 + R() * 380, .8);
+  for (let i = 0; i < 9; i++) { // chips of stone
+    const at = -Math.PI * (.06 + .88 * R()), v = 190 + R() * 240, life = .42 + R() * .2, s = (7 + R() * 9) * k, el = document.createElement('b'), spin = (R() - .5) * 900, frames = [];
+    el.style.cssText = `left:${pc(x - s / 2)};top:${pc(y + 14 * k - s / 2)};width:${pc(s)};height:${pc(s * .8)}`; high.append(el);
+    for (let j = 0; j <= 6; j++) { const t = life * j / 6; frames.push({ transform: `translate(${(Math.cos(at) * v * t * k / s * 100 * .8).toFixed(0)}%, ${((Math.sin(at) * v * t + 520 * t * t) * k / s * 100).toFixed(0)}%) rotate(${(spin * t).toFixed(0)}deg)`, opacity: j === 6 ? 0 : 1 }); }
+    el.animate(frames, { duration: life * 1000, delay: HIT_AT + 10, fill: 'both' });
+  }
+  setTimeout(() => { low.remove(); high.remove(); }, 1300);
 }
 
 // The card you play leaves the hand, flies to its base and turns over in the air; edge-on it is gone, and the toy comes out of
@@ -122,20 +148,23 @@ function coins(view, wins, L, color, s) {
   const count = () => {
     if (!got++) { layer.append(tag); tag.animate([{ opacity: 0 }, { opacity: 1 }], 120); }
     tag.textContent = `+${got}`; tag.animate([{ transform: 'scale(1.45)' }, { offset: .5, transform: 'scale(.94)' }, { transform: 'none' }], { duration: 260, easing: soft });
-    if (got === spots.length) gone(tag.animate([{ opacity: 1 }, { offset: .72, opacity: 1 }, { opacity: 0 }], { duration: view.counting ? TOLD : 1300, fill: 'forwards' }), tag);
+    if (got === spots.length) gone(tag.animate([{ opacity: 1 }, { offset: .72, opacity: 1 }, { opacity: 0 }], { duration: TOLD, fill: 'forwards' }), tag);
   };
   const holesFor = spots.map((_, i) => holes[n + i]); for (const h of holesFor) h?.classList.add('coming');
   spots.forEach(([x, y, k], i) => {
     const hole = holesFor[i], to = (hole?.offsetWidth ? hole : box.querySelector('.coin-count')).getBoundingClientRect(), size = hole?.offsetWidth ? to.width * 1.12 : 18;
     const from = new DOMPoint(x, y - 4 * k).matrixTransform(at), big = 52 * k * at.a / size, tx = to.x + to.width / 2 - o.x, ty = to.y + to.height / 2 - o.y, dx = from.x - o.x - tx, dy = from.y - o.y - ty;
-    const el = document.createElement('div'); el.className = 'coin-fly'; el.style.cssText = `width:${size}px;height:${size}px;left:${tx - size / 2}px;top:${ty - size / 2}px`; el.innerHTML = '<img src="assets/coin.webp" alt="">'; layer.append(el);
-    const t = { duration: FLY, delay: FIRST + i * APART, fill: 'both' };
+    const el = document.createElement('div'); el.className = 'coin-fly'; el.style.cssText = `width:${size}px;height:${size}px;left:${tx - size / 2}px;top:${ty - size / 2}px`; el.innerHTML = '<b><img src="assets/coin.webp" alt=""></b>'; layer.append(el);
+    const t = { duration: FLY, delay: FIRST + i * APART, fill: 'both' }, img = el.querySelector('img');
     el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { ...t, easing: 'cubic-bezier(.45, .05, .6, 1)' });
     // a hop, then down into the chest; or up and over into the opponent's sockets
-    gone(el.firstChild.animate(dy < 0 ? [{ transform: `translateY(${dy}px) scale(${big})`, easing: 'ease-out' }, { offset: .34, transform: `translateY(${dy - 34}px) scale(${big * 1.2})`, easing: 'cubic-bezier(.5, 0, .85, .75)' }, { transform: 'none' }]
-      : [{ transform: `translateY(${dy}px) scale(${big})`, easing: 'cubic-bezier(.3, 0, .4, 1)' }, { offset: .78, transform: `translateY(-7px) scale(${Math.max(1.25, big * .7)})`, easing: 'ease-in' }, { transform: 'none' }], t), el);
+    el.firstChild.animate(dy < 0 ? [{ transform: `translateY(${dy}px) scale(${big})`, easing: 'ease-out' }, { offset: .34, transform: `translateY(${dy - 34}px) scale(${big * 1.2})`, easing: 'cubic-bezier(.5, 0, .85, .75)' }, { transform: 'none' }]
+      : [{ transform: `translateY(${dy}px) scale(${big})`, easing: 'cubic-bezier(.3, 0, .4, 1)' }, { offset: .78, transform: `translateY(-7px) scale(${Math.max(1.25, big * .7)})`, easing: 'ease-in' }, { transform: 'none' }], t);
+    // it turns over as it flies, and jumps once in its socket before it lies still
+    img.animate([1, .15, -1, -.15, 1, .15, -1, -.15, 1].map((s, j) => ({ transform: `scaleX(${s})`, easing: j % 2 ? 'ease-out' : 'ease-in' })), { ...t, duration: FLY * .9 });
+    gone(img.animate([{ transform: 'scale(1.22, .8)', easing: 'cubic-bezier(.2, .7, .5, 1)' }, { offset: .42, transform: 'translateY(-46%) scale(.97, 1.05)', easing: 'cubic-bezier(.5, 0, .8, .4)' }, { offset: .8, transform: 'scale(1.1, .92)', easing: 'ease-out' }, { transform: 'none' }], { duration: BOUNCE, delay: t.delay + FLY }), el);
     sfx('coin', { wait: t.delay + t.duration - 15, rate: 2 ** (CLINK[Math.min(i, CLINK.length - 1)] / 12), soft: mine ? 1 : .6 });
-    setTimeout(() => { n++; show(); count(); if (!hole) return; hole.classList.remove('coming'); hole.animate([{ transform: 'scale(1.45)' }, { offset: .5, transform: 'scale(.9)' }, { transform: 'none' }], { duration: 260, easing: soft }); }, t.delay + t.duration);
+    setTimeout(() => { n++; show(); count(); if (hole) setTimeout(() => { hole.classList.remove('coming'); const g = document.createElement('u'); g.className = 'coin-glint'; g.innerHTML = '<s></s><s></s>'; hole.append(g); setTimeout(() => g.remove(), 700); }, BOUNCE - 16); }, t.delay + t.duration);
   });
 }
 

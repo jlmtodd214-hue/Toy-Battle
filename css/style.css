@@ -491,24 +491,28 @@ img.troop-art { width: 100%; height: 100%; object-fit: contain; display: block; 
 .rm-label small { font-size: 12px; color: #fff9; }
 
 /* turn banner */
-/* a wooden sign with an enamel plate in your colour: it floats in over the middle of the board, a shine crosses it, and it drifts off */
-.turn-banner { position: absolute; inset: var(--top-h, 60px) 0 var(--tray-h, 196px); display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 15; }
-.turn-sign-big { position: relative; opacity: 0; border: solid #0000; border-width: 23px 14px; border-image: url(../assets/ui/menu-frame.webp) 100 185 / 29px 54px stretch; border-radius: 24px;
-  box-shadow: 0 12px 26px -4px #000a; will-change: transform, opacity; animation: signIn 2.1s .3s linear both; }
-.turn-sign-big b { position: relative; display: block; overflow: hidden; margin: -1px; padding: 10px 32px 12px; border-radius: 10px; white-space: nowrap; font: 400 clamp(30px, 10vw, 42px)/1 'Lilita One', sans-serif; letter-spacing: .5px;
-  color: #fff6dc; text-shadow: 0 2px 0 var(--ink), 0 3px 6px #0007; background: radial-gradient(90% 120% at 50% 0, var(--hi), var(--mid) 60%, var(--lo)); box-shadow: inset 0 3px 7px #0007, inset 0 -2px 0 #fff2; }
-.turn-sign-big.red b { --hi: #f4696c; --mid: #d8353c; --lo: #a81d27; --ink: #6d0d16; }
-.turn-sign-big.blue b { --hi: #5ea6f5; --mid: #2f74d0; --lo: #1b4f9f; --ink: #0e2f68; }
-.turn-sign-big b::after { content: ''; position: absolute; inset: -20% auto -20% 0; width: 34%; background: linear-gradient(90deg, #fff0, #ffffff59 50%, #fff0); transform: translateX(-130%) skewX(-18deg); will-change: transform; animation: signShine .9s .85s cubic-bezier(.45, .05, .35, 1) both; }
-.turn-sign-big.quick { animation-duration: 1.5s; } /* against the bot turns come round fast */
-.turn-sign-big.quick b::after { animation-duration: .75s; animation-delay: .6s; }
+/* the chest's plate on two chains: it drops in from under the bar, swings a little, a shine crosses the letters, and it is pulled up again */
+.turn-banner { position: absolute; inset: var(--top-h, 60px) 0 var(--tray-h, 196px); overflow: hidden; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 15; }
+.turn-sign-big { position: relative; margin-top: -30px; padding: 13px 34px 15px; will-change: transform; transform: translateY(-120vh); transform-origin: 50% -46vh; animation: signIn 2.3s .25s linear both; }
+.turn-sign-big::before { content: ''; position: absolute; z-index: -1; inset: -4px -3px -7px; border: 30px solid #0000; border-image: url(../assets/ui/slim.webp) 90 fill / 30px stretch; }
+.turn-sign-big i { position: absolute; z-index: -2; bottom: calc(100% - 6px); left: 26px; width: 12px; height: 100vh; background: url(../assets/ui/chain.webp) 50% 100% / 12px 32px repeat-y; }
+.turn-sign-big i + i { left: auto; right: 26px; }
+.turn-sign-big b { position: relative; display: block; overflow: hidden; padding: 4px 4px 6px; white-space: nowrap; font: 400 clamp(32px, 10.5vw, 44px)/1 'Lilita One', sans-serif; letter-spacing: .5px; color: #ffcf52; text-shadow: 0 -1px 0 #2a0f02, 0 2px 0 #a5520c, 0 3px 1px #2a0f02, 0 0 14px #ff9d2a66; }
+.turn-sign-big b::after { content: ''; position: absolute; inset: -20% auto -20% 0; width: 30%; background: linear-gradient(90deg, #fff0, #ffffff4d 50%, #fff0); transform: translateX(-130%) skewX(-18deg); will-change: transform; animation: signShine .9s 1s cubic-bezier(.45, .05, .35, 1) both; }
+.turn-sign-big.quick { animation-duration: 1.75s; } /* against the bot turns come round fast */
+.turn-sign-big.quick b::after { animation-duration: .7s; animation-delay: .8s; }
 @keyframes signIn {
-  0% { opacity: 0; transform: translateY(26px) scale(.88); animation-timing-function: cubic-bezier(.16, .8, .3, 1); }
-  20% { opacity: 1; transform: none; animation-timing-function: linear; }
-  80% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.5, 0, .8, .4); }
-  100% { opacity: 0; transform: translateY(-18px) scale(.97); }
+  0% { transform: translateY(-60vh); animation-timing-function: cubic-bezier(.3, 0, .7, 1); }
+  17% { transform: translateY(16px) rotate(.9deg); animation-timing-function: ease-in-out; }
+  26% { transform: translateY(-7px) rotate(-1.1deg); animation-timing-function: ease-in-out; }
+  37% { transform: translateY(2px) rotate(.75deg); animation-timing-function: ease-in-out; }
+  50% { transform: rotate(-.45deg); animation-timing-function: ease-in-out; }
+  64% { transform: rotate(.2deg); animation-timing-function: ease-in-out; }
+  79% { transform: none; animation-timing-function: ease-out; }
+  84% { transform: translateY(9px); animation-timing-function: cubic-bezier(.6, 0, .9, .6); }
+  100% { transform: translateY(-60vh); }
 }
-@keyframes signShine { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(330%) skewX(-18deg); } }
+@keyframes signShine { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(400%) skewX(-18deg); } }
 
 /* board figure + rings */
 svg .stack .bob { transform-origin: 50% 100%; }
@@ -834,6 +838,19 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .mounted .mount-gem i { animation: gemGlint 3.2s .7s ease-in-out infinite; }
 @keyframes gemGlint { 0% { opacity: 0; transform: scale(.3) rotate(-20deg); } 9% { opacity: 1; transform: scale(1.1); } 20%, 100% { opacity: 0; transform: scale(.4) rotate(25deg); } }
 .hud-me { transition: visibility 0s .19s; } .mounted .hud-me { visibility: hidden; transition: none; }
+.game .mount-deck .card-back { position: absolute; left: calc(82 * var(--u)); top: calc(96 * var(--u)); width: calc(134 * var(--u)); height: calc(174 * var(--u)); transform: rotate(8deg); filter: drop-shadow(0 2px 3px #000a); }
+.game .mount-deck .card-back:not(:last-child) { transform: translateX(calc(-32 * var(--u))) rotate(-9deg); }
+.game .mount-deck .card-back span { display: none; }
+/* what is chosen or looked up lies on the chest's own planks, inside its gold frame */
+.sheet.carved { left: 6px; right: 6px; border-width: 30px 30px 32px; border-image: url(../assets/ui/carved.webp) 90 90 96 / 30px 30px 32px stretch; padding: 0 0 2px; margin: 0; overflow: visible; max-height: none; background: none; gap: 8px; }
+.sheet.carved::before { content: ''; position: absolute; z-index: -1; inset: -22px -23px -22px; border-radius: 9px; background: linear-gradient(#a4541a5c, #6b30105c), url(../assets/ui/menu-wood.webp) 50% 0 / 560px auto; box-shadow: inset 0 9px 12px -2px #120400, inset 0 0 14px 2px #120400cc; }
+.sheet.carved h3 { padding-right: 34px; font-size: 23px; line-height: 1.1; color: #f7c04a; text-shadow: 0 -1px 0 #2a0f02, 0 1.5px 0 #ffd98a44, 0 0 3px #1a0600; }
+.sheet.carved p { color: #fbeccd; font-size: 14.5px; text-shadow: 0 1px 2px #1a0600; }
+.sheet.carved .stack-list { max-height: 56vh; overflow: hidden auto; margin: 0 -8px; padding: 22px 8px 6px; justify-content: center; -webkit-overflow-scrolling: touch; }
+.sheet.carved .stack-list.pick > div { transition: transform .12s; }
+.sheet.carved .stack-list.pick > div:active { transform: translateY(2px) scale(.94); }
+.sheet .sheet-x { left: auto; right: -18px; top: -18px; width: 30px; height: 30px; padding: 7px; pointer-events: auto; }
+.sheet .sheet-x::before { inset: -10px; }
 @media (prefers-reduced-motion: reduce) { .mount, .mount * { transition: none !important; } }
 /* choosing which of two abilities goes first: the message in two halves, each a button */
 .which { animation: msgIn .26s cubic-bezier(.22, .8, .36, 1); }
@@ -873,6 +890,18 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .bl-fx svg.board { position: absolute; inset: 0; }
 .fx-layer { position: absolute; inset: 0; z-index: 14; }
 .coin-fly { position: absolute; will-change: transform; }
+.coin-fly b { display: block; height: 100%; will-change: transform; }
+.lid-coins i, .rim-coins i { position: relative; }
+.coin-glint { position: absolute; inset: -6%; border-radius: 50%; overflow: hidden; }
+.coin-glint s { position: absolute; inset: -30% 0; background: linear-gradient(100deg, #fff0 30%, #fffbe6e0 48%, #fffbe6e0 54%, #fff0 70%); transform: translateX(-110%); animation: coinGlint .42s ease-in-out both; }
+.coin-glint s + s { inset: 0; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff, #fff3b0aa 22%, #ffd24a00 60%); transform: none; animation: coinFlash .5s ease-out both; }
+@keyframes coinGlint { to { transform: translateX(110%); } }
+@keyframes coinFlash { from { opacity: 1; } to { opacity: 0; } }
+.board-holder .jolt { position: absolute; pointer-events: none; }
+.jolt > i, .jolt > u, .jolt > b { position: absolute; }
+.jolt > i { -webkit-mask: radial-gradient(closest-side, #000 74%, #0000 98%); mask: radial-gradient(closest-side, #000 74%, #0000 98%); }
+.jolt > u { background: url(../assets/ui/dust.webp) 0 0 / 300% 100%; opacity: 0; will-change: transform, opacity; }
+.jolt > b { opacity: 0; clip-path: polygon(18% 6%, 74% 0, 100% 46%, 78% 100%, 22% 88%, 0 48%); background: linear-gradient(160deg, #e9dfcc, #a39682 45%, #5d5346); }
 .coin-fly img { display: block; width: 100%; height: 100%; will-change: transform; filter: drop-shadow(0 2px 2px #0007); }
 .coin-gain { position: absolute; font: 400 22px/1 'Lilita One', sans-serif; color: #ffe27a; -webkit-text-stroke: 4px #3a1400; paint-order: stroke fill; text-shadow: 0 2px 3px #000a; }
 .lid-coins i.coming, .rim-coins i.coming { background: radial-gradient(circle at 50% 65%, #6b2e08, #2a0f02 75%); box-shadow: inset 0 2px 3px #000d, 0 1px 0 #ffbf7a77; }

@@ -382,7 +382,7 @@ function runBot(v, g) {
     later(750);
   };
   clearTimeout(v.botTimer);
-  if (v.s.current !== g.human && v.s.phase !== 'over') later(blastedIn(v.s, v.s.turn - 1) ? BLAST + 150 : 900);
+  if (v.s.current !== g.human && v.s.phase !== 'over') later(Math.max(blastedIn(v.s, v.s.turn - 1) ? BLAST + 150 : 900, (v.coinsDone || 0) - performance.now()));
 }
 
 function forfeit(s, loser) {

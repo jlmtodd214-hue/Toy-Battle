@@ -75,7 +75,7 @@ export class GameView {
     if (see) this.playTurn(see, null, { wait: 900 });
     this.render();
     // have every portrait ready before a message needs it, and both rings before a toy lands
-    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat(['ask-g', 'ask-r', 'ask-p', 'gem-r', 'gem-p', 'slim', 'slim-mid'].map((n) => `assets/ui/${n}.webp`), 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp').filter(Boolean)
+    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat(['ask-g', 'ask-r', 'ask-p', 'draw-plate', 'carved', 'chain', 'dust', 'gem-r', 'gem-p', 'slim', 'slim-mid'].map((n) => `assets/ui/${n}.webp`), 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp').filter(Boolean)
       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; }); });
     this.stopSprites = playSprites(this.$('.bl-dyn'));
     this.warmTimer = setTimeout(() => this.warm(), 2500);
@@ -135,8 +135,8 @@ export class GameView {
   setState(s, { animate = true } = {}) {
     this.stopReplay();
     const prev = this.s, events = animate ? between(prev, s) : [];
-    if (s.current !== prev.current || s.phase === 'over') { this.sel = null; this.ghost = null; this.pushFrom = null; }
-    const show = (placed) => { this.s = s; this.fresh = placed; if (animate && s.phase === 'over' && prev.phase !== 'over') this.celebrate(s.reason === 'medals' ? 900 : 500); this.render(); }; // the last coins land first
+    if (s.current !== prev.current || s.phase === 'over') { this.sel = null; this.ghost = null; this.asks = false; this.pushFrom = null; }
+    const show = (placed) => { this.s = s; this.fresh = placed; if (animate && s.phase === 'over' && prev.phase !== 'over') this.celebrate(s.reason === 'medals' ? Math.max(900, (this.coinsDone || 0) - performance.now() - 300) : 500); this.render(); }; // the last coins land first
     if (events) change(this, events, prev, s, show); else show(this.diffNodes(prev, s));
   }
 
@@ -341,7 +341,7 @@ export class GameView {
     const mineNow = this.myTurn && !s.pending;
     if (mineNow && !this.wasMine) {
       const tb = this.$('.turn-banner'), sign = document.createElement('div');
-      sign.className = `turn-sign-big ${me}${this.o.mode === 'bot' ? ' quick' : ''}`; sign.innerHTML = '<b>Your turn!</b>';
+      sign.className = `turn-sign-big ${me}${this.o.mode === 'bot' ? ' quick' : ''}`; sign.innerHTML = '<i></i><i></i><b>Your turn!</b>';
       sign.addEventListener('animationend', (ev) => { if (ev.target === sign && ev.animationName === 'signIn') sign.remove(); });
       tb.replaceChildren(sign);
     }
@@ -495,9 +495,12 @@ export class GameView {
     else if (this.recap && !this.ghost) {
       const { color, lines, id } = this.recap;
       html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), (this.recap.again ? `<button class="msg-btn quiet again" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : '') + btn('dismiss-recap', 'OK'));
+    } else if (this.asks && this.myTurn && !pd && !this.sel && !this.ghost && E.canDraw(s, this.viewer)) {
+      const n = E.drawableCount(s, this.viewer, 2);
+      lid = { pic: `<div class="mount-deck">${[1, 0].slice(2 - n).map((i) => cardBackHTML(this.viewer, false, -1, s.players[this.viewer].reserve.length + 5 * i)).join('')}</div>`, title: `Draw ${n} Troop${n > 1 ? 's' : ''}?`, text: 'This uses your whole turn.', color: 'p', act: 'do-draw', label: 'Draw', cancel: true };
     } else if (this.ghost) {
       const t = E.typeOf(this.ghost.id);
-      lid = { pic: bare(t), title: `Deploy ${TROOPS[t].name}?`, text: TROOPS[t].brief, act: 'confirm', label: 'Deploy' };
+      lid = { pic: bare(t), title: `Deploy ${TROOPS[t].name}?`, text: TROOPS[t].brief, act: 'confirm', label: 'Deploy', cancel: true };
     } else if (this.myTurn && pd) {
       const src = pd.ability ? esc(abilityName(pd.ability)) : typeof pd.src === 'number' ? TROOPS[pd.src].name : specialName(this.m, pd.src);
       const pic = typeof pd.src === 'number' ? face(pd.src, this.viewer) : icon(pd.src);
@@ -530,9 +533,9 @@ export class GameView {
       const put = (sel, k, v) => { const e = this.$(sel); if (e[k] !== v) e[k] = v; }, src = (sel, v) => { const e = this.$(sel); if (e.getAttribute('src') !== v) e.setAttribute('src', v); };
       const deploy = lid.act === 'confirm', c = lid.color || 'g';
       patch(this.$('.mount-pic'), lid.pic); put('.mount-txt small', 'textContent', lid.tag || ''); put('.mount-txt h4', 'textContent', lid.title); put('.mount-txt p', 'textContent', lid.text);
-      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : `assets/ui/ask-${c}.webp`); src('.mount-gem img', c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
+      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : lid.cancel ? 'assets/ui/draw-plate.webp' : `assets/ui/ask-${c}.webp`); src('.mount-gem img', c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
       put('.mount-gem b', 'textContent', lid.label); this.$('.mount-gem').dataset.act = lid.act;
-      this.$('.mount').className = `mount ${c}${deploy ? ' deploy' : ''}${lid.skip ? ' skips' : ''}${lid.label.length > 6 ? ' long' : ''}${lid.tag ? ' tagged' : ''}`;
+      this.$('.mount').className = `mount ${c}${lid.cancel ? ' deploy' : ''}${lid.skip ? ' skips' : ''}${lid.label.length > 6 ? ' long' : ''}${lid.tag ? ' tagged' : ''}`;
     }
     this.$('.chest').classList.toggle('picking', !!html && !!this.sel);
     this.$('.chest').classList.toggle('mounted', up); this.$('.mount').setAttribute('aria-hidden', !up);
@@ -577,7 +580,7 @@ export class GameView {
   }
   sheet(html) {
     this.$('.sheet-layer').classList.remove('sending', 'leaving');
-    this.$('.sheet-layer').innerHTML = `<div class="sheet-bg" data-act="close-sheet"></div><div class="sheet">${html}<button class="btn ghosty" data-act="close-sheet">Close</button></div>`;
+    this.$('.sheet-layer').innerHTML = `<div class="sheet-bg" data-act="close-sheet"></div><div class="sheet carved">${html}<button class="mount-x sheet-x" data-act="close-sheet" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></svg></button></div>`;
   }
 
   nodeInfo(nodeId) {
@@ -601,7 +604,7 @@ export class GameView {
     let next;
     try { next = E.apply(this.s, action); } catch (e) { this.toast(e.message); return; }
     const prev = this.s;
-    this.sel = null; this.ghost = null; this.pushFrom = null; this.recap = null; this.recent = new Set();
+    this.sel = null; this.ghost = null; this.asks = false; this.pushFrom = null; this.recap = null; this.recent = new Set();
     const newRegions = next.log.slice(prev.log.length).filter((e) => e.kind === 'region' && e.color === this.viewer);
     if (newRegions.length) { if (calm()) this.toast(`+${newRegions.reduce((a, e) => a + e.medals, 0)} medals!`, 'gold'); } // otherwise the coins tell it (js/moves.js)
     const lines = next.log.slice(prev.log.length).filter((e) => ['smash', 'steal', 'push', 'revive', 'retreat', 'mystery', 'pick', 'jam', 'jammed'].includes(e.kind));
@@ -619,7 +622,7 @@ export class GameView {
     const jam = lines.find((e) => e.kind === 'jam' && e.color === prev.current);
     if (jam && next.phase !== 'over') {
       this.afterJam = finish;
-      const told = () => { if (this.afterJam) this.$('.sheet-layer').innerHTML = `<div class="sheet-bg"></div><div class="sheet"><h3>You got ${esc(abilityName('jam'))}!</h3>
+      const told = () => { if (this.afterJam) this.$('.sheet-layer').innerHTML = `<div class="sheet-bg"></div><div class="sheet carved"><h3>You got ${esc(abilityName('jam'))}!</h3>
         <p>Your opponent's next character ability won't work.</p><button class="btn go big" data-act="jam-ok">OK</button></div>`; };
       setTimeout(told, this.coinsDone - performance.now()); // any coins won land first
       return;
@@ -640,7 +643,7 @@ export class GameView {
     if (this.shown) return this.replay?.end();
     const s = this.s, pd = s.pending;
     if (!this.myTurn) return this.nodeInfo(nodeId);
-    if (this.ghost) { this.ghost = null; this.render(); return; }
+    if (this.ghost || this.asks) { this.ghost = null; this.asks = false; this.render(); return; }
     if (this.sel && this.canSelectCards()) {
       if (this.legalFor(E.typeOf(this.sel)).includes(nodeId)) {
         this.ghost = { id: this.sel, node: nodeId };
@@ -802,7 +805,7 @@ export class GameView {
     const held = card.parentNode.querySelector('.selected'), pose = held && getComputedStyle(held).transform;
     this.putting?.cancel();
     this.sel = this.sel === id ? null : id;
-    this.ghost = null; this.recap = null;
+    this.ghost = null; this.recap = null; this.asks = false;
     sfx('pick');
     this.render();
     if (held && !calm()) this.putDown(held, pose);
@@ -825,7 +828,7 @@ export class GameView {
   onDraw() {
     if (!this.myTurn || this.s.pending) return;
     if (!E.canDraw(this.s, this.viewer)) return this.toast(this.s.players[this.viewer].rack.length >= E.RACK_MAX ? 'Your rack is full (8).' : 'Your reserve is empty.');
-    this.sheet(`<h3>Draw ${E.drawableCount(this.s, this.viewer, 2)} Troop(s)?</h3><p>This uses your whole turn.</p><button class="btn go big" data-act="do-draw">Draw</button>`);
+    this.asks = !this.asks || !!this.sel; this.sel = null; this.ghost = null; this.recap = null; sfx('pick'); this.render();
   }
 
   // The jewel springs back with a flash, and the lid waits for it before it goes down.
@@ -853,7 +856,7 @@ export class GameView {
     if (el?.classList?.contains('mount-gem')) this.press();
     switch (act) {
       case 'confirm': return this.confirmGhost();
-      case 'cancel': this.ghost = null; return this.render();
+      case 'cancel': this.ghost = null; this.asks = false; return this.render();
       case 'skip': return this.act({ type: 'choose', skip: true });
       case 'use': return this.act({ type: 'choose', use: true });
       case 'first': { // tapping a half that needs nothing more to be chosen uses it at once
@@ -864,7 +867,7 @@ export class GameView {
       case 'push-back': this.pushFrom = null; return this.render();
       case 'replay': { const t = lastTurn(this.s); return t && this.playTurn(t, () => { this.wasMine = true; }); } // no second "Your turn!"
       case 'dismiss-recap': this.recap = null; this.recent = new Set(); return this.render();
-      case 'do-draw': this.$('.sheet-layer').innerHTML = ''; return this.act({ type: 'draw' });
+      case 'do-draw': this.asks = false; return this.act({ type: 'draw' });
       case 'close-sheet': return this.closeSheet();
       case 'jam-ok': { this.$('.sheet-layer').innerHTML = ''; const f = this.afterJam; this.afterJam = null; return f?.(); }
       case 'ready': this.passScreen = false; this.showRecapFor(this.s); return this.render();
@@ -873,12 +876,12 @@ export class GameView {
       case 'rematch': return this.o.onRematch?.();
       case 'revive': {
         const ids = this.s.pending.targets;
-        this.sheet(`<h3>Revive a Troop</h3><div class="stack-list pick">${ids.map((id) => `<div data-act="revive-pick" data-id="${id}">${cardHTML(id)}</div>`).join('')}</div>`);
+        this.sheet(`<h3>Revive a Troop</h3><p>Tap the one you want back.</p><div class="stack-list pick">${ids.map((id) => `<div data-act="revive-pick" data-id="${id}">${cardHTML(id)}</div>`).join('')}</div>`);
         return;
       }
       case 'pick': {
         const cards = this.s.players[E.other(this.viewer)].rack;
-        this.sheet(`<h3>${esc(abilityName('pick'))}</h3><p>Choose 1 Troop from your opponent's hand to discard.</p><div class="stack-list pick">${cards.map((id, i) => `<div data-act="pick-card" data-index="${i}">${cardHTML(id)}</div>`).join('')}</div>`);
+        this.sheet(`<h3>${esc(abilityName('pick'))}</h3><p>Tap 1 of your opponent's Troops to discard it.</p><div class="stack-list pick">${cards.map((id, i) => `<div data-act="pick-card" data-index="${i}">${cardHTML(id)}</div>`).join('')}</div>`);
         return;
       }
       case 'pick-card': {
