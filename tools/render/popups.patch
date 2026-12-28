@@ -1,0 +1,181 @@
+diff --git a/css/style.css b/css/style.css
+index b7ee881..047e0a4 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -785,6 +785,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .mount-pic img, .mount-pic svg { position: absolute; left: calc(52 * var(--u)); top: calc(66 * var(--u)); width: auto; height: calc(214 * var(--u)); filter: drop-shadow(0 3px 3px #0009); }
+ .mount-txt { position: absolute; left: calc(262 * var(--u)); right: calc(338 * var(--u)); top: calc(147 * var(--u)); height: calc(138 * var(--u)); display: flex; flex-direction: column; justify-content: center; }
+ .mount-txt h4 { margin: 0; font: 400 max(16px, calc(52 * var(--u)))/1.1 'Lilita One', sans-serif; color: #f7c04a; text-shadow: 0 -1px 0 #2a0f02, 0 1.5px 0 #ffd98a44, 0 0 3px #1a0600; white-space: nowrap; }
++.mount-txt small { font: 800 max(9.5px, calc(27 * var(--u)))/1.2 Nunito, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #dca75a; white-space: nowrap; }
++.mount-txt small:empty { display: none; }
+ .mount-txt p { margin: 1px 0 0; font: 700 max(11px, calc(34 * var(--u)))/1.24 Nunito, sans-serif; color: #fbeccd; text-shadow: 0 1px 2px #1a0600; }
+ .mount-x { position: absolute; left: calc(802 * var(--u)); top: calc(97 * var(--u)); width: calc(67 * var(--u)); height: calc(67 * var(--u)); padding: calc(16 * var(--u)); border: 0; border-radius: 50%; color: #fff; background: radial-gradient(circle at 40% 28%, #ff8b80, #d5323a 55%, #8f1520); box-shadow: 0 0 0 1.5px #4a1c02, inset 0 1px 1px #fff8, 0 1px 0 2px #fff0a066; cursor: pointer; }
+ .mount-x svg { display: block; width: 100%; height: 100%; }
+@@ -795,6 +797,18 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .mount-gem img { position: absolute; inset: 0; width: 100%; height: 100%; }
+ .mount-gem b { position: relative; top: calc(-12 * var(--u)); font: 400 calc(61 * var(--u))/1 'Lilita One', sans-serif; color: #fff; -webkit-text-stroke: calc(12.5 * var(--u)) #064a18; paint-order: stroke fill; text-shadow: 0 2px 0 #06360f; }
+ .mount-gem i { position: absolute; left: 11%; top: 9%; width: 36%; height: 36%; opacity: 0; background: radial-gradient(closest-side, #fff, #fff0 26%), linear-gradient(#0000 47%, #fff 50%, #0000 53%), linear-gradient(90deg, #0000 47%, #fff 50%, #0000 53%); -webkit-mask: radial-gradient(closest-side, #000, #0000); mask: radial-gradient(closest-side, #000, #0000); }
++.mount:not(.deploy) .mount-x, .mount:not(.skips) .mount-skip { display: none; }
++.mount.r .mount-gem b { -webkit-text-stroke-color: #5e0509; text-shadow: 0 2px 0 #3c0205; }
++.mount.p .mount-gem b { -webkit-text-stroke-color: #2f0b73; text-shadow: 0 2px 0 #1c0549; }
++.mount.long .mount-gem b { font-size: calc(54 * var(--u)); }
++.mount.tagged .mount-txt { top: calc(139 * var(--u)); }
++.mount.tagged .mount-txt h4 { line-height: 1; }
++.mount-skip { position: absolute; left: calc(655 * var(--u)); top: calc(261 * var(--u)); width: calc(205 * var(--u)); height: calc(68 * var(--u)); padding: 0; border: 0; background: none; font: 400 max(13px, calc(41 * var(--u)))/1 'Lilita One', sans-serif; color: #5a2a04; text-shadow: 0 1px 0 #ffe9a0aa; cursor: pointer; }
++.mount-skip::before { content: ''; position: absolute; inset: -5px 0 -14px -16px; }
++.mount-skip:active { transform: translateY(1px); color: #7a3c08; }
++.mounted .mount-skip { pointer-events: auto; }
++.mount-pic .msg-pic { left: calc(62 * var(--u)); top: calc(125 * var(--u)); bottom: auto; width: calc(166 * var(--u)); height: calc(166 * var(--u)); }
++.mount-pic .msg-pic svg { left: 22%; top: 22%; width: 56%; height: 56%; filter: none; }
+ .mounted .mount { visibility: visible; transition: none; }
+ .mounted .mount-lid img { transform: none; transition: transform .3s cubic-bezier(.2, 1.25, .4, 1); }
+ .mounted .mount-plate { opacity: 1; transform: none; transition: transform .3s cubic-bezier(.2, 1.25, .4, 1), opacity .12s; }
+@@ -812,6 +826,31 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .msg.half { width: 100%; min-height: 76px; padding: 8px 8px 8px 74px; text-align: left; cursor: pointer; animation: none; }
+ .msg.half h4 { margin-top: 2px; }
+ .msg.half:active { transform: translateY(2px) scale(.98); filter: brightness(1.15); }
++/* the low plate: the same wood and gold, cut in nine so it fits any size; it leaves the bottom row of bases in sight */
++.game .chest .prompt { bottom: 43px; }
++.prompt .msg { isolation: isolate; padding: 7px 18px 7px 86px; background: none; border: 0; box-shadow: none; min-height: 70px; }
++.prompt .msg:not(.half)::before, .which > div::before { content: ''; position: absolute; z-index: -1; inset: -4px -3px -7px; border: 30px solid #0000; border-image: url(../assets/ui/slim.webp) 90 fill / 30px stretch; }
++.prompt .msg-pic:not(.base) { left: 4px; width: 68px; }
++.prompt .msg-pic:not(.base)::before { display: none; }
++.prompt .msg-pic:not(.base) img { height: 74px; bottom: 2px; filter: drop-shadow(0 3px 3px #0009); }
++.prompt .msg-pic.base { left: 18px; bottom: auto; top: calc(50% - 26px); width: 52px; height: 52px; }
++.prompt .msg-pic.base::before { inset: 0; }
++.prompt .msg-pic.base svg { inset: 11px; }
++.prompt .msg h4 { font-size: 18px; color: #f7c04a; text-shadow: 0 -1px 0 #2a0f02, 0 1.5px 0 #ffd98a44, 0 0 3px #1a0600; }
++.prompt .msg p { color: #fbeccd; text-shadow: 0 1px 2px #1a0600; }
++.prompt .msg-btn { height: 34px; font-size: 15px; color: #5a2a04; text-shadow: 0 1px 0 #ffe9a0aa; background: linear-gradient(#ffe07a, #eda032 45%, #d98422); box-shadow: 0 0 0 1.5px #4a1c02, inset 0 1.5px 0 #fff0a8, inset 0 -3px 0 #a5520c99, 0 3px 4px #0008; }
++.prompt .msg-btn:not(:only-child) { height: 27px; font-size: 14px; }
++@media (max-width: 400px) {
++  .prompt .msg:not(.half) { gap: 7px; padding: 7px 14px 7px 78px; }
++  .prompt .msg h4 { font-size: 16px; }
++  .prompt .msg p { font-size: 12px; }
++  .prompt .msg-btn { min-width: 58px; padding: 0 10px; }
++}
++.which { position: relative; }
++.which > b { position: absolute; z-index: 2; left: 0; right: 0; top: -17px; width: auto; margin: 0; padding: 0; font-size: 15px; line-height: 20px; text-align: center; color: #5a2a04; text-shadow: 0 1px 0 #ffe9a0aa; background: none; box-shadow: none; pointer-events: none; }
++.which > div { position: relative; isolation: isolate; }
++.which > div::after { content: ''; position: absolute; z-index: -1; left: calc(50% - 100px); top: -24px; width: 200px; height: 101px; background: url(../assets/ui/slim-mid.webp) 0 0 / 100% 100%; -webkit-mask: linear-gradient(90deg, #0000, #000 14px calc(100% - 14px), #0000); mask: linear-gradient(90deg, #0000, #000 14px calc(100% - 14px), #0000); }
++.prompt .msg.half { height: 70px; min-height: 0; padding: 7px 10px 7px 80px; }
+ /* things on their way (js/moves.js): toys leaving the board, coins to the sockets, cards from the pile */
+ .bl-fx, .fx-layer, .deal { pointer-events: none; }
+ .bl-fx svg.board { position: absolute; inset: 0; }
+@@ -908,7 +947,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+   .lid-row { bottom: 11px; height: 21px; }
+   .game .brass { height: 21px; }
+   .turn-sign { font-size: 15px; }
+-  .game .chest .prompt { bottom: 35px; }
++  .game .chest .prompt { bottom: 32px; }
+ }
+ /* electricity on a 2D board (renderFlow in js/board.js): only opacity and transform move */
+ .flow { position: absolute; pointer-events: none; }
+diff --git a/js/game.js b/js/game.js
+index a0756d8..8f32fe6 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -75,7 +75,7 @@ export class GameView {
+     if (see) this.playTurn(see, null, { wait: 900 });
+     this.render();
+     // have every portrait ready before a message needs it, and both rings before a toy lands
+-    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat('assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp').filter(Boolean)
++    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat(['ask-g', 'ask-r', 'ask-p', 'gem-r', 'gem-p', 'slim', 'slim-mid'].map((n) => `assets/ui/${n}.webp`), 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp').filter(Boolean)
+       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; }); });
+     this.stopSprites = playSprites(this.$('.bl-dyn'));
+     this.warmTimer = setTimeout(() => this.warm(), 2500);
+@@ -106,9 +106,10 @@ export class GameView {
+           <div class="hud-me"></div>
+         </div>
+         <div class="mount" aria-hidden="true"><div class="mount-lid"><img src="assets/ui/deploy-lid.webp" alt=""></div>
+-          <div class="mount-plate"><img src="assets/ui/deploy-plate2.webp" alt=""><div class="mount-pic"></div><div class="mount-txt"><h4></h4><p></p></div>
++          <div class="mount-plate"><img class="mount-bg" src="assets/ui/deploy-plate2.webp" alt="" decoding="sync"><div class="mount-pic"></div><div class="mount-txt"><small></small><h4></h4><p></p></div>
+             <button class="mount-x" data-act="cancel" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></svg></button>
+-            <button class="mount-gem" data-act="confirm"><span><img src="assets/ui/deploy-gem2.webp" alt=""><i></i><b>Deploy</b></span></button></div></div>
++            <button class="mount-gem" data-act="confirm"><span><img src="assets/ui/deploy-gem2.webp" alt="" decoding="sync"><i></i><b>Deploy</b></span></button>
++            <button class="mount-skip" data-act="skip">Skip</button></div></div>
+         <div class="chest-box">
+           <button class="draw-btn" type="button"></button>
+           <div class="hand-win"><div class="hand"></div></div>
+@@ -488,40 +489,51 @@ export class GameView {
+     const icon = (k) => `<div class="msg-pic base">${SPECIAL_ICON[k] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${SPECIAL_ICON[k]}</svg>` : '<b>★</b>'}</div>`;
+     const btn = (act, label, cls = '') => `<button class="msg-btn ${cls}" data-act="${act}">${label}</button>`;
+     const panel = (kind, pic, tag, title, text, btns = '', close = '') => `<div class="msg ${kind}">${pic}<div class="msg-txt">${tag ? `<small>${tag}</small>` : ''}<h4>${title}</h4>${text ? `<p>${text}</p>` : ''}</div>${btns ? `<div class="msg-btns">${btns}</div>` : ''}${close ? `<button class="msg-x" data-act="${close}" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>` : ''}</div>`;
+-    let html = '';
++    const bare = (t) => { const src = cardArtSrc(t, this.viewer); return src ? `<img src="${src}" alt="" decoding="sync">` : troopArt(t, this.viewer); };
++    let html = '', lid = null; // a question with one button goes on the chest's lid with a jewel; anything that needs the board keeps to the low plate
+     if (this.shown) html = '';
+     else if (this.recap && !this.ghost) {
+       const { color, lines, id } = this.recap;
+       html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), (this.recap.again ? `<button class="msg-btn quiet again" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : '') + btn('dismiss-recap', 'OK'));
+     } else if (this.ghost) {
+       const t = E.typeOf(this.ghost.id);
+-      patch(this.$('.mount-pic'), cardArtSrc(t, this.viewer) ? `<img src="${cardArtSrc(t, this.viewer)}" alt="" decoding="sync">` : troopArt(t, this.viewer));
+-      this.$('.mount-txt h4').textContent = `Deploy ${TROOPS[t].name}?`; this.$('.mount-txt p').textContent = TROOPS[t].brief;
++      lid = { pic: bare(t), title: `Deploy ${TROOPS[t].name}?`, text: TROOPS[t].brief, act: 'confirm', label: 'Deploy' };
+     } else if (this.myTurn && pd) {
+       const src = pd.ability ? esc(abilityName(pd.ability)) : typeof pd.src === 'number' ? TROOPS[pd.src].name : specialName(this.m, pd.src);
+       const pic = typeof pd.src === 'number' ? face(pd.src, this.viewer) : icon(pd.src);
+-      const ask = (title, text, btns = '', skip = true) => panel('effect', pic, src, title, text, btns + (skip && !pd.mandatory ? btn('skip', 'Skip', 'quiet') : ''));
++      const toy = typeof pd.src === 'number' && !pd.ability;
++      // the toy in the picture needs no name; a base or a random ability does, and then the text is one short line
++      const jewel = (color, act, label, title, text, short = text) => { lid = { pic: typeof pd.src === 'number' ? bare(pd.src) : pic, tag: toy ? '' : src, title, text: toy ? text : short, color, act, label, skip: !pd.mandatory }; };
++      const ask = (title, text, btns = '', skip = true) => panel('effect', pic, toy ? '' : src, title, text, btns + (skip && !pd.mandatory ? btn('skip', 'Skip', 'quiet') : ''));
+       switch (pd.kind) {
+         case 'order': { // two halves: tap the ability that goes first
+           const half = (first, pic, name, does) => `<button class="msg half" data-act="first" data-first="${first}">${pic}<div class="msg-txt"><small>${name}</small><h4>${does}</h4></div></button>`;
+           html = `<div class="which"><b>Which goes first?</b><div>${half('troop', face(pd.src, this.viewer), TROOPS[pd.src].name, DOES[pd.src])}${half('base', icon(pd.special), specialName(this.m, pd.special), DOES[pd.special])}</div></div>`; break;
+         }
+-        case 'draw': html = ask(`Draw ${pd.n} Troop${pd.n > 1 ? 's' : ''}?`, 'From your reserve.', btn('use', 'Draw', 'go')); break;
+-        case 'steal': html = ask('Blast a Troop?', "Discards 1 random Troop from your opponent's rack.", btn('use', 'Blast!', 'go')); break;
++        case 'draw': jewel('p', 'use', 'Draw', `Draw ${pd.n} Troop${pd.n > 1 ? 's' : ''}?`, 'From your reserve.'); break;
++        case 'steal': jewel('r', 'use', 'Blast!', 'Blast a Troop?', "Discards 1 random Troop from your opponent's rack.", 'Discards 1 at random.'); break;
+         case 'extra': html = ask('Place 1 extra Troop', 'Pick a card, then a base.'); break;
+         case 'smash': html = ask('Smash an enemy Troop', 'Tap one right next to your Troop.'); break;
+         case 'retreat': html = ask('Bring a Troop back', 'Tap one of your other Troops to return it to your rack.'); break;
+         case 'push': html = this.pushFrom ? ask('Push it where?', 'Tap a glowing base.', btn('push-back', 'Back', 'quiet'))
+           : ask('Push an enemy Troop', 'Tap one right next to your Troop.'); break;
+-        case 'revive': html = ask('Revive a Troop?', 'Brings one of yours back from the discard.', btn('revive', 'Choose', 'go')); break;
+-        case 'pick': html = ask('Discard a Troop?', "Choose 1 from your opponent's hand.", btn('pick', 'Choose', 'go')); break;
++        case 'revive': jewel('g', 'revive', 'Revive', 'Revive a Troop?', 'Brings one of yours back from the discard.', 'From your discard pile.'); break;
++        case 'pick': jewel('r', 'pick', 'Discard', 'Discard a Troop?', "Choose 1 from your opponent's hand.", 'Pick 1 from their hand.'); break;
+         case 'snipe': html = ask('Pin down a card', "Tap a card on your opponent's rack (top). They can't place it next turn.", '', false); break;
+       }
+     } else if (this.sel && this.myTurn) {
+       const t = E.typeOf(this.sel), legal = this.legalFor(t).length;
+       html = panel('info', face(t, this.viewer), TROOPS[t].title, TROOPS[t].name, `${TROOPS[t].brief}${legal ? '' : ' <em>No open base for it right now.</em>'}`);
+     }
+-    const up = !!this.ghost && !this.shown; // the lid rises with the question and the button on it
++    const up = !!lid; // the lid rises with the question and the button on it, and goes down still showing them
++    if (lid) {
++      const put = (sel, k, v) => { const e = this.$(sel); if (e[k] !== v) e[k] = v; }, src = (sel, v) => { const e = this.$(sel); if (e.getAttribute('src') !== v) e.setAttribute('src', v); };
++      const deploy = lid.act === 'confirm', c = lid.color || 'g';
++      patch(this.$('.mount-pic'), lid.pic); put('.mount-txt small', 'textContent', lid.tag || ''); put('.mount-txt h4', 'textContent', lid.title); put('.mount-txt p', 'textContent', lid.text);
++      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : `assets/ui/ask-${c}.webp`); src('.mount-gem img', c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
++      put('.mount-gem b', 'textContent', lid.label); this.$('.mount-gem').dataset.act = lid.act;
++      this.$('.mount').className = `mount ${c}${deploy ? ' deploy' : ''}${lid.skip ? ' skips' : ''}${lid.label.length > 6 ? ' long' : ''}${lid.tag ? ' tagged' : ''}`;
++    }
+     this.$('.chest').classList.toggle('picking', !!html && !!this.sel);
+     this.$('.chest').classList.toggle('mounted', up); this.$('.mount').setAttribute('aria-hidden', !up);
+     patch(el, html); // a panel that is already up stays put and only changes its words and picture
+diff --git a/sw.js b/sw.js
+index 1247587..a3f4a9f 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v384';
++const VERSION = 'tt-v385';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+@@ -8,7 +8,7 @@ const SHELL = [
+   'js/msg.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+-  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
++  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/slim-mid.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
+   'icons/toybox-192.png', 'icons/toybox-512.png', 'icons/toybox-180.png',
+ ];
+ const LINKED = /\/(challenged?|result|move|over|turn|new|end)\.html$/; // the same page as index.html, with another preview in Messages

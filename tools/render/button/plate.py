@@ -1,4 +1,4 @@
-# The Deploy plate on the chest's lid: python3 tools/render/button/plate.py -> assets/ui/deploy-{plate2,gem2,lid}.webp
+# The Deploy plate on the chest's lid: python3 tools/render/button/plate.py -> assets/ui/deploy-{plate2,gem2,lid}, ask-{g,r,p}, gem-{r,p}, slim, slim-mid .webp
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 from scipy import ndimage as nd
@@ -20,20 +20,27 @@ col=lambda h:np.array([int(h[i:i+2],16) for i in (1,3,5)])/255.
 def wood(path,y0,y1,x0,x1,box,gain=1.):
     im=Image.open(path).convert('RGB').crop(box).resize((int((x1-x0)*K),int((y1-y0)*K)),Image.LANCZOS)
     o=np.zeros((H*K,W*K,3));a,b=int((y0-Y0)*K),int(x0*K);n=np.asarray(im)/255.*gain;o[a:a+n.shape[0],b:b+n.shape[1]]=n[:o.shape[0]-a,:o.shape[1]-b];return o.clip(0,1)
-gem=Image.open('tools/render/button/gem2.webp').convert('RGBA')
 # the jewel's yellow border in the chest's own gold: dark to bright, as measured on the chest's corners
 def chestgold(rgb):
     L=rgb@np.array([.3,.59,.11])*255;P=[(0,(20,8,0)),(60,(95,42,5)),(93,(160,78,10)),(148,(208,124,26)),(170,(229,144,36)),(186,(236,158,46)),(205,(246,190,70)),(224,(252,222,104)),(255,(255,242,160))]
     return np.stack([np.interp(L,[p[0] for p in P],[p[1][i] for p in P]) for i in range(3)],-1)/255.
-g_=np.asarray(gem)/255.;n_=g_.shape[0];yy_,xx_=np.mgrid[0:n_,0:n_];u_,v_=np.abs(xx_/n_*2-1),np.abs(yy_/n_*2-.985)
-w_=nd.gaussian_filter(((np.maximum(u_,v_)>.8)|(u_+v_>1.15)).astype(float),1)*np.clip((g_[...,0]-g_[...,1])*9+.6,0,1)*np.clip((g_[...,0]-g_[...,2])*5,0,1)
-gr_=nd.gaussian_filter(np.random.default_rng(4).normal(size=(n_,n_)),2.2);gr_=1+.014*gr_/gr_.std()
-gem=Image.fromarray((np.dstack([g_[...,:3]*(1-w_[...,None])+chestgold(g_[...,:3])*gr_[...,None]*w_[...,None],g_[...,3]]).clip(0,1)*255).round().astype('uint8'))
-def build(name,rect,g,x,inner_gain,out_shadow):
-    b=np.zeros((H*K,W*K,4));x0,y0,x1,y1=rect;gx,gy,gr=g;cx,cy=x
-    base=rrect(x0,y0,x1,y1,13);corners=[(x0+9,y0+9),(x0+9,y1-9)]
-    U=base|octa(gx,gy,gr+4.5)|circ(cx,cy,15.5);P=np.pad(U,PD);P=nd.distance_transform_edt(~P)<=12*K;P=nd.distance_transform_edt(P)>12*K;U=P[PD:-PD,PD:-PD]|U
+def jewel(name):
+    g_=np.asarray(Image.open('tools/render/button/'+name+'.webp').convert('RGBA'))/255.
+    n_=g_.shape[0];yy_,xx_=np.mgrid[0:n_,0:n_];u_,v_=np.abs(xx_/n_*2-1),np.abs(yy_/n_*2-.985)
+    w_=nd.gaussian_filter(((np.maximum(u_,v_)>.8)|(u_+v_>1.15)).astype(float),1)*np.clip((g_[...,0]-g_[...,1])*9+.6,0,1)*np.clip((g_[...,0]-g_[...,2])*5,0,1)*np.clip((g_[...,1]/np.maximum(g_[...,0],.01)-.3)*8,0,1)
+    gr_=nd.gaussian_filter(np.random.default_rng(4).normal(size=(n_,n_)),2.2);gr_=1+.014*gr_/gr_.std()
+    return Image.fromarray((np.dstack([g_[...,:3]*(1-w_[...,None])+chestgold(g_[...,:3])*gr_[...,None]*w_[...,None],g_[...,3]]).clip(0,1)*255).round().astype('uint8'))
+gem=jewel('gem2')
+# rect: the plate; g: the jewel's middle and size; x: the knob for the cancel button; pill: a tab on the frame; both: bolts right too; two: split in halves
+def build(name,rect,g,x,inner_gain,out_shadow,light='#4dff5e',pill=None,both=False,two=False,crop=None):
+    b=np.zeros((H*K,W*K,4));x0,y0,x1,y1=rect;gx,gy,gr=g or (-999,-999,1);cx,cy=x or (-999,-999)
+    base=rrect(x0,y0,x1,y1,13);corners=[(x0+9,y0+9),(x0+9,y1-9)]+([(x1-9,y0+9),(x1-9,y1-9)] if both else [])
+    U=base|octa(gx,gy,gr+4.5)|circ(cx,cy,15.5)
+    if pill:U|=rrect(*pill)
+    P=np.pad(U,PD);P=nd.distance_transform_edt(~P)<=12*K;P=nd.distance_transform_edt(P)>12*K;U=P[PD:-PD,PD:-PD]|U
     I=ero(rrect(x0,y0,x1,y1,13),4.6)&~octa(gx,gy,gr+5)&~circ(cx,cy,17)
+    if pill:I&=~rrect(pill[0]-1,pill[1]-1,pill[2]+1,pill[3]+1,pill[4])
+    if two:I&=~(np.abs(xx-215)<3.2)
     for c in corners:I&=~circ(*c,8.5)
     I=dil(ero(I,7),7);G=U&~I
     over(b,col('#120500'),soft(np.roll(U,int(3*K),0),1.7 if out_shadow else 1.2)*.75)
@@ -50,16 +57,23 @@ def build(name,rect,g,x,inner_gain,out_shadow):
     s=(ny*.9+nx*.35)/np.sqrt(1+nx*nx+ny*ny)  # lit from above
     rgb=mid+(col('#ffe680')-mid)*np.clip(s*1.25,0,1)[...,None]*.95;rgb=rgb+(col('#a5520c')-rgb)*np.clip(-s,0,1)[...,None]*.85
     over(b,rgb.clip(0,1),soft(G,.22));edge=dil(I,.9)&~I;over(b,col('#4a1c02'),soft(edge,.2)*.9)
-    # green light on what is near
+    # the jewel's light on what is near
     dd=np.maximum(np.maximum(np.abs(xx-gx),np.abs(yy-gy)),(np.abs(xx-gx)+np.abs(yy-gy))/1.43)-gr
-    k=(np.exp(-np.clip(dd,0,99)/8)*.34*soft(U))[...,None];b[...,:3]=1-(1-b[...,:3])*(1-k*col('#4dff5e'))
+    k=(np.exp(-np.clip(dd,0,99)/8)*.34*soft(U))[...,None];b[...,:3]=1-(1-b[...,:3])*(1-k*col(light))
     over(b,col('#2a0c00'),soft(np.roll(octa(gx,gy,gr),int(1.8*K),0),1)*.6)
     im=Image.fromarray((b.clip(0,1)*255).round().astype('uint8'))
     bolt=gem.crop((52,53,84,85)).resize((int(9*K),)*2,Image.LANCZOS);m=Image.new('L',bolt.size);ImageDraw.Draw(m).ellipse((2,2,9*K-3,9*K-3),fill=255);bolt.putalpha(m)
     for c in corners:im.alpha_composite(bolt,(int((c[0]-4)*K),int((c[1]-4-Y0)*K)))
-    im.resize((W*3,H*3),Image.LANCZOS).save(name,quality=92,method=6)
+    im=im.resize((W*3,H*3),Image.LANCZOS)
+    if crop:im=im.crop([int((v-(Y0 if q%2 else 0))*3) for q,v in enumerate(crop)])
+    im.save(name,quality=92,method=6)
 build('assets/ui/deploy-plate2.webp',(13,474,417,535),(365,501,46),(301,475),1.05,False)
 gem.resize((330,330),Image.LANCZOS).save('assets/ui/deploy-gem2.webp',quality=92,method=6)
+for k,n,light in(('g',None,'#4dff5e'),('r','ruby','#ff4a3a'),('p','amethyst','#b45cff')):
+    build(f'assets/ui/ask-{k}.webp',(13,474,417,535),(365,501,46),None,1.05,False,light,(236,521,310,547,12))
+    if n:jewel(n).resize((330,330),Image.LANCZOS).save(f'assets/ui/gem-{k}.webp',quality=92,method=6)
+build('assets/ui/slim.webp',(9,472,421,542),None,None,1.05,True,both=True,crop=(5,468,425,549))
+build('assets/ui/slim-mid.webp',(9,472,421,542),None,None,1.05,True,pill=(142,452,288,479,12),both=True,two=True,crop=(115,448,315,549))
 # the lid itself, taller and without its clasp
 t=Image.open('assets/ui/chest-top.webp').convert('RGBA');p=t.crop((300,0,510,200));
 t.paste(p,(515,0));t2=Image.new('RGBA',(1229,356));t2.paste(t.crop((0,0,1229,96)),(0,0));t2.paste(t.crop((0,96,1229,200)).resize((1229,260),Image.LANCZOS),(0,96));t2.resize((1229,356)).save('assets/ui/deploy-lid.webp',quality=90,method=6)
