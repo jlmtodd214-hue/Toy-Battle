@@ -15,4 +15,4 @@ export const MODELS = {
   random: [['still', 38.12, 57.23, 24.06, 308, 188], ['bob', 41.09, 37.06, 18.59, 238, 326]],
 };
 // Maps whose model is the player's own picture, under a name of its own: phones keep the old pictures
-export const ART = { winter2d: 'noel2', fort2d: 'castle', lava2d: 'jungle', trenches2d: 'sands', pool2d: 'lido', bay2d: 'lagoon', attic2d: 'crypts', rocket2d: 'station', clouds2d: 'sky', stadium2d: 'pitch2', hills2d: 'shire', random: 'lucky' };
+export const ART = { winter2d: 'noel2', fort2d: 'castle', lava2d: 'jungle', trenches2d: 'sands', pool2d: 'lido', bay2d: 'lagoon', attic2d: 'crypts', rocket2d: 'station', clouds2d: 'sky', stadium2d: 'pitch2', hills2d: 'shire', random: 'lucky2' };
