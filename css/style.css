@@ -806,6 +806,12 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .blast-ring { border-radius: 50%; box-sizing: border-box; border: 5px solid rgb(var(--pale)); }
 .blast-bit { border-radius: 3px; background: linear-gradient(90deg, #ffb52e, #fff3b0); }
 .deal { position: absolute; z-index: 1; will-change: transform; }
+/* the card you play, on its way to the base (throwCard) */
+.game .thrown { position: absolute; background: none; will-change: transform; } .game .thrown .hand { will-change: transform; }
+.game .thrown .hand > .card { pointer-events: none; will-change: transform; }
+.thrown-light { position: absolute; z-index: 5; inset: -2px; border-radius: 9px; background: #fff3cf; opacity: 0; }
+.thrown-light::before { content: ''; position: absolute; left: 17%; right: 17%; bottom: calc(100% - 3px); height: 19px; background: inherit; clip-path: polygon(50% 0, 82% 14%, 100% 100%, 0 100%, 18% 14%); }
+.thrown-glow { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, #fffbe9 0 18%, #ffeeb4d9 38%, #ffdf8a66 64%, #ffdf8a00); }
 .game .chest .deal .card-back { width: 100%; height: 100%; box-sizing: border-box; border-radius: 12px; border: 3px solid #0b1024; box-shadow: inset 0 2px 0 #fff6, 3px 5px 9px #1a0004cc; }
 .deal .card-back span { display: none; }
 /* pop-up notes over the board, in the same dress */

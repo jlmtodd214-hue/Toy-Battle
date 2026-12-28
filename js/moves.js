@@ -77,6 +77,39 @@ export function change(view, events, a, b, draw) {
   if (more > 0) [...view.root.querySelectorAll('.op-rack .card-back')].slice(-more).forEach((el, i) => el.animate([{ transform: 'translate(14px, -30px) rotate(12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: i * 110, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'backwards' }));
 }
 
+// The card you play leaves the hand, flies to its base and turns over in the air; edge-on it is gone, and the toy comes out of
+// the turn (land in js/game.js). Returns how long that takes in ms and where the toy
+// comes out (so far above its base, so much bigger), or null when there is nothing to show.
+export function throwCard(view, id) {
+  const card = view.$(`.hand .card[data-id="${id}"]`), ghost = view.$('.bl-dyn .ghost-token'), m = ghost?.getScreenCTM(); if (calm() || !card || !m) return null;
+  const layer = view.$('.fx-layer'), o = layer.getBoundingClientRect(), hand = card.parentNode, hr = hand.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight, k = +ghost.querySelector('svg').getAttribute('width') / 220;
+  const pose = new DOMMatrix(getComputedStyle(card).transform), lean = Math.atan2(pose.b, pose.a) * 180 / Math.PI, size = Math.hypot(pose.a, pose.b);
+  // on the far row it comes out lower, clear of the rim
+  const room = (m.f - view.$('.hud-top .rim').getBoundingClientRect().bottom) / m.d / k, big = Math.min(1.2, Math.max(1.04, room / 165)), up = Math.min(48, Math.max(8, (room - 150 * big) * k));
+  const to = new DOMPoint(0, -78 * k * big - up).matrixTransform(m), end = 172 * k * big * m.a / h; // the middle of the toy as it comes out, and the card as tall as it is
+  const dx = to.x - (hr.x + card.offsetLeft + w / 2), dy = to.y + .38 * h * end - (hr.y + card.offsetTop + .88 * h); // (a card turns about a point near its foot)
+  const ms = Math.round(400 + Math.min(110, Math.max(0, Math.hypot(dx - pose.e, dy - pose.f) - 160) * .4)), TURN = 95 / ms, t = { duration: ms, fill: 'forwards' };
+  // the same card in the layer above everything, in boxes that carry it across and up
+  const x = document.createElement('div'), y = document.createElement('div'), copy = card.cloneNode(true), chest = getComputedStyle(view.$('.chest'));
+  x.className = 'chest thrown'; y.className = 'hand'; x.style.cssText = `left:${hr.x - o.x}px;top:${hr.y - o.y}px;width:${hr.width}px;height:${hr.height}px;--u:${view.$('.chest-box').offsetWidth / 1229}px;--tuck:${chest.getPropertyValue('--tuck')}`;
+  copy.classList.remove('under'); copy.classList.add('selected'); const light = document.createElement('i'); light.className = 'thrown-light'; copy.append(light); Object.assign(copy.style, { transform: 'none', animation: 'none', transition: 'none' }); y.append(copy); x.append(y); layer.append(x);
+  x.animate([{ transform: `translateX(${pose.e}px)` }, { transform: `translateX(${dx}px)` }], { ...t, easing: 'cubic-bezier(.45, .05, .45, 1)' });
+  y.animate([{ transform: `translateY(${pose.f}px)`, easing: 'cubic-bezier(.35, 0, .3, 1)' }, { offset: 1 - TURN * .9, transform: `translateY(${dy - 10}px)`, easing: soft }, { transform: `translateY(${dy}px)` }], t);
+  const way = Math.sign(dx - pose.e) || 1;
+  copy.animate([{ transform: `rotate(${lean}deg) scale(${size})`, easing: 'ease-out' }, { offset: .3, transform: `rotate(${way * 7}deg) scale(${size * 1.06})`, easing: soft }, { offset: 1 - TURN, transform: `rotate(${way * 2}deg) scale(${end * 1.03})`, easing: 'cubic-bezier(.5, 0, .9, .7)' }, { transform: `rotate(0deg) scale(0, ${end * 1.03})` }], t);
+  light.animate([{ opacity: 0 }, { offset: 1 - TURN * 1.5, opacity: 0, easing: 'ease-in' }, { opacity: .9 }], t);
+  card.animate([{ opacity: 0 }, { opacity: 0 }], ms + 400);
+  // the toy that showed where it would stand makes room
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'board'); svg.setAttribute('viewBox', view.$('.bl-dyn svg.board').getAttribute('viewBox')); svg.append(ghost); view.$('.bl-fx').append(svg);
+  gone(svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: 'forwards' }), svg);
+  // a glow where the one becomes the other
+  const glow = document.createElement('div'), g = h * end * 1.7; glow.className = 'thrown-glow'; glow.style.cssText = `left:${to.x - o.x - g / 2}px;top:${to.y - o.y - g / 2}px;width:${g}px;height:${g}px`; layer.append(glow);
+  gone(glow.animate([{ transform: 'scale(.35)', opacity: 0, easing: 'ease-out' }, { offset: .3, transform: 'scale(.85)', opacity: .95, easing: 'ease-out' }, { transform: 'scale(1.15)', opacity: 0 }], { duration: 330, delay: ms - 100, fill: 'both' }), glow);
+  sfx('deal', { soft: .8 });
+  setTimeout(() => x.remove(), ms);
+  return { ms, up, big };
+}
+
 // Coins won leave the board one after another and drop into the sockets of the player who won them, which fill as they land.
 function coins(view, wins, L, color, s) {
   const spots = wins.flatMap((e) => L.medals[e.region].slice(0, e.medals)), svg = view.$('.bl-dyn svg.board'), at = svg?.getScreenCTM(); if (!spots.length || !at) return;

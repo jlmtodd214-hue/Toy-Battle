@@ -5,7 +5,7 @@ import { MAPS, SPECIALS, specialName } from './maps.js';
 import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, W as IMG_W, H as IMG_H } from './board.js';
 import { playShow } from './show.js';
 import { lastTurn } from './replay.js';
-import { between, change, calm } from './moves.js';
+import { between, change, calm, throwCard } from './moves.js';
 import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
@@ -93,7 +93,7 @@ export class GameView {
   }
 
   get viewer() { return this.o.mode === 'local' ? this.s.current : this.o.myColor; }
-  get myTurn() { return this.s.phase !== 'over' && this.s.current === this.viewer && !this.busy && !this.passScreen && !this.shown && !this.counting; }
+  get myTurn() { return this.s.phase !== 'over' && this.s.current === this.viewer && !this.busy && !this.passScreen && !this.shown && !this.counting && !this.flying; }
 
   shell() {
     return `
@@ -139,14 +139,25 @@ export class GameView {
   // elements themselves, so drawing the board again straight after does not cut it short.
   land(nodes) {
     if (!nodes.size) return;
-    sfx('place', { wait: calm() ? 0 : 225 });
+    const { thrown } = this; sfx('place', { wait: calm() ? 0 : thrown ? 260 : 225 });
     if (calm()) return;
     const soft = 'ease-in-out';
     for (const n of nodes) {
       const st = this.$(`.bl-dyn .stack[data-node="${n}"]`), rings = [...(st?.querySelectorAll('.team-ring') || [])], top = rings.pop();
       if (!top) continue;
       // the toy touches down at 240 ms, and everything gives from there
-      const toy = st.querySelector('.token'); toy.animate([{ opacity: 0 }, { opacity: 1 }], 110);
+      const toy = st.querySelector('.token');
+      if (thrown?.node === n) { // out of its card's turn (throwCard in js/moves.js): on the ground at 275 ms
+        const { up, big } = thrown, at = (ms) => ms / 640, down = { duration: 800, delay: 35, easing: soft, fill: 'backwards' };
+        toy.animate([{ transform: `translateY(${-up}px) scale(0, ${big})`, easing: 'cubic-bezier(.1, .5, .4, 1)' }, { offset: at(105), transform: `translateY(${-up - 5}px) scale(${big})`, easing: 'cubic-bezier(.5, 0, .9, .6)' }, { offset: at(275), transform: 'none', easing: 'ease-out' }, { offset: at(375), transform: 'translateY(3px) scale(1.06, .92)', easing: soft }, { offset: at(515), transform: 'scale(.985, 1.02)', easing: soft }, { transform: 'none' }], 640);
+        top.animate([{ transform: 'scale(.75)', opacity: 0 }, { offset: .3, transform: 'none', opacity: 1 }, { offset: .47, transform: 'scale(1.14, .86)' }, { offset: .66, transform: 'scale(.95, 1.06)' }, { offset: .84, transform: 'scale(1.025, .975)' }, { transform: 'none', opacity: 1 }], down);
+        rings.forEach((r) => r.animate([{ transform: 'none' }, { offset: .28, transform: 'scale(1.07, .93)' }, { offset: .65, transform: 'scale(.98, 1.02)' }, { transform: 'none' }], { duration: 560, delay: 275, easing: soft }));
+        for (const el of st.children) if (el.tagName === 'g' && el !== toy) el.animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], 370); // its numbers
+        const { under } = thrown;
+        if (under) { toy.before(under); under.animate([{ transform: 'none', opacity: 1 }, { offset: .78, transform: 'none', opacity: 1, easing: 'ease-in' }, { transform: 'scale(1.18, .35)', opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => under.remove(); }
+        continue;
+      }
+      toy.animate([{ opacity: 0 }, { opacity: 1 }], 110);
       toy.animate([{ transform: 'translateY(-75px) scale(1.3)', easing: 'cubic-bezier(.5, .1, .9, .7)' }, { offset: .4, transform: 'none', easing: 'ease-out' }, { offset: .57, transform: 'translateY(3px) scale(1.05, .93)', easing: soft }, { offset: .8, transform: 'scale(.985, 1.02)', easing: soft }, { transform: 'none' }], 600);
       top.animate([{ transform: 'scale(.75)', opacity: 0 }, { offset: .3, transform: 'none', opacity: 1 }, { offset: .47, transform: 'scale(1.14, .86)' }, { offset: .66, transform: 'scale(.95, 1.06)' }, { offset: .84, transform: 'scale(1.025, .975)' }, { transform: 'none', opacity: 1 }], { duration: 800, easing: soft });
       rings.forEach((r) => r.animate([{ transform: 'none' }, { offset: .28, transform: 'scale(1.07, .93)' }, { offset: .65, transform: 'scale(.98, 1.02)' }, { transform: 'none' }], { duration: 560, delay: 240, easing: soft }));
@@ -329,7 +340,7 @@ export class GameView {
       sign.addEventListener('animationend', (ev) => { if (ev.target === sign && ev.animationName === 'signIn') sign.remove(); });
       tb.replaceChildren(sign);
     }
-    this.wasMine = mineNow;
+    if (!this.flying) this.wasMine = mineNow;
 
     // draw button
     const canDraw = this.myTurn && !s.pending && E.canDraw(s, me);
@@ -351,10 +362,12 @@ export class GameView {
         return { id, t: E.typeOf(id), locked };
       }).reverse();
       const selectable = this.canSelectCards();
+      const lay = [...hand.querySelectorAll('.card')].map((c) => [c, ['--x', '--y', '--r', '--z'].map((k) => [k, c.style.getPropertyValue(k)])]);
       patch(hand, cards.map((c) => cardHTML(c.id, {
         locked: c.locked,
         extraClass: `${this.sel === c.id ? 'selected' : ''} ${selectable && !c.locked && this.legalFor(c.t).length ? 'ready' : ''}`,
       })).join('') || '<div class="empty-hand">No Troops in your chest — draw!</div>');
+      for (const [c, at] of lay) for (const [k, v] of at) c.style.setProperty(k, v); // each still lies where it did, and slides from there
     }
     this.layoutHand();
     this.shownHand = this.passScreen ? null : { color: me, ids: [...P[me].rack] };
@@ -604,6 +617,7 @@ export class GameView {
   }
 
   tapNode(nodeId) {
+    if (this.flying) return;
     if (this.shown) return this.replay?.end();
     const s = this.s, pd = s.pending;
     if (!this.myTurn) return this.nodeInfo(nodeId);
@@ -627,9 +641,16 @@ export class GameView {
   }
 
   confirmGhost() {
-    const { id, node } = this.ghost;
-    if (this.s.pending?.kind === 'extra') this.act({ type: 'choose', id, node });
-    else this.act({ type: 'place', id, node });
+    if (!this.ghost || this.flying) return;
+    const { id, node } = this.ghost, go = () => this.act(this.s.pending?.kind === 'extra' ? { type: 'choose', id, node } : { type: 'place', id, node });
+    const how = throwCard(this, id); if (!how) return go();
+    // the move itself is made as the card turns into the toy, so all that follows from it comes after
+    this.flying = true; this.sel = null; this.ghost = null; this.render();
+    setTimeout(() => {
+      this.flying = false; if (!this.root.isConnected) return;
+      const under = this.$(`.bl-dyn .stack[data-node="${node}"] .token`); under?.remove(); this.thrown = { ...how, node, under }; // the toy it lands on stays until it does
+      go(); this.thrown = null;
+    }, how.ms);
   }
 
   pickCard(type) {
@@ -745,6 +766,7 @@ export class GameView {
   }
 
   onCardTap(card) {
+    if (this.flying) return;
     if (!this.canSelectCards()) {
       const id = card.dataset.id;
       this.sheet(`<div class="card-detail">${cardHTML(id)}<div><h3>${TROOPS[E.typeOf(id)].name}</h3><p><i>“${TROOPS[E.typeOf(id)].quote}”</i></p><p>${TROOPS[E.typeOf(id)].effect}</p></div></div>`);
