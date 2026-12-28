@@ -1,7 +1,8 @@
-"""The cards as pieces of painted board or wood that are much played with: python3 tools/render/backs.py <out folder> [board wood oldwood]
+"""The cards as pieces of painted board or wood that are much played with: python3 tools/render/backs.py <out folder> [sheet, or wood oldwood]
+sheet: cards-red.webp and cards-blue.webp, six pieces of board side by side, each worn in its own way, with their shadows.
 Drawn in the hand cards' shape, 200 wide and 267 high with the tab above it (62 more), three points to each."""
 import sys, cv2, numpy as np
-K = 3; W, H, TAB = 200, 267, 62; P = 4  # P: room around it
+K = 3; W, H, TAB = 200, 267, 62; P = 12  # P: room around it, for the shadow
 TOP = {'red': ((233, 100, 106), (229, 72, 77), (190, 48, 56)), 'blue': ((88, 145, 222), (59, 125, 216), (40, 92, 168))}
 PAPER = np.float32((246, 226, 200))
 def shape(team, Z):
@@ -14,8 +15,15 @@ def shape(team, Z):
     p = [(2, 30), (2, 14)] + quad((2, 14), (2, 3), (13, 3)) + [(47, 3)] + quad((47, 3), (58, 3), (58, 14)) + [(58, 30)] if team == 'blue' else [(2, 30), (2, 10), (30, 2), (58, 10), (58, 30)]
     m = np.zeros((h, w), np.uint8); cv2.fillPoly(m, [np.array([at(*t(*q)) for q in p], np.int32)], 255, cv2.LINE_AA, 4); k = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(2 * r * Z) + 1,) * 2)
     inner = np.maximum(box(10, 24), cv2.erode(m, k(4.6))); tab = cv2.dilate(m, k(4.6)); tab[int((P + TAB + 30) * Z):] = 0; return np.maximum(box(0, 34), tab), inner
+FOLD = [[((200, 192), (138, 267), .85), ((0, 62), (52, 0), .6)],      # what each piece of board has been through: creases (from, to, how strong)
+        [((200, 58), (146, 0), .9)],
+        [((0, 196), (200, 226), .5), ((41, -26), (78, -62), .8)],
+        [((0, 200), (58, 267), .9), ((200, 30), (168, 0), .7)],
+        [((0, 34), (36, 0), .8), ((200, 214), (0, 246), .4)],
+        [((159, -30), (128, -62), .8), ((200, 150), (0, 215), .4)]]
+PEEL = [[], [(14, 240, 26)], [(190, 8, 24)], [(120, -58, 17)], [(192, 250, 30)], [(6, 10, 25)]]     # and where its top layer came off (x, y, how big)
 def make(team, kind):
-    level = {'board': 2, 'wood': 2, 'oldwood': 3}[kind]; wood = kind != 'board'; R = np.random.default_rng(13 + level + 5 * wood); out, _ = shape(team, K); inn = out; h, w = inn.shape; y, x = np.mgrid[0:h, 0:w].astype(np.float32); u = x / K - P; v = y / K - P - TAB
+    wood = isinstance(kind, str); level = 3 if kind == 'oldwood' else 2; R = np.random.default_rng(13 + level + 5 if wood else 15 + 7 * kind); out, _ = shape(team, K); inn = out; h, w = inn.shape; y, x = np.mgrid[0:h, 0:w].astype(np.float32); u = x / K - P; v = y / K - P - TAB
     def noise(s, seed=None): n = cv2.resize(R.standard_normal((int(h / K / s) + 3, int(w / K / s) + 3)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC); return n / n.std()
     a, b, c = (np.float32(q) for q in TOP[team]); k = np.clip((v + 20) / 287, 0, 1)[..., None]; col = np.where(k < .42, a + (b - a) * k / .42, b + (c - b) * (k - .42) / .58)
     def streaks(across, along, t):                                                                                      # noise drawn out along the direction t
@@ -45,13 +53,20 @@ def make(team, kind):
     def fold(p, q, op):                                                                                                 # a crease: a light ridge beside a dark one, rubbed through here and there
         nonlocal col
         t = np.subtract(q, p); t = t / np.hypot(*t); f = -(u - p[0]) * t[1] + (v - p[1]) * t[0] + 1.3 * noise(16); col = lay(col, c * .45, np.exp(-((f - 1.9) / 1.7) ** 2) * op * .75); col = lay(col, PAPER, np.exp(-(f / 1.35) ** 2) * op * np.clip(.8 + .45 * noise(5), .25, 1))
-    if not wood: fold((200, 192), (138, 267), .85); fold((0, 62), (52, 0), .6)
+    for p in [] if wood else FOLD[kind]: fold(*p)
+    for px, py, size in [] if wood else PEEL[kind]:                                                                    # peeled: bare board with a torn, whitish rim
+        e = np.hypot(u - px, (v - py) * 1.15) + size * (.16 * noise(13) + .07 * noise(4)); col = lay(col, c * .4, np.clip((size + 3.4 - e) / 3, 0, 1) * .45); col = lay(col, PAPER, np.clip((size + 1.4 - e) / 1.1, 0, 1)); col = lay(col, bare * .96, np.clip((size - 1.2 - e) / 1.4, 0, 1))
     if not wood:                                                                                                        # a mark left by a cup, and smudges
-        r = np.hypot(u - 52, v - 214); col = lay(col, c * .5, np.exp(-((r - 47) / 2.6) ** 2) * np.clip(.35 + .5 * noise(20), 0, 1) * .3 * (level - 1)); col = lay(col, c * .45, np.clip(noise(30) - 1, 0, 1) * .3)
+        r = np.hypot(u - (52, 150, 30, 178, 96, 60)[kind], v - (214, 236, 20, 200, 262, 226)[kind]); col = lay(col, c * .5, np.exp(-((r - 47) / 2.6) ** 2) * np.clip(.35 + .5 * noise(20), 0, 1) * .3 * (level - 1)); col = lay(col, c * .45, np.clip(noise(30) - 1, 0, 1) * .3)
     # no outline: the piece's own thickness instead, lit from above: a light upper edge, a shaded lower one
     s = cv2.GaussianBlur(np.pad(out, 20).astype(np.float32) / 255, (0, 0), 1.5 * K); gy = cv2.Sobel(s, cv2.CV_32F, 0, 1)[20:-20, 20:-20]; gx = cv2.Sobel(s, cv2.CV_32F, 1, 0)[20:-20, 20:-20]; lit = (gy * .85 + gx * .5) * K * 1.3
     col = lay(col, (255, 240, 220), np.clip(lit, 0, 1) * .5); col = lay(col, c * .3, np.clip(-lit, 0, 1) * .62)
-    return np.dstack([col[..., ::-1].clip(0, 255), out]).astype(np.uint8)
+    m = out / 255.; sh = lambda s, dx, dy, op: cv2.warpAffine(cv2.GaussianBlur(m, (0, 0), s * K), np.float32([[1, 0, dx * K], [0, 1, dy * K]]), (w, h)) * op
+    shade = np.clip(np.maximum(sh(1.6, 0, .6, .85), sh(4, 1.5, 3.5, .62)), 0, 1); a = m + shade * (1 - m); col = (col * m[..., None] + np.float32((26, 0, 4)) * (shade * (1 - m))[..., None]) / np.maximum(a, 1e-4)[..., None]
+    return np.dstack([col[..., ::-1].clip(0, 255), a * 255]).astype(np.uint8)
 if __name__ == '__main__':
-    for l in sys.argv[2:] or ('board', 'wood', 'oldwood'):
-        for t in TOP: cv2.imwrite(f'{sys.argv[1]}/piece-{t}-{l}.png', make(t, l))
+    if sys.argv[2:] in ([], ['sheet']):
+        for t in TOP: cv2.imwrite(f'{sys.argv[1]}/cards-{t}.webp', np.hstack([cv2.resize(make(t, i), (448, 706), interpolation=cv2.INTER_AREA) for i in range(6)]), [cv2.IMWRITE_WEBP_QUALITY, 88])
+    else:
+        for l in sys.argv[2:]:
+            for t in TOP: cv2.imwrite(f'{sys.argv[1]}/piece-{t}-{l}.png', make(t, l))
