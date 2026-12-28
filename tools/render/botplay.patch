@@ -1,0 +1,216 @@
+diff --git a/css/style.css b/css/style.css
+index e8ef082..f9dcc17 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -935,6 +935,9 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ /* the card you play, on its way to the base (throwCard) */
+ .game .thrown { position: absolute; background: none; will-change: transform; } .game .thrown .hand { will-change: transform; }
+ .game .thrown .hand > .card { pointer-events: none; will-change: transform; }
++.foe-card { z-index: 2; } .foe-card div div { position: absolute; inset: 0; will-change: transform; } .foe-card .dcard { filter: drop-shadow(0 5px 6px #0007); }
++.lid-replay { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 23px; padding: 0 9px 0 7px; border: 0; border-radius: 9px; font: 400 13px/1 'Lilita One', sans-serif; color: #f3d9ae; text-shadow: 0 1px 2px #1a0600; background: #1a06003d; box-shadow: inset 0 0 0 1.5px #f3d9ae66; cursor: pointer; animation: fade .25s; }
++.lid-replay svg { width: 12px; height: 12px; } .lid-replay::before { content: ''; position: absolute; inset: -9px -10px; } .lid-replay:active { transform: translateY(1px) scale(.96); }
+ .thrown-light { position: absolute; z-index: 5; inset: -2px; border-radius: 9px; background: #fff3cf; opacity: 0; }
+ .thrown-light::before { content: ''; position: absolute; left: 17%; right: 17%; bottom: calc(100% - 3px); height: 19px; background: inherit; clip-path: polygon(50% 0, 82% 14%, 100% 100%, 0 100%, 18% 14%); }
+ .thrown-glow { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, #fffbe9 0 18%, #ffeeb4d9 38%, #ffdf8a66 64%, #ffdf8a00); }
+diff --git a/js/app.js b/js/app.js
+index 82126b7..1eb95b3 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -367,16 +367,21 @@ function runBot(v, g) {
+     const s = v.s, move = think(s, g.level);
+     v.botTimer = setTimeout(async () => { const a = await move; if (v.s === s) step(a); }, ms);
+   };
+-  const step = (action) => {
++  const step = (action, flown) => { // flown: its card has come to the base
+     if (v !== view) return;
+     const s = v.s;
+     if (s.phase === 'over' || s.current === g.human) return;
+     const next = E.apply(s, action);
++    if (!flown && v.foePlays(next.log.slice(s.log.length), s, () => { if (v === view && v.s === s) step(action, true); })) return;
++    v.hush = next.current === g.human; // its message and Replay wait until all of the move has been seen
+     v.setState(next);
+     g.state = next; store.set('tt.bot', g);
+     if (next.phase === 'over' || next.current === g.human) {
+       if (next.phase === 'over') v.endSound();
+-      v.showRecapFor(next); v.render();
++      // told once it has been seen, and not over a card you have already picked up
++      const tell = () => { if (v !== view || v.s !== next) return; v.hush = false; if (!v.sel && !v.asks && !v.shown) v.showRecapFor(next); v.render(); };
++      if (calm() || next.phase === 'over') return tell();
++      setTimeout(tell, blastedIn(next, next.turn - 1) ? BLAST : 850);
+       return;
+     }
+     later(750);
+diff --git a/js/board.js b/js/board.js
+index 46d519c..9c06a03 100644
+--- a/js/board.js
++++ b/js/board.js
+@@ -438,6 +438,12 @@ const SHADE = `<radialGradient id="tok-shade">${[[.8, .35], [.85, .33], [.88, .2
+ 
+ // Two stacked drawings: what lies on the ground (coins, rings) and what stands on it (toys, tap areas). They
+ // animate at different moments, so keeping them apart means neither redraws the other.
++// Where a toy stands on a base, and how big: [x, y, scale].
++export function standing(m, flip, node) {
++  let [x, y, sx, sy] = lay(m, flip).nodes[node]; if (m.flat && !m.tilted) [y] = stand(y, sy);
++  return [x, y, sx];
++}
++
+ export function renderDynamic(s, m, opts = {}) {
+   const L = lay(m, !!opts.flip);
+   opts = { ...opts, above: !!m.flat && !m.tilted };
+diff --git a/js/game.js b/js/game.js
+index 77ede47..30e9bf4 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -5,7 +5,7 @@ import { MAPS, SPECIALS, specialName } from './maps.js';
+ import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, W as IMG_W, H as IMG_H } from './board.js';
+ import { playShow } from './show.js';
+ import { lastTurn } from './replay.js';
+-import { between, change, calm, throwCard } from './moves.js';
++import { between, change, calm, throwCard, throwFoe } from './moves.js';
+ import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
+ import { patch } from './morph.js';
+ import { abilityName, mysteryText } from './abilities.js';
+@@ -159,7 +159,7 @@ export class GameView {
+         rings.forEach((r) => r.animate([{ transform: 'none' }, { offset: .28, transform: 'scale(1.07, .93)' }, { offset: .65, transform: 'scale(.98, 1.02)' }, { transform: 'none' }], { duration: 560, delay: 275, easing: soft }));
+         for (const el of st.children) if (el.tagName === 'g' && el !== toy) el.animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], 370); // its numbers
+         const { under } = thrown;
+-        if (under) { toy.before(under); under.animate([{ transform: 'none', opacity: 1 }, { offset: .78, transform: 'none', opacity: 1, easing: 'ease-in' }, { transform: 'scale(1.18, .35)', opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => under.remove(); }
++        if (under) { under.classList.add('leaving'); toy.before(under); under.animate([{ transform: 'none', opacity: 1 }, { offset: .78, transform: 'none', opacity: 1, easing: 'ease-in' }, { transform: 'scale(1.18, .35)', opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => under.remove(); }
+         continue;
+       }
+       toy.animate([{ opacity: 0 }, { opacity: 1 }], 110);
+@@ -169,6 +169,19 @@ export class GameView {
+     }
+   }
+ 
++  // The opponent's card flies to its base (js/moves.js); then go() puts the toy there. False when there is nothing to fly.
++  foePlays(events, s, go) {
++    const e = events?.find((x) => x.kind === 'place'), how = e && throwFoe(this, e.id, e.node, s); if (!how) return false;
++    this.foeCard = how;
++    how.go = () => {
++      if (this.foeCard !== how) return; this.foeCard = null; if (!this.root.isConnected) return;
++      const under = this.$(`.bl-dyn .stack[data-node="${e.node}"] .token`); under?.remove(); this.thrown = { ...how, node: e.node, under };
++      go(); this.thrown = null;
++    };
++    setTimeout(how.go, how.ms);
++    return true;
++  }
++
+   // Plays a turn again (js/replay.js): the board as it was, then each thing that was done. The message about it waits, so nothing of the
+   // board is covered; what cannot be seen there is told in a short note. A tap on the board goes to the end. The game itself
+   // (this.s) stays as it is; `shown` is what the board draws meanwhile.
+@@ -189,7 +202,8 @@ export class GameView {
+       const e = events[0], was = this.shown;
+       clear();
+       for (const x of events) if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
+-      change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
++      const go = () => change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
++      if (this.foePlays(events, was, () => { if (on()) go(); })) { await pause(this.foeCard.ms + 10); if (!on()) return; } else go();
+       if (e.kind === 'place') at = e.node;
+       if (e.kind === 'draw' && e.src === 'draw' && at) this.beam(at);
+       await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : ['steal', 'pick'].includes(e.kind) ? 2200 : 1300);
+@@ -198,7 +212,7 @@ export class GameView {
+     run.end();
+   }
+ 
+-  stopReplay() { const run = this.replay; this.replay = null; this.shown = null; run?.skip?.(); }
++  stopReplay() { this.foeCard?.off(); this.foeCard = null; const run = this.replay; this.replay = null; this.shown = null; run?.skip?.(); }
+ 
+   // The board celebrates a win (js/win.js) before the result shows; it always plays to its end. Boards without one go straight on.
+   celebrate(wait = 500) {
+@@ -318,7 +332,7 @@ export class GameView {
+     patch(this.$('.hud-me'), `
+       <div class="lid-coins" role="img" aria-label="${got} of ${m.objective} medals"><div>${sockets(0, half)}</div><div>${sockets(half, m.objective)}<span class="coin-count" aria-hidden="true">${got}<small>/${m.objective}</small></span></div></div>
+       <div class="lid-row">
+-        <div></div>
++        <div>${this.o.mode === 'bot' && this.myTurn && !s.pending && !this.shown && !this.recap && !this.hush && lastTurn(s) ? `<button class="lid-replay" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : ''}</div>
+         <div class="turn-sign ${active ? 'lit' : ''}">${P[me].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : turnText}</div>
+         <div><button class="brass discard-btn" data-act="discard" aria-label="Discard pile, ${s.discard.length} cards">${ICON_BIN}<b>${s.discard.length}</b></button></div>
+       </div>`);
+@@ -491,6 +505,12 @@ export class GameView {
+     const panel = (kind, pic, tag, title, text, btns = '', close = '') => `<div class="msg ${kind}">${pic}<div class="msg-txt">${tag ? `<small>${tag}</small>` : ''}<h4>${title}</h4>${text ? `<p>${text}</p>` : ''}</div>${btns ? `<div class="msg-btns">${btns}</div>` : ''}${close ? `<button class="msg-x" data-act="${close}" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>` : ''}</div>`;
+     const bare = (t) => { const src = cardArtSrc(t, this.viewer); return src ? `<img src="${src}" alt="" decoding="sync">` : troopArt(t, this.viewer); };
+     let html = '', lid = null; // a question with one button goes on the chest's lid with a jewel; anything that needs the board keeps to the low plate
++    const bot = this.o.mode === 'bot', told = this.recap;
++    if (bot && told && !this.shown && !told.timer) told.timer = setTimeout(() => { // read by now: it makes way, and Replay stays on the chest
++      told.timer = 0; if (this.recap !== told || this.shown || !this.root.isConnected) return;
++      const away = () => { if (this.recap === told) { this.recap = null; this.render(); } }, msg = el.querySelector('.msg'); if (calm() || !msg) return away();
++      msg.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(10px) scale(.96)', opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).onfinish = away;
++    }, 3200);
+     if (this.shown) html = '';
+     else if (this.recap && !this.ghost) {
+       const { color, lines, id } = this.recap;
+diff --git a/js/morph.js b/js/morph.js
+index 2bc71fa..89e6b94 100644
+--- a/js/morph.js
++++ b/js/morph.js
+@@ -58,6 +58,7 @@ function morphChildren(parent, next) {
+ export function patch(el, html) {
+   if (!el || el._html === html) return;
+   el._html = html;
++  for (const o of el.querySelectorAll('.leaving')) o.remove(); // on its way out and no part of what is drawn: not to be taken for what replaces it
+   if (!el.firstChild) { el.innerHTML = html; return; }
+   const tmp = el.cloneNode(false); // same namespace as el, so SVG fragments parse as SVG
+   tmp.innerHTML = html;
+diff --git a/js/moves.js b/js/moves.js
+index 9bd2a13..f2fdff7 100644
+--- a/js/moves.js
++++ b/js/moves.js
+@@ -1,7 +1,7 @@
+ // How a change on the table is seen: toys knocked away, lifted off or pushed over, coins hopping into the chest and cards
+ // dealt from the pile. The screen is always drawn as it now is; what has left is on its way out in a layer above.
+ import { ownerOf, topOf, typeOf } from './engine.js';
+-import { lay, flatCardImg, groundPatch } from './board.js';
++import { lay, flatCardImg, groundPatch, standing } from './board.js';
+ import { sfx } from './sfx.js';
+ import { cardBackHTML, wear, sheetSrc, backSheetSrc, fireToy } from './troops.js';
+ 
+@@ -136,6 +136,36 @@ export function throwCard(view, id) {
+   return { ms, up, big };
+ }
+ 
++// The opponent's card comes out of their cards at the top, turns its face up on the way to the base, and there it turns into
++// the toy, as yours does. s: the state it is played from. Returns what throwCard does, and a way to take it off at once.
++export function throwFoe(view, id, node, s) {
++  const color = ownerOf(id), at = view.$('.bl-dyn svg.board')?.getScreenCTM(), i = s.players[color].rack.indexOf(id), rack = [...view.root.querySelectorAll('.op-rack .card-back')], back = rack[i] || rack.at(-1);
++  if (calm() || color === view.viewer || !back || !at) return null;
++  const [x, y, k] = standing(view.m, view.viewer === 'blue', node), m = new DOMMatrix([at.a, at.b, at.c, at.d, at.e, at.f]).translate(x, y), layer = view.$('.fx-layer'), o = layer.getBoundingClientRect(), W = 84, H = 112;
++  const room = (m.f - view.$('.hud-top .rim').getBoundingClientRect().bottom) / m.d / k, big = Math.min(1.2, Math.max(1.04, room / 165)), up = Math.min(48, Math.max(8, (room - 150 * big) * k));
++  const to = new DOMPoint(0, -78 * k * big - up).matrixTransform(m), end = 172 * k * big * m.a / H, b = back.getBoundingClientRect(), k0 = back.offsetWidth / W;
++  const X = to.x - o.x, Y = to.y - o.y, dx = b.x + b.width / 2 - o.x - X, dy = b.y + b.height / 2 - o.y - Y, ms = Math.round(640 + Math.min(160, Math.hypot(dx, dy) * .35)), show = Math.max(1, end * 1.25), t = { duration: ms, fill: 'both' };
++  // across, down, and the card itself, each in its own box: so its way is a curve
++  const across = document.createElement('div'), down = document.createElement('div'), card = document.createElement('div');
++  across.className = 'blast-card foe-card'; across.style.cssText = `left:${X - W / 2}px;top:${Y - H / 2}px;width:${W}px;height:${H}px`;
++  card.innerHTML = `<div class="back">${cardBackHTML(color)}</div><div class="face"><div class="dcard ${color}" style="--v:${wear(id)}">${flatCardImg(id)}</div><i class="thrown-light"></i></div>`;
++  down.append(card); across.append(down); layer.append(across);
++  across.animate([{ transform: `translateX(${dx}px)`, easing: 'cubic-bezier(.5, 0, .3, 1)' }, { offset: .7, transform: 'none' }, { transform: 'none' }], t);
++  down.animate([{ transform: `translateY(${dy}px)`, easing: 'cubic-bezier(.35, .1, .25, 1)' }, { offset: .7, transform: 'translateY(-6px)', easing: soft }, { transform: 'none' }], t);
++  const way = Math.sign(-dx) || 1, size = (a) => `scale(${a})`, F = .34, G = .43, Z = .87; // it turns over between F - .09 and G, and becomes the toy from Z on
++  card.animate([{ transform: `${size(k0)} rotate(0deg)`, easing: 'ease-out' }, { offset: F, transform: `${size(k0 + (show - k0) * .7)} rotate(${way * 9}deg)`, easing: 'ease-out' }, { offset: .62, transform: `${size(show)} rotate(${way * -2}deg)`, easing: soft }, { offset: Z, transform: `${size(end * 1.03)} rotate(0deg)` }, { transform: `${size(end * 1.03)} rotate(0deg)` }], t);
++  const [bk, fc] = card.children;
++  bk.animate([{ transform: 'none' }, { offset: F - .09, transform: 'none', easing: 'ease-in' }, { offset: F, transform: 'scaleX(0)' }, { transform: 'scaleX(0)' }], t);
++  fc.animate([{ transform: 'scaleX(0)' }, { offset: F, transform: 'scaleX(0)', easing: 'ease-out' }, { offset: G, transform: 'none' }, { offset: Z, transform: 'none', easing: 'cubic-bezier(.5, 0, .9, .7)' }, { transform: 'scaleX(0)' }], t);
++  fc.lastChild.animate([{ opacity: 0 }, { offset: Z - .06, opacity: 0, easing: 'ease-in' }, { opacity: .9 }], t);
++  const gap = back.animate([{ opacity: 0 }, { opacity: 0 }], ms + 60);
++  const glow = document.createElement('div'), g = H * end * 1.7; glow.className = 'thrown-glow'; glow.style.cssText = `left:${X - g / 2}px;top:${Y - g / 2}px;width:${g}px;height:${g}px`; layer.append(glow);
++  gone(glow.animate([{ transform: 'scale(.35)', opacity: 0, easing: 'ease-out' }, { offset: .3, transform: 'scale(.85)', opacity: .95, easing: 'ease-out' }, { transform: 'scale(1.15)', opacity: 0 }], { duration: 330, delay: ms - 100, fill: 'both' }), glow);
++  sfx('deal', { soft: .7 });
++  const off = () => across.remove(); setTimeout(off, ms);
++  return { ms, up, big, off: () => { off(); glow.remove(); gap.cancel(); } };
++}
++
+ // Coins won leave the board one after another and drop into the sockets of the player who won them, which fill as they land.
+ function coins(view, wins, L, color, s) {
+   const spots = wins.flatMap((e) => L.medals[e.region].slice(0, e.medals)), svg = view.$('.bl-dyn svg.board'), at = svg?.getScreenCTM(); if (!spots.length || !at) return;
+diff --git a/sw.js b/sw.js
+index dfcd569..893ae4b 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v387';
++const VERSION = 'tt-v388';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
