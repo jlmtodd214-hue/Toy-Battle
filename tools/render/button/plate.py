@@ -1,4 +1,4 @@
-# The Deploy plate on the chest's lid: python3 tools/render/button/plate.py -> assets/ui/deploy-{plate,gem,lid}.webp
+# The Deploy plate on the chest's lid: python3 tools/render/button/plate.py -> assets/ui/deploy-{plate2,gem2,lid}.webp
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 from scipy import ndimage as nd
@@ -21,6 +21,14 @@ def wood(path,y0,y1,x0,x1,box,gain=1.):
     im=Image.open(path).convert('RGB').crop(box).resize((int((x1-x0)*K),int((y1-y0)*K)),Image.LANCZOS)
     o=np.zeros((H*K,W*K,3));a,b=int((y0-Y0)*K),int(x0*K);n=np.asarray(im)/255.*gain;o[a:a+n.shape[0],b:b+n.shape[1]]=n[:o.shape[0]-a,:o.shape[1]-b];return o.clip(0,1)
 gem=Image.open('tools/render/button/gem2.webp').convert('RGBA')
+# the jewel's yellow border in the chest's own gold: dark to bright, as measured on the chest's corners
+def chestgold(rgb):
+    L=rgb@np.array([.3,.59,.11])*255;P=[(0,(20,8,0)),(60,(95,42,5)),(93,(160,78,10)),(148,(208,124,26)),(170,(229,144,36)),(186,(236,158,46)),(205,(246,190,70)),(224,(252,222,104)),(255,(255,242,160))]
+    return np.stack([np.interp(L,[p[0] for p in P],[p[1][i] for p in P]) for i in range(3)],-1)/255.
+g_=np.asarray(gem)/255.;n_=g_.shape[0];yy_,xx_=np.mgrid[0:n_,0:n_];u_,v_=np.abs(xx_/n_*2-1),np.abs(yy_/n_*2-.985)
+w_=nd.gaussian_filter(((np.maximum(u_,v_)>.8)|(u_+v_>1.15)).astype(float),1)*np.clip((g_[...,0]-g_[...,1])*9+.6,0,1)*np.clip((g_[...,0]-g_[...,2])*5,0,1)
+gr_=nd.gaussian_filter(np.random.default_rng(4).normal(size=(n_,n_)),2.2);gr_=1+.014*gr_/gr_.std()
+gem=Image.fromarray((np.dstack([g_[...,:3]*(1-w_[...,None])+chestgold(g_[...,:3])*gr_[...,None]*w_[...,None],g_[...,3]]).clip(0,1)*255).round().astype('uint8'))
 def build(name,rect,g,x,inner_gain,out_shadow):
     b=np.zeros((H*K,W*K,4));x0,y0,x1,y1=rect;gx,gy,gr=g;cx,cy=x
     base=rrect(x0,y0,x1,y1,13);corners=[(x0+9,y0+9),(x0+9,y1-9)]
@@ -37,10 +45,10 @@ def build(name,rect,g,x,inner_gain,out_shadow):
     over(b,col('#120400'),soft(I)*np.maximum(.75*np.exp(-up/4.5),.5*np.exp(-e/3)))
     d=nd.distance_transform_edt(G)/K;h=np.sqrt(np.clip(1-(1-np.clip(d/3.2,0,1))**2,0,1))*3.2;h=nd.gaussian_filter(h,.45*K)
     ny,nx=np.gradient(h*K);
-    t=((yy-y0+8)/(y1-y0+16)).clip(0,1)[...,None];mid=col('#ffc53c')*(1-t)+col('#e8941c')*t
-    n=np.random.default_rng(2).normal(size=(H*K,W*K));mid=mid*(1+.05*nd.gaussian_filter(n,(1.2,5))[...,None]*3)
+    t=((yy-y0+8)/(y1-y0+16)).clip(0,1)[...,None];mid=col('#eda032')*(1-t)+col('#df8d24')*t
+    n=np.random.default_rng(2).normal(size=(H*K,W*K));m1=nd.gaussian_filter(n,(5,7));m2=nd.gaussian_filter(n,(1.6,3));mid=mid*(1+.012*(m1/m1.std())+.014*(m2/m2.std()))[...,None]
     s=(ny*.9+nx*.35)/np.sqrt(1+nx*nx+ny*ny)  # lit from above
-    rgb=mid+(col('#fff2a8')-mid)*np.clip(s,0,1)[...,None]*.85;rgb=rgb+(col('#96480a')-rgb)*np.clip(-s,0,1)[...,None]*.85
+    rgb=mid+(col('#ffe680')-mid)*np.clip(s*1.25,0,1)[...,None]*.95;rgb=rgb+(col('#a5520c')-rgb)*np.clip(-s,0,1)[...,None]*.85
     over(b,rgb.clip(0,1),soft(G,.22));edge=dil(I,.9)&~I;over(b,col('#4a1c02'),soft(edge,.2)*.9)
     # green light on what is near
     dd=np.maximum(np.maximum(np.abs(xx-gx),np.abs(yy-gy)),(np.abs(xx-gx)+np.abs(yy-gy))/1.43)-gr
@@ -50,8 +58,8 @@ def build(name,rect,g,x,inner_gain,out_shadow):
     bolt=gem.crop((52,53,84,85)).resize((int(9*K),)*2,Image.LANCZOS);m=Image.new('L',bolt.size);ImageDraw.Draw(m).ellipse((2,2,9*K-3,9*K-3),fill=255);bolt.putalpha(m)
     for c in corners:im.alpha_composite(bolt,(int((c[0]-4)*K),int((c[1]-4-Y0)*K)))
     im.resize((W*3,H*3),Image.LANCZOS).save(name,quality=92,method=6)
-build('assets/ui/deploy-plate.webp',(13,474,417,535),(365,501,46),(301,475),1.05,False)
-gem.resize((330,330),Image.LANCZOS).save('assets/ui/deploy-gem.webp',quality=92,method=6)
+build('assets/ui/deploy-plate2.webp',(13,474,417,535),(365,501,46),(301,475),1.05,False)
+gem.resize((330,330),Image.LANCZOS).save('assets/ui/deploy-gem2.webp',quality=92,method=6)
 # the lid itself, taller and without its clasp
 t=Image.open('assets/ui/chest-top.webp').convert('RGBA');p=t.crop((300,0,510,200));
 t.paste(p,(515,0));t2=Image.new('RGBA',(1229,356));t2.paste(t.crop((0,0,1229,96)),(0,0));t2.paste(t.crop((0,96,1229,200)).resize((1229,260),Image.LANCZOS),(0,96));t2.resize((1229,356)).save('assets/ui/deploy-lid.webp',quality=90,method=6)

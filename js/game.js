@@ -106,9 +106,9 @@ export class GameView {
           <div class="hud-me"></div>
         </div>
         <div class="mount" aria-hidden="true"><div class="mount-lid"><img src="assets/ui/deploy-lid.webp" alt=""></div>
-          <div class="mount-plate"><img src="assets/ui/deploy-plate.webp" alt=""><div class="mount-pic"></div><div class="mount-txt"><h4></h4><p></p></div>
+          <div class="mount-plate"><img src="assets/ui/deploy-plate2.webp" alt=""><div class="mount-pic"></div><div class="mount-txt"><h4></h4><p></p></div>
             <button class="mount-x" data-act="cancel" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></svg></button>
-            <button class="mount-gem" data-act="confirm"><span><img src="assets/ui/deploy-gem.webp" alt=""><i></i><b>Deploy</b></span></button></div></div>
+            <button class="mount-gem" data-act="confirm"><span><img src="assets/ui/deploy-gem2.webp" alt=""><i></i><b>Deploy</b></span></button></div></div>
         <div class="chest-box">
           <button class="draw-btn" type="button"></button>
           <div class="hand-win"><div class="hand"></div></div>
