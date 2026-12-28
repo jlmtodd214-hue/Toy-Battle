@@ -1,0 +1,34 @@
+diff --git a/js/looks.js b/js/looks.js
+index a4f8ece..046f2c0 100644
+--- a/js/looks.js
++++ b/js/looks.js
+@@ -2,7 +2,7 @@
+ // but players can swap which toy plays it and rename it. Saved per device.
+ export const LOOKS = {
+   bop: { file: 0, name: 'Bop', title: 'Jack-in-the-Box', quote: 'Surprise!' },
+-  rattles: { file: 'skully', frames: 32, badges: { front: [-93, -166, 68, -146], back: [-70, -157, 78, -150] }, name: 'Rattles', title: 'Skeleton Warrior', quote: 'I have a bone to pick!' },
++  rattles: { file: 'skully2', frames: 56, badges: { front: [-93, -166, 68, -146], back: [-70, -157, 78, -150] }, name: 'Rattles', title: 'Skeleton Warrior', quote: 'I have a bone to pick!' },
+   rumble: { file: 2, name: 'Rumble', title: 'Tin Drummer', quote: 'Fall in, troops!' },
+   cosmo: { file: 3, name: 'Cosmo', title: 'Toy Astronaut', quote: 'One small step for toys!' },
+   dusty: { file: 4, name: 'Dusty', title: 'Toy Cowboy', quote: 'Yee-haw, over the fence!' },
+@@ -16,7 +16,7 @@ export const LOOKS = {
+   trex: { file: 'trex', name: 'Chomper', title: 'Toy T. rex', quote: 'Tiny arms, big roar!' },
+   trex2: { file: 'roxy', frames: 32, badges: { front: [-81, -157, 42, -146], back: [-52, -142, 76, -142] }, name: 'Stomper', title: 'Classic Toy T. rex', quote: 'Old school roar!' },
+   dino: { file: 'dino', name: 'Trike', title: 'Toy Triceratops', quote: 'Horns first!' },
+-  monkey: { file: 'hook', frames: 32, badges: { front: [-75, -163, 87, -168], back: [-89, -163, 74, -149] }, name: 'Cap\'n Banana', title: 'Monkey Pirate', quote: 'Arr, hand over the bananas!' },
++  monkey: { file: 'hook2', frames: 56, badges: { front: [-75, -163, 87, -168], back: [-89, -163, 74, -149] }, name: 'Cap\'n Banana', title: 'Monkey Pirate', quote: 'Arr, hand over the bananas!' },
+   duck: { file: 'kwak', frames: 32, badges: { front: [-47, -139, 67, -148], back: [-60, -139, 38, -135] }, name: 'Mallory', title: 'Toy Mallard', quote: 'Quack attack!' },
+   lion: { file: 'lion', name: 'Sunny', title: 'Toy Lion', quote: 'Hear me roar!' },
+   commando: { file: 'capn2', frames: 56, badges: { front: [-67, -142, 66, -141], back: [-75, -139, 54, -139] }, name: 'Scout', title: 'Toy Commando', quote: 'Eyes on the prize!' },
+diff --git a/sw.js b/sw.js
+index 393620a..c59d1d9 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v375';
++const VERSION = 'tt-v376';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
