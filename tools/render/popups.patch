@@ -1,5 +1,5 @@
 diff --git a/css/style.css b/css/style.css
-index b7ee881..c829637 100644
+index b7ee881..3ec2058 100644
 --- a/css/style.css
 +++ b/css/style.css
 @@ -785,6 +785,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
@@ -11,7 +11,7 @@ index b7ee881..c829637 100644
  .mount-txt p { margin: 1px 0 0; font: 700 max(11px, calc(34 * var(--u)))/1.24 Nunito, sans-serif; color: #fbeccd; text-shadow: 0 1px 2px #1a0600; }
  .mount-x { position: absolute; left: calc(802 * var(--u)); top: calc(97 * var(--u)); width: calc(67 * var(--u)); height: calc(67 * var(--u)); padding: calc(16 * var(--u)); border: 0; border-radius: 50%; color: #fff; background: radial-gradient(circle at 40% 28%, #ff8b80, #d5323a 55%, #8f1520); box-shadow: 0 0 0 1.5px #4a1c02, inset 0 1px 1px #fff8, 0 1px 0 2px #fff0a066; cursor: pointer; }
  .mount-x svg { display: block; width: 100%; height: 100%; }
-@@ -795,12 +797,44 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+@@ -795,12 +797,40 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
  .mount-gem img { position: absolute; inset: 0; width: 100%; height: 100%; }
  .mount-gem b { position: relative; top: calc(-12 * var(--u)); font: 400 calc(61 * var(--u))/1 'Lilita One', sans-serif; color: #fff; -webkit-text-stroke: calc(12.5 * var(--u)) #064a18; paint-order: stroke fill; text-shadow: 0 2px 0 #06360f; }
  .mount-gem i { position: absolute; left: 11%; top: 9%; width: 36%; height: 36%; opacity: 0; background: radial-gradient(closest-side, #fff, #fff0 26%), linear-gradient(#0000 47%, #fff 50%, #0000 53%), linear-gradient(90deg, #0000 47%, #fff 50%, #0000 53%); -webkit-mask: radial-gradient(closest-side, #000, #0000); mask: radial-gradient(closest-side, #000, #0000); }
@@ -41,15 +41,11 @@ index b7ee881..c829637 100644
 +.mount-gem span::after { background: radial-gradient(circle, #ffffffe0, var(--spark) 55%); }
 +.mount-gem b { z-index: 2; }
 +.mount { --spark: #7dff8a; } .mount.r { --spark: #ff7a6b; } .mount.p { --spark: #d79bff; }
-+.mount-gem::after { content: ''; position: absolute; inset: -34%; opacity: 0; pointer-events: none; background:
-+  radial-gradient(circle at 50% 6%, #fff 1.2%, var(--spark) 2.2%, #0000 3.4%), radial-gradient(circle at 81% 19%, #fff 1.6%, var(--spark) 3%, #0000 4.4%), radial-gradient(circle at 95% 52%, #fff 1%, var(--spark) 2%, #0000 3%), radial-gradient(circle at 80% 82%, #fff 1.5%, var(--spark) 2.6%, #0000 4%),
-+  radial-gradient(circle at 49% 95%, #fff 1.1%, var(--spark) 2%, #0000 3.2%), radial-gradient(circle at 18% 80%, #fff 1.6%, var(--spark) 3%, #0000 4.4%), radial-gradient(circle at 5% 48%, #fff 1.1%, var(--spark) 2.2%, #0000 3.2%), radial-gradient(circle at 20% 17%, #fff 1.4%, var(--spark) 2.6%, #0000 4%); }
++.mount > u { position: absolute; left: 0; top: 0; width: 2px; height: 24px; margin: -12px 0 0 -1px; border-radius: 50% 50% 50% 50% / 14% 14% 86% 86%; opacity: 0; pointer-events: none; background: linear-gradient(#fff 12%, #fff6cf 30%, #ffcf52 55%, #ff8a1fb0 80%, #ff5a0000); box-shadow: 0 -3px 5px 0 #ff9d2a99; }
 +.hit .mount-gem span { animation: gemHit .42s; }
 +.hit .mount-gem span::after { animation: gemFlash .42s ease-out; }
-+.hit .mount-gem::after { animation: gemSparks .5s cubic-bezier(.15, .7, .4, 1) .05s; }
 +@keyframes gemHit { 0% { transform: translateY(3px) scale(.89); animation-timing-function: ease-out; } 42% { transform: scale(1.1); animation-timing-function: ease-in-out; } 100% { transform: none; } }
 +@keyframes gemFlash { 0% { opacity: .25; } 28% { opacity: .72; } 100% { opacity: 0; } }
-+@keyframes gemSparks { 0% { opacity: 0; transform: scale(.55); } 20% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; transform: scale(1.12) rotate(8deg); } }
 +.hit:not(.mounted) .mount, .hit:not(.mounted) .mount-lid img, .hit:not(.mounted) .mount-plate { transition-delay: .3s; }
 +.hit:not(.mounted) .mount { transition-delay: .5s; }
 +.hit:not(.mounted) .hud-me { transition-delay: .49s; }
@@ -57,7 +53,7 @@ index b7ee881..c829637 100644
  .mounted .mount-gem i { animation: gemGlint 3.2s .7s ease-in-out infinite; }
  @keyframes gemGlint { 0% { opacity: 0; transform: scale(.3) rotate(-20deg); } 9% { opacity: 1; transform: scale(1.1); } 20%, 100% { opacity: 0; transform: scale(.4) rotate(25deg); } }
  .hud-me { transition: visibility 0s .19s; } .mounted .hud-me { visibility: hidden; transition: none; }
-@@ -812,6 +846,32 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+@@ -812,6 +842,32 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
  .msg.half { width: 100%; min-height: 76px; padding: 8px 8px 8px 74px; text-align: left; cursor: pointer; animation: none; }
  .msg.half h4 { margin-top: 2px; }
  .msg.half:active { transform: translateY(2px) scale(.98); filter: brightness(1.15); }
@@ -90,7 +86,7 @@ index b7ee881..c829637 100644
  /* things on their way (js/moves.js): toys leaving the board, coins to the sockets, cards from the pile */
  .bl-fx, .fx-layer, .deal { pointer-events: none; }
  .bl-fx svg.board { position: absolute; inset: 0; }
-@@ -908,7 +968,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+@@ -908,7 +964,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
    .lid-row { bottom: 11px; height: 21px; }
    .game .brass { height: 21px; }
    .turn-sign { font-size: 15px; }
@@ -100,7 +96,7 @@ index b7ee881..c829637 100644
  /* electricity on a 2D board (renderFlow in js/board.js): only opacity and transform move */
  .flow { position: absolute; pointer-events: none; }
 diff --git a/js/game.js b/js/game.js
-index a0756d8..c0f9abf 100644
+index a0756d8..f25a75f 100644
 --- a/js/game.js
 +++ b/js/game.js
 @@ -75,7 +75,7 @@ export class GameView {
@@ -196,7 +192,7 @@ index a0756d8..c0f9abf 100644
      root.addEventListener('click', (ev) => {
        const a = ev.target.closest('[data-act]');
        if (a) return this.onAct(a.dataset.act, a);
-@@ -813,7 +828,15 @@ export class GameView {
+@@ -813,7 +828,29 @@ export class GameView {
      this.sheet(`<h3>Draw ${E.drawableCount(this.s, this.viewer, 2)} Troop(s)?</h3><p>This uses your whole turn.</p><button class="btn go big" data-act="do-draw">Draw</button>`);
    }
  
@@ -205,6 +201,20 @@ index a0756d8..c0f9abf 100644
 +    sfx('tap', { rate: 0.82 });
 +    const chest = this.$('.chest'); chest.classList.remove('hit'); void chest.offsetWidth; chest.classList.add('hit');
 +    clearTimeout(this.hitTimer); this.hitTimer = setTimeout(() => chest.classList.remove('hit'), 620);
++    if (calm()) return;
++    // sparks struck off its gold frame: thrown out fast, slowed by the air, pulled down, burnt out; each press its own
++    const mount = this.$('.mount'), a = mount.getBoundingClientRect(), b = this.$('.mount-gem').getBoundingClientRect(), R = b.width / 2, cx = b.x - a.x + R, cy = b.y - a.y + R, N = 30, off = Math.random() * 6.3;
++    for (let i = 0; i < N; i++) {
++      const way = off + (i + Math.random() * 1.1) / N * 2 * Math.PI, burst = Math.random() ** 1.7, v = R * (4 + 11 * burst), life = .26 + .32 * Math.random(), drag = 5.5, fall = R * 15, thick = .7 + Math.random() * .8;
++      const x0 = cx + Math.cos(way) * R * .93, y0 = cy + Math.sin(way) * R * .93, frames = [];
++      for (let k = 0; k <= 7; k++) {
++        const t = life * k / 7, e = Math.exp(-drag * t), go = v * (1 - e) / drag, vx = Math.cos(way) * v * e, vy = Math.sin(way) * v * e + fall * t;
++        const long = Math.min(1.8, .25 + Math.hypot(vx, vy) / (R * 6)) * (k ? 1 : .3) * (1 - .4 * k / 7);
++        frames.push({ transform: `translate(${(x0 + Math.cos(way) * go).toFixed(1)}px, ${(y0 + Math.sin(way) * go + fall * t * t / 2).toFixed(1)}px) rotate(${(Math.atan2(vy, vx) + Math.PI / 2).toFixed(3)}rad) scale(${(thick * (1 - .35 * k / 7)).toFixed(2)}, ${long.toFixed(2)})`, opacity: k === 7 ? 0 : k > 4 ? .8 : 1 });
++      }
++      const spark = mount.appendChild(document.createElement('u'));
++      spark.animate(frames, { duration: life * 1000, delay: 25 + Math.random() * 45, fill: 'none' }).finished.catch(() => {}).then(() => spark.remove());
++    }
 +  }
 +
    onAct(act, el) {
