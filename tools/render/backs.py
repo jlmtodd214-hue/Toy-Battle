@@ -21,7 +21,7 @@ FOLD = [[((200, 192), (138, 267), .85), ((0, 62), (52, 0), .6)],      # what eac
         [((0, 200), (58, 267), .9), ((200, 30), (168, 0), .7)],
         [((0, 34), (36, 0), .8), ((200, 214), (0, 246), .4)],
         [((159, -30), (128, -62), .8), ((200, 150), (0, 215), .4)]]
-PEEL = [[], [(14, 240, 26)], [(190, 8, 24)], [(120, -58, 17)], [(192, 250, 30)], [(6, 10, 25)]]     # and where its top layer came off (x, y, how big)
+PEEL = [[], [(9, 251, 15)], [(192, 8, 14)], [(120, -58, 9)], [(192, 253, 16)], [(7, 9, 14)]]     # and where its top layer came off (x, y, how big)
 def make(team, kind):
     wood = isinstance(kind, str); level = 3 if kind == 'oldwood' else 2; R = np.random.default_rng(13 + level + 5 if wood else 15 + 7 * kind); out, _ = shape(team, K); inn = out; h, w = inn.shape; y, x = np.mgrid[0:h, 0:w].astype(np.float32); u = x / K - P; v = y / K - P - TAB
     def noise(s, seed=None): n = cv2.resize(R.standard_normal((int(h / K / s) + 3, int(w / K / s) + 3)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC); return n / n.std()
@@ -55,7 +55,7 @@ def make(team, kind):
         t = np.subtract(q, p); t = t / np.hypot(*t); f = -(u - p[0]) * t[1] + (v - p[1]) * t[0] + 1.3 * noise(16); col = lay(col, c * .45, np.exp(-((f - 1.9) / 1.7) ** 2) * op * .75); col = lay(col, PAPER, np.exp(-(f / 1.35) ** 2) * op * np.clip(.8 + .45 * noise(5), .25, 1))
     for p in [] if wood else FOLD[kind]: fold(*p)
     for px, py, size in [] if wood else PEEL[kind]:                                                                    # peeled: bare board with a torn, whitish rim
-        e = np.hypot(u - px, (v - py) * 1.15) + size * (.16 * noise(13) + .07 * noise(4)); col = lay(col, c * .4, np.clip((size + 3.4 - e) / 3, 0, 1) * .45); col = lay(col, PAPER, np.clip((size + 1.4 - e) / 1.1, 0, 1)); col = lay(col, bare * .96, np.clip((size - 1.2 - e) / 1.4, 0, 1))
+        e = np.hypot(u - px, (v - py) * 1.15) + size * (.16 * noise(13) + .07 * noise(4)); col = lay(col, c * .4, np.clip((size + 3.4 - e) / 3, 0, 1) * .45); col = lay(col, PAPER, np.clip((size + 1 - e) / 1.1, 0, 1) * .5); col = lay(col, bare * .62 + b * .38, np.clip((size - 1 - e) / 1.4, 0, 1) * .8)
     if not wood:                                                                                                        # a mark left by a cup, and smudges
         r = np.hypot(u - (52, 150, 30, 178, 96, 60)[kind], v - (214, 236, 20, 200, 262, 226)[kind]); col = lay(col, c * .5, np.exp(-((r - 47) / 2.6) ** 2) * np.clip(.35 + .5 * noise(20), 0, 1) * .3 * (level - 1)); col = lay(col, c * .45, np.clip(noise(30) - 1, 0, 1) * .3)
     # no outline: the piece's own thickness instead, lit from above: a light upper edge, a shaded lower one
