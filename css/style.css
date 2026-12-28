@@ -393,10 +393,10 @@ svg .bob.t3, .troop-art.t3.idle { animation: stomp 2.2s ease-in-out infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 4px #ffd34d55; } }
 
 /* a base that can be played on: a thin wooden ring is built round it, length by length from above, and a gold clasp drops onto
-   each joint (renderPads; --p: when a length comes, --c: when a clasp does). Only transform and opacity move */
+   each joint (renderPads; --p: when a length comes, --c: when a clasp does; --t: how much later than the first ring). Only transform and opacity move */
 .pads { position: absolute; pointer-events: none; background: url(../assets/ui/pad-toy2.webp) 0 0 / 0 0 no-repeat; } /* the picture is fetched before it is needed */
 .game .board-holder > .pads { inset: auto; }
-.pad { --t: calc(var(--i) * 8ms); position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%) scaleY(var(--q)); transition: opacity .2s; }
+.pad { --t: 0s; position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%) scaleY(var(--q)); transition: opacity .2s; }
 .pad div { position: absolute; inset: 0; }
 .pad .pq, .pad .pc, .pad .pad-shade { background: url(../assets/ui/pad-toy2.webp) 0 0 / 1000% 100% no-repeat; }
 .pad .q0 { --x: 1; --y: -1; --p: 0s; } .pad .q1 { --x: 1; --y: 1; --p: .2s; background-position-x: 11.1111%; } .pad .q2 { --x: -1; --y: 1; --p: .53s; background-position-x: 22.2222%; } .pad .q3 { --x: -1; --y: -1; --p: .85s; background-position-x: 33.3333%; }

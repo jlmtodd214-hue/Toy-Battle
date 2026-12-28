@@ -427,9 +427,9 @@ const HL = { place: '#ffc935', on: '#35d45c', target: '#ff3d3d', own: '#35d6ff',
 const PAD = 108; // how far out it reaches
 export function renderPads(m, flip, highlight, picked) {
   const L = lay(m, flip), pc = (v) => `${(v / 16).toFixed(3)}%`;
-  return [...(highlight || [])].sort((a, b) => L.nodes[a[0]][1] - L.nodes[b[0]][1]).map(([id, kind], i) => {
+  return [...(highlight || [])].sort((a, b) => L.nodes[a[0]][1] - L.nodes[b[0]][1]).map(([id, kind]) => {
     const [x, y0, sx, sy, ry] = L.nodes[id], w = 2 * PAD * (m.nodes[id].hq ? 1.27 : 1) * sx * 256 / 232, q = Math.min(.84, Math.max(.62, sy / sx)) / .73; // drawn lying down already: as flat as its ground, but never quite seen from straight above
-    return `<div class="pad pad-${kind}${id === picked ? ' on' : ''}" data-k="${id}-${kind}" style="left:${pc(x)};top:${pc(ry ?? y0)};width:${pc(w)};--q:${q.toFixed(3)};--h:${HL[id === picked ? 'on' : kind]};--i:${i}"><div class="pad-in"><div class="pad-glow"></div>${[0, 1, 2, 3].map((k) => `<div class="pad-shade q${k}"></div>`).join('')}`
+    return `<div class="pad pad-${kind}${id === picked ? ' on' : ''}" data-k="${id}-${kind}" style="left:${pc(x)};top:${pc(ry ?? y0)};width:${pc(w)};--q:${q.toFixed(3)};--h:${HL[id === picked ? 'on' : kind]}"><div class="pad-in"><div class="pad-glow"></div>${[0, 1, 2, 3].map((k) => `<div class="pad-shade q${k}"></div>`).join('')}`
       + `<div class="pad-ring">${[0, 1, 2, 3].map((k) => `<div class="pq q${k}"></div>`).join('')}${[1, 2, 3, 0].map((k) => `<div class="pc c${k}"></div><div class="ps c${k}"></div>`).join('')}</div></div></div>`;
   }).join('');
 }

@@ -493,12 +493,18 @@ export class GameView {
     const next = new Map([...box.children].map((p) => [p.dataset.k, p]));
     for (const p of had) {
       const n = next.get(p.dataset.k); next.delete(p.dataset.k);
-      if (n) { p.className = n.className; p.style.cssText = n.style.cssText; } else if (calm()) p.remove(); else { p.classList.add('off'); setTimeout(() => p.remove(), 420); }
+      if (n) { p.className = n.className; p.style.setProperty('--h', n.style.getPropertyValue('--h')); } else if (calm()) p.remove(); else { p.classList.add('off'); setTimeout(() => p.remove(), 420); }
     }
     el.classList.toggle('picked', !!this.ghost && highlight.length > 0);
+    // one starts after another, winding away from you: the nearest row from right to left, the next from left to right, and so on. They pulse in that order too
+    const all = [...next.values()].map((p) => ({ p, x: parseFloat(p.style.left), y: parseFloat(p.style.top) })).sort((a, b) => b.y - a.y);
+    let row = 0, y = all[0]?.y; for (const o of all) { if (y - o.y > 4) { row++; y = o.y; } o.row = row; }
+    const step = Math.min(210, 2500 / Math.max(1, all.length - 1));
+    all.sort((a, b) => a.row - b.row || (a.row % 2 ? a.x - b.x : b.x - a.x)).forEach((o, k) => o.p.style.setProperty('--t', `${Math.round(k * step)}ms`));
     el.append(...next.values());
     if (next.size || !highlight.length) (this.clicks || []).forEach(clearTimeout); // put back: no more of its sounds
-    if (next.size && !calm()) this.clicks = BUILD.map(([at, name, rate]) => setTimeout(() => { if (this.root.isConnected) sfx(name, { rate }); }, at));
+    if (next.size && !calm()) this.clicks = BUILD.concat(all.slice(1).map((_, k) => [1455 + (k + 1) * step, 'clamp', 1.03 + k * .025, .4])) // the others: only their last clasp, softly
+      .map(([ms, name, rate, soft]) => setTimeout(() => { if (this.root.isConnected) sfx(name, { rate, soft }); }, ms));
   }
 
   highlights() {
