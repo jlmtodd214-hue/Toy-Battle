@@ -3,7 +3,7 @@
 import { ownerOf, topOf, typeOf } from './engine.js';
 import { lay, flatCardImg } from './board.js';
 import { sfx } from './sfx.js';
-import { cardBackHTML, sheetSrc, backSheetSrc, fireToy } from './troops.js';
+import { cardBackHTML, wear, sheetSrc, backSheetSrc, fireToy } from './troops.js';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NS = 'http://www.w3.org/2000/svg', soft = 'ease-in-out';
@@ -127,7 +127,7 @@ function blasted(view, e, from, s, stack) {
   const sx = Math.min(o.width - W / 2 - 14, Math.max(W / 2 + 14, mine ? X : o.width - W / 2 - 62)), sy = mine ? Y - 150 : Y + 150; // where the card is shown
   const add = (cls, x, y, w, h, html = '') => { const el = document.createElement('div'); el.className = `${cls} by-${e.color}`; el.style.cssText = `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px`; el.innerHTML = html; layer.append(el); return el; };
   const at = (x, y, k, r) => `translate(${x - sx}px, ${y - sy}px) rotate(${r}deg) scale(${k})`, k0 = from.w / W, t = { duration: OUT, delay: wait, fill: 'both' };
-  const card = add('blast-card', sx, sy, W, H, `<div class="back">${mine ? '' : cardBackHTML(ownerOf(e.id))}</div><div class="face"><div class="dcard">${flatCardImg(e.id)}</div></div>`);
+  const card = add('blast-card', sx, sy, W, H, `<div class="back">${mine ? '' : cardBackHTML(ownerOf(e.id))}</div><div class="face"><div class="dcard ${ownerOf(e.id)}" style="--v:${wear(e.id)}">${flatCardImg(e.id)}</div></div>`);
   gone(card.animate([
     { transform: at(X, Y, k0, 0) }, { offset: HIT / OUT, transform: at(X, Y, k0, 0), easing: 'ease-out' },
     { offset: .21, transform: at(X + 5, Y + (mine ? 7 : -5), k0 * 1.12, 11), easing: 'cubic-bezier(.3, .5, .3, 1)' }, { offset: .42, transform: at(sx, sy, 1.06, -5), easing: soft }, { offset: .5, transform: at(sx, sy, 1, 0), easing: soft },

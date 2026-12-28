@@ -137,8 +137,8 @@ export const effectIconInner = (t) => ICON[t];
 
 // The piece of worn board a card is printed on (assets/ui/cards-*.webp): six of them, each worn in its own way.
 // A toy's three copies get three different ones, and each card keeps its own.
-const piece = (cls = '') => `<i class="piece ${cls}"><i></i></i>`;
-const wear = (id) => (+id[1] + 'abc'.indexOf(id[2])) % 6;
+export const piece = (cls = '') => `<i class="piece ${cls}"><i></i></i>`;
+export const wear = (id) => (+id[1] + 'abc'.indexOf(id[2])) % 6;
 
 // Small white duck silhouette used instead of a number for the wild card (strength 0).
 export const DUCK_PATH = 'M3 9.5C4.6 10.6 6 11 7.6 10.9C8.6 9.6 10.4 8.9 12.6 9.2C12 8.1 11.8 6.9 12.2 5.7C12.9 3.7 15 2.6 17 3.1C18.6 3.5 19.6 4.7 19.9 6.1L23 6.9L20 8.4C19.6 9.6 18.7 10.6 17.6 11.1C19.6 12.1 20.9 13.8 20.8 15.8C20.6 19 17.4 21 13 21H9C5.3 21 2.6 18.7 2.4 15.4C2.3 13.2 2.6 11.3 3 9.5Z';

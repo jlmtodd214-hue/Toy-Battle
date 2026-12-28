@@ -6,7 +6,7 @@ import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, render
 import { playShow } from './show.js';
 import { lastTurn } from './replay.js';
 import { between, change, calm } from './moves.js';
-import { TROOPS, TEAM, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
+import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, troopArt, badgeHTML, cardArtSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
 
@@ -313,7 +313,7 @@ export class GameView {
     for (const [sel, c] of [['.dcol.mine', me], ['.dcol.theirs', op]]) {
       const ids = showCols ? s.discard.filter((id) => E.ownerOf(id) === c) : [];
       const col = this.$(sel);
-      patch(col, ids.map((id, i) => `<div class="dcard ${c}" data-k="${id}" style="z-index:${ids.length - i}">${flatCardImg(id)}</div>`).join(''));
+      patch(col, ids.map((id, i) => `<div class="dcard ${c}" data-k="${id}" style="z-index:${ids.length - i};--v:${wear(id)}">${flatCardImg(id)}</div>`).join(''));
     }
 
     // rack meter: 8 slots on the front of the chest, 4 on each side of the lock

@@ -1315,8 +1315,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 
 /* cards are pieces of worn board, no outline: a sheet of six side by side, --v says which.
    .piece covers the card, the <i> in it is the picture, which reaches past it for the tab and the shadow */
-.card, .card-back { --sheet: url(../assets/ui/cards-red.webp); --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -74 224 353' preserveAspectRatio='none'%3E%3Cpath d='M34 0H40V-31L100 -56L160 -31V0H166A34 34 0 0 1 200 34V233A34 34 0 0 1 166 267H34A34 34 0 0 1 0 233V34A34 34 0 0 1 34 0Z' fill='none' stroke='%23ffd34d' stroke-width='11' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-.card.blue, .card-back.blue { --sheet: url(../assets/ui/cards-blue.webp); --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -74 224 353' preserveAspectRatio='none'%3E%3Cpath d='M34 0H40V-16Q40 -53 66 -53H134Q160 -53 160 -16V0H166A34 34 0 0 1 200 34V233A34 34 0 0 1 166 267H34A34 34 0 0 1 0 233V34A34 34 0 0 1 34 0Z' fill='none' stroke='%23ffd34d' stroke-width='11' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.card, .card-back, .dcard { --sheet: url(../assets/ui/cards-red.webp); --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -74 224 353' preserveAspectRatio='none'%3E%3Cpath d='M34 0H40V-31L100 -56L160 -31V0H166A34 34 0 0 1 200 34V233A34 34 0 0 1 166 267H34A34 34 0 0 1 0 233V34A34 34 0 0 1 34 0Z' fill='none' stroke='%23ffd34d' stroke-width='11' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.card.blue, .card-back.blue, .dcard.blue { --sheet: url(../assets/ui/cards-blue.webp); --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -74 224 353' preserveAspectRatio='none'%3E%3Cpath d='M34 0H40V-16Q40 -53 66 -53H134Q160 -53 160 -16V0H166A34 34 0 0 1 200 34V233A34 34 0 0 1 166 267H34A34 34 0 0 1 0 233V34A34 34 0 0 1 34 0Z' fill='none' stroke='%23ffd34d' stroke-width='11' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .piece { position: absolute; inset: 0; pointer-events: none; }
 .piece > i { position: absolute; left: -6%; width: 112%; top: -27.72%; height: 132.21%; background: var(--sheet) calc(var(--v, 0) * 20%) 0 / 600% 100% no-repeat; }
 .card, .game .card { --bw: 2px; background: none; border-color: transparent; box-shadow: none; isolation: isolate; }
@@ -1337,3 +1337,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .game .op-rack.sniping .card-back { border-radius: 6px; box-shadow: 0 0 0 2px var(--gold), 0 2px 5px #000a; }
 /* room for the tabs of the row below */
 .stack-list { row-gap: 34px; }
+/* the small discards: the same pieces */
+.dcard > .front { clip-path: polygon(90% 0, 96.7% 0, 96.7% 97.5%, 3.3% 97.5%, 3.3% 79.17%, 90% 79.17%); }
+.dcard > .front.sides { clip-path: polygon(3.3% 0, 10% 0, 10% 79.17%, 96.7% 79.17%, 96.7% 97.5%, 3.3% 97.5%); }
