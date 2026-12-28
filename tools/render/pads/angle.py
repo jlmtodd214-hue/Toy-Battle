@@ -1,10 +1,10 @@
 # The ring round a base that can be played on, drawn lying on the ground: python3 -B tools/render/pads/angle.py [how thick, 1 = as drawn] [the picture to make]
-# angle.png (green behind it) -> assets/ui/pad-toy.webp, 10 cells of 256 px: its four lengths, its four clasps (each from the top, clockwise), its shadow, the light that runs round it
+# angle.png (green behind it) -> assets/ui/pad-toy2.webp, 10 cells of 256 px: its four lengths, its four clasps (each from the top, clockwise), its shadow, the light that runs round it
 import sys
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
-THICK = float(sys.argv[1]) if len(sys.argv) > 1 else 1.; OUT = sys.argv[2] if len(sys.argv) > 2 else 'assets/ui/pad-toy.webp'
+THICK = float(sys.argv[1]) if len(sys.argv) > 1 else .78; OUT = sys.argv[2] if len(sys.argv) > 2 else 'assets/ui/pad-toy2.webp'
 C = 256; TALL = 1.25 # drawn a little taller than the picture: most boards are seen from higher up
 a = np.asarray(Image.open('tools/render/pads/angle.png').convert('RGB')).astype(float); H, W = a.shape[:2]; r, g, b = a[..., 0], a[..., 1], a[..., 2]
 al = np.clip(1 - (g - np.maximum(r, b) - 10) / 150, 0, 1); hard = nd.binary_erosion(al > .97, iterations=2)
