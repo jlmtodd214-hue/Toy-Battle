@@ -139,7 +139,9 @@ export class GameView {
   // A toy that arrives drops in, and its ring gives softly under it (as does any ring it lands on). Played on the
   // elements themselves, so drawing the board again straight after does not cut it short.
   land(nodes) {
-    if (!nodes.size || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!nodes.size) return;
+    sfx('place', { wait: calm() ? 0 : 225 });
+    if (calm()) return;
     const soft = 'ease-in-out';
     for (const n of nodes) {
       const st = this.$(`.bl-dyn .stack[data-node="${n}"]`), rings = [...(st?.querySelectorAll('.team-ring') || [])], top = rings.pop();
@@ -173,10 +175,8 @@ export class GameView {
       clear();
       for (const x of events) if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
       change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
-      if (e.kind === 'place') { at = e.node; sfx('place'); }
-      if (['push', 'smash', 'retreat'].includes(e.kind)) sfx('tap');
-      if (e.kind === 'draw') { sfx('draw'); if (e.src === 'draw' && at) this.beam(at); }
-      if (events.some((x) => x.kind === 'region')) sfx('medal');
+      if (e.kind === 'place') at = e.node;
+      if (e.kind === 'draw' && e.src === 'draw' && at) this.beam(at);
       await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : ['steal', 'pick'].includes(e.kind) ? 2200 : 1300);
     }
     if (!on()) return;
@@ -560,8 +560,7 @@ export class GameView {
     const prev = this.s;
     this.sel = null; this.ghost = null; this.pushFrom = null; this.recap = null; this.recent = new Set();
     const newRegions = next.log.slice(prev.log.length).filter((e) => e.kind === 'region' && e.color === this.viewer);
-    if (action.type === 'place' || action.id) sfx('place');
-    if (newRegions.length) { sfx('medal'); if (calm()) this.toast(`+${newRegions.reduce((a, e) => a + e.medals, 0)} medals!`, 'gold'); } // otherwise the coins tell it (js/moves.js)
+    if (newRegions.length) { if (calm()) this.toast(`+${newRegions.reduce((a, e) => a + e.medals, 0)} medals!`, 'gold'); } // otherwise the coins tell it (js/moves.js)
     const lines = next.log.slice(prev.log.length).filter((e) => ['smash', 'steal', 'push', 'revive', 'retreat', 'mystery', 'pick', 'jam', 'jammed'].includes(e.kind));
     for (const e of lines) if (e.kind !== 'steal' || calm()) this.toast(describeEvent(e, this.viewer, this.o.names));
     this.setState(next);
@@ -601,7 +600,6 @@ export class GameView {
     if (this.sel && this.canSelectCards()) {
       if (this.legalFor(E.typeOf(this.sel)).includes(nodeId)) {
         this.ghost = { id: this.sel, node: nodeId };
-        sfx('tap');
         return this.render();
       }
       this.sel = null;
@@ -732,7 +730,7 @@ export class GameView {
     this.handPos = Math.min(i, Math.max(i - HAND_SHOWN + 1, this.handPos || 0));
     this.sel = this.sel === id ? null : id;
     this.ghost = null; this.recap = null;
-    sfx('tap');
+    sfx('pick');
     this.render();
   }
 
@@ -756,7 +754,7 @@ export class GameView {
       case 'push-back': this.pushFrom = null; return this.render();
       case 'replay': { const t = lastTurn(this.s); return t && this.playTurn(t, () => { this.wasMine = true; }); } // no second "Your turn!"
       case 'dismiss-recap': this.recap = null; this.recent = new Set(); return this.render();
-      case 'do-draw': this.$('.sheet-layer').innerHTML = ''; sfx('draw'); return this.act({ type: 'draw' });
+      case 'do-draw': this.$('.sheet-layer').innerHTML = ''; return this.act({ type: 'draw' });
       case 'close-sheet': return this.closeSheet();
       case 'jam-ok': { this.$('.sheet-layer').innerHTML = ''; const f = this.afterJam; this.afterJam = null; return f?.(); }
       case 'ready': this.passScreen = false; this.showRecapFor(this.s); return this.render();

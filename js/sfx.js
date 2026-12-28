@@ -1,32 +1,34 @@
-// Tiny synthesized sound effects (no audio files needed).
-let ctx = null;
-let muted = false;
+// Sound effects: short recordings in one file (tools/sounds.py makes it).
+import { MARK, WHERE } from './sounds.js';
+let ctx = null, out = null, all = null, first = 0, turn = {}, muted = false;
 try { muted = localStorage.getItem('tt.muted') === '1'; } catch { /* ignore */ }
 export const isMuted = () => muted;
 export function setMuted(v) { muted = v; try { localStorage.setItem('tt.muted', v ? '1' : '0'); } catch { /* ignore */ } }
 
-const SOUNDS = {
-  tap: [[660, 0.04, 'triangle']],
-  place: [[220, 0.08, 'square'], [440, 0.1, 'triangle']],
-  roll: [[300, 0.05, 'triangle'], [420, 0.04, 'triangle'], [260, 0.05, 'triangle'], [380, 0.04, 'triangle'], [240, 0.06, 'triangle']],
-  draw: [[520, 0.06, 'triangle'], [780, 0.08, 'triangle']],
-  medal: [[784, 0.08, 'triangle'], [988, 0.08, 'triangle'], [1319, 0.16, 'triangle']],
-  turn: [[440, 0.07, 'sine'], [660, 0.1, 'sine']],
-  win: [[523, 0.1, 'triangle'], [659, 0.1, 'triangle'], [784, 0.1, 'triangle'], [1047, 0.3, 'triangle']],
-  lose: [[392, 0.15, 'sawtooth'], [330, 0.15, 'sawtooth'], [262, 0.3, 'sawtooth']],
-};
-
-export function sfx(name) {
-  if (muted || !SOUNDS[name]) return;
+// The phone lets a page make sound only once it has been touched, and stops it when you have been in another app.
+const file = fetch('assets/sounds.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((data) => new Promise((done, no) => { // made ready at once, so the first touch is heard too
+  new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100).decodeAudioData(data, done, no);
+})).then((b) => { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.2) i++; first = i / b.sampleRate - MARK; all = b; }).catch(() => {});
+function wake() {
   try {
-    ctx ||= new (window.AudioContext || window.webkitAudioContext)();
-    let t = ctx.currentTime;
-    for (const [f, d, type] of SOUNDS[name]) {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = type; o.frequency.value = f;
-      g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
-      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + d);
-      t += d * 0.9;
+    if (!ctx) {
+      if (navigator.audioSession) navigator.audioSession.type = 'ambient'; // your music plays on, and the silent switch counts
+      ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.connect(ctx.destination);
     }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
   } catch { /* audio unavailable */ }
+}
+for (const t of ['touchend', 'click', 'keydown']) addEventListener(t, wake, { capture: true, passive: true });
+
+// `wait`: ms from now. `rate`: 2 is an octave higher. `soft`: 1 is as loud as it is.
+export function sfx(name, { wait = 0, rate = 1, soft = 1 } = {}) {
+  if (muted || !WHERE[name] || !ctx) return;
+  const asked = performance.now();
+  const play = () => {
+    const late = performance.now() - asked - wait; if (muted || !all || late > 250) return; // rather none than one that comes too late
+    const takes = WHERE[name], [at, long] = takes[(turn[name] = (turn[name] ?? -1) + 1) % takes.length];
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = all; s.playbackRate.value = rate; g.gain.value = soft;
+    s.connect(g).connect(out); s.start(ctx.currentTime + Math.max(0, -late) / 1000, first + at, long);
+  };
+  try { if (ctx.state === 'running' && all) play(); else Promise.all([ctx.resume(), file]).then(play).catch(() => {}); } catch { /* audio unavailable */ }
 }

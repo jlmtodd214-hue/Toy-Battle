@@ -2,6 +2,7 @@
 // dealt from the pile. The screen is always drawn as it now is; what has left is on its way out in a layer above.
 import { ownerOf, topOf, typeOf } from './engine.js';
 import { lay, flatCardImg } from './board.js';
+import { sfx } from './sfx.js';
 import { cardBackHTML, sheetSrc, backSheetSrc, fireToy } from './troops.js';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -20,10 +21,19 @@ export function between(a, b) {
   return b.log.length >= n && JSON.stringify(b.log[n - 1]) === JSON.stringify(last) ? b.log.slice(n) : null;
 }
 
+// With no movement there is still something to hear.
+function heard(events, me) {
+  for (const e of events) {
+    if (e.kind === 'draw') sfx('deal'); else if (e.kind === 'steal' || e.kind === 'pick') sfx('hit'); else if (e.kind === 'retreat') sfx('lift'); else if (e.kind === 'smash' || e.kind === 'push') sfx(e.kind);
+    if (e.kind === 'region') sfx('coin', { wait: 160, soft: e.color === me ? 1 : .6 });
+  }
+}
+const CLINK = [0, 2, 4, 7, 9, 12, 14, 16]; // each coin a step higher than the one before
+
 // Draws the new state (draw) and shows how it came about.
 export function change(view, events, a, b, draw) {
   const placed = new Set(events.filter((e) => e.kind === 'place' && topOf(b, e.node) === e.id).map((e) => e.node));
-  if (calm()) return draw(placed);
+  if (calm()) { heard(events, view.viewer); return draw(placed); }
   const stack = (n) => view.$(`.bl-dyn .stack[data-node="${n}"]`), me = view.viewer, leaving = [];
   for (const e of events) {
     const st = GO[e.kind] && topOf(a, e.node) === e.id && stack(e.node), toy = st?.querySelector?.('.token'); if (!toy) continue;
@@ -42,6 +52,8 @@ export function change(view, events, a, b, draw) {
   if (['smash', 'retreat', 'push'].includes(b.pending?.kind)) view.under = b.pending.targets.map((n) => b.stacks[n].at(-2)).filter(Boolean).map((id) => { const im = new Image(); im.src = (ownerOf(id) === me ? backSheetSrc : sheetSrc)(typeOf(id), ownerOf(id)); im.decode().catch(() => {}); return im; });
   draw(placed);
   if (view.viewer !== me) return; // one phone for two: the board turned round, behind the "pass the phone" screen
+  for (const { how } of leaving) sfx(how === 'smash' ? 'smash' : 'lift', { wait: 60 });
+  if (slid.length) sfx('push');
   if (leaving.length) {
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'board'); svg.setAttribute('viewBox', view.$('.bl-dyn svg.board').getAttribute('viewBox'));
     for (const { g, ring, toy, how } of leaving) { svg.append(g); const o = { duration: 580, fill: 'forwards' }; ring?.animate([{ opacity: 1 }, { offset: .2, opacity: 1 }, { offset: .45, opacity: 0 }, { opacity: 0 }], o); gone(toy.animate(GO[how], o), g); }
@@ -61,6 +73,7 @@ export function change(view, events, a, b, draw) {
   for (const { e, from } of lost) if (from) blasted(view, e, from, b, stack);
   if (view.shownHand && hand && view.shownHand.color === hand.color) dealt(view, hand, events);
   const foe = me === 'red' ? 'blue' : 'red', more = b.players[foe].rack.length - a.players[foe].rack.length;
+  for (let i = 0; i < Math.min(more, 4); i++) sfx('deal', { wait: 40 + i * 110, soft: .6 });
   if (more > 0) [...view.root.querySelectorAll('.op-rack .card-back')].slice(-more).forEach((el, i) => el.animate([{ transform: 'translate(14px, -30px) rotate(12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: i * 110, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'backwards' }));
 }
 
@@ -88,6 +101,7 @@ function coins(view, wins, L, color, s) {
     // a hop, then down into the chest; or up and over into the opponent's sockets
     gone(el.firstChild.animate(dy < 0 ? [{ transform: `translateY(${dy}px) scale(${big})`, easing: 'ease-out' }, { offset: .34, transform: `translateY(${dy - 34}px) scale(${big * 1.2})`, easing: 'cubic-bezier(.5, 0, .85, .75)' }, { transform: 'none' }]
       : [{ transform: `translateY(${dy}px) scale(${big})`, easing: 'cubic-bezier(.3, 0, .4, 1)' }, { offset: .78, transform: `translateY(-7px) scale(${Math.max(1.25, big * .7)})`, easing: 'ease-in' }, { transform: 'none' }], t), el);
+    sfx('coin', { wait: t.delay + t.duration - 15, rate: 2 ** (CLINK[Math.min(i, CLINK.length - 1)] / 12), soft: mine ? 1 : .6 });
     setTimeout(() => { n++; show(); count(); if (!hole) return; hole.classList.remove('coming'); hole.animate([{ transform: 'scale(1.45)' }, { offset: .5, transform: 'scale(.9)' }, { transform: 'none' }], { duration: 260, easing: soft }); }, t.delay + t.duration);
   });
 }
@@ -141,6 +155,7 @@ function blasted(view, e, from, s, stack) {
     bolt.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], wait);
     boom('blast-flash', x, y, 46, 1.2, 260, wait - 30);
   }
+  if (toy) sfx('zap', { wait }); sfx('hit', { wait: wait + HIT - 10 }); sfx('deal', { wait: wait + OUT - 90, soft: .7 });
   boom('blast-flash', X, Y, 110, 1.25, 380, wait + HIT); boom('blast-ring', X, Y, 90, 1.35, 440, wait + HIT);
   for (let n = 0; n < 9; n++) {
     const a = (n / 9) * 360 + 17 * (n % 3), d = 46 + 13 * (n % 3), p = add('blast-bit', X, Y, 13, 5);
@@ -157,8 +172,8 @@ function dealt(view, before, events) {
   const step = view.handStep, box = view.$('.chest-box').getBoundingClientRect(), win = view.$('.hand-win').getBoundingClientRect(), pile = view.$('.draw-btn .card-back').getBoundingClientRect(), color = ownerOf(fresh[0].dataset.id); let k = 0;
   fresh.forEach((card, i) => {
     const x = card.style.getPropertyValue('--x') || '0px', put = `translateX(${x})`;
-    if (back.has(card.dataset.id)) { card.animate([{ transform: `${put} translateY(-60px) scale(1.08)`, opacity: 0 }, { transform: put, opacity: 1 }], { duration: 340, delay: 260, easing: 'cubic-bezier(.3, .7, .4, 1.15)', fill: 'backwards' }); return; }
-    const delay = 60 + 150 * k++, w = card.offsetWidth, left = win.x + 10 + (at[i] - view.handPos) * step - box.x, h = w * 267 / 200, top = pile.bottom - box.y - h;
+    if (back.has(card.dataset.id)) { card.animate([{ transform: `${put} translateY(-60px) scale(1.08)`, opacity: 0 }, { transform: put, opacity: 1 }], { duration: 340, delay: 260, easing: 'cubic-bezier(.3, .7, .4, 1.15)', fill: 'backwards' }); sfx('deal', { wait: 420 }); return; }
+    const delay = 60 + 150 * k++; sfx('deal', { wait: delay + 40 }); const w = card.offsetWidth, left = win.x + 10 + (at[i] - view.handPos) * step - box.x, h = w * 267 / 200, top = pile.bottom - box.y - h;
     const el = document.createElement('div'); el.className = 'deal'; el.style.cssText = `left:${left}px;top:${top}px;width:${w}px;height:${h}px`; el.innerHTML = cardBackHTML(color); view.$('.hand-win').after(el);
     const sx = pile.x + pile.width / 2 - box.x - left - w / 2, sy = pile.y + pile.height / 2 - box.y - top - h / 2, r = pile.width / w;
     gone(el.animate([{ transform: `translate(${sx}px, ${sy}px) scale(${r})`, opacity: 0, easing: 'linear' }, { offset: .04, transform: `translate(${sx}px, ${sy}px) scale(${r})`, opacity: 1, easing: 'cubic-bezier(.4, 0, .4, 1)' }, { offset: .76, transform: 'translateY(-14px) scale(1.04)', opacity: 1, easing: 'ease-in' }, { transform: 'translateY(-14px) scale(0, 1.04)', opacity: 1 }], { duration: 460, delay, fill: 'backwards' }), el);
