@@ -2,6 +2,7 @@
 //  - static: terrain art (textures, paths, bases, H.Q.) — rendered once per map/orientation
 //  - dynamic: medals, troops, highlights and tap targets — re-rendered every update
 import { LOOKS, slot } from './looks.js';
+import { dressed, tone } from './army.js';
 import { TEAM, TROOPS, troopSpriteSVG, src, DUCK_PATH, cardArtInfo, effectIconInner, piece } from './troops.js';
 import { topOf, ownerOf, typeOf } from './engine.js';
 import { C, P } from './paint.js';
@@ -83,14 +84,15 @@ const deco = (m, flip) => (DECO[m.id]?.[flip ? 'b' : 'r'] || []).map(([n, ...at]
 const grounds = {};
 export function groundReady(m, flip) {
   const base = `assets/boards/${m.id}-${flip ? 'b' : 'r'}`;
-  return grounds[base] ||= Promise.all([`${base}${m.art || ''}`, `${base}-bot`, `${base}-top`, ...deco(m, flip).map((d) => d[0])].map((n) => {
-    const im = new Image(); im.fetchPriority = 'high'; im.src = `${n}.webp`; return im.decode().then(() => im, () => { delete grounds[base]; }); }));
+  const key = dressed(`${base}${m.art || ''}.webp`);
+  return grounds[key] ||= Promise.all([`${base}${m.art || ''}`, `${base}-bot`, `${base}-top`, ...deco(m, flip).map((d) => d[0])].map((n) => {
+    const im = new Image(); im.fetchPriority = 'high'; im.src = dressed(`${n}.webp`); return im.decode().then(() => im, () => { delete grounds[key]; }); }));
 }
 
 // A round piece of the painted ground, soft at its edge, to lay over the same spot and shake.
 export function groundPatch(m, flip, x, y, r) {
   const wf = WIDE[m.id] || 1, pc = (v) => `${(v * 100).toFixed(3)}%`, d = 2 * r, w = W * wf, left = x - r + W * (wf - 1) / 2;
-  return `<i style="left:${pc((x - r) / W)};top:${pc((y - r) / H)};width:${pc(d / W)};height:${pc(d / H)};background:url(assets/boards/${m.id}-${flip ? 'b' : 'r'}${m.art || ''}.webp) ${pc(left / (w - d))} ${pc((y - r) / (H - d))} / ${pc(w / d)} ${pc(H / d)} no-repeat"></i>`;
+  return `<i style="left:${pc((x - r) / W)};top:${pc((y - r) / H)};width:${pc(d / W)};height:${pc(d / H)};background:url(${dressed(`assets/boards/${m.id}-${flip ? 'b' : 'r'}${m.art || ''}.webp`)}) ${pc(left / (w - d))} ${pc((y - r) / (H - d))} / ${pc(w / d)} ${pc(H / d)} no-repeat"></i>`;
 }
 
 export function renderStatic(m, { flip = false } = {}) {
@@ -227,7 +229,7 @@ const CITY = {
 };
 export function renderCity(m, flip) {
   if (m.id !== 'clouds2d') return '';
-  const X = (x) => (flip ? 1229 - x : x) * W / 1230, Y = (y) => y * 1.26 - 42, T = -560, H = 2280, url = (n) => `url(${new URL(`assets/boards/clouds2d-${n}.webp`, document.baseURI).href})`, p = (a, b) => `${+(a / b * 100).toFixed(3)}%`;
+  const X = (x) => (flip ? 1229 - x : x) * W / 1230, Y = (y) => y * 1.26 - 42, T = -560, H = 2280, url = (n) => `url(${new URL(dressed(`assets/boards/clouds2d-${n}.webp`), document.baseURI).href})`, p = (a, b) => `${+(a / b * 100).toFixed(3)}%`;
   const box = (x, y, w, h) => `left:${p(x, W)};top:${p(y - T, H)};width:${p(w, W)};height:${p(h, H)}`, when = (sec, at) => `animation-duration:${sec}s;animation-delay:${(-sec * at).toFixed(2)}s`;
   const light = [0, 1, 2, 3, 4, 5].map((i) => `<u class="ray" style="${box(X(617.5) - 185, -560, 370, 640)};${when(15, i / 6)}"></u>`).join('');
   const stars = CITY.stars.map(([x, y], i) => `<u class="star" style="${box(X(x) - 32, Y(y) - 32, 64, 64)};${when(5.2 + i % 5 * .9, (i * .618) % 1)}"></u>`).join('');
@@ -384,7 +386,7 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   if (!st || !st.length) return '';
   const top = topOf(s, nodeId);
   if (opts.above) [y, sy] = stand(y, sy);
-  const color = ownerOf(top), t = typeOf(top), c = PAINT[color];
+  const color = ownerOf(top), t = typeOf(top), c = tone(color, PAINT[color]);
   const depth = st.length, k = sx;
   // The base shows through the ring, so nothing is drawn inside it: covered discs are only the edges that show below
   // it, and the shadow has a hole where it lies.
@@ -393,7 +395,7 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   // The ring is a picture (tools/render/rings.py); covered toys keep theirs, stacked underneath, the lowest drawn first.
   const RX = 63 * sx, RY = 63 * sy;
   let discs = '';
-  for (let i = n - 1; i >= 0; i--) discs += `<image class="team-ring" href="assets/ring-${ownerOf(st[depth - 1 - i])[0]}.webp" x="${-RX}" y="${i * 9 * sy - RY}" width="${2 * RX}" height="${2 * RY}" preserveAspectRatio="none"/>`;
+  for (let i = n - 1; i >= 0; i--) discs += `<image class="team-ring" href="${dressed(`assets/ring-${ownerOf(st[depth - 1 - i])[0]}.webp`)}" x="${-RX}" y="${i * 9 * sy - RY}" width="${2 * RX}" height="${2 * RY}" preserveAspectRatio="none"/>`;
   // The badges stand further out round a drawn toy, just clear of it (looks.js), but never past the board's edge.
   const mine = color === (opts.flip ? 'blue' : 'red'), drawn = LOOKS[slot(t).look].frames;
   const [ox, by, px, py] = drawn ? LOOKS[slot(t).look].badges[mine ? 'back' : 'front'] : [-66, -140, 64, -134];
@@ -403,7 +405,7 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
     cx = drawn ? Math.min(dx, (W - EDGE - x) / k - COUNT) : dx, cy = py + (py + 80) * more - (dx - cx) * .8;
   const toy = `<g class="token">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, beatOf(nodeId), mine)}</g>`;
   const badge = `<g transform="translate(${bx * k} ${ay * k}) scale(${k})">
-      <image href="assets/badge-${color[0]}.webp" x="${-BADGE}" y="${-BADGE}" width="${2 * BADGE}" height="${2 * BADGE}"/>
+      <image href="${dressed(`assets/badge-${color[0]}.webp`)}" x="${-BADGE}" y="${-BADGE}" width="${2 * BADGE}" height="${2 * BADGE}"/>
       ${t === 0 ? `<path d="${DUCK_PATH}" transform="scale(${BADGE / 19}) translate(-12.5 -13.5)" fill="#fff" stroke="${c.dark}" stroke-width="1.8" stroke-linejoin="round"/>`
         : `<text y="${BADGE * .43}" text-anchor="middle" font-size="${BADGE * 1.24}" font-weight="900" fill="#fff" stroke="${c.dark}" stroke-width="${BADGE * .13}" stroke-linejoin="round" paint-order="stroke" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`}
     </g>`;
@@ -452,7 +454,7 @@ export function renderDynamic(s, m, opts = {}) {
   m.regions.forEach((r, i) => {
     const taken = s.taken[i];
     for (const [x, y, k] of L.medals[i]) {
-      if (taken) out += `<ellipse cx="${x}" cy="${y}" rx="${17 * k}" ry="${12 * k}" fill="none" stroke="${TEAM[taken].main}" stroke-width="${4 * k}" stroke-dasharray="${6 * k} ${5 * k}"/>`;
+      if (taken) out += `<ellipse cx="${x}" cy="${y}" rx="${17 * k}" ry="${12 * k}" fill="none" stroke="${tone(taken, TEAM[taken]).main}" stroke-width="${4 * k}" stroke-dasharray="${6 * k} ${5 * k}"/>`;
       else out += `<image class="medal" href="assets/coin.webp" x="${x - 26 * k}" y="${y - 30 * k}" width="${52 * k}" height="${52 * k}"/>`;
     }
   });
@@ -475,7 +477,7 @@ export function renderDynamic(s, m, opts = {}) {
   out += '</g>';
   if (opts.ghost) {
     let [x, y, sx, sy] = L.nodes[opts.ghost.node]; if (opts.above) [y, sy] = stand(y, sy);
-    const t = typeOf(opts.ghost.id), color = ownerOf(opts.ghost.id), c = PAINT[color];
+    const t = typeOf(opts.ghost.id), color = ownerOf(opts.ghost.id), c = tone(color, PAINT[color]);
     out += `<g class="ghost-token" transform="translate(${x} ${y})"><ellipse rx="${56 * sx}" ry="${56 * sy}" fill="${c.main}" stroke="#fff" stroke-width="5"/>
       ${troopSpriteSVG(t, color, -110 * sx, -186 * sx, 220 * sx, beatOf(opts.ghost.node), color === (opts.flip ? 'blue' : 'red'))}</g>`; // just as it will stand there
   }

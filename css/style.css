@@ -1272,6 +1272,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .flow.pitch .blue .film b { background-image: url(../assets/boards/stadium2d-ride-blue.webp); }
 .flow.pitch .red.two .film b { background-image: url(../assets/boards/stadium2d-ride-red2.webp); }
 .flow.pitch .blue.two .film b { background-image: url(../assets/boards/stadium2d-ride-blue2.webp); }
+.game[data-army=red] .flow.pitch.air .red .film b, .game[data-army=blue] .flow.pitch.air .blue .film b { background-image: var(--army-ride); }
+.game[data-army=red] .flow.pitch.air .red.two .film b, .game[data-army=blue] .flow.pitch.air .blue.two .film b { background-image: var(--army-ride2); }
 /* drawn further back in its cell: BACK / (834 * 240 / 236) of the rider's box */
 .flow.pitch .blue.two .film { left: -23.35%; right: -1.65%; }
 @keyframes filmDown { to { transform: translateY(-100%); } }
@@ -1340,6 +1342,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .winshow .spark.ember { --c: 255, 138, 24; }
 .winshow .banner { overflow: hidden; opacity: 1; }
 .winshow .banner u { inset: 0; position: absolute; background: url(../assets/boards/fort2d-banners.webp) 0 0 / 700% 200% no-repeat; }
+.game[data-army] .winshow .banner u { background-image: var(--army-banners); }
 .winshow .rod { border-radius: 99px; background: linear-gradient(#ffe48a, #f2ae2c 45%, #a8650f); box-shadow: 0 2px 3px #0006; }
 .winshow .bit { border-radius: 2px; }
 .won-HB .stack[data-node="HB"], .won-HB1 .stack[data-node="HB1"], .won-HB2 .stack[data-node="HB2"], .won-HR .stack[data-node="HR"] { visibility: hidden; }
@@ -1564,3 +1567,11 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .level-pick .picked .card { --low: 6px; animation: pick-up .52s; }
 .level-pick button:has(~ [aria-checked=true]) { transform: translateX(-3px); } .level-pick [aria-checked=true] ~ button { transform: translateX(3px); }
 @media (prefers-reduced-motion: reduce) { .level-pick .picked .card { animation: none; } }
+
+/* a bot's army in another colour (js/army.js): its cards, and what is red or blue in code */
+.game[data-army=red] .red:is(.card, .card-back, .dcard), .game[data-army=blue] .blue:is(.card, .card-back, .dcard) { --sheet: var(--army-sheet); --wear: var(--army-wear); --c: var(--army-main); --cd: var(--army-dark); --cl: var(--army-light); }
+.game[data-army=red] .red > .db-card, .game[data-army=blue] .blue > .db-card { --wear: var(--army-wear); }
+.game[data-army=red] .by-red, .game[data-army=blue] .by-blue { --shot: var(--army-rgb); --pale: var(--army-pale); }
+.game[data-army=red] .msg-pic.red::before, .game[data-army=blue] .msg-pic.blue::before { background: radial-gradient(circle at 50% 30%, var(--army-light), var(--army-main) 45%, var(--army-dark)); }
+.game[data-army=red] .score .red small, .game[data-army=blue] .score .blue small { color: var(--army-light); }
+.game[data-army=red] .rv-card:not(.blue), .game[data-army=blue] .rv-card.blue { background: linear-gradient(var(--army-main), var(--army-dark)); }

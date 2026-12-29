@@ -8,6 +8,7 @@ import * as Looks from './looks.js';
 import { GameView } from './game.js';
 import { botAction, together } from './bot.js';
 import { openReview } from './review.js';
+import { ARMY, setArmy, callArmy } from './army.js';
 import { makeCoach, FACE, STRENGTHS } from './coach.js';
 import { BLAST, calm } from './moves.js';
 import * as Net from './net.js';
@@ -42,7 +43,7 @@ let unsub = []; // firestore listeners
 let profile = null;
 
 function cleanup() {
-  view?.destroy?.(); view = null;
+  view?.destroy?.(); view = null; setArmy();
   if (navigator.standalone) window.scrollTo(0, 0);
   unsub.forEach((u) => { try { u(); } catch { /* ignore */ } });
   unsub = [];
@@ -297,6 +298,7 @@ const levelHTML = () => `<div class="level-pick" role="radiogroup" aria-label="B
 const setLevel = (ev) => {
   const lv = ev.target.closest('.level-pick button'); if (!lv) return false;
   try { localStorage.setItem('tt.botlevel', lv.dataset.l); } catch { /* storage unavailable */ }
+  callArmy(ARMY[lv.dataset.l]);
   if (lv.getAttribute('aria-checked') === 'true') return true;
   lv.parentElement.querySelectorAll('button').forEach((b) => { b.setAttribute('aria-checked', b === lv); b.classList.toggle('picked', b === lv); }); sfx('pick'); return true; // (.picked: it springs up only when tapped)
 };
@@ -329,10 +331,11 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
 
 // --------------------------------------------------------------- offline games
 function startBot(mapId, level = botLevel()) {
-  const human = Math.random() < 0.5 ? 'red' : 'blue';
+  const human = { red: 'blue', blue: 'red' }[ARMY[level]] || (Math.random() < 0.5 ? 'red' : 'blue'); // (you are never the bot's colour)
   const state = E.newGame({ mapId });
   const names = { [human]: 'You', [E.other(human)]: level === 'coach' ? 'Coach' : `${BOTS[level][0]} Bot` };
   const g = { state, names, human, level, start: state, acts: [] }; // (the first deal and every move: enough to play it all again, see js/review.js)
+  callArmy(ARMY[level]);
   if (level === 'coach') g.strength = STRENGTHS.includes(store.get('tt.coach')) ? store.get('tt.coach') : 'easy'; // (it plays harder after you win, easier after you lose)
   store.set('tt.bot', g);
   playBot(g);
@@ -343,7 +346,7 @@ function playBot(g) {
   app.innerHTML = '<div class="screen game-screen"></div>';
   let turn = []; // what you have done this turn; kept with the game once the turn is over
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, mode: 'bot', coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], myColor: g.human, onMove: (a) => turn.push(a),
+    state: g.state, names: g.names, mode: 'bot', coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], army: ARMY[levelOf(g.level)], myColor: g.human, onMove: (a) => turn.push(a),
     get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save: () => store.set('tt.bot', g), close: () => playBot(g) }); } : null; }, // (asked at the end: a new game has no moves yet)
     onCommit: (s, v) => {
       const was = g.state, mine = turn; g.state = s; g.acts?.push(...turn); turn = []; save();

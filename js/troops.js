@@ -1,4 +1,5 @@
 import { LOOKS, slot, fileFor } from './looks.js';
+import { dressed } from './army.js';
 
 // Original toy characters. All art is inline SVG (viewBox 0 0 100 100), tinted by team.
 export const TEAM = {
@@ -39,8 +40,8 @@ const troop = (t) => ({
 });
 export const TROOPS = Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((t) => [t, troop(t)]));
 
-export const src = (type, color) => `assets/troops/${fileFor(type)}-${color}.webp`;
-export const sheetSrc = (type, color) => `assets/troops/${fileFor(type)}-${color}-anim.webp`;
+export const src = (type, color) => dressed(`assets/troops/${fileFor(type)}-${color}.webp`);
+export const sheetSrc = (type, color) => dressed(`assets/troops/${fileFor(type)}-${color}-anim.webp`);
 // Same toy seen from behind: used for the viewer's own pieces on the board (they face the opponent).
 export const backSheetSrc = (type, color) => `assets/troops/${fileFor(type)}-${color}-back-anim.webp`;
 export const lookSrc = (look, color, anim = false) => `assets/troops/${LOOKS[look].file}-${color}${anim ? '-anim.webp' : '.webp'}`;
@@ -63,10 +64,11 @@ const CARD_ART = {
   volt: { red: 'assets/cards/robot3-red.webp', blue: 'assets/cards/robot3-blue.webp', zoom: 1.25, sides: true }, // XB-42's card
 };
 // Path of a look's still card picture for this team, or null when it has none.
-export const cardArtSrc = (type, color = 'red') => CARD_ART[slot(type).look]?.[color] || null;
+const artSrc = (type, color) => CARD_ART[slot(type).look]?.[color] || null;
+export const cardArtSrc = (type, color = 'red') => dressed(artSrc(type, color));
 
 // The same picture painted on the card's board (tools/render/painted.py, then toon.py 1): hand cards and discards
-export const paintedSrc = (type, color = 'red') => cardArtSrc(type, color)?.replace('.webp', '-toon2.webp') || null;
+export const paintedSrc = (type, color = 'red') => dressed(artSrc(type, color)?.replace('.webp', '-toon2.webp') || null);
 
 // Still card picture and its overlap options (sides / zoom / dx) for the 2D boards.
 export function cardArtInfo(type, color = 'red') {

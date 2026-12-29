@@ -1,5 +1,6 @@
 // What a 2D board does when somebody wins, before the result shows. Each show lies partly under the toys and partly over
 // them, is written in board units (1600 x 1600), and moves only opacity and transform. The game view starts it (celebrate).
+import { dressed, tone } from './army.js';
 import { lay, templeBeam } from './board.js';
 import { playShow } from './show.js';
 import { fireworks } from './sparks.js';
@@ -18,9 +19,11 @@ const ART = { clouds2d: ['clouds2d-bits', 'clouds2d-bow-r', 'clouds2d-bow-b'], f
   lava2d: ['far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`, `bare-${n}`]).concat(['r', 'b'].flatMap((v) => [`fall1-${v}`, `fall2-${v}`, `fall3-${v}`, `bits-${v}`]), 'erupt', 'rim', 'drops', 'boulders', 'splash', 'smoke', 'pool', 'lip').map((n) => `lava2d-w-${n}`).concat('clouds2d-bits'),
   hills2d: ['dab', 'cart', 'wheel', 'rockets', 'dragon-r', 'dragon-b', 'doors', 'hide-far', 'hide-near'].map((n) => `hills2d-w-${n}`),
   rocket2d: ['beam', 'flash', 'ball', 'burnout', 'flames', 'smoke', 'turn', 'glow-near', 'glow-far'].concat(...['r', 'b'].map((v) => ['bits', 'ship-near', 'ship-far', 'clean-near', 'clean-far', 'hole-near', 'hole-far'].map((n) => `${n}-${v}`))).map((n) => `rocket2d-w-${n}`) };
-const url = (name) => new URL(`assets/boards/${name}.webp`, document.baseURI).href;
-const art = {}, pics = {};
-export const winReady = (m) => art[m.id] ||= Promise.all((ART[m.id] || []).map((n) => { const im = pics[n] = new Image(); im.src = url(n); return im.decode().catch(() => {}); }));
+const url = (name) => new URL(dressed(`assets/boards/${name}.webp`), document.baseURI).href;
+const rgbOf = (c) => tone(c, { rgb: RGB[c] }).rgb;
+const paperOf = (c) => { const t = tone(c, c === 'blue' ? { main: '#2f7dff', light: '#8fc0ff' } : { main: '#f2323f', light: '#ff8f8f' }); return [t.main, t.light, '#ffc93c', '#fff']; }; // the winner's confetti
+const art = {}, pics = {}; // (kept by the pictures' own names: a bot's army has others)
+export const winReady = (m) => Promise.all((ART[m.id] || []).map((n) => { const u = url(n), im = pics[n] = art[u] ||= new Image(); if (!im.src) im.src = u; return im.decode().catch(() => {}); }));
 export const hasWin = (m) => !!SHOWS[m.id] && !still();
 
 // Returns { done, end, finish }: done settles when the show is over, end() tidies up (also halfway), finish() first puts everything where it would have come to rest.
@@ -29,7 +32,7 @@ export function playWin(view, onBurst) {
   const color = view.s.winner, flip = view.viewer === 'blue';
   view.root?.querySelectorAll('.winshow').forEach((el) => el.remove());
   air.className = 'flow winshow'; air.setAttribute('aria-hidden', 'true');
-  air.style.setProperty('--c', RGB[color]); air.style.setProperty('--bits', `url(${new URL('assets/boards/clouds2d-bits.webp', document.baseURI).href})`);
+  air.style.setProperty('--c', rgbOf(color)); air.style.setProperty('--bits', `url(${new URL('assets/boards/clouds2d-bits.webp', document.baseURI).href})`);
   view.$('.bl-air').append(air); view.fitBoard();
   const calm = view.$('.bl-static'); calm.classList.add('calm'); // small scenery waits meanwhile, to leave the phone its strength
   const put = (host, cls, x, y, w, h) => { const el = document.createElement('div'); el.className = cls; el.style.cssText = `left:${pc(x - w / 2)};top:${pc(y - h / 2)};width:${pc(w)};height:${pc(h)}`; host.append(el); if (host !== air) made.push(el); return el; };
@@ -708,7 +711,7 @@ const SHOWS = {
     for (const [x, t] of [[-150, 0], [150, 70]]) smoke(ground, cx + x * z, cy - 30, 170 * z, UP + t, 1100, x * .4, -110, .6);
 
     burstOfLight(c, cx, cy - (far ? 120 : 160), UP - 90, far ? .75 : .9, 26);
-    const tint = color === 'blue' ? ['#2f7dff', '#8fc0ff', '#ffc93c', '#fff'] : ['#f2323f', '#ff8f8f', '#ffc93c', '#fff'];
+    const tint = paperOf(color);
     for (let i = 0; i < 50; i++) { const w = rnd(26, 42), h = w * .6, el = put(air, 'bit', cx, cy - 60, w, h), a = Math.PI * (far ? rnd(-.1, 1.5) : -Math.random()), r0 = rnd(180, 620), dx = Math.cos(a) * r0, dy = Math.sin(a) * r0 * (far ? .6 : 1), r = rnd(0, 360), q = (x, y, t, f) => `${by(x, y, w, h)} rotate(${(r + t).toFixed(0)}deg) scaleY(${f})`; el.style.background = tint[i % 4];
       run(el, [{ transform: q(0, 0, 0, 1), opacity: 0, easing: 'cubic-bezier(.1,.7,.4,1)' }, { opacity: 1, offset: .05 }, { transform: q(dx * .85, dy, 200, .3), opacity: 1, offset: .34, easing: 'ease-in' }, { transform: q(dx + 18, dy + 110, 290, 1), offset: .55 }, { transform: q(dx - 16, dy + 220, 380, .3), offset: .76 }, { transform: q(dx + 12, dy + 340, 470, 1), opacity: 0 }], UP - 60 + rnd(0, 120), rnd(1500, 1850), 'linear'); }
     return END;
@@ -773,7 +776,7 @@ const SHOWS = {
     const moon = put(air, 'moon', 800, 640, 760, 760); run(moon, [{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'scale(1)', offset: .22 }, { opacity: 1, transform: 'scale(1.02)', offset: .72 }, { opacity: 0, transform: 'scale(1.04)' }], WAVE, END - WAVE, 'ease-in-out');
     const m = far ? 1 : -1, X = (x) => 800 + (x - 800) * m; fly('toward', 900, 618, !far, [[0, X(2100), 330, .8], [500, X(1500), 470, .94], [1000, X(960), 600, 1.02], [1500, X(620), 690, 1.05], [2000, X(80), 830, 1.05], [2500, X(-620), 1010, 1.05]], WAVE + 100, WAVE + 2600);
 
-    const tint = color === 'blue' ? ['#2f7dff', '#8fc0ff', '#ffc93c', '#fff'] : ['#f2323f', '#ff8f8f', '#ffc93c', '#fff'];
+    const tint = paperOf(color);
     for (let i = 0; i < 52; i++) { const w = 26 + Math.random() * 16, h = w * .6, el = put(air, 'bit', cx, foot - 100, w, h), a = Math.PI * (far ? Math.random() * 1.6 - .1 : -Math.random()), r0 = 180 + Math.random() * 420, dx = Math.cos(a) * r0, dy = Math.sin(a) * r0 * (far ? .55 : 1), r = Math.random() * 360, q = (x, y, t, f) => `translate(${(x / w * 100).toFixed(0)}%, ${(y / h * 100).toFixed(0)}%) rotate(${(r + t).toFixed(0)}deg) scaleY(${f})`; el.style.background = tint[i % 4];
       run(el, [{ transform: q(0, 0, 0, 1), opacity: 0, easing: 'cubic-bezier(.1,.7,.4,1)' }, { opacity: 1, offset: .05 }, { transform: q(dx * .85, dy, 200, .3), opacity: 1, offset: .34, easing: 'ease-in' }, { transform: q(dx + 18, dy + 110, 290, 1), offset: .55 }, { transform: q(dx - 16, dy + 220, 380, .3), offset: .76 }, { transform: q(dx + 12, dy + 340, 470, 1), opacity: 0 }], OPEN + 40 + Math.random() * 120, 1900 + Math.random() * 400, 'linear'); }
     return END;
@@ -837,7 +840,7 @@ const SHOWS = {
       run(el, [{ transform: 'scale(.3)', opacity: 0 }, { opacity: .85, offset: .18 }, { transform: `translate(${(a * spread * .7 * z / s * 100).toFixed(0)}%, -${(18 + Math.random() * 26).toFixed(0)}%) scale(1) rotate(${(a * 40).toFixed(0)}deg)`, opacity: 0 }], at + Math.random() * 80, 950 + Math.random() * 400, 'cubic-bezier(.15,.6,.5,1)').onfinish = () => el.remove(); } };
     clods(OUT + 40, 16, 1); dust(OUT, 6, 190, hy + 20, 230); dust(SLAM - 20, 4, 150, top + 60 * z, 170); clods(PULL + 60, 6, .5); clods(GONE - 160, 14, .8); dust(GONE - 330, 9, 250, hy - 20, 250); clods(RISE + 20, 14, .9); dust(LAND - 20, 8, 210, hy + 20, 250);
     burst(GONE - 60);
-    const tint = color === 'blue' ? ['#2f7dff', '#8fc0ff', '#ffc93c', '#fff'] : ['#f2323f', '#ff8f8f', '#ffc93c', '#fff'];
+    const tint = paperOf(color);
     for (let i = 0; i < 46; i++) { const w = 20 + Math.random() * 12, hh = w * .6, el = put(air, 'bit', cx, hy - 60, w, hh), a = Math.PI * Math.random(), dx = Math.cos(a) * (90 + Math.random() * 330), up = -(330 + Math.random() * 330) * z, q = (x, y, r, f) => `translate(${(x / w * 100).toFixed(0)}%, ${(y / hh * 100).toFixed(0)}%) rotate(${r.toFixed(0)}deg) scaleY(${f})`, r = Math.random() * 360; el.style.background = tint[i % 4];
       run(el, [{ transform: q(0, 0, r, 1), opacity: 0, easing: 'cubic-bezier(.1,.7,.4,1)' }, { opacity: 1, offset: .05 }, { transform: q(dx * .85, up, r + 200, .3), opacity: 1, offset: .34, easing: 'ease-in' }, { transform: q(dx + 18, up + 130, r + 290, 1), offset: .55 }, { transform: q(dx - 16, up + 270, r + 380, .3), offset: .76 }, { transform: q(dx + 12, up + 420, r + 470, 1), opacity: 0 }], RISE + 150 + Math.random() * 180, 1600 + Math.random() * 300, 'linear'); }
     return END;
@@ -880,7 +883,7 @@ const SHOWS = {
     const snitch = put(air, 'snitch on', 800, 800, 112, 80); snitch.innerHTML = stand.querySelector('.snitch').innerHTML; snitch.querySelector('s').remove();
     run(snitch, trail.map(([x, y, k]) => ({ transform: `translate(${((x - 800) / 1.12).toFixed(1)}%, ${((y - 800) / .8).toFixed(1)}%) scale(${(k * .95).toFixed(3)})`, opacity: 1 })), 0, HIT, 'linear', 'none');
     // confetti thrown up from the stands on both sides at the catch, and from each side as the lap goes by
-    const tint = left ? ['#2f7dff', '#8fc0ff', '#ffc93c', '#fff'] : ['#f2323f', '#ff8f8f', '#ffc93c', '#fff'];
+    const tint = paperOf(color);
     for (let i = 0; i < 62; i++) {
       const side = i % 2, x = side ? 1500 - Math.random() * 90 : 100 + Math.random() * 90, y = 620 + Math.random() * 620, dx = (side ? -1 : 1) * (90 + Math.random() * 720), up = -(330 + Math.random() * 420), w = 32 + Math.random() * 18, h = w * .6, el = put(air, 'bit', x, y, w, h), q = (v, s) => `${(v / s * 100).toFixed(0)}%`, a = Math.random() * 360, s = Math.random() < .5 ? -1 : 1; el.style.background = tint[i % 4 === 3 ? 2 + (i >> 2) % 2 : (i >> 1) % 2];
       const step = (u, v, r, f) => `translate(${q(u, w)}, ${q(v, h)}) rotate(${(a + s * r).toFixed(0)}deg) scaleY(${f})`;
@@ -936,11 +939,11 @@ const SHOWS = {
     const veil = document.createElement('div'); veil.className = 'winveil'; under.prepend(veil); made.push(veil);
     run(veil, [{ opacity: 0 }, { opacity: .42, offset: .12 }, { opacity: .42, offset: .42 }, { opacity: .2, offset: .8 }, { opacity: 0 }], 0, END, 'linear');
     const bow = document.createElement('u'); bow.className = 'bow'; // the sky layer begins 560 above the board and is 2280 high
-    bow.style.cssText = `left:${pc((flip ? 1229 - 617.5 : 617.5) * W / 1230 - 200)};top:0;width:25%;height:${(2240 / 2280 * 100).toFixed(3)}%;background-image:url(assets/boards/clouds2d-bow-${color[0]}.webp)`;
+    bow.style.cssText = `left:${pc((flip ? 1229 - 617.5 : 617.5) * W / 1230 - 200)};top:0;width:25%;height:${(2240 / 2280 * 100).toFixed(3)}%;background-image:url(${url(`clouds2d-bow-${color[0]}`)})`;
     sky.querySelector('.bow')?.remove(); sky.prepend(bow); run(bow, [{ opacity: 0 }, { opacity: 1 }], HIT, 900);
     temples.forEach((n, i) => {
       const at = FIRST + STEP * i, beam = templeBeam(m, flip, n), [x, y, k] = L[n], [x2, y2] = i < 3 ? [L[temples[i + 1]][0], L[temples[i + 1]][1] - 40] : gate;
-      beam.classList.add('win'); beam.style.setProperty('--at', `${at}ms`); beam.style.setProperty('--c', RGB[color]); beam.querySelectorAll('u').forEach((u) => { u.style.animationDelay = `${at + 200 + parseFloat(u.style.animationDelay) * 700}ms`; });
+      beam.classList.add('win'); beam.style.setProperty('--at', `${at}ms`); beam.style.setProperty('--c', rgbOf(color)); beam.querySelectorAll('u').forEach((u) => { u.style.animationDelay = `${at + 200 + parseFloat(u.style.animationDelay) * 700}ms`; });
       under.append(beam); made.push(beam);
       // a bolt with its head at the top; for a winner at the far end it flies downwards, turned round
       const h = 300 * k, w = 110 * k, y1 = y - 40, bolt = put(air, 'bolt', x, y1 + (up ? h * .38 : -h * .38), w, h), turn = up ? '' : ' rotate(180deg)', to = `translate(${((x2 - x) / w * 100).toFixed(1)}%, ${((y2 - y1) / h * 100).toFixed(1)}%)`;

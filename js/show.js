@@ -1,6 +1,7 @@
 // The Quidditch pitch's flyers. A link is often looked at for only 20 to 30 seconds, so every time a board opens
 // a new show is made up: the riders and the snitch in a new order, on new paths. Red flies left to right and blue
 // right to left. After the first round the acts come further apart. Only transforms move, so nothing is redrawn.
+import { dressed } from './army.js';
 const H = 1600, SIZE = 300, SNITCH = [112, 80];
 // ways over the pitch, seen flying to the right: [how far across the view, height on the board]
 export const PATHS = {
@@ -113,7 +114,7 @@ export function playShow(root, { rnd = Math.random } = {}) {
   // coming back to the game, from a message say, starts another show
   const back = () => { if (document.hidden) { live.forEach((a) => a.cancel()); clearTimeout(timer); } else { queue = []; rounds = 0; later(next, .8); } };
   document.addEventListener('visibilitychange', back);
-  const films = ['red', 'red2', 'blue', 'blue2'].map((n) => { const im = new Image(); im.src = `assets/boards/stadium2d-ride-${n}.webp`; return im.decode().catch(() => {}); }); // seen whole from the first moment
+  const films = ['red', 'red2', 'blue', 'blue2'].map((n) => { const im = new Image(); im.src = dressed(`assets/boards/stadium2d-ride-${n}.webp`); return im.decode().catch(() => {}); }); // seen whole from the first moment
   Promise.all(films).then(() => { if (!over && !document.hidden) later(next, .8); });
   return () => { over = true; clearTimeout(timer); live.forEach((a) => a.cancel()); document.removeEventListener('visibilitychange', back); };
 }

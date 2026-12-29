@@ -6,6 +6,7 @@ import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, render
 import { playShow } from './show.js';
 import { lastTurn } from './replay.js';
 import { between, change, calm, throwCard, throwFoe } from './moves.js';
+import { setArmy, wearArmy, dressed, dressAll, tone } from './army.js';
 import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
@@ -57,7 +58,9 @@ export class GameView {
     this.recent = new Set();
     this.recap = null;
     this.busy = false;
+    setArmy(opts.army && E.other(opts.myColor), opts.army); // (a bot's side in the colour of its card)
     this.root.innerHTML = this.shell();
+    wearArmy(this.$('.game'));
     this.bind();
     // a picture that failed to arrive (weak signal) is asked for again a few times
     this.$('.game').addEventListener('error', ({ target: im }) => {
@@ -76,7 +79,7 @@ export class GameView {
     if (see) this.playTurn(see, null, { wait: 900 });
     this.render();
     // have every portrait ready before a message needs it, and both rings before a toy lands
-    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat(['ask-g', 'ask-r', 'ask-p', 'draw-plate', 'carved', 'chain', 'dust', 'gem-r', 'gem-p', 'slim', 'slim-mid'].map((n) => `assets/ui/${n}.webp`), 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp').filter(Boolean)
+    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat(['ask-g', 'ask-r', 'ask-p', 'draw-plate', 'carved', 'chain', 'dust', 'gem-r', 'gem-p', 'slim', 'slim-mid'].map((n) => `assets/ui/${n}.webp`), dressed('assets/ring-r.webp'), dressed('assets/ring-b.webp'), dressed('assets/badge-r.webp'), dressed('assets/badge-b.webp'), 'assets/badge-n.webp').filter(Boolean)
       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; }); });
     this.stopSprites = playSprites(this.$('.bl-dyn'));
     this.warmTimer = setTimeout(() => this.warm(), 2500);
@@ -292,7 +295,7 @@ export class GameView {
     const highlight = this.highlights();
     const key = m.id + flip;
     if (this.staticKey !== key) {
-      this.$('.bl-static').innerHTML = renderStatic(m, { flip }) + renderFlow(m) + renderGlow(m, flip) + renderRiver(m, flip) + renderSea(m, flip) + renderPool(m, flip) + renderLava(m, flip) + renderWind(m, flip) + renderShire(m, flip) + renderYard(m, flip) + renderPitch(m, flip) + renderCity(m, flip); this.staticKey = key; this.ground = this.standing = this.arrive(m, flip);
+      this.$('.bl-static').innerHTML = dressAll(renderStatic(m, { flip }) + renderFlow(m) + renderGlow(m, flip) + renderRiver(m, flip) + renderSea(m, flip) + renderPool(m, flip) + renderLava(m, flip) + renderWind(m, flip) + renderShire(m, flip) + renderYard(m, flip) + renderPitch(m, flip) + renderCity(m, flip)); this.staticKey = key; this.ground = this.standing = this.arrive(m, flip);
       if (m.id === 'stadium2d') this.ground.then(() => { if (this.root.isConnected && this.staticKey === key && !this.gone) this.stopShow = playShow(this.root); });
       this.$('.bl-air').innerHTML = renderRiders(m);
       this.stopShow?.(); this.stopShow = null;
@@ -614,7 +617,7 @@ export class GameView {
   nodeInfo(nodeId) {
     const n = this.m.nodes[nodeId];
     const st = this.s.stacks[nodeId] || [];
-    let title = n.hq ? `${TEAM[n.hq].name} H.Q.` : n.special ? specialName(this.m, n.special) : 'Base';
+    let title = n.hq ? `${tone(n.hq, TEAM[n.hq]).name} H.Q.` : n.special ? specialName(this.m, n.special) : 'Base';
     let text = n.hq ? 'Place a Troop on the enemy H.Q. to win instantly. It must be connected to your H.Q.' : n.special === 'mystery' ? mysteryText() : n.special ? SPECIALS[n.special].text : 'An ordinary base.';
     if (n.allow) text += ` Allowed: ${badgeHTML(0)} ${n.allow.join(', ')}.`;
     this.sheet(`<h3>${title}</h3><p>${text}</p>

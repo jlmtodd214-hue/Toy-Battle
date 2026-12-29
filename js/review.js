@@ -1,4 +1,5 @@
 // A finished game against the bot, gone through turn by turn: how good each move was, why, and what was better.
+import { ARMY } from './army.js';
 import * as E from './engine.js';
 import { GameView } from './game.js';
 import { TROOPS, badgeHTML, cardArtSrc, paintedSrc } from './troops.js';
@@ -35,7 +36,7 @@ function weighAll(steps, tell) {
 
 export function openReview(root, g, { save, close }) {
   const human = g.human, bot = E.other(human), turns = turnsOf(g.start, g.acts), steps = turns.flatMap((t) => t.steps);
-  const view = new GameView(root, { state: g.state, names: g.names, mode: 'bot', face: g.face, myColor: human }), $ = (q) => root.querySelector(q);
+  const view = new GameView(root, { state: g.state, names: g.names, mode: 'bot', face: g.face, army: ARMY[g.level], myColor: human }), $ = (q) => root.querySelector(q);
   let at = 0, run = 0, better = false, job = null, only = false, graded = false; // only: from one of your mistakes to the next
   view.dismissedOver = true; view.shown = g.start; let marks = []; view.highlights = () => marks;
   $('.game').classList.add('reviewing');
