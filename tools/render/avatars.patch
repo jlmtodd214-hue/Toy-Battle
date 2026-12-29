@@ -1,0 +1,590 @@
+diff --git a/css/style.css b/css/style.css
+index 1a4c389..59a6613 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -145,10 +145,24 @@ h1, h2, h3, h4 { text-wrap: balance; }
+ .lb-row.me { background: linear-gradient(#ffd34d44, #ffb93522); box-shadow: inset 0 0 0 2px #ffd34d; } .lb .me { cursor: pointer; }
+ @media (max-width: 365px) { .lb { padding: 12px 8px; margin-inline: -4px; } .lb-row { gap: 8px; padding: 0 10px 0 4px; } .lb-row .lb-name { font-size: 17px; } .lb .cups { gap: 3px; font-size: 16px; } .lb .cups img { height: 18px; } .lb-top > img { width: 84px; height: 100px; margin-top: -10px; } .lb-top small { white-space: nowrap; } .lb-top .lb-name, .lb-top .cups { font-size: 18px; } .lb-top .cups img { height: 22px; } .lb-top.silver > img, .lb-top.bronze > img { width: 66px; margin-inline: 9px; } .lb-top.silver .lb-name, .lb-top.silver .cups, .lb-top.bronze .lb-name, .lb-top.bronze .cups { font-size: 17px; } }
+ .lb-foot { position: sticky; z-index: 2; bottom: -10px; margin-top: 12px; } .lb-foot .btn { width: 100%; } .lb-foot .lb-row { background: linear-gradient(#9a5a1a, #6b330d); box-shadow: inset 0 0 0 2px #ffd34d, 0 0 0 2px #2a0f02, 0 -4px 14px #000a; }
+-.face { flex: none; display: block; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; background: #b3262e; box-shadow: 0 0 0 2px #f0ae2e, 0 0 0 3px #2a0f02; } .face.blue { background: #2463b8; } .face img { display: block; width: 155%; margin: -5% 0 0 -24%; } .face.roxy img { width: 172%; margin: -4% 0 0 -5%; }
+-.faces { display: grid; grid-template-columns: repeat(8, 1fr); grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: 11px 7px; } .form .faces label { display: block; position: relative; cursor: pointer; } .faces .face { width: 100%; height: auto; aspect-ratio: 1; } .form .faces input { position: absolute; inset: 0; opacity: 0; width: auto; padding: 0; } .faces input:checked + .face { box-shadow: 0 0 0 2px #2a0f02, 0 0 0 5px #ffe169, 0 0 12px 5px #ffd34d88; } .faces input:focus-visible + .face { outline: 2px solid #fff; outline-offset: 5px; }
++.face { flex: none; display: block; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #f0ae2e, 0 0 0 3px #2a0f02; } .face img { display: block; width: 155%; margin: -5% 0 0 -24%; } .face.t7 img { width: 172%; margin: -4% 0 0 -5%; }
++.faces { display: grid; grid-template-columns: repeat(8, 1fr); gap: 7px; } .form .faces label, .form .dots label { display: block; position: relative; cursor: pointer; } .faces .face { width: 100%; height: auto; aspect-ratio: 1; }
++.form .faces input, .form .dots input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; padding: 0; } .faces input:checked + .face { box-shadow: 0 0 0 2px #2a0f02, 0 0 0 4.5px #ffe169, 0 0 12px 4px #ffd34d88; } .faces input:focus-visible + .face, .dots input:focus-visible + i { outline: 2px solid #fff; outline-offset: 5px; }
++/* your player, in a form */
++.me-top { display: flex; align-items: flex-end; gap: 14px; } .me-top label { flex: 1; min-width: 0; } .me-pic { position: relative; flex: none; margin: 4px 0 2px 4px; padding: 0; border: 0; background: none; cursor: pointer; } .me-pic .face { width: 72px; height: 72px; box-shadow: 0 0 0 3px #f0ae2e, 0 0 0 4.5px #2a0f02, 0 4px 9px 3px #0007; }
++.me-pic > i { position: absolute; right: -5px; bottom: -4px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: #4a1c02; background: linear-gradient(#ffe08a, #e39a14); box-shadow: 0 0 0 2px #2a0f02, inset 0 1.5px 0 #fff9; } .me-pic > i svg { width: 16px; height: 16px; } .me-pic:active { transform: translateY(1px); } .me.open .me-pic > i { display: none; }
++.me-more { display: none; } .me.open .me-more { display: block; } .me-more > div { display: flex; flex-direction: column; gap: 13px; padding-top: 16px; }
++.me-line { display: flex; flex-direction: column; gap: 8px; } .me-line b { font-weight: 800; } .dots { display: grid; grid-template-columns: repeat(8, 1fr); gap: 7px; } .dots i { display: block; aspect-ratio: 1; margin: 2px; border-radius: 50%; box-shadow: inset 0 2px 1px #fff6, inset 0 -3px 3px #0004, 0 0 0 1.5px #2a0f02; } .dots input:checked + i { box-shadow: inset 0 2px 1px #fff6, inset 0 -3px 3px #0004, 0 0 0 2px #2a0f02, 0 0 0 4.5px #ffe169, 0 0 10px 4px #ffd34d77; }
++.me.plain [name=tone]:not(:checked) + i { opacity: .3; } .form .me .toggle { font-size: 16px; } .me .toggle span { flex: 1; } .me .toggle small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 600; color: #f0dcbc; }
++.from { display: flex; align-items: center; gap: 12px; } .from .face { width: 46px; height: 46px; } .btn .face { width: 30px; height: 30px; margin: -4px 8px -4px 0; } .gi-title { display: flex; align-items: center; gap: 9px; } .gi-title .face { width: 28px; height: 28px; margin: 3px 0 3px 3px; } .gi-title span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
++.hm-cups .face { width: 28px; height: 28px; box-shadow: 0 0 0 1.5px #f0ae2e, 0 0 0 2.5px #2a0f02; margin-left: -2px; }
++.versus .face { width: 58px; height: 58px; margin: 2px auto 8px; } .versus span:not(.face, .cups) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .versus .face.blank { filter: grayscale(1) brightness(.75); }
++.panel .score small .face { width: 22px; height: 22px; box-shadow: 0 0 0 1.5px #f0ae2e; } .panel .score small { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 2px; } .panel .score small > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
++.game .turn-sign:has(.face) { display: flex; align-items: center; justify-content: center; overflow: visible; } .turn-sign .face + span { min-width: 0; margin: -4px -8px; padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; }
++.game .turn-sign .face { width: 24px; height: 24px; margin: -4px 8px -4px 0; box-shadow: 0 0 0 1.5px #f0ae2e, 0 0 0 2.5px #2a0f02; }
++.game .hud-top .msg-pic.av::before { display: none; } .game .hud-top .msg-pic.av .face { position: absolute; inset: 4px; width: auto; height: auto; box-shadow: 0 0 0 2.5px #f2b63c, 0 0 0 4px #2a0f02, 0 2px 6px 3px #0008; } .game .hud-top .msg-pic.av.turn .face { box-shadow: 0 0 0 2.5px #ffe487, 0 0 0 4px #2a0f02, 0 0 10px 6px #ffc935cc; } .game .hud-top .msg-pic.av img { position: static; height: auto; width: 155%; max-width: none; transform: none; filter: none; } .game .hud-top .msg-pic.av .t7 img { width: 172%; }
+ .rim-name .cups { align-self: center; color: #ffe9b8; text-shadow: 0 1px 2px #2a0f02; } .rim-name .cups img { height: 19px; }
+-.versus { display: flex; align-items: center; gap: 12px; } .versus > div { flex: 1 1 0; min-width: 0; padding: 10px 6px; text-align: center; border-radius: 16px; background: #0004; box-shadow: inset 0 0 0 1.5px #ffd98a55; font: 800 15px/1.2 Nunito, sans-serif; color: #fff2d8; } .versus > b { font: 400 22px/1 'Lilita One', sans-serif; color: #ffd66b; text-shadow: 0 2px 0 #0007; }
++.versus { display: flex; align-items: center; gap: 12px; } .versus > div, .versus > button { border: 0; flex: 1 1 0; min-width: 0; padding: 10px 6px; text-align: center; border-radius: 16px; background: #0004; box-shadow: inset 0 0 0 1.5px #ffd98a55; font: 800 15px/1.2 Nunito, sans-serif; color: #fff2d8; } .versus > b { font: 400 22px/1 'Lilita One', sans-serif; color: #ffd66b; text-shadow: 0 2px 0 #0007; }
+ .versus .cups { display: flex; justify-content: center; margin-top: 5px; font-size: 21px; } .versus .cups img { height: 26px; }
+ .stakes { display: flex; gap: 10px; } .stakes span { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; border-radius: 12px; background: #0004; font: 800 16px/1 Nunito, sans-serif; } .stakes img { width: auto; height: 20px; }
+ .stakes .up, .gain .up { color: #a8f59a; } .stakes .down, .gain .down { color: #ffaaa0; }
+@@ -162,7 +176,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
+ .hm-new.done { animation: fade .3s both, fadeOut .4s 2.3s forwards; } .hm-new svg, .ver svg { flex: none; width: 20px; height: 20px; }
+ .spin { flex: none; width: 17px; height: 17px; border-radius: 50%; border: 3px solid #ffffff4d; border-top-color: #ffd66b; animation: spin .9s linear infinite; }
+ .ver { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; font: 800 16px/1.2 Nunito, sans-serif; color: #fff2d8; } .ver[hidden] { display: none; } .ver b { display: flex; align-items: center; gap: 7px; font-size: 14.5px; color: #b9f5a8; }
+-@media (max-width: 365px) { .hm-new { gap: 0; padding: 0 9px; font-size: 0; } } /* no room beside the trophies: only the ring or the tick */
++@media (max-width: 400px) { .hm-new { gap: 0; padding: 0 9px; font-size: 0; } } /* no room beside the trophies: only the ring or the tick */
+ .hm-play { padding: 6px 24px 18px; }
+ .hm-opt { display: flex; align-items: center; justify-content: center; min-height: 40px; margin-bottom: 10px; font-weight: 800; font-size: 14.5px; color: #fff; text-shadow: 0 1px 2px #000, 0 1px 5px #000c; }
+ .hm-play:has(.level-pick) { padding-bottom: 13px; } .home:has(.level-pick) > .hm-stage { flex-basis: 196px; }
+diff --git a/js/app.js b/js/app.js
+index 864c302..016022c 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -3,7 +3,7 @@ import { MAP_LIST, MAPS, SPECIALS } from './maps.js';
+ import { MODELS, ART } from './models.js';
+ import { groundReady, renderPreview } from './board.js';
+ import { hasWin, winReady } from './win.js';
+-import { TROOPS, cardHTML, cardArtSrc, cardArtImg, piece, effectIcon, lookSrc, effectText, badgeHTML } from './troops.js';
++import { TROOPS, cardHTML, cardArtImg, piece, effectIcon, lookSrc, effectText, badgeHTML } from './troops.js';
+ import * as Looks from './looks.js';
+ import { GameView } from './game.js';
+ import { botAction, together } from './bot.js';
+@@ -13,6 +13,7 @@ import { makeCoach, FACE, STRENGTHS } from './coach.js';
+ import { BLAST, calm } from './moves.js';
+ import * as Trophies from './trophies.js';
+ import * as Leaders from './leaders.js';
++import * as Avatar from './avatar.js';
+ import * as Net from './net.js';
+ import * as Msg from './msg.js';
+ import * as Names from './names.js';
+@@ -132,7 +133,7 @@ function home() {
+     <div class="hm-stage">
+       <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${ART[id] || id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${ART[id] || id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
+       <button class="icon-btn hm-arrow prev" data-step="-1" aria-label="Previous map">${icon('back')}</button><button class="icon-btn hm-arrow next" data-step="1" aria-label="Next map">${icon('back')}</button>
+-      <button class="hm-cups cups" data-nav="leaders" aria-label="${Trophies.total()} trophies. See the leaderboard">${CUP}${Trophies.show(Trophies.total())}</button>
++      <button class="hm-cups cups" data-nav="leaders" aria-label="${Trophies.total()} trophies. See the leaderboard">${Leaders.player() ? face(Leaders.player().pic) : ''}${CUP}${Trophies.show(Trophies.total())}</button>
+       <div class="hm-goal" role="img"><i class="medal-ico"></i><b></b></div>
+       <button class="hm-hint" aria-label="See the full list of maps"><span>Swipe or tap to see all maps</span><span>Tap to see all maps</span><span>Swipe between maps</span><i class="hm-dots">${choices.map(() => '<b></b>').join('')}</i></button>
+     </div>
+@@ -376,18 +377,19 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
+ }
+ 
+ // --------------------------------------------------------------- offline games
++const BOT_FACE = (level) => { const tone = Avatar.TONES.indexOf(ARMY[level]); return Avatar.pack({ toy: BOTS[level][1], tone, ground: { coach: 7, easy: 2, medium: 1, hard: 0, expert: 3, master: 4 }[level] }); };
+ // The bot is chosen; now your own colour, without the bot's.
+ function setupBot(mapId, level = botLevel()) {
+-  callArmy(ARMY[level]); callArmy(colourFor([ARMY[level]]), true); const stake = Trophies.stakes(level);
++  callArmy(ARMY[level]); callArmy(colourFor([ARMY[level]]), true); const stake = Trophies.stakes(level), p = Leaders.player();
+   const el = screen(`
+     <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[mapId].name)}</h2></header>
+     <form class="form">
+-      ${stake ? `<div class="versus"><div>You${cups(Trophies.total())}</div><b>VS</b><div>${BOTS[level][0]} Bot${cups(Trophies.BOT_TROPHIES[level])}</div></div>
++      ${stake ? `<div class="versus"><button type="button" data-act="player" aria-label="${p ? `${esc(p.name)}: change your player` : 'Make your player'}">${face(p?.pic ?? Avatar.FIRST, p ? '' : 'blank')}<span>${p ? esc(p.name) : 'Make your player'}</span>${cups(Trophies.total())}</button><b>VS</b><div>${face(BOT_FACE(level))}<span>${BOTS[level][0]} Bot</span>${cups(Trophies.BOT_TROPHIES[level])}</div></div>
+       <div class="stakes"><span class="up">Win +${stake.win}${CUP}</span><span class="down">Lose −${-stake.lose}${CUP}</span></div>` : '<h3>You vs the Coach</h3>'}
+-      <div class="mine"><b>Your color</b>${colourHTML([ARMY[level]])}</div>
++      <div class="mine"><b>Your army</b>${colourHTML([ARMY[level]])}</div>
+       <button class="btn go big" data-act="fight">Battle!</button>
+     </form>`);
+-  el.addEventListener('click', setColour);
++  el.addEventListener('click', (ev) => { if (ev.target.closest('[data-act=player]')) { sfx('tap'); playerScreen(() => setupBot(mapId, level)); } else setColour(ev); });
+   el.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); sfx('tap');
+     const old = store.get('tt.bot'), go = () => startBot(mapId, level);
+     if (!old?.stake || old.gain || old.state.phase === 'over' || !old.moved) return go();
+@@ -410,11 +412,12 @@ function startBot(mapId, level = botLevel()) {
+ }
+ 
+ function playBot(g) {
++  const mine = Leaders.player(); g.names[g.human] = mine?.name || 'You';
+   cleanup(); const save = () => saveBot(g), coach = g.level === 'coach' ? makeCoach(g, { ask: (i, msg) => askCrew(i, msg), save }) : null;
+   app.innerHTML = '<div class="screen game-screen"></div>';
+   let turn = []; // what you have done this turn; kept with the game once the turn is over
+   view = new GameView(app.firstElementChild, {
+-    state: g.state, names: g.names, mode: 'bot', gain: () => g.gain, coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
++    state: g.state, names: g.names, mode: 'bot', avatars: { [g.human]: mine?.pic, [E.other(g.human)]: BOT_FACE(levelOf(g.level)) }, gain: () => g.gain, coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
+     get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save, close: () => playBot(g) }); } : null; }, // (asked at the end: a new game has no moves yet)
+     onCommit: (s, v) => {
+       const was = g.state, mine = turn; g.state = s; g.moved = true; g.acts?.push(...turn); turn = []; save();
+@@ -509,7 +512,7 @@ function forfeit(s, loser) {
+ }
+ 
+ function setupLocal(mapId) {
+-  const last = store.get('tt.pair') || { names: ['Player 1', 'Player 2'], colours: [colourFor(), colourFor([colourFor()], 'blue')] };
++  const last = store.get('tt.pair') || { names: [Leaders.player()?.name || 'Player 1', 'Player 2'], colours: [colourFor(), colourFor([colourFor()], 'blue')] };
+   const el = screen(`
+     <header class="topbar">${backBtn('home')}<h2>Pass &amp; Play</h2></header>
+     <form class="form">
+@@ -583,7 +586,7 @@ function msgHome() {
+         : s.current === me ? '<b>Your turn!</b>' : `Waiting for ${esc(g.names[op])}`;
+       const hot = s.phase !== 'over' && s.current === me;
+       return `<div class="game-item ${hot ? 'hot' : ''}"><div class="gi-map">${renderPreview(map)}</div>
+-        <div class="gi-main"><div class="gi-title">vs ${esc(g.names[op])}</div><div class="gi-sub">${esc(map.name)} · ${status}</div></div>
++        <div class="gi-main"><div class="gi-title">${g.av?.[op] != null ? face(g.av[op]) : ''}<span>vs ${esc(g.names[op])}</span></div><div class="gi-sub">${esc(map.name)} · ${status}</div></div>
+         <div class="gi-btns"><button class="btn small ${hot ? 'go' : ''}" data-act="open" data-id="${g.id}">${hot ? 'Play' : 'View'}</button>
+         <button class="btn small ghosty" data-act="del" data-id="${g.id}">Remove</button></div></div>`;
+     }).join('') : '<p class="note">No message games yet. Start one and send it to a friend.</p>'}</div>`, 'lobby');
+@@ -600,16 +603,15 @@ function newMsgGame(mapId, back = 'msg') {
+   const el = screen(`
+     <header class="topbar">${backBtn(back)}<h2>${esc(MAPS[mapId].name)}</h2></header>
+     <form class="form">
+-      <label>Your name<input name="name" maxlength="16" autocomplete="nickname" value="${esc(myName())}" required></label>
+-      <div class="mine"><b>Your color</b>${colourHTML()}</div>
++      ${playerHTML()}
++      <div class="mine"><b>Your army</b>${colourHTML()}</div>
+       <p class="note">Who goes first is picked at random. If your friend goes first, you'll send the invite right away.</p>
+       <button class="btn go big">Start game</button>
+-    </form>`);
++    </form>`), read = playerForm(el);
+   el.querySelector('form').addEventListener('submit', (ev) => {
+     ev.preventDefault();
+-    const name = new FormData(ev.target).get('name').trim() || 'Player';
+-    store.set('tt.myname', name);
+-    createMsgGame(mapId, name);
++    const p = read(); savePlayer(p);
++    createMsgGame(mapId, p.name);
+   });
+   el.addEventListener('click', setColour);
+ }
+@@ -622,10 +624,10 @@ function createMsgGame(mapId, name) {
+ }
+ 
+ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive = false } = {}) {
+-  cleanup();
++  cleanup(); Msg.wear(g, Leaders.player()); Msg.save(g);
+   app.innerHTML = '<div class="screen game-screen"></div>';
+   view = new GameView(app.firstElementChild, {
+-    state: g.state, names: g.names, colours: g.colours, mode: 'msg', myColor: g.myColor, celebrate, arrive, tally: () => Msg.tally(g), trophies: () => g.tr?.[E.other(g.myColor)]?.[0], gain: () => g.gain,
++    state: g.state, names: g.names, colours: g.colours, avatars: g.av, mode: 'msg', myColor: g.myColor, celebrate, arrive, tally: () => Msg.tally(g), trophies: () => g.tr?.[E.other(g.myColor)]?.[0], gain: () => g.gain,
+     onCommit: (s, v) => {
+       // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
+       const before = [...g.state.players[g.myColor].rack];
+@@ -699,7 +701,7 @@ async function openFromLink(code) {
+     local.state = s;
+     local.names = { ...env.n, [local.myColor]: local.names[local.myColor] };
+     if (env.c) local.colours = { ...env.c, [local.myColor]: local.colours?.[local.myColor] ?? env.c[local.myColor] };
+-    Trophies.join(local, env.t); Msg.save(local); Msg.catchUp(local, env.w);
++    Msg.wear(local, null, env.a); Trophies.join(local, env.t); Msg.save(local); Msg.catchUp(local, env.w);
+     return playMsg(local, { celebrate, arrive });
+   }
+   // First time this phone sees the game: ask who is playing here.
+@@ -711,39 +713,78 @@ async function openFromLink(code) {
+   const el = screen(`
+     <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[s.mapId].name)}</h2></header>
+     <form class="form">
+-      <h3>${esc(env.n[env.f])} sent you a game!</h3>
++      <h3 class="from">${env.a?.[env.f] != null ? face(env.a[env.f]) : ''}<span>${esc(env.n[env.f])} sent you a game!</span></h3>
+       <p>${s.phase === 'over' ? 'This game is over.' : `It's ${needName ? 'your' : esc(env.n[mover]) + "'s"} move.`}</p>
+-      ${needName ? `<label>Your name<input name="name" maxlength="16" value="${esc(myName())}" required></label>` : ''}
+-      ${choose ? `<div class="mine"><b>Your color</b>${colourHTML([theirs])}</div>` : ''}
++      ${needName ? playerHTML() : ''}
++      ${choose ? `<div class="mine"><b>Your army</b>${colourHTML([theirs])}</div>` : ''}
+       <button class="btn go big" name="who" value="play">${s.phase === 'over' ? 'See the result' : needName ? 'Play my move' : `Play as ${esc(env.n[mover])}`}</button>
+       <button class="btn ghosty" name="who" value="watch" formnovalidate>I sent this, just show me the board</button>
+-    </form>`);
++    </form>`), read = needName && playerForm(el);
+   el.querySelector('form').addEventListener('submit', (ev) => {
+     ev.preventDefault();
+     const watch = ev.submitter?.value === 'watch';
+     const myColor = watch ? env.f : mover;
+     const names = { ...env.n };
+     if (!watch && needName) {
+-      const name = (new FormData(ev.target).get('name') || '').trim() || 'Player';
+-      names[mover] = name; store.set('tt.myname', name);
++      const p = read(); names[mover] = p.name; savePlayer(p);
+     }
+     const colours = env.c && { ...env.c }; // (a link from an older version of the game has none)
+     const g = { id: env.id, myColor, names, state: s, colours: choose && !watch ? { [env.f]: env.f, ...colours, [mover]: colourFor([theirs]) } : colours };
+-    Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
++    Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
+     playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch });
+   });
+   if (choose) el.addEventListener('click', setColour);
+ }
+ 
++// --------------------------------------------------------------- your player: a name and an avatar, the same everywhere
++// `open`: with the choices for the avatar in view; otherwise they are behind the avatar itself. To go inside a form.
++function playerHTML(open = !Leaders.player(), join = false) {
++  const p = Leaders.player(), pic = p?.pic ?? Avatar.pack({ toy: 6, tone: 1, ground: 4 }), a = Avatar.unpack(pic);
++  const dots = (name, what, list, on) => `<div class="me-line"><b>${what}</b><div class="dots" role="radiogroup" aria-label="${what}">${list.map(([n, bg], i) => `<label><input type="radio" name="${name}" value="${i}" ${i === on ? 'checked' : ''} aria-label="${n}"><i style="background:${bg}"></i></label>`).join('')}</div></div>`;
++  return `<div class="me ${open ? 'open' : ''}"><div class="me-top"><button type="button" class="me-pic" aria-label="Change your character" aria-expanded="${open}">${face(pic)}<i>${icon('pencil')}</i></button>
++      <label>Your name<input name="name" maxlength="16" autocomplete="nickname" value="${esc(p?.name || myName())}" required></label></div>
++    <div class="me-more"><div><div class="faces" role="radiogroup" aria-label="Your character">${[0, 1, 2, 3, 4, 5, 6, 7].map((t) => `<label><input type="radio" name="toy" value="${t}" ${t === a.toy ? 'checked' : ''} aria-label="${esc(TROOPS[t].name)}">${face(Avatar.pack({ ...a, toy: t }))}</label>`).join('')}</div>
++      ${dots('tone', 'Character color', Avatar.TONES.map((c) => [COLOURS[c].name, COLOURS[c].main]), a.tone)}
++      ${dots('ground', 'Background', Avatar.GROUNDS.map(([n], i) => [n, Avatar.paint(i)]), a.ground)}
++      <label class="toggle"><span>Show me on the leaderboard<small>Everyone who plays can see your name there</small></span><input type="checkbox" role="switch" name="on" ${p?.on === false && !join ? '' : 'checked'}></label></div></div></div>`;
++}
++// brings it to life in a form, and gives back a way to read it: { name, pic, on }
++function playerForm(form) {
++  const el = form.querySelector('.me'), pick = (n) => +el.querySelector(`[name=${n}]:checked`).value;
++  const pic = (toy = pick('toy')) => Avatar.pack({ toy, tone: pick('tone'), ground: pick('ground') });
++  const show = () => {
++    el.querySelector('.me-pic .face').outerHTML = face(pic());
++    el.querySelectorAll('.faces label').forEach((l, t) => { const f = l.lastElementChild; f.style.background = Avatar.paint(pick('ground')); const src = Avatar.art(pic(t)); if (f.firstChild.getAttribute('src') !== src) f.firstChild.src = src; });
++    el.classList.toggle('plain', pick('toy') === 7); // (Roxy only comes in green)
++  };
++  el.addEventListener('change', (ev) => { if (ev.target.type === 'radio') { sfx('pick'); show(); } });
++  el.querySelector('.me-pic').addEventListener('click', (ev) => { sfx('tap'); ev.currentTarget.setAttribute('aria-expanded', el.classList.toggle('open')); });
++  show();
++  return () => ({ name: el.querySelector('[name=name]').value.trim().replace(/\s+/g, ' ') || 'Player', pic: pic(), on: el.querySelector('[name=on]').checked });
++}
++// keep it, and tell the leaderboard in the background
++function savePlayer(p) { store.set('tt.myname', p.name); return Leaders.save(p).catch(() => {}); }
++
++function playerScreen(back = home, title = Leaders.player() ? 'Your player' : 'Make your player') {
++  const el = screen(`<header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${icon('back')}</button><h2>${title}</h2></header>
++    <form class="form">${playerHTML(true, back === leaders)}<button class="btn go big">Save</button></form>`), read = playerForm(el);
++  el.querySelector('[data-act=back]').addEventListener('click', () => { sfx('tap'); back(); });
++  el.querySelector('form').addEventListener('submit', async (ev) => {
++    ev.preventDefault(); sfx('tap');
++    const btn = el.querySelector('.go'); btn.disabled = true; btn.innerHTML = '<i class="spin"></i>';
++    await Promise.race([savePlayer(read()), new Promise((r) => setTimeout(r, back === leaders ? 8000 : 0))]);
++    if (el.isConnected) back();
++  });
++}
++
+ // --------------------------------------------------------------- leaderboard
+-const PICS = [...Array(8)].flatMap((_, t) => [t, t + 8]); // each character in red, then in blue
+-const face = (pic) => `<span class="face ${pic > 7 ? 'blue' : ''} ${pic % 8 === 7 ? 'roxy' : ''}"><img src="${cardArtSrc(pic % 8, pic > 7 ? 'blue' : 'red')}" alt="" draggable="false"></span>`;
++const { face } = Avatar;
+ async function leaders() {
+   const el = screen(`<header class="topbar">${backBtn('home')}<h2>Leaderboard</h2></header><div class="lb"><div class="lb-wait"><div class="spinner"></div></div></div>`, 'leaders'), box = el.querySelector('.lb');
+   el.addEventListener('click', (ev) => {
+     const a = ev.target.closest('[data-act]')?.dataset.act;
+     if (a) sfx('tap');
+-    if (a === 'join') joinLeaders(); else if (a === 'again') leaders();
++    if (a === 'join') playerScreen(leaders, Leaders.me() ? 'Your player' : 'Join the leaderboard'); else if (a === 'again') leaders();
+   });
+   let got;
+   try { got = await Leaders.load(); } catch (e) { console.warn('leaderboard', e); }
+@@ -751,38 +792,11 @@ async function leaders() {
+   const who = (r) => (r.me ? 'You' : esc(r.name)), mine = (r) => (r.me ? 'role="button" tabindex="0" data-act="join" aria-label="You: change your name or character"' : '');
+   const line = (r) => `<div class="lb-row ${r.me ? 'me' : ''}" ${mine(r)}><b class="lb-rank">${r.rank}</b>${face(r.pic)}<span class="lb-name">${who(r)}</span>${cups(r.n)}</div>`;
+   if (!got) { box.innerHTML = '<div class="lb-wait"><p>The leaderboard didn\'t load. Check your connection.</p><button class="btn" data-act="again">Try again</button></div>'; return; }
+-  const medal = (r) => `<div class="lb-top ${['gold', 'silver', 'bronze'][r.rank - 1]} ${r.me ? 'me' : ''}" ${mine(r)}><img src="${cardArtSrc(r.pic % 8, r.pic > 7 ? 'blue' : 'red')}" alt="" draggable="false"><div><small>${['1st', '2nd', '3rd'][r.rank - 1]} place</small><span class="lb-name">${who(r)}</span></div>${cups(r.n)}</div>`;
++  const medal = (r) => `<div class="lb-top ${['gold', 'silver', 'bronze'][r.rank - 1]} ${r.me ? 'me' : ''}" ${mine(r)}><img src="${Avatar.art(r.pic)}" alt="" draggable="false"><div><small>${['1st', '2nd', '3rd'][r.rank - 1]} place</small><span class="lb-name">${who(r)}</span></div>${cups(r.n)}</div>`;
+   box.innerHTML = `${got.rows.map((r, i) => (i < 3 ? medal(r) : line(r))).join('') || '<div class="lb-wait"><p>No one is here yet. Be the first!</p></div>'}
+     ${Leaders.me() ? (got.mine ? `<div class="lb-foot">${line(got.mine)}</div>` : '') : '<div class="lb-foot"><button class="btn go big" data-act="join">Join the leaderboard</button></div>'}`;
+ }
+ 
+-function joinLeaders() {
+-  const was = Leaders.me(), pick = was?.pic ?? 7;
+-  const el = screen(`
+-    <header class="topbar">${backBtn('leaders')}<h2>${was ? 'Your player' : 'Join the leaderboard'}</h2></header>
+-    <form class="form"><label>Player name<input name="name" maxlength="16" autocomplete="off" value="${esc(was?.name || '')}" required></label>
+-      ${was ? '' : '<p class="note">Everyone who plays can see this name, so a nickname is best.</p>'}
+-      <div class="faces" role="radiogroup" aria-label="Your character">${PICS.map((p) => `<label><input type="radio" name="pic" value="${p}" ${p === pick ? 'checked' : ''} aria-label="${esc(TROOPS[p % 8].name)}, ${p > 7 ? 'blue' : 'red'}">${face(p)}</label>`).join('')}</div>
+-      <div class="err" role="alert"></div><button class="btn go big">${was ? 'Save' : 'Join'}</button>
+-      ${was ? '<button type="button" class="btn ghosty" data-act="leave">Leave the leaderboard</button>' : ''}</form>`);
+-  const go = async (btn, what) => {
+-    const err = el.querySelector('.err'), say = btn.textContent;
+-    btn.disabled = true; btn.innerHTML = '<i class="spin"></i>'; err.textContent = '';
+-    try { await what(); if (el.isConnected) leaders(); } catch (e) { console.warn('leaderboard', e); btn.disabled = false; btn.textContent = say; err.textContent = 'That didn\'t go through. Check your connection and try again.'; }
+-  };
+-  el.querySelector('form').addEventListener('submit', (ev) => {
+-    ev.preventDefault(); sfx('tap');
+-    const f = new FormData(ev.target), name = f.get('name').trim().replace(/\s+/g, ' ');
+-    if (!name) { el.querySelector('.err').textContent = 'Type a name first.'; return; }
+-    go(el.querySelector('.go'), () => Leaders.join(name, +f.get('pic')));
+-  });
+-  el.querySelector('.faces').addEventListener('change', () => sfx('tap'));
+-  el.querySelector('[data-act=leave]')?.addEventListener('click', async (ev) => {
+-    const btn = ev.currentTarget; sfx('tap');
+-    if (await ask({ title: 'Leave the leaderboard?', text: 'Your name comes off the list. You keep your trophies, and you can join again.', yes: 'Leave', danger: true })) go(btn, () => Leaders.leave());
+-  });
+-}
+-
+ // --------------------------------------------------------------- online
+ async function ensureOnline() {
+   if (!Net.getConfig()) { settings(true); return false; }
+@@ -968,6 +982,7 @@ function settings(fromOnline = false) {
+   const el = screen(`
+     <header class="topbar">${backBtn('home')}<h2>Settings</h2></header>
+     <div class="form">
++      <button class="btn" data-act="player">${Leaders.player() ? face(Leaders.player().pic) : icon('person')}${Leaders.player() ? 'Edit your player' : 'Make your player'}</button>
+       <button class="btn" data-act="cast">${icon('bear')}Edit characters</button>
+       <button class="btn" data-act="abilities">${icon('spark')}Name tower abilities</button>
+       <label class="toggle">${icon('sound')}<span>Sound effects</span><input type="checkbox" role="switch" name="mute" ${isMuted() ? '' : 'checked'}></label>
+@@ -1008,6 +1023,7 @@ function settings(fromOnline = false) {
+   el.querySelector('[name=mute]').onchange = (e) => setMuted(!e.target.checked);
+   el.addEventListener('click', (ev) => {
+     const a = ev.target.closest('[data-act]')?.dataset.act;
++    if (a === 'player') { sfx('tap'); playerScreen(() => settings(fromOnline)); return; }
+     if (a === 'cast') { sfx('tap'); castEditor(() => settings(fromOnline)); return; }
+     if (a === 'abilities') { sfx('tap'); abilityEditor(() => settings(fromOnline)); return; }
+     if (a === 'save') {
+@@ -1132,7 +1148,7 @@ function rulesHTML(map = null) {
+     <p>Win instantly by <b>placing a Troop on the enemy H.Q.</b> or by <b>reaching the map's medal objective</b>. If a player can neither draw nor place on their turn, the game ends: most medals wins, and a tie goes against the player who couldn't act.</p>
+     <h3>Trophies</h3>
+     <p>Everyone starts with 1,000. Win to earn more, lose and some go. Beating someone with more trophies than you earns more. Games against bots count for half, your first 10 games count double, and games with the Coach or on one phone don't count.</p>
+-    <p>Tap your trophies on the main menu to see the leaderboard.</p>
++    <p>Tap your trophies on the main menu to see the leaderboard. Your name and character there are the same in every game; change them in Settings.</p>
+     <h3>Setup</h3>
+     <p>Each player has 24 Troops (3 copies of strengths 1–7 and the ★ joker). 4 random Troops are removed unseen. The first player starts with 3 Troops on their rack, the other with 4.</p>
+     <h3>Your turn: do ONE</h3>
+diff --git a/js/army.js b/js/army.js
+index f340515..09efb59 100644
+--- a/js/army.js
++++ b/js/army.js
+@@ -36,6 +36,12 @@ export function dressed(path, side = null) {
+   const s = side || SIDES.find((x) => PICTURES[x[0]][name]), f = s && worn[s] && PICTURES[s[0]][name];
+   return f && (side || !PICTURES[other(s)[0]][name]) ? at(worn[s], f) : path;
+ }
++// a picture in any colour, whatever the two sides are wearing (`red` and `blue`: the same picture for each of them)
++export function inColour(red, blue, c) {
++  if (c === 'red' || !COLOURS[c]) return red;
++  const f = c !== 'blue' && PICTURES.b[blue.slice(7, -5)];
++  return f ? at(c, f) : blue;
++}
+ // the same for every picture named in a piece of html
+ export const dressAll = (html) => (worn.red || worn.blue ? html.replace(/assets\/[\w/-]+\.webp/g, (p) => dressed(p)) : html);
+ // The near base on a board (its picture has the name of the side whose end it is seen from) in its colour, to lay over it:
+diff --git a/js/avatar.js b/js/avatar.js
+new file mode 100644
+index 0000000..39f66be
+--- /dev/null
++++ b/js/avatar.js
+@@ -0,0 +1,21 @@
++// A player's avatar: one of the characters, in any of the colours, on a background of their choice. It is one number (`pic`)
++// everywhere: on this phone, in message links and on the leaderboard. 0 to 15 are from before there was a choice of
++// colours: a character in red on red, or in blue on blue.
++import { TROOPS, avatarSrc } from './troops.js';
++import { COLOURS } from './army.js';
++
++export const TONES = Object.keys(COLOURS);
++export const GROUNDS = [['Red', '#c9323a', '#7d141b'], ['Blue', '#3f86e0', '#17438c'], ['Green', '#43b04c', '#15602a'], ['Purple', '#9a55e6', '#4b1f8f'], ['Gold', '#ffcf4a', '#c4780c'], ['Teal', '#35c4c0', '#0c6470'], ['Pink', '#ff86b8', '#b5316e'], ['Night', '#5a6796', '#1b2145']];
++export const LAST = 16 + 8 * TONES.length * GROUNDS.length - 1, FIRST = 7; // (FIRST: Roxy, until one is made)
++
++export const pack = ({ toy, tone, ground }) => 16 + toy + 8 * (tone + TONES.length * ground);
++export function unpack(pic) {
++  if (!Number.isInteger(pic) || pic < 0 || pic > LAST) pic = FIRST;
++  if (pic < 16) return { toy: pic % 8, tone: pic >> 3, ground: pic >> 3 };
++  const n = pic - 16;
++  return { toy: n % 8, tone: (n >> 3) % TONES.length, ground: Math.floor((n >> 3) / TONES.length) };
++}
++export const art = (pic) => { const a = unpack(pic); return avatarSrc(a.toy, TONES[a.tone]); };
++export const paint = (ground) => `radial-gradient(circle at 50% 28%, ${GROUNDS[ground][1]}, ${GROUNDS[ground][2]} 85%)`;
++export const face = (pic, cls = '') => { const a = unpack(pic); return `<span class="face t${a.toy} ${cls}" style="background:${paint(a.ground)}"><img src="${art(pic)}" alt="" draggable="false"></span>`; };
++export const called = (pic) => { const a = unpack(pic); return `${TROOPS[a.toy].name}, ${COLOURS[TONES[a.tone]].name}, on ${GROUNDS[a.ground][0]}`; };
+diff --git a/js/game.js b/js/game.js
+index 7eb623d..34a3231 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -10,6 +10,7 @@ import { setArmies, wearArmies, dressed, dressAll, tone } from './army.js';
+ import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
+ import { patch } from './morph.js';
+ import { show as cupCount } from './trophies.js';
++import { face as avatar, art as avatarArt } from './avatar.js';
+ import { abilityName, mysteryText } from './abilities.js';
+ 
+ const HAND_SHOWN = 4, CARD_STEP = 203; // cards shown in full; card spacing in chest units (see layoutHand)
+@@ -320,7 +321,7 @@ export class GameView {
+     patch(this.$('.hud-top'), `
+       <div class="rim"></div>
+       <button class="brass menu-btn" data-act="menu" aria-label="Menu">${ICON_MENU}</button>
+-      <div class="msg-pic ${op} ${turnOp ? 'turn' : ''}">${faceSrc ? `<img src="${faceSrc}" alt="">` : troopArt(face, op)}</div>
++      <div class="msg-pic ${op} ${turnOp ? 'turn' : ''} ${this.o.avatars?.[op] != null ? 'av' : ''}">${this.o.avatars?.[op] != null ? avatar(this.o.avatars[op]) : faceSrc ? `<img src="${faceSrc}" alt="">` : troopArt(face, op)}</div>
+       <div class="rim-info">
+         <div class="rim-name"><b>${esc(this.o.names[op])}</b>${this.o.trophies?.() ? `<span class="cups" role="img" aria-label="${this.o.trophies()} trophies"><img src="assets/ui/trophy.webp" alt="">${cupCount(this.o.trophies())}</span>` : ''}${P[op].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : ''}</div>
+         <div class="rim-coins" role="img" aria-label="${P[op].medals} of ${m.objective} medals">${sock(op)}<span class="coin-count" aria-hidden="true">${P[op].medals}<small>/${m.objective}</small></span></div>
+@@ -340,7 +341,7 @@ export class GameView {
+       <div class="lid-coins" role="img" aria-label="${got} of ${m.objective} medals"><div>${sockets(0, half)}</div><div>${sockets(half, m.objective)}<span class="coin-count" aria-hidden="true">${got}<small>/${m.objective}</small></span></div></div>
+       <div class="lid-row">
+         <div>${this.o.mode === 'bot' && this.myTurn && !this.shown && !this.recap && !this.say && !this.hush && this.o.coach ? `<button class="lid-replay" data-act="coach-hint">${ICON_HINT}Hint</button>` : this.o.mode === 'bot' && this.myTurn && !s.pending && !this.shown && !this.recap && !this.hush && !this.o.coach && lastTurn(s) ? `<button class="lid-replay" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : ''}</div>
+-        <div class="turn-sign ${active ? 'lit' : ''}">${P[me].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : turnText}</div>
++        <div class="turn-sign ${active ? 'lit' : ''}">${P[me].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : `${s.phase !== 'over' && !this.passScreen && this.o.avatars?.[s.current] != null ? avatar(this.o.avatars[s.current]) : ''}<span>${turnText}</span>`}</div>
+         <div><button class="brass discard-btn" data-act="discard" aria-label="Discard pile, ${s.discard.length} cards">${ICON_BIN}<b>${s.discard.length}</b></button></div>
+       </div>`);
+ 
+@@ -588,9 +589,9 @@ export class GameView {
+       const won = this.o.mode === 'local' ? null : s.winner === this.viewer, tally = this.o.tally?.(), gain = this.o.gain?.();
+       const reason = { hq: 'H.Q. captured!', medals: 'Medal objective reached!', stuck: 'A player could not draw or place — most medals wins (ties go against the stuck player).', resign: won === null ? `${esc(this.o.names[E.other(s.winner)])} resigned.` : won ? 'Your opponent resigned.' : 'You resigned.' }[s.reason] || '';
+       layer.innerHTML = `<div class="overlay over"><div class="panel ${s.winner}">
+-        <div class="trophy">${((t) => (cardArtSrc(t, s.winner) ? `<img src="${cardArtSrc(t, s.winner)}" alt="">` : troopArt(t, s.winner)))(won === false ? this.o.face ?? 7 : 7)}</div>
++        <div class="trophy">${this.o.avatars?.[s.winner] != null ? `<img src="${avatarArt(this.o.avatars[s.winner])}" alt="">` : ((t) => (cardArtSrc(t, s.winner) ? `<img src="${cardArtSrc(t, s.winner)}" alt="">` : troopArt(t, s.winner)))(won === false ? this.o.face ?? 7 : 7)}</div>
+         <h2>${won === null ? `${esc(this.o.names[s.winner])} wins!` : won ? 'Victory!' : 'Defeat'}</h2>
+-        <p>${reason}</p>${this.o.note ? `<div class="coach-note"><img src="${cardArtSrc(this.o.face, E.other(this.viewer))}" alt=""><p>${esc(this.o.note())}</p></div>` : ''}${gain ? `<div class="gain" role="img" aria-label="${gain.n} trophies, ${gain.d < 0 ? 'down' : 'up'} ${Math.abs(gain.d)}"><img src="assets/ui/trophy.webp" alt=""><b>${cupCount(gain.n)}</b><em class="${gain.d < 0 ? 'down' : 'up'}">${gain.d < 0 ? '−' : '+'}${Math.abs(gain.d)}</em></div>` : ''}<div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${esc(this.o.names[c])}</small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
++        <p>${reason}</p>${this.o.note ? `<div class="coach-note"><img src="${cardArtSrc(this.o.face, E.other(this.viewer))}" alt=""><p>${esc(this.o.note())}</p></div>` : ''}${gain ? `<div class="gain" role="img" aria-label="${gain.n} trophies, ${gain.d < 0 ? 'down' : 'up'} ${Math.abs(gain.d)}"><img src="assets/ui/trophy.webp" alt=""><b>${cupCount(gain.n)}</b><em class="${gain.d < 0 ? 'down' : 'up'}">${gain.d < 0 ? '−' : '+'}${Math.abs(gain.d)}</em></div>` : ''}<div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${this.o.avatars?.[c] != null ? avatar(this.o.avatars[c]) : ''}<span>${esc(this.o.names[c])}</span></small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
+         ${tally ? `<div class="tally"><small>Games won</small>${['red', 'blue'].map((c) => `<b class="${c}${c === s.winner ? ' up' : ''}">${tally[c]}</b>`).join('')}</div>` : ''}
+         ${this.o.onReview ? '<button class="btn review-btn" data-act="review">Game review</button>' : ''}
+         <div class="row"><button class="btn ghosty" data-act="see-board">See board</button>
+diff --git a/js/leaders.js b/js/leaders.js
+index 337a46e..826f511 100644
+--- a/js/leaders.js
++++ b/js/leaders.js
+@@ -1,6 +1,7 @@
+ // The live leaderboard: one row per player who joined, kept in the game's free Firebase database (rules in firestore.rules).
+ // Talks to it directly, without Google's library. Nobody signs in: a phone gets its own nameless account when its player joins.
+ import * as Trophies from './trophies.js';
++import { LAST } from './avatar.js';
+ 
+ const KEY = 'AIzaSyCoROS2vOZjJ3fG3TPa5uOV4ptjVjQM8E4'; // public by design; what may be written is decided by the rules
+ const ROOT = 'projects/toybox-tactics/databases/(default)/documents', DB = `https://firestore.googleapis.com/v1/${ROOT}`;
+@@ -8,7 +9,8 @@ export const SHOWN = 50;
+ 
+ const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+ const set = (k, v) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch { /* storage full or blocked */ } };
+-export const me = () => get('tt.player'); // { name, pic, sent }, once joined
++export const player = () => get('tt.player'); // { name, pic, on, sent }: this phone's player, once made. on: false = not on the leaderboard; sent: their row there, as last sent
++export const me = () => { const p = player(); return p && p.on !== false ? p : null; };
+ export const myId = () => get('tt.account')?.id;
+ 
+ async function call(url, body, { method = 'POST', auth, form } = {}) {
+@@ -34,7 +36,7 @@ async function token() {
+   return a;
+ }
+ 
+-const row = (d) => { const f = d.fields || {}; return { id: d.name.split('/').pop(), name: String(f.name?.stringValue || '?'), pic: Math.min(15, Math.max(0, +f.pic?.integerValue || 0)), n: +f.n?.integerValue || 0, g: +f.g?.integerValue || 0 }; };
++const row = (d) => { const f = d.fields || {}; return { id: d.name.split('/').pop(), name: String(f.name?.stringValue || '?'), pic: Math.min(LAST, Math.max(0, +f.pic?.integerValue || 0)), n: +f.n?.integerValue || 0, g: +f.g?.integerValue || 0 }; };
+ const write = (a, { name, pic, n, g }) => call(`${DB}:commit`, { writes: [{ update: { name: `${ROOT}/players/${a.id}`, fields: { name: { stringValue: name }, pic: { integerValue: `${pic}` }, n: { integerValue: `${n}` }, g: { integerValue: `${g}` } } },
+   updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }] }, { auth: a.token });
+ 
+@@ -46,8 +48,16 @@ export function sync() {
+   return busy;
+ }
+ async function send() {
+-  const p = me();
++  const p = player();
+   if (!p) return;
++  if (p.on === false) { // taken off the leaderboard: take their row away
++    if (!p.sent) return;
++    const a = await token();
++    await call(`${DB}/players/${a.id}`, null, { method: 'DELETE', auth: a.token });
++    top = null;
++    set('tt.player', { ...player(), sent: undefined });
++    return;
++  }
+   let c = Trophies.count();
+   const what = () => JSON.stringify([p.name, p.pic, c.n, c.g]);
+   if (p.sent === what()) return;
+@@ -59,23 +69,18 @@ async function send() {
+     if (had && had.g > c.g) { Trophies.restore(had); c = Trophies.count(); } else if (had) c = { g: Math.min(c.g, had.g + 100), n: Math.min(c.n, had.n + 64 * Math.min(100, c.g - had.g)) }; else c = { g: c.g, n: Math.min(c.n, 1000 + 64 * c.g) };
+     await write(a, { ...p, ...c });
+   }
+-  const now = me();
++  const now = player();
+   if (now) set('tt.player', { ...now, sent: what() }); // (a name changed meanwhile does not match this, so it is sent too)
+   top = null;
+ }
+ Trophies.onChange(() => sync().catch(() => {}));
+ addEventListener('online', () => sync().catch(() => {}));
+ 
+-// Join, or change the name or picture. Throws when it could not be sent.
+-export async function join(name, pic) {
+-  const was = me();
+-  set('tt.player', { name, pic });
+-  try { while (busy) await busy.catch(() => {}); await sync(); } catch (e) { set('tt.player', was); throw e; }
+-}
+-export async function leave() {
+-  const a = await token();
+-  await call(`${DB}/players/${a.id}`, null, { method: 'DELETE', auth: a.token });
+-  set('tt.player', null); top = null;
++// Make this phone's player, or change them. The leaderboard hears of it when it can.
++export async function save({ name, pic, on }) {
++  set('tt.player', { name, pic, on, sent: player()?.sent });
++  while (busy) await busy.catch(() => {});
++  await sync();
+ }
+ 
+ // The best players, and where this phone's player stands if that is further down
+diff --git a/js/link.js b/js/link.js
+index e2ba8df..688eca2 100644
+--- a/js/link.js
++++ b/js/link.js
+@@ -49,6 +49,8 @@ function game(io, e) {
+   if (e ? e.c : io.more()) out.c = pair((c) => one(io, WORN, e?.c[c] ?? null));
+   // each player's trophies and games played, the same way: after all that older versions know of
+   if (e ? e.t && e.c : out.c && io.more()) out.t = pair((c) => { const t = e?.t[c]; return io(+!!t, 2) ? [io(t?.[0], 65536), io(t?.[1], 11)] : null; });
++  // and their avatars (js/avatar.js)
++  if (e ? e.a && e.t && e.c : out.t && io.more()) out.a = pair((c) => { const p = e?.a[c]; return io(+(p != null), 2) ? io(p, 512) : null; });
+   return out;
+ }
+ 
+diff --git a/js/msg.js b/js/msg.js
+index 7f300a3..b9b1abd 100644
+--- a/js/msg.js
++++ b/js/msg.js
+@@ -43,7 +43,7 @@ function slim(state) {
+ // The data is packed small (js/link.js). A game that does not fit that is sent in full, letters and digits only:
+ // "9", its length (three base-36 digits), then the data with - _ Q written as Q0 Q1 Q2.
+ export async function linkFor(game, fromColor, page = 'turn.html') {
+-  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: game.state, w: linkTally(game), ...(game.colours ? { c: { red: null, blue: null, ...game.colours }, ...(game.tr ? { t: { red: null, blue: null, ...game.tr } } : {}) } : {}) };
++  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: game.state, w: linkTally(game), ...(game.colours ? { c: { red: null, blue: null, ...game.colours }, ...(game.tr || game.av ? { t: { red: null, blue: null, ...game.tr } } : {}), ...(game.av ? { a: { red: null, blue: null, ...game.av } } : {}) } : {}) };
+   const to = new URL(`./${page}`, location.href.split(/[?#]/)[0]), small = pack(env);
+   if (small) return `${to}#${small}`;
+   const data = (await encode({ ...env, s: slim(game.state) })).replace(/[-_Q]/g, (c) => `Q${'-_Q'.indexOf(c)}`);
+@@ -140,6 +140,14 @@ export function catchUp(g, w) {
+   });
+ }
+ 
++// The names and avatars in a game: `mine` { name, pic } as they are now, and the friend's from the link just opened
++export function wear(g, mine, sent) {
++  const op = g.myColor === 'red' ? 'blue' : 'red', av = { ...g.av };
++  if (Number.isInteger(sent?.[op])) av[op] = sent[op];
++  if (mine) { g.names[g.myColor] = mine.name; av[g.myColor] = mine.pic; }
++  if (av.red != null || av.blue != null) g.av = av;
++}
++
+ export const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+ 
+ // How far along a copy of the game is (links are always sent at the end of a turn).
+diff --git a/js/troops.js b/js/troops.js
+index 8eea4dc..00015c2 100644
+--- a/js/troops.js
++++ b/js/troops.js
+@@ -1,5 +1,5 @@
+ import { LOOKS, slot, fileFor } from './looks.js';
+-import { dressed } from './army.js';
++import { dressed, inColour } from './army.js';
+ 
+ // Original toy characters. All art is inline SVG (viewBox 0 0 100 100), tinted by team.
+ export const TEAM = {
+@@ -66,6 +66,7 @@ const CARD_ART = {
+ // Path of a look's still card picture for this team, or null when it has none.
+ const artSrc = (type, color) => CARD_ART[slot(type).look]?.[color] || null;
+ export const cardArtSrc = (type, color = 'red') => dressed(artSrc(type, color));
++export const avatarSrc = (type, c) => inColour(artSrc(type, 'red'), artSrc(type, 'blue'), c);
+ 
+ // The same picture painted on the card's board (tools/render/painted.py, then toon.py 1): hand cards and discards
+ export const paintedSrc = (type, color = 'red') => dressed(artSrc(type, color)?.replace('.webp', '-toon2.webp') || null);
+diff --git a/sw.js b/sw.js
+index 8b65266..9f6c099 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,11 +1,11 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v429';
++const VERSION = 'tt-v430';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+   'js/app.js', 'js/models.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/army.js', 'js/armies.js', 'js/game.js', 'js/net.js', 'js/config.js',
+-  'js/msg.js', 'js/trophies.js', 'js/leaders.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
++  'js/msg.js', 'js/trophies.js', 'js/leaders.js', 'js/avatar.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+   'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box2.webp', 'assets/ui/hud-rim.webp', 'assets/ui/trophy.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/slim-mid.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/level-cards.webp', 'assets/ui/level-wear.webp', 'assets/cards/robot4-purple-toon2.webp', 'assets/cards/capn-brown-toon2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
+diff --git a/tests/engine.test.mjs b/tests/engine.test.mjs
+index 1fa948d..0c3c328 100644
+--- a/tests/engine.test.mjs
++++ b/tests/engine.test.mjs
+@@ -8,6 +8,7 @@ import { lay } from '../js/board.js';
+ import * as Msg from '../js/msg.js';
+ import { pack, unpack } from '../js/link.js';
+ import * as T from '../js/trophies.js';
++import * as Avatar from '../js/avatar.js';
+ import { lastTurn } from '../js/replay.js';
+ import { makeRound, flight, PATHS } from '../js/show.js';
+ import { botTurnActions, expertAction } from '../js/bot.js';
+@@ -440,6 +441,9 @@ test('trophies go with the link and are won and lost by the same two counts', ()
+   const env = { v: 1, id: 'abc', n: { red: 'A', blue: 'B' }, f: 'red', s: E.newGame({ mapId: 'fort2d' }), c: { red: 'red', blue: null } };
+   for (const t of [{ red: [1016, 3], blue: null }, { red: [100, 0], blue: [2430, 10] }]) assert.deepEqual(unpack(pack({ ...env, t })).t, t);
+   assert.equal(unpack(pack(env)).t, undefined);
++  for (const a of [{ red: 0, blue: null }, { red: 399, blue: 16 }]) assert.deepEqual(unpack(pack({ ...env, t: { red: null, blue: null }, a })).a, a);
++  for (let p = 0; p <= Avatar.LAST; p++) assert.equal(Avatar.pack(Avatar.unpack(p)), p < 16 ? 16 + (p % 8) + 56 * (p >> 3) : p);
++  assert.equal(Avatar.LAST, 399);
+   for (const [a, b, up, down] of [[1000, 1000, 16, 16], [1000, 1200, 24, 8], [1000, 800, 8, 24]]) {
+     set(a); assert.deepEqual(T.settleFriend('w', [a, 10], [b, 10], true), { n: a + up, d: up }); assert.equal(T.settleFriend('w', [a, 10], [b, 10], true).n, a + up); assert.equal(T.total(), a + up);
+     set(a); assert.equal(T.settleFriend('l', [a, 10], [b, 10], false).d, -down);
