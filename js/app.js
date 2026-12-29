@@ -19,7 +19,7 @@ import * as Net from './net.js';
 import * as Msg from './msg.js';
 import * as Names from './names.js';
 import * as Abil from './abilities.js';
-import { icon, modeIcon } from './icons.js';
+import { icon, modeIcon, SWORDS, TARGET } from './icons.js';
 import { sfx, isMuted, setMuted } from './sfx.js';
 
 const app = document.getElementById('app');
@@ -239,7 +239,8 @@ function home() {
     const open = saved[mode] && saved[mode].state.phase !== 'over';
     el.querySelector('.hm-play').innerHTML = `
       <div class="hm-opt">${mode === 'bot' ? levelHTML() : mode === 'msg' ? (waiting.length ? `<button class="btn small ${turns ? '' : 'ghosty'}" data-nav="msg">${turns ? `Your move in ${turns} game${turns > 1 ? 's' : ''}` : 'Your games'}</button>` : 'Take turns with a friend over iMessage') : mode === 'local' ? 'Two players on one phone' : 'Play live with a code'}</div>
-      <div class="pair"><button class="btn go big" data-act="start">${mode === 'msg' ? `${icon('chat')}Send Challenge` : mode === 'online' ? 'Go Online' : 'Battle!'}</button>
+      <div class="pair${mode === 'bot' && botLevel() === 'coach' ? ' coached' : ''}"><button class="btn go big war" data-act="start">${mode === 'msg' ? `${icon('chat')}Send Challenge` : mode === 'online' ? 'Go Online' : `${SWORDS}Battle!`}</button>
+        ${mode === 'bot' ? `<button class="btn big drill" data-act="practice">${TARGET}<span>Practice</span></button>` : ''}
         ${open ? `<button class="btn big resume" data-nav="${mode}-resume">${icon('play')}<span>Resume</span></button>` : ''}</div>`;
   };
   named(); draw(); lay(); go(at, false); settle();
@@ -253,11 +254,11 @@ function home() {
     const hit = (sel) => ev.target.closest(sel), tab = hit('.hm-tab'), arrow = hit('.hm-arrow'), slide = hit('.hm-slide') || (hit('.hm-hint') && slides[at]);
     if (hit('.hm-die')) { roll(); return; } if (rolling && !tab) return;
     if (tab) { if (!dragged || !ev.detail) choose(tabs.indexOf(tab)); dragged = false; } else if (arrow) { sfx('tap'); go(at + +arrow.dataset.step); } else if (slide && +slide.dataset.i !== at) go(+slide.dataset.i);
-    else if (slide) { sfx('tap'); store.set('tt.lists', Math.min(3, (store.get('tt.lists') || 0) + 1)); hint(); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('.level-pick button')) setLevel(ev);
-    else if (hit('[data-act=start]')) {
+    else if (slide) { sfx('tap'); store.set('tt.lists', Math.min(3, (store.get('tt.lists') || 0) + 1)); hint(); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('.level-pick button')) { setLevel(ev); el.querySelector('.pair').classList.toggle('coached', botLevel() === 'coach'); } // (a game with the Coach is practice as it is)
+    else if (hit('[data-act=start], [data-act=practice]')) {
       sfx('tap'); if (mode === 'online') { lobby(); return; }
       const id = choices[at] === 'random' ? anyMap() : choices[at];
-      if (mode === 'bot') setupBot(id); else if (mode === 'local') setupLocal(id); else newMsgGame(id, 'home');
+      if (mode === 'bot') setupBot(id, botLevel(), !!hit('[data-act=practice]')); else if (mode === 'local') setupLocal(id); else newMsgGame(id, 'home');
     }
   });
 }
@@ -382,20 +383,20 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
 
 // --------------------------------------------------------------- offline games
 const BOT_FACE = (level) => { const tone = Avatar.TONES.indexOf(ARMY[level]); return Avatar.pack({ toy: BOTS[level][1], tone, ground: { coach: 7, easy: 2, medium: 1, hard: 0, expert: 3, master: 4 }[level] }); };
-// The bot is chosen; now your own colour, without the bot's.
-function setupBot(mapId, level = botLevel()) {
-  callArmy(ARMY[level]); callArmy(colourFor([ARMY[level]]), true); const stake = Trophies.stakes(level), p = Leaders.player();
+// The bot is chosen; now your own colour, without the bot's. `practice`: no trophies are won or lost.
+function setupBot(mapId, level = botLevel(), practice = false) {
+  callArmy(ARMY[level]); callArmy(colourFor([ARMY[level]]), true); const rated = Trophies.stakes(level), stake = practice ? null : rated, p = Leaders.player();
   const el = screen(`
     <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[mapId].name)}</h2></header>
     <form class="form">
-      ${stake ? `<div class="versus"><button type="button" data-act="player" aria-label="${p ? `${esc(p.name)}: change your player` : 'Make your player'}">${face(p?.pic ?? Avatar.FIRST, p ? '' : 'blank')}<span>${p ? esc(p.name) : 'Make your player'}</span>${cups(Trophies.total())}</button><b>VS</b><div>${face(BOT_FACE(level))}<span>${BOTS[level][0]} Bot</span>${cups(Trophies.BOT_TROPHIES[level])}</div></div>
-      <div class="stakes"><span class="up">Win +${stake.win}${CUP}</span><span class="down">Lose −${-stake.lose}${CUP}</span></div>` : '<h3>You vs the Coach</h3>'}
+      ${rated ? `<div class="versus"><button type="button" data-act="player" aria-label="${p ? `${esc(p.name)}: change your player` : 'Make your player'}">${face(p?.pic ?? Avatar.FIRST, p ? '' : 'blank')}<span>${p ? esc(p.name) : 'Make your player'}</span>${practice ? '' : cups(Trophies.total())}</button><b>VS</b><div>${face(BOT_FACE(level))}<span>${BOTS[level][0]} Bot</span>${practice ? '' : cups(Trophies.BOT_TROPHIES[level])}</div></div>
+      <div class="stakes">${stake ? `<span class="up">Win +${stake.win}${CUP}</span><span class="down">Lose −${-stake.lose}${CUP}</span>` : '<span>Practice: no trophies won or lost</span>'}</div>` : '<h3>You vs the Coach</h3>'}
       <div class="mine"><b>Your army</b>${colourHTML([ARMY[level]])}</div>
-      <button class="btn go big" data-act="fight">Battle!</button>
+      ${practice && rated ? `<button class="btn big drill" data-act="fight">${TARGET}Practice</button>` : `<button class="btn go big war" data-act="fight">${SWORDS}Battle!</button>`}
     </form>`);
-  el.addEventListener('click', (ev) => { if (ev.target.closest('[data-act=player]')) { sfx('tap'); playerScreen(() => setupBot(mapId, level)); } else setColour(ev); });
+  el.addEventListener('click', (ev) => { if (ev.target.closest('[data-act=player]')) { sfx('tap'); playerScreen(() => setupBot(mapId, level, practice)); } else setColour(ev); });
   el.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); sfx('tap');
-    const old = store.get('tt.bot'), go = () => startBot(mapId, level);
+    const old = store.get('tt.bot'), go = () => startBot(mapId, level, practice);
     if (!old?.stake || old.gain || old.state.phase === 'over' || !old.moved) return go();
     ask({ title: 'Give up your other game?', text: `You have a game going against ${esc(old.names[E.other(old.human)])}. Starting a new one counts as a loss: −${-old.stake.lose}\u00a0trophies.`, yes: 'Give it up', no: 'Go back', danger: true })
       .then((yes) => { if (yes) { old.state = forfeit(old.state, old.human); saveBot(old); go(); } });
@@ -404,11 +405,11 @@ function setupBot(mapId, level = botLevel()) {
 
 const saveBot = (g) => { if (g.stake && !g.gain && g.state.phase === 'over') g.gain = Trophies.settleBot(g.id, g.stake, g.state.winner === g.human); store.set('tt.bot', g); };
 
-function startBot(mapId, level = botLevel()) {
+function startBot(mapId, level = botLevel(), practice = false) {
   const mine = colourFor([ARMY[level]]), human = sideOf(mine, ARMY[level]);
   const state = E.newGame({ mapId });
   const names = { [human]: 'You', [E.other(human)]: level === 'coach' ? 'Coach' : `${BOTS[level][0]} Bot` };
-  const g = { state, names, human, level, colours: { [human]: mine, [E.other(human)]: ARMY[level] }, start: state, acts: [], id: Msg.newId(), stake: Trophies.stakes(level) }; // (the first deal and every move: enough to play it all again, see js/review.js)
+  const g = { state, names, human, level, colours: { [human]: mine, [E.other(human)]: ARMY[level] }, start: state, acts: [], id: Msg.newId(), stake: practice ? null : Trophies.stakes(level), practice }; // (the first deal and every move: enough to play it all again, see js/review.js)
   callArmy(ARMY[level]); callArmy(mine, true);
   if (level === 'coach') g.strength = STRENGTHS.includes(store.get('tt.coach')) ? store.get('tt.coach') : 'easy'; // (it plays harder after you win, easier after you lose)
   saveBot(g);
@@ -421,7 +422,7 @@ function playBot(g) {
   app.innerHTML = '<div class="screen game-screen"></div>';
   let turn = []; // what you have done this turn; kept with the game once the turn is over
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, mode: 'bot', avatars: { [g.human]: mine?.pic, [E.other(g.human)]: BOT_FACE(levelOf(g.level)) }, gain: () => g.gain, coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
+    state: g.state, names: g.names, mode: 'bot', avatars: { [g.human]: mine?.pic, [E.other(g.human)]: BOT_FACE(levelOf(g.level)) }, gain: () => g.gain, practice: g.practice, coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
     get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save, close: () => playBot(g) }); } : null; }, // (asked at the end: a new game has no moves yet)
     onCommit: (s, v) => {
       const was = g.state, mine = turn; g.state = s; g.moved = true; g.acts?.push(...turn); turn = []; save();
@@ -429,7 +430,7 @@ function playBot(g) {
     },
     onExit: leaveGame,
     onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, g.human); saveBot(g); v.setState(g.state); } }),
-    onRematch: () => mapPicker('Rematch: choose a map', (id) => setupBot(id), { levelPick: true }),
+    onRematch: () => mapPicker('Rematch: choose a map', (id) => setupBot(id, botLevel(), !!g.practice), { levelPick: true }),
   });
   view.coach = coach;
   if (coach && g.acts.length === 0) { coach.hello(view); setTimeout(() => { if (view?.coach === coach) runBot(view, g); }, g.state.current === g.human ? 0 : 4600); return; }
@@ -1218,7 +1219,7 @@ function rulesHTML(map = null) {
     <h3>Goal</h3>
     <p>Win instantly by <b>placing a Troop on the enemy H.Q.</b> or by <b>reaching the map's medal objective</b>. If a player can neither draw nor place on their turn, the game ends: most medals wins, and a tie goes against the player who couldn't act.</p>
     <h3>Trophies</h3>
-    <p>Everyone starts with 1,000. Win to earn more, lose and some go. Beating someone with more trophies than you earns more. Games against bots count for half, your first 10 games count double, and games with the Coach or on one phone don't count.</p>
+    <p>Everyone starts with 1,000. Win to earn more, lose and some go. Beating someone with more trophies than you earns more. Games against bots count for half, your first 10 games count double, and practice games, games with the Coach and games on one phone don't count.</p>
     <p>Tap your trophies on the main menu to see the leaderboard. Your name and character there are the same in every game; change them in Settings.</p>
     <h3>Setup</h3>
     <p>Each player has 24 Troops (3 copies of strengths 1–7 and the ★ joker). 4 random Troops are removed unseen. The first player starts with 3 Troops on their rack, the other with 4.</p>

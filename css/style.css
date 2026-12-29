@@ -186,6 +186,25 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .pair > .big { flex: 1; width: auto; min-width: 0; }
 .pair > .resume { flex: none; flex-direction: column; gap: 3px; padding: 6px 16px; font-size: 16px; border-radius: 18px; }
 .resume .ico { width: 21px; height: 21px; }
+/* Battle: gold rim like the bars above and below, a sheen on top, and two swords that strike each other now and then. Practice: the same in night blue */
+.btn.war, .btn.drill, .pair:has(.war) > .resume { position: relative; isolation: isolate; border-radius: 20px; font-family: 'Lilita One', sans-serif; font-weight: 400; letter-spacing: .3px; color: #fff; text-shadow: 0 2px 0 var(--ink), 0 0 6px var(--ink); background: radial-gradient(90% 90% at 50% 112%, var(--glow), #0000 70%), linear-gradient(var(--a), var(--b) 58%, var(--c)); box-shadow: 0 0 0 2px #f2bd52, 0 0 0 3.5px #2a0f02, inset 0 2px 1px #ffffffa0, inset 0 -5px 0 var(--foot), 0 8px 14px -2px #000a; }
+.btn.war { --a: #ffd95e; --b: #f3a21c; --c: #d97c0e; --glow: #fff09a96; --foot: #944b06; --ink: #6b3202; }
+.btn.drill { --a: #4a7fd8; --b: #274f9f; --c: #1c3b80; --glow: #7fc4ff66; --foot: #122a60; --ink: #0c1f4a; }
+.btn.war::before, .btn.drill::before, .pair:has(.war) > .resume::before { content: ''; position: absolute; z-index: -1; inset: 4px 6px 52%; border-radius: 15px 15px 40% 40% / 15px 15px 30% 30%; background: linear-gradient(#ffffff6b, #ffffff14); pointer-events: none; }
+.clash { flex: none; width: 60px; height: 60px; margin: -9px 0 -9px -10px; overflow: visible; filter: drop-shadow(0 2px 1.5px #0007); }
+.clash g { transform-box: view-box; transform-origin: 50% 54%; } .clash .l { transform: rotate(-44deg); } .clash .r { transform: rotate(44deg); }
+.clash .hit { transform-box: view-box; transform-origin: 50% 34%; transform: scale(.46); }
+.clash .l { animation: clashL 6s .5s infinite; } .clash .r { animation: clashR 6s .5s infinite; } .clash .hit { animation: clashHit 6s .5s infinite; }
+@keyframes clashL { 0%, 11%, 100% { transform: rotate(-44deg); } 3.500% { transform: translate(-5px, 1px) rotate(-74deg); animation-timing-function: cubic-bezier(.6, 0, 1, .6); } 5.500% { transform: rotate(-38deg); } 7.500% { transform: translate(-1.500px, 0) rotate(-50deg); } }
+@keyframes clashR { 0%, 11%, 100% { transform: rotate(44deg); } 3.500% { transform: translate(5px, 1px) rotate(74deg); animation-timing-function: cubic-bezier(.6, 0, 1, .6); } 5.500% { transform: rotate(38deg); } 7.500% { transform: translate(1.500px, 0) rotate(50deg); } }
+@keyframes clashHit { 0%, 11%, 100% { transform: scale(.46); opacity: 1; } 2%, 5% { transform: scale(.1); opacity: 0; } 6.500% { transform: scale(1.05) rotate(12deg); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .clash * { animation: none !important; } }
+.target { flex: none; width: 34px; height: 34px; filter: drop-shadow(0 2px 1.5px #0007); }
+.pair > .drill { flex: none; flex-direction: column; gap: 1px; padding: 5px 13px 8px; font-size: 16px; line-height: 1; border-radius: 20px; } .pair.coached > .drill { display: none; }
+.pair:has(.war) > .resume { --a: #6fe06a; --b: #27a84a; --c: #178a3c; --glow: #b9ff8f8c; --foot: #0b5a25; --ink: #0a4a1e; } .pair:has(.war) > .resume .ico { filter: drop-shadow(0 2px 0 var(--ink)); }
+@media (max-width: 350px) { .pair:has(.drill):has(.resume):not(.coached) > .war { flex-direction: column; gap: 1px; font-size: 17px !important; } .pair:has(.drill):has(.resume):not(.coached) > .war .clash { margin: -8px 0 -6px !important; } }
+.form .drill { min-height: 58px; font-size: 24px; } .form .war { font-size: 25px; }
+@media (max-width: 420px) { .pair:has(.resume):not(.coached) > .drill { padding-inline: 8px; } .pair:has(.drill):has(.resume):not(.coached) { gap: 9px; } .pair:has(.drill):has(.resume):not(.coached) > .war { font-size: 21px; gap: 4px; padding-inline: 6px; } .pair:has(.drill):has(.resume):not(.coached) > .war .clash { width: 44px; height: 44px; margin-left: -2px; } }
 /* the kinds of game: a clear glass tray over the scenery, with a piece of glass on the chosen one; the colour is in the pictures */
 .home > .hm-tabs { position: relative; z-index: 6; display: flex; height: 84px; margin: 0 14px calc(max(var(--safe-b), 10px) + 4px); padding: 7px; border-radius: 28px; touch-action: none; cursor: pointer;
   background: linear-gradient(#ffffff38, #ffffff0a 45%, #ffffff14), #1d120c80; -webkit-backdrop-filter: blur(9px) saturate(1.5); backdrop-filter: blur(9px) saturate(1.5);
@@ -1191,7 +1210,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .wet .ripple { left: -18%; top: 46%; width: 136%; height: 74%; }
 .flow .wet .ripple s { position: absolute; inset: 0; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, #0000 62%, #dffbff00 66%, #e9fdffcc 78%, #dffbff00 90%); animation: ripple 5s linear infinite; }
 .flow .wet .ripple s + s { animation-delay: -2.5s; }
-@keyframes ripple { 0% { opacity: 0; transform: scale(.62); } 18% { opacity: .75; } 100% { opacity: 0; transform: scale(1.3); } }
+@keyframes ripple { 0% { opacity: 0; transform: scale(.46); } 18% { opacity: .75; } 100% { opacity: 0; transform: scale(1.3); } }
 /* the submarine: one way, a rest, and back lower down */
 .wet .dive { opacity: 0; animation: diveGo 64s linear infinite; }
 .wet .dive.back { animation-name: diveBack; }
