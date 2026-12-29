@@ -127,6 +127,17 @@ const running = navigator.serviceWorker && location.protocol !== 'file:' ? new P
 }) : null;
 let lastMode = 'bot'; // the kind of game chosen on the home screen: vs Bot whenever the app is opened or a game is left
 const leaveGame = () => { lastMode = 'bot'; home(); };
+// A move has gone off to a friend: back to the menu, with a note there that leads to the board. It stays until another game is opened.
+const SENT = 'tt.sent';
+const afterSending = (v, g, invite) => setTimeout(() => {
+  if (v !== view || v.root.querySelector('.sheet, .overlay') || document.querySelector('.modal')) return; // (doing something else by now)
+  sessionStorage.setItem(SENT, JSON.stringify({ id: g.id, invite })); leaveGame(); app.querySelector('.home')?.classList.add('came');
+}, 1300);
+const sentHTML = () => {
+  const n = JSON.parse(sessionStorage.getItem(SENT) || 'null'), g = n && Msg.get(n.id); if (!g || g.state.phase === 'over' || g.state.current === g.myColor) return '';
+  const who = g.names[E.other(g.myColor)];
+  return `<div class="hm-sent" role="status"><span><b>${n.invite ? 'Game' : 'Move'} sent!</b><em>${who === 'Friend' ? 'Their turn' : `${esc(who)}'s turn`}</em></span><button data-nav="sent" aria-label="See the board">Board</button></div>`;
+};
 function home() {
   if (updateReady) return reloadNew();
   const online = !!Net.getConfig(), saved = { bot: store.get('tt.bot'), local: store.get('tt.local') }, choices = ['random', ...MAP_LIST.map((m) => m.id)];
@@ -139,7 +150,7 @@ function home() {
     <div class="hm-stage">
       <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${ART[id] || id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${ART[id] || id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
       <button class="icon-btn hm-arrow prev" data-step="-1" aria-label="Previous map">${icon('back')}</button><button class="icon-btn hm-arrow next" data-step="1" aria-label="Next map">${icon('back')}</button>
-      <button class="hm-cups" data-nav="leaders" aria-label="${Trophies.total()} trophies. See the leaderboard">${face(Leaders.player()?.pic ?? Avatar.FIRST, Leaders.player() ? '' : 'blank')}<span><b>${esc(Leaders.player()?.name || 'Trophies')}</b><em>${Trophies.show(Trophies.total())}</em></span><i>${CUP}</i></button>
+      <button class="hm-cups" data-nav="leaders" aria-label="${Trophies.total()} trophies. See the leaderboard">${face(Leaders.player()?.pic ?? Avatar.FIRST, Leaders.player() ? '' : 'blank')}<span><b>${esc(Leaders.player()?.name || 'Trophies')}</b><em>${Trophies.show(Trophies.total())}</em></span><i>${CUP}</i></button>${sentHTML()}
       <button class="hm-hint" aria-label="See the full list of maps"><span>Swipe or tap to see all maps</span><span>Tap to see all maps</span><span>Swipe between maps</span><i class="hm-dots">${choices.map(() => '<b></b>').join('')}</i></button>
     </div>
     <div class="hm-name"><h2 aria-live="polite"></h2><button class="hm-die" aria-label="Roll the die for a map"><i><img src="assets/ui/die.webp" alt="" draggable="false"></i></button></div>
@@ -417,6 +428,7 @@ function startBot(mapId, level = botLevel(), practice = false) {
 }
 
 function playBot(g) {
+  sessionStorage.removeItem(SENT);
   const mine = Leaders.player(); g.names[g.human] = mine?.name || 'You';
   cleanup(); const save = () => saveBot(g), coach = g.level === 'coach' ? makeCoach(g, { ask: (i, msg) => askCrew(i, msg), save }) : null;
   app.innerHTML = '<div class="screen game-screen"></div>';
@@ -540,6 +552,7 @@ function setupLocal(mapId) {
 }
 
 function playLocal(g, fresh = false) {
+  sessionStorage.removeItem(SENT);
   cleanup();
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
@@ -629,7 +642,7 @@ function createMsgGame(mapId, name) {
 }
 
 function playMsg(g, { invite = false, send = invite, celebrate = false, arrive = false } = {}) {
-  cleanup(); Msg.wear(g, Leaders.player()); Msg.save(g);
+  cleanup(); sessionStorage.removeItem(SENT); Msg.wear(g, Leaders.player()); Msg.save(g);
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
     state: g.state, names: g.names, colours: g.colours, avatars: g.av, mode: 'msg', myColor: g.myColor, celebrate, arrive, tally: () => Msg.tally(g), trophies: () => g.tr?.[E.other(g.myColor)]?.[0], gain: () => g.gain,
@@ -676,7 +689,8 @@ function sendSheet(v, g, invite = false) {
     const url = await Msg.linkFor(g, g.myColor, over ? 'end.html' : opp === 'Friend' ? 'new.html' : 'turn.html'); // (still 'Friend' = they have not answered yet)
     // Only the link: Messages turns any words sent with it into a second bubble, and its preview says what it is.
     if (a === 'msg-send' && navigator.share) {
-      try { await navigator.share({ url }); v.closeSheet(); } catch { /* cancelled */ }
+      try { await navigator.share({ url }); } catch { return; } // (cancelled)
+      v.closeSheet(); if (!over) afterSending(v, g, invite); // (after the last move you stay with the result, and Rematch)
       return;
     }
     try { await navigator.clipboard.writeText(url); toast('Link copied. Paste it into Messages.'); } catch { prompt('Copy this link and send it:', url); }
@@ -1257,6 +1271,7 @@ app.addEventListener('click', (ev) => {
   if (to === 'home') home();
   else if (to === 'online') lobby();
   else if (to === 'msg') msgHome();
+  else if (to === 'sent') playMsg(Msg.get(JSON.parse(sessionStorage.getItem(SENT)).id));
   else if (to === 'bot-resume') playBot(store.get('tt.bot'));
   else if (to === 'local-resume') playLocal(store.get('tt.local'));
   else if (to === 'leaders') leaders();
