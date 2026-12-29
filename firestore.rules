@@ -1,6 +1,27 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // the leaderboard (the only part needed unless online play is set up)
+    match /players/{id} {
+      function ok(d) {
+        return request.auth != null && request.auth.uid == id
+          && d.keys().hasOnly(['name', 'pic', 'n', 'g', 'at'])
+          && d.keys().hasAll(['name', 'pic', 'n', 'g', 'at'])
+          && d.name is string && d.name.size() >= 1 && d.name.size() <= 16
+          && d.pic is int && d.pic >= 0 && d.pic <= 15
+          && d.n is int && d.n >= 100 && d.n <= 4000
+          && d.g is int && d.g >= 0
+          && d.at == request.time;
+      }
+      allow read: if true;
+      allow create: if ok(request.resource.data)
+        && request.resource.data.n <= 1000 + 64 * request.resource.data.g;
+      allow update: if ok(request.resource.data)
+        && request.resource.data.g >= resource.data.g
+        && request.resource.data.g <= resource.data.g + 100
+        && request.resource.data.n <= resource.data.n + 64 * (request.resource.data.g - resource.data.g);
+      allow delete: if request.auth != null && request.auth.uid == id;
+    }
     match /users/{uid} {
       allow read: if request.auth != null;
       allow write: if request.auth != null && request.auth.uid == uid;

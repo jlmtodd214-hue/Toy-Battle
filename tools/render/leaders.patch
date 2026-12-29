@@ -1,0 +1,271 @@
+diff --git a/css/style.css b/css/style.css
+index e76a8e5..9e59949 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -128,9 +128,22 @@ h1, h2, h3, h4 { text-wrap: balance; }
+ .hm-goal .medal-ico { width: 25px; height: 25px; } .hm-goal.none { opacity: 0; }
+ /* trophies */
+ .cups { display: inline-flex; align-items: center; gap: 5px; flex: none; font: 800 15px/1 Nunito, sans-serif; color: #fff; text-shadow: 0 1px 2px #000a; } .cups img { width: auto; height: 20px; filter: drop-shadow(0 1px 1px #0007); }
+-.hm-cups { position: absolute; z-index: 3; left: 9px; top: 1px; gap: 7px; height: 36px; padding: 0 13px 0 8px; border-radius: 18px; pointer-events: none; font-size: 19px;
++.hm-cups { position: absolute; z-index: 3; left: 9px; top: 1px; gap: 7px; height: 36px; padding: 0 13px 0 8px; border: 0; border-radius: 18px; cursor: pointer; font-size: 19px;
+   background: radial-gradient(80% 55% at 50% 104%, #ffffff47, #fff0), linear-gradient(#ffffff33, #ffffff14), #1b1c5c33; -webkit-backdrop-filter: blur(6px) saturate(1.4); backdrop-filter: blur(6px) saturate(1.4);
+   box-shadow: inset 0 0 0 1px #ffffff66, inset 0 1.5px 1.5px #ffffffb8, inset 0 -1.5px 2px #ffffff47, 0 3px 8px #0005; } .hm-cups img { height: 26px; }
++/* leaderboard: the champion on gold, everyone else on the velvet */
++.lb { padding: 14px 12px; border-radius: 22px; background: radial-gradient(130% 70% at 50% 0, #ff5a4a3d, #0000 60%), linear-gradient(#0002, #0005), url(../assets/ui/menu-velvet.webp) 0 0 / 220px; box-shadow: 0 0 0 2px #e0a23c, 0 0 0 4px #3a1604, inset 0 6px 16px #0009; margin: 10px 0 8px; }
++.lb-wait { min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; font-weight: 800; } .lb-wait p { margin: 0; }
++.lb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 19px/1.2 'Lilita One', sans-serif; color: #fff2d8; text-shadow: 0 1.5px 2px #0009; } .lb .cups { font-size: 18px; } .lb .cups img { height: 22px; }
++.lb-first { display: flex; align-items: center; gap: 6px; height: 96px; margin-bottom: 10px; padding: 0 14px 0 4px; border-radius: 18px; background: radial-gradient(circle at 24% 45%, #fff3a8, #ffcb45 34%, #d9870e); box-shadow: inset 0 2px 0 #fff9, 0 0 0 2px #6b3500, 0 5px 12px #0008; color: #552800; }
++.lb-first > img { flex: none; width: 112px; height: 116px; margin-top: -22px; object-fit: contain; filter: drop-shadow(0 5px 5px #0006); } .lb-first > div { flex: 1; min-width: 0; } .lb-first small { display: block; margin-bottom: 4px; font: 800 13px/1 Nunito, sans-serif; color: #7a3c00; }
++.lb-first .lb-name { display: block; font-size: 22px; color: #552800; text-shadow: 0 1px 0 #ffe9b0; } .lb-first .cups { font-size: 22px; color: #552800; text-shadow: 0 1px 0 #ffe9b0; } .lb-first .cups img { height: 29px; } .lb-first.me { box-shadow: inset 0 2px 0 #fff9, 0 0 0 2px #6b3500, 0 0 0 4.5px #fff0a8, 0 5px 12px #0008; }
++.lb-row { display: flex; align-items: center; gap: 11px; height: 49px; margin-top: 6px; padding: 0 15px 0 10px; border-radius: 14px; background: #0004; } .lb-row .lb-name { flex: 1; } .lb-rank { flex: none; min-width: 28px; text-align: center; font: 400 19px 'Lilita One', sans-serif; color: #ffd98a; text-shadow: 0 1px 2px #000a; }
++.lb-row.me { background: linear-gradient(#ffd34d44, #ffb93522); box-shadow: inset 0 0 0 2px #ffd34d; } .lb .me { cursor: pointer; }
++@media (max-width: 365px) { .lb { padding: 12px 8px; margin-inline: -4px; } .lb-row { gap: 8px; padding: 0 10px 0 4px; } .lb-row .lb-name { font-size: 17px; } .lb .cups { gap: 3px; font-size: 16px; } .lb .cups img { height: 18px; } .lb-first > img { width: 84px; height: 100px; margin-top: -10px; } .lb-first small { white-space: nowrap; } .lb-first .lb-name, .lb-first .cups { font-size: 18px; } .lb-first .cups img { height: 22px; } }
++.lb-foot { position: sticky; z-index: 2; bottom: -10px; margin-top: 12px; } .lb-foot .btn { width: 100%; } .lb-foot .lb-row { background: linear-gradient(#9a5a1a, #6b330d); box-shadow: inset 0 0 0 2px #ffd34d, 0 0 0 2px #2a0f02, 0 -4px 14px #000a; }
++.face { flex: none; display: block; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; background: #b3262e; box-shadow: 0 0 0 2px #f0ae2e, 0 0 0 3px #2a0f02; } .face.blue { background: #2463b8; } .face img { display: block; width: 155%; margin: -5% 0 0 -24%; }
++.faces { display: grid; grid-template-columns: repeat(8, 1fr); grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: 11px 7px; } .form .faces label { display: block; position: relative; cursor: pointer; } .faces .face { width: 100%; height: auto; aspect-ratio: 1; } .form .faces input { position: absolute; inset: 0; opacity: 0; width: auto; padding: 0; } .faces input:checked + .face { box-shadow: 0 0 0 2px #2a0f02, 0 0 0 5px #ffe169, 0 0 12px 5px #ffd34d88; } .faces input:focus-visible + .face { outline: 2px solid #fff; outline-offset: 5px; }
+ .rim-name .cups { align-self: center; color: #ffe9b8; text-shadow: 0 1px 2px #2a0f02; } .rim-name .cups img { height: 19px; }
+ .versus { display: flex; align-items: center; gap: 12px; } .versus > div { flex: 1 1 0; min-width: 0; padding: 10px 6px; text-align: center; border-radius: 16px; background: #0004; box-shadow: inset 0 0 0 1.5px #ffd98a55; font: 800 15px/1.2 Nunito, sans-serif; color: #fff2d8; } .versus > b { font: 400 22px/1 'Lilita One', sans-serif; color: #ffd66b; text-shadow: 0 2px 0 #0007; }
+ .versus .cups { display: flex; justify-content: center; margin-top: 5px; font-size: 21px; } .versus .cups img { height: 26px; }
+diff --git a/js/app.js b/js/app.js
+index 2f57adf..b69fdd0 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -12,6 +12,7 @@ import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
+ import { makeCoach, FACE, STRENGTHS } from './coach.js';
+ import { BLAST, calm } from './moves.js';
+ import * as Trophies from './trophies.js';
++import * as Leaders from './leaders.js';
+ import * as Net from './net.js';
+ import * as Msg from './msg.js';
+ import * as Names from './names.js';
+@@ -131,7 +132,7 @@ function home() {
+     <div class="hm-stage">
+       <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${ART[id] || id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${ART[id] || id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
+       <button class="icon-btn hm-arrow prev" data-step="-1" aria-label="Previous map">${icon('back')}</button><button class="icon-btn hm-arrow next" data-step="1" aria-label="Next map">${icon('back')}</button>
+-      ${cups(Trophies.total(), 'hm-cups')}
++      <button class="hm-cups cups" data-nav="leaders" aria-label="${Trophies.total()} trophies. See the leaderboard">${CUP}${Trophies.show(Trophies.total())}</button>
+       <div class="hm-goal" role="img"><i class="medal-ico"></i><b></b></div>
+       <button class="hm-hint" aria-label="See the full list of maps"><span>Swipe or tap to see all maps</span><span>Tap to see all maps</span><span>Swipe between maps</span><i class="hm-dots">${choices.map(() => '<b></b>').join('')}</i></button>
+     </div>
+@@ -734,6 +735,55 @@ async function openFromLink(code) {
+   if (choose) el.addEventListener('click', setColour);
+ }
+ 
++// --------------------------------------------------------------- leaderboard
++const PICS = [...Array(8)].flatMap((_, t) => [t, t + 8]); // each character in red, then in blue
++const face = (pic) => `<span class="face ${pic > 7 ? 'blue' : ''}"><img src="${cardArtSrc(pic % 8, pic > 7 ? 'blue' : 'red')}" alt="" draggable="false"></span>`;
++async function leaders() {
++  const el = screen(`<header class="topbar">${backBtn('home')}<h2>Leaderboard</h2></header><div class="lb"><div class="lb-wait"><div class="spinner"></div></div></div>`, 'leaders'), box = el.querySelector('.lb');
++  el.addEventListener('click', (ev) => {
++    const a = ev.target.closest('[data-act]')?.dataset.act;
++    if (a) sfx('tap');
++    if (a === 'join') joinLeaders(); else if (a === 'again') leaders();
++  });
++  let got;
++  try { got = await Leaders.load(); } catch (e) { console.warn('leaderboard', e); }
++  if (!el.isConnected) return;
++  const who = (r) => (r.me ? 'You' : esc(r.name)), mine = (r) => (r.me ? 'role="button" tabindex="0" data-act="join" aria-label="You: change your name or character"' : '');
++  const line = (r) => `<div class="lb-row ${r.me ? 'me' : ''}" ${mine(r)}><b class="lb-rank">${r.rank}</b>${face(r.pic)}<span class="lb-name">${who(r)}</span>${cups(r.n)}</div>`;
++  if (!got) { box.innerHTML = '<div class="lb-wait"><p>The leaderboard didn\'t load. Check your connection.</p><button class="btn" data-act="again">Try again</button></div>'; return; }
++  const [first, ...rest] = got.rows;
++  box.innerHTML = `${first ? `<div class="lb-first ${first.me ? 'me' : ''}" ${mine(first)}><img src="${cardArtSrc(first.pic % 8, first.pic > 7 ? 'blue' : 'red')}" alt="" draggable="false"><div><small>1st place</small><span class="lb-name">${who(first)}</span></div>${cups(first.n)}</div>
++    ${rest.map(line).join('')}` : '<div class="lb-wait"><p>No one is here yet. Be the first!</p></div>'}
++    ${Leaders.me() ? (got.mine ? `<div class="lb-foot">${line(got.mine)}</div>` : '') : '<div class="lb-foot"><button class="btn go big" data-act="join">Join the leaderboard</button></div>'}`;
++}
++
++function joinLeaders() {
++  const was = Leaders.me(), pick = was?.pic ?? 7;
++  const el = screen(`
++    <header class="topbar">${backBtn('leaders')}<h2>${was ? 'Your player' : 'Join the leaderboard'}</h2></header>
++    <form class="form"><label>Player name<input name="name" maxlength="16" autocomplete="off" value="${esc(was?.name || '')}" required></label>
++      ${was ? '' : '<p class="note">Everyone who plays can see this name, so a nickname is best.</p>'}
++      <div class="faces" role="radiogroup" aria-label="Your character">${PICS.map((p) => `<label><input type="radio" name="pic" value="${p}" ${p === pick ? 'checked' : ''} aria-label="${esc(TROOPS[p % 8].name)}, ${p > 7 ? 'blue' : 'red'}">${face(p)}</label>`).join('')}</div>
++      <div class="err" role="alert"></div><button class="btn go big">${was ? 'Save' : 'Join'}</button>
++      ${was ? '<button type="button" class="btn ghosty" data-act="leave">Leave the leaderboard</button>' : ''}</form>`);
++  const go = async (btn, what) => {
++    const err = el.querySelector('.err'), say = btn.textContent;
++    btn.disabled = true; btn.innerHTML = '<i class="spin"></i>'; err.textContent = '';
++    try { await what(); if (el.isConnected) leaders(); } catch (e) { console.warn('leaderboard', e); btn.disabled = false; btn.textContent = say; err.textContent = 'That didn\'t go through. Check your connection and try again.'; }
++  };
++  el.querySelector('form').addEventListener('submit', (ev) => {
++    ev.preventDefault(); sfx('tap');
++    const f = new FormData(ev.target), name = f.get('name').trim().replace(/\s+/g, ' ');
++    if (!name) { el.querySelector('.err').textContent = 'Type a name first.'; return; }
++    go(el.querySelector('.go'), () => Leaders.join(name, +f.get('pic')));
++  });
++  el.querySelector('.faces').addEventListener('change', () => sfx('tap'));
++  el.querySelector('[data-act=leave]')?.addEventListener('click', async (ev) => {
++    const btn = ev.currentTarget; sfx('tap');
++    if (await ask({ title: 'Leave the leaderboard?', text: 'Your name comes off the list. You keep your trophies, and you can join again.', yes: 'Leave', danger: true })) go(btn, () => Leaders.leave());
++  });
++}
++
+ // --------------------------------------------------------------- online
+ async function ensureOnline() {
+   if (!Net.getConfig()) { settings(true); return false; }
+@@ -1083,6 +1133,7 @@ function rulesHTML(map = null) {
+     <p>Win instantly by <b>placing a Troop on the enemy H.Q.</b> or by <b>reaching the map's medal objective</b>. If a player can neither draw nor place on their turn, the game ends: most medals wins, and a tie goes against the player who couldn't act.</p>
+     <h3>Trophies</h3>
+     <p>Everyone starts with 1,000. Win to earn more, lose and some go. Beating someone with more trophies than you earns more. Games against bots count for half, your first 10 games count double, and games with the Coach or on one phone don't count.</p>
++    <p>Tap your trophies on the main menu to see the leaderboard.</p>
+     <h3>Setup</h3>
+     <p>Each player has 24 Troops (3 copies of strengths 1–7 and the ★ joker). 4 random Troops are removed unseen. The first player starts with 3 Troops on their rack, the other with 4.</p>
+     <h3>Your turn: do ONE</h3>
+@@ -1121,10 +1172,12 @@ app.addEventListener('click', (ev) => {
+   else if (to === 'msg') msgHome();
+   else if (to === 'bot-resume') playBot(store.get('tt.bot'));
+   else if (to === 'local-resume') playLocal(store.get('tt.local'));
++  else if (to === 'leaders') leaders();
+   else if (to === 'rules') rules();
+   else if (to === 'settings') settings();
+ });
+ 
++Leaders.sync().catch(() => {}); // anything that could not be sent before
+ // Game links: #g=... (play by message) and ?join=CODE (online invites)
+ await Promise.race([Promise.all([Names.loadNames(), Looks.loadCast(), Abil.loadAbilities()]), new Promise((r) => setTimeout(r, 2500))]);
+ const params = new URLSearchParams(location.search);
+diff --git a/js/leaders.js b/js/leaders.js
+new file mode 100644
+index 0000000..337a46e
+--- /dev/null
++++ b/js/leaders.js
+@@ -0,0 +1,97 @@
++// The live leaderboard: one row per player who joined, kept in the game's free Firebase database (rules in firestore.rules).
++// Talks to it directly, without Google's library. Nobody signs in: a phone gets its own nameless account when its player joins.
++import * as Trophies from './trophies.js';
++
++const KEY = 'AIzaSyCoROS2vOZjJ3fG3TPa5uOV4ptjVjQM8E4'; // public by design; what may be written is decided by the rules
++const ROOT = 'projects/toybox-tactics/databases/(default)/documents', DB = `https://firestore.googleapis.com/v1/${ROOT}`;
++export const SHOWN = 50;
++
++const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
++const set = (k, v) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch { /* storage full or blocked */ } };
++export const me = () => get('tt.player'); // { name, pic, sent }, once joined
++export const myId = () => get('tt.account')?.id;
++
++async function call(url, body, { method = 'POST', auth, form } = {}) {
++  const res = await fetch(url, { method, headers: { ...(body ? { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' } : {}), ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
++    body: body ? (form ? new URLSearchParams(body) : JSON.stringify(body)) : undefined, signal: AbortSignal.timeout?.(12000) });
++  const out = await res.json().catch(() => ({}));
++  if (!res.ok) { const e = new Error(out.error?.message || `Error ${res.status}`); e.status = res.status; throw e; }
++  return out;
++}
++
++async function token() {
++  let a = get('tt.account');
++  if (a && a.until > Date.now() + 60000) return a;
++  const t = a && await call(`https://securetoken.googleapis.com/v1/token?key=${KEY}`, { grant_type: 'refresh_token', refresh_token: a.refresh }, { form: true })
++    .catch((e) => { if (e.status === 400) return null; throw e; }); // (that account is gone: make a new one)
++  if (t) {
++    a = { id: t.user_id, refresh: t.refresh_token, token: t.id_token, until: Date.now() + 1000 * t.expires_in };
++  } else {
++    const t = await call(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${KEY}`, { returnSecureToken: true });
++    a = { id: t.localId, refresh: t.refreshToken, token: t.idToken, until: Date.now() + 1000 * t.expiresIn };
++  }
++  set('tt.account', a);
++  return a;
++}
++
++const row = (d) => { const f = d.fields || {}; return { id: d.name.split('/').pop(), name: String(f.name?.stringValue || '?'), pic: Math.min(15, Math.max(0, +f.pic?.integerValue || 0)), n: +f.n?.integerValue || 0, g: +f.g?.integerValue || 0 }; };
++const write = (a, { name, pic, n, g }) => call(`${DB}:commit`, { writes: [{ update: { name: `${ROOT}/players/${a.id}`, fields: { name: { stringValue: name }, pic: { integerValue: `${pic}` }, n: { integerValue: `${n}` }, g: { integerValue: `${g}` } } },
++  updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }] }, { auth: a.token });
++
++// Sends this phone's row, if anything in it changed since the last time. One at a time; what fails is sent the next time.
++let busy = null, again = false, top = null; // top: the list as last loaded { at, rows }
++export function sync() {
++  if (busy) { again = true; return busy; }
++  busy = send().finally(() => { busy = null; if (again) { again = false; sync().catch(() => {}); } });
++  return busy;
++}
++async function send() {
++  const p = me();
++  if (!p) return;
++  let c = Trophies.count();
++  const what = () => JSON.stringify([p.name, p.pic, c.n, c.g]);
++  if (p.sent === what()) return;
++  const a = await token();
++  try { await write(a, { ...p, ...c }); } catch (e) {
++    if (e.status !== 403) throw e;
++    // refused: this phone and the leaderboard disagree. The one that has seen more games is right.
++    const had = await call(`${DB}/players/${a.id}`, null, { method: 'GET' }).then(row, (x) => { if (x.status === 404) return null; throw x; });
++    if (had && had.g > c.g) { Trophies.restore(had); c = Trophies.count(); } else if (had) c = { g: Math.min(c.g, had.g + 100), n: Math.min(c.n, had.n + 64 * Math.min(100, c.g - had.g)) }; else c = { g: c.g, n: Math.min(c.n, 1000 + 64 * c.g) };
++    await write(a, { ...p, ...c });
++  }
++  const now = me();
++  if (now) set('tt.player', { ...now, sent: what() }); // (a name changed meanwhile does not match this, so it is sent too)
++  top = null;
++}
++Trophies.onChange(() => sync().catch(() => {}));
++addEventListener('online', () => sync().catch(() => {}));
++
++// Join, or change the name or picture. Throws when it could not be sent.
++export async function join(name, pic) {
++  const was = me();
++  set('tt.player', { name, pic });
++  try { while (busy) await busy.catch(() => {}); await sync(); } catch (e) { set('tt.player', was); throw e; }
++}
++export async function leave() {
++  const a = await token();
++  await call(`${DB}/players/${a.id}`, null, { method: 'DELETE', auth: a.token });
++  set('tt.player', null); top = null;
++}
++
++// The best players, and where this phone's player stands if that is further down
++export async function load() {
++  await sync().catch(() => {}); // the list still shows without it
++  if (!top || Date.now() - top.at > 30000) {
++    const out = await call(`${DB}:runQuery`, { structuredQuery: { from: [{ collectionId: 'players' }], orderBy: [{ field: { fieldPath: 'n' }, direction: 'DESCENDING' }], limit: SHOWN } });
++    top = { at: Date.now(), rows: out.filter((x) => x.document).map((x) => row(x.document)) };
++  }
++  const id = me() && myId(), rows = top.rows.map((r) => ({ ...r, me: r.id === id }));
++  rows.forEach((r, i) => { r.rank = i && rows[i - 1].n === r.n ? rows[i - 1].rank : i + 1; }); // the same trophies, the same place
++  let mine = null;
++  if (me()?.sent && !rows.some((r) => r.me)) {
++    const n = Trophies.total();
++    const out = await call(`${DB}:runAggregationQuery`, { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: 'players' }], where: { fieldFilter: { field: { fieldPath: 'n' }, op: 'GREATER_THAN', value: { integerValue: `${n}` } } } }, aggregations: [{ alias: 'c', count: {} }] } });
++    mine = { ...me(), n, me: true, rank: 1 + (+out[0]?.result?.aggregateFields?.c?.integerValue || 0) };
++  }
++  return { rows, mine };
++}
+diff --git a/js/trophies.js b/js/trophies.js
+index fe08ea8..14939b9 100644
+--- a/js/trophies.js
++++ b/js/trophies.js
+@@ -9,6 +9,10 @@ const load = () => { try { const t = JSON.parse(localStorage.getItem(KEY)); if (
+ const put = (t) => { try { localStorage.setItem(KEY, JSON.stringify(t)); } catch { /* storage full or blocked */ } };
+ export const total = () => load()?.n ?? START;
+ export const stamp = () => { const t = load(); return [t?.n ?? START, Math.min(NEW, t?.g ?? 0)]; }; // what a link carries: trophies, and games played up to 10
++export const count = () => { const t = load(); return { n: t?.n ?? START, g: t?.g ?? 0 }; };
++export const restore = ({ n, g }) => put({ n, g, done: load()?.done || [] }); // the leaderboard knew of more games than this phone
++let changed = () => {};
++export const onChange = (fn) => { changed = fn; };
+ export const show = (n) => n.toLocaleString('en-US');
+ 
+ const change = (mine, theirs, won, k) => Math.round(k * ((load()?.g ?? 0) < NEW ? 2 : 1) * ((won ? 1 : 0) - 1 / (1 + 10 ** ((theirs - mine) / 400)))) || 0;
+@@ -20,7 +24,7 @@ function settle(id, d) {
+   const t = load() || { n: START, g: 0, done: [] }, was = t.done.find(([x]) => x === id);
+   if (was) return { n: was[1], d: was[2] };
+   const n = Math.max(FLOOR, t.n + d);
+-  d = n - t.n; t.n = n; t.g++; t.done = [...t.done, [id, n, d]].slice(-300); put(t);
++  d = n - t.n; t.n = n; t.g++; t.done = [...t.done, [id, n, d]].slice(-300); put(t); changed();
+   return { n, d };
+ }
+ export const settleBot = (id, stake, won) => settle(id, won ? stake.win : stake.lose);
+diff --git a/sw.js b/sw.js
+index 0bbc865..61bad76 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,11 +1,11 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v426';
++const VERSION = 'tt-v427';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+   'js/app.js', 'js/models.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/army.js', 'js/armies.js', 'js/game.js', 'js/net.js', 'js/config.js',
+-  'js/msg.js', 'js/trophies.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
++  'js/msg.js', 'js/trophies.js', 'js/leaders.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+   'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box2.webp', 'assets/ui/hud-rim.webp', 'assets/ui/trophy.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/slim-mid.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/level-cards.webp', 'assets/ui/level-wear.webp', 'assets/cards/robot4-purple-toon2.webp', 'assets/cards/capn-brown-toon2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
