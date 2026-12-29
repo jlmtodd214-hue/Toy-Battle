@@ -23,7 +23,7 @@ const art = {}, pics = {};
 export const winReady = (m) => art[m.id] ||= Promise.all((ART[m.id] || []).map((n) => { const im = pics[n] = new Image(); im.src = url(n); return im.decode().catch(() => {}); }));
 export const hasWin = (m) => !!SHOWS[m.id] && !still();
 
-// Returns { done, end }: done settles when the show is over, end() tidies up (also halfway).
+// Returns { done, end, finish }: done settles when the show is over, end() tidies up (also halfway), finish() first puts everything where it would have come to rest.
 export function playWin(view, onBurst) {
   const air = document.createElement('div'), made = [], timers = [], last = [];
   const color = view.s.winner, flip = view.viewer === 'blue';
@@ -37,7 +37,8 @@ export function playWin(view, onBurst) {
   const run = (el, frames, at, ms, easing = 'ease-out', fill = 'both') => { const a = el.animate(frames, { delay: at, duration: ms, easing, fill }); if (/^(spark|bit|ring|flash|rays)/.test(el.className)) a.onfinish = () => el.remove(); return a; }; // spent sparks and paper are cleared away
   const ms = SHOWS[view.m.id]({ view, m: view.m, flip, color, air, put, run, made, after: (f) => last.push(f), keep: (a) => last.push(() => a.cancel()), L: lay(view.m, flip).nodes, wait: (at, f) => timers.push(setTimeout(f, at)), burst: (at) => timers.push(setTimeout(onBurst, at)) });
   const done = new Promise((r) => timers.push(setTimeout(r, ms)));
-  return { done, end() { timers.forEach(clearTimeout); calm.classList.remove('calm'); air.remove(); made.forEach((el) => el.remove()); last.forEach((f) => f()); } };
+  const finish = () => { view.root.querySelectorAll('.board-holder .later').forEach((el) => el.classList.remove('later')); for (const a of view.$('.board-holder').getAnimations({ subtree: true })) if (!(a instanceof CSSAnimation || a instanceof CSSTransition)) try { a.finish(); } catch { /* one without an end */ } };
+  return { done, finish, end() { timers.forEach(clearTimeout); calm.classList.remove('calm'); air.remove(); made.forEach((el) => el.remove()); last.forEach((f) => f()); } };
 }
 
 // A burst of light at x, y: flash, two rings, turning rays, and sparks that fly out and sink. k = size.
