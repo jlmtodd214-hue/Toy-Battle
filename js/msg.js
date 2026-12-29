@@ -42,7 +42,7 @@ function slim(state) {
 // The data is packed small (js/link.js). A game that does not fit that is sent in full, letters and digits only:
 // "9", its length (three base-36 digits), then the data with - _ Q written as Q0 Q1 Q2.
 export async function linkFor(game, fromColor, page = 'turn.html') {
-  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: game.state, w: linkTally(game) };
+  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: game.state, w: linkTally(game), ...(game.colours ? { c: { red: null, blue: null, ...game.colours } } : {}) };
   const to = new URL(`./${page}`, location.href.split(/[?#]/)[0]), small = pack(env);
   if (small) return `${to}#${small}`;
   const data = (await encode({ ...env, s: slim(game.state) })).replace(/[-_Q]/g, (c) => `Q${'-_Q'.indexOf(c)}`);

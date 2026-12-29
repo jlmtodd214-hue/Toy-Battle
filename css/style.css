@@ -1272,8 +1272,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .flow.pitch .blue .film b { background-image: url(../assets/boards/stadium2d-ride-blue.webp); }
 .flow.pitch .red.two .film b { background-image: url(../assets/boards/stadium2d-ride-red2.webp); }
 .flow.pitch .blue.two .film b { background-image: url(../assets/boards/stadium2d-ride-blue2.webp); }
-.game[data-army=red] .flow.pitch.air .red .film b, .game[data-army=blue] .flow.pitch.air .blue .film b { background-image: var(--army-ride); }
-.game[data-army=red] .flow.pitch.air .red.two .film b, .game[data-army=blue] .flow.pitch.air .blue.two .film b { background-image: var(--army-ride2); }
 /* drawn further back in its cell: BACK / (834 * 240 / 236) of the rider's box */
 .flow.pitch .blue.two .film { left: -23.35%; right: -1.65%; }
 @keyframes filmDown { to { transform: translateY(-100%); } }
@@ -1342,7 +1340,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .winshow .spark.ember { --c: 255, 138, 24; }
 .winshow .banner { overflow: hidden; opacity: 1; }
 .winshow .banner u { inset: 0; position: absolute; background: url(../assets/boards/fort2d-banners.webp) 0 0 / 700% 200% no-repeat; }
-.game[data-army] .winshow .banner u { background-image: var(--army-banners); }
 .winshow .rod { border-radius: 99px; background: linear-gradient(#ffe48a, #f2ae2c 45%, #a8650f); box-shadow: 0 2px 3px #0006; }
 .winshow .bit { border-radius: 2px; }
 .won-HB .stack[data-node="HB"], .won-HB1 .stack[data-node="HB1"], .won-HB2 .stack[data-node="HB2"], .won-HR .stack[data-node="HR"] { visibility: hidden; }
@@ -1568,10 +1565,29 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .level-pick button:has(~ [aria-checked=true]) { transform: translateX(-3px); } .level-pick [aria-checked=true] ~ button { transform: translateX(3px); }
 @media (prefers-reduced-motion: reduce) { .level-pick .picked .card { animation: none; } }
 
-/* a bot's army in another colour (js/army.js): its cards, and what is red or blue in code */
-.game[data-army=red] .red:is(.card, .card-back, .dcard), .game[data-army=blue] .blue:is(.card, .card-back, .dcard) { --sheet: var(--army-sheet); --wear: var(--army-wear); --c: var(--army-main); --cd: var(--army-dark); --cl: var(--army-light); }
-.game[data-army=red] .red > .db-card, .game[data-army=blue] .blue > .db-card { --wear: var(--army-wear); }
-.game[data-army=red] .by-red, .game[data-army=blue] .by-blue { --shot: var(--army-rgb); --pale: var(--army-pale); }
-.game[data-army=red] .msg-pic.red::before, .game[data-army=blue] .msg-pic.blue::before { background: radial-gradient(circle at 50% 30%, var(--army-light), var(--army-main) 45%, var(--army-dark)); }
-.game[data-army=red] .score .red small, .game[data-army=blue] .score .blue small { color: var(--army-light); }
-.game[data-army=red] .rv-card:not(.blue), .game[data-army=blue] .rv-card.blue { background: linear-gradient(var(--army-main), var(--army-dark)); }
+/* the armies in other colours (js/army.js): their cards, and what is red or blue in code */
+.flow .own-base { position: absolute; inset: auto; opacity: 1; animation: none; background-size: 100% 100%; background-repeat: no-repeat; }
+.game[data-red] .red:is(.card, .card-back, .dcard) { --sheet: var(--red-sheet); --wear: var(--red-wear); --c: var(--red-main); --cd: var(--red-dark); --cl: var(--red-light); }
+.game[data-red] .red > .db-card { --wear: var(--red-wear); }
+.game[data-red] .by-red { --shot: var(--red-rgb); --pale: var(--red-pale); }
+.game[data-red] .msg-pic.red::before { background: radial-gradient(circle at 50% 30%, var(--red-light), var(--red-main) 45%, var(--red-dark)); }
+.game[data-red] .score .red small, .game[data-red] .rv-acc .red b, .game[data-red] .tally .red { color: var(--red-light); }
+.game[data-red] .chest .rm-bar.red i.on { background: var(--red-main); box-shadow: inset 0 2px 0 var(--red-light); }
+.game[data-red] .overlay.pass.red { background: radial-gradient(color-mix(in srgb, var(--red-main) 85%, #0000), color-mix(in srgb, var(--red-dark) 95%, #0000)); }
+.game[data-red] .flow.pitch.air .red .film b { background-image: var(--red-ride); }
+.game[data-red] .flow.pitch.air .red.two .film b { background-image: var(--red-ride2); }
+.game[data-blue] .blue:is(.card, .card-back, .dcard) { --sheet: var(--blue-sheet); --wear: var(--blue-wear); --c: var(--blue-main); --cd: var(--blue-dark); --cl: var(--blue-light); }
+.game[data-blue] .blue > .db-card { --wear: var(--blue-wear); }
+.game[data-blue] .by-blue { --shot: var(--blue-rgb); --pale: var(--blue-pale); }
+.game[data-blue] .msg-pic.blue::before { background: radial-gradient(circle at 50% 30%, var(--blue-light), var(--blue-main) 45%, var(--blue-dark)); }
+.game[data-blue] .score .blue small, .game[data-blue] .rv-acc .blue b, .game[data-blue] .tally .blue { color: var(--blue-light); }
+.game[data-blue] .chest .rm-bar.blue i.on { background: var(--blue-main); box-shadow: inset 0 2px 0 var(--blue-light); }
+.game[data-blue] .overlay.pass.blue { background: radial-gradient(color-mix(in srgb, var(--blue-main) 85%, #0000), color-mix(in srgb, var(--blue-dark) 95%, #0000)); }
+.game[data-blue] .flow.pitch.air .blue .film b { background-image: var(--blue-ride); }
+.game[data-blue] .flow.pitch.air .blue.two .film b { background-image: var(--blue-ride2); }
+.game[data-red] .rv-card:not(.blue) { background: linear-gradient(var(--red-main), var(--red-dark)); }
+.game[data-blue] .rv-card.blue { background: linear-gradient(var(--blue-main), var(--blue-dark)); }
+
+/* your own colour: the same cards again (colourHTML in js/app.js); the other player's is taken */
+.level-pick [data-colour]:disabled { cursor: default; } .level-pick [data-colour]:disabled .card { filter: grayscale(1) brightness(.6); opacity: .8; }
+.form .mine { display: grid; gap: 9px; font-weight: 800; } .form .mine .level-pick { --cw: min(56px, calc((100vw - 76px - 5 * 5px) / 6)); margin: 0 -8px 4px; }

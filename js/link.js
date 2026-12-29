@@ -8,6 +8,7 @@ const COLORS = ['red', 'blue'], IDS = COLORS.flatMap((c) => [0, 1, 2, 3, 4, 5, 6
 // These lists are part of links already sent: only ever add to the end.
 const PHASES = ['action', 'over'], REASONS = [null, 'hq', 'medals', 'stuck', 'resign'];
 const KINDS = ['start', 'end', 'win', 'place', 'draw', 'skip', 'region', 'smash', 'steal', 'retreat', 'push', 'revive', 'pick', 'snipe', 'mystery', 'jam', 'jammed'];
+const WORN = [null, 'red', 'blue', 'green', 'purple', 'gold', 'brown'];
 const WORDS = [null, 'draw', 'push', 'revive', 'retreat', 'mystery', 'snipe', 'pick', 'jam', 'hq', 'medals', 'stuck', 'resign', 0, 1, 2, 3, 4, 5, 6, 7];
 
 // `io(value, size)` writes a whole number below `size`, or reads the next one: the same description of a game does both.
@@ -44,6 +45,8 @@ function game(io, e) {
     out.w = pair((c) => io(e?.w[c], 4096));
     if (io(+!!e?.w.last, 2)) out.w.last = [word(io, e?.w.last[0], SMALL), color(io, e?.w.last[1])];
   }
+  // the armies' colours, each a player's choice or none yet: written last, so that an older version of the game reads all but these
+  if (e ? e.c : io.more()) out.c = pair((c) => one(io, WORN, e?.c[c] ?? null));
   return out;
 }
 
@@ -78,7 +81,7 @@ export function unpack(code) {
   const len = DIGITS.indexOf(code[1]) * 62 + DIGITS.indexOf(code[2]), body = code.slice(5, 5 + len);
   if (code[0] !== 'T' || body.length !== len || check(body) !== code.slice(3, 5)) throw new Error('cut link');
   let n = 0n; for (const c of [...body].reverse()) n = n * 62n + BigInt(DIGITS.indexOf(c));
-  return game((_, size) => { const v = n % BigInt(size); n /= BigInt(size); return Number(v); });
+  return game(Object.assign((_, size) => { const v = n % BigInt(size); n /= BigInt(size); return Number(v); }, { more: () => n > 1n }));
 }
 
 // For a phone that still has an older version of the app saved: the pages links go to (see tools/pages.py) are new to it,

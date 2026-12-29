@@ -43,7 +43,7 @@ export const TROOPS = Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((t) => [t,
 export const src = (type, color) => dressed(`assets/troops/${fileFor(type)}-${color}.webp`);
 export const sheetSrc = (type, color) => dressed(`assets/troops/${fileFor(type)}-${color}-anim.webp`);
 // Same toy seen from behind: used for the viewer's own pieces on the board (they face the opponent).
-export const backSheetSrc = (type, color) => `assets/troops/${fileFor(type)}-${color}-back-anim.webp`;
+export const backSheetSrc = (type, color) => dressed(`assets/troops/${fileFor(type)}-${color}-back-anim.webp`);
 export const lookSrc = (look, color, anim = false) => `assets/troops/${LOOKS[look].file}-${color}${anim ? '-anim.webp' : '.webp'}`;
 export const FRAMES = 20, LOOP_S = 1.6, FRAME_PX = 384;
 // Phase offset tied to a shared clock, so a redraw continues the loop instead of restarting it.

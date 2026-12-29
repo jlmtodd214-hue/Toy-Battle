@@ -6,7 +6,7 @@ import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, render
 import { playShow } from './show.js';
 import { lastTurn } from './replay.js';
 import { between, change, calm, throwCard, throwFoe } from './moves.js';
-import { setArmy, wearArmy, dressed, dressAll, tone } from './army.js';
+import { setArmies, wearArmies, dressed, dressAll, tone } from './army.js';
 import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
 import { abilityName, mysteryText } from './abilities.js';
@@ -58,9 +58,9 @@ export class GameView {
     this.recent = new Set();
     this.recap = null;
     this.busy = false;
-    setArmy(opts.army && E.other(opts.myColor), opts.army); // (a bot's side in the colour of its card)
+    setArmies(opts.colours); // { red, blue }: what each side is shown in
     this.root.innerHTML = this.shell();
-    wearArmy(this.$('.game'));
+    wearArmies(this.$('.game'));
     this.bind();
     // a picture that failed to arrive (weak signal) is asked for again a few times
     this.$('.game').addEventListener('error', ({ target: im }) => {

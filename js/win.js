@@ -19,11 +19,11 @@ const ART = { clouds2d: ['clouds2d-bits', 'clouds2d-bow-r', 'clouds2d-bow-b'], f
   lava2d: ['far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`, `bare-${n}`]).concat(['r', 'b'].flatMap((v) => [`fall1-${v}`, `fall2-${v}`, `fall3-${v}`, `bits-${v}`]), 'erupt', 'rim', 'drops', 'boulders', 'splash', 'smoke', 'pool', 'lip').map((n) => `lava2d-w-${n}`).concat('clouds2d-bits'),
   hills2d: ['dab', 'cart', 'wheel', 'rockets', 'dragon-r', 'dragon-b', 'doors', 'hide-far', 'hide-near'].map((n) => `hills2d-w-${n}`),
   rocket2d: ['beam', 'flash', 'ball', 'burnout', 'flames', 'smoke', 'turn', 'glow-near', 'glow-far'].concat(...['r', 'b'].map((v) => ['bits', 'ship-near', 'ship-far', 'clean-near', 'clean-far', 'hole-near', 'hole-far'].map((n) => `${n}-${v}`))).map((n) => `rocket2d-w-${n}`) };
-const url = (name) => new URL(dressed(`assets/boards/${name}.webp`), document.baseURI).href;
+const url = (name, side) => new URL(dressed(`assets/boards/${name}.webp`, side), document.baseURI).href;
 const rgbOf = (c) => tone(c, { rgb: RGB[c] }).rgb;
 const paperOf = (c) => { const t = tone(c, c === 'blue' ? { main: '#2f7dff', light: '#8fc0ff' } : { main: '#f2323f', light: '#ff8f8f' }); return [t.main, t.light, '#ffc93c', '#fff']; }; // the winner's confetti
 const art = {}, pics = {}; // (kept by the pictures' own names: a bot's army has others)
-export const winReady = (m) => Promise.all((ART[m.id] || []).map((n) => { const u = url(n), im = pics[n] = art[u] ||= new Image(); if (!im.src) im.src = u; return im.decode().catch(() => {}); }));
+export const winReady = (m) => Promise.all((ART[m.id] || []).flatMap((n) => [...new Set([url(n, 'red'), url(n, 'blue')])].map((u) => { const im = pics[n] = art[u] ||= new Image(); if (!im.src) im.src = u; return im.decode().catch(() => {}); })));
 export const hasWin = (m) => !!SHOWS[m.id] && !still();
 
 // Returns { done, end, finish }: done settles when the show is over, end() tidies up (also halfway), finish() first puts everything where it would have come to rest.
@@ -143,9 +143,9 @@ const SHOWS = {
     // the pieces go down, and rafts in the winner's colour come up in their place (and stay). A toy that stands on one is thrown
     // into the air and lands on the new one. The one that was taken goes last.
     const SWAP = T0 + 1000, land = wet.querySelector(':scope > img'), bare = new Image(); bare.src = url('pool2d-w-bare'); bare.alt = ''; bare.style.opacity = 0; land.after(bare); // the board without its four rafts
-    const raftAt = (x, y, blue, host) => { const el = document.createElement('div'); el.className = 'raft'; el.style.cssText = `left:${(x - 215 + 200) / 20}%;top:${(y - 180 + 280) / 22.4}%;width:21.5%;height:${360 / 22.4}%;opacity:0;background-position:${((y < 800 ? 0 : 2) + (x > 800 ? 1 : 0)) / 3 * 100}% ${blue ? 100 : 0}%`; img(el, 'pool2d-w-rafts'); if (host) host.after(el); return el; };
+    const raftAt = (x, y, blue, host) => { const el = document.createElement('div'); el.className = 'raft'; el.style.cssText = `left:${(x - 215 + 200) / 20}%;top:${(y - 180 + 280) / 22.4}%;width:21.5%;height:${360 / 22.4}%;opacity:0;background-position:${((y < 800 ? 0 : 2) + (x > 800 ? 1 : 0)) / 3 * 100}% ${blue ? 100 : 0}%`; el.style.backgroundImage = `url(${url('pool2d-w-rafts', blue ? 'blue' : 'red')})`; if (host) host.after(el); return el; };
     const show = (el, from, to) => el.animate([{ opacity: from }, { opacity: to }], { delay: SWAP, duration: 60, fill: 'both' }), hq = Object.keys(c.m.nodes).filter((n) => c.m.nodes[n].hq), foes = hq.filter((n) => c.m.nodes[n].hq !== color).sort((p, q) => (view.s.stacks[p]?.length ? 1 : 0) - (view.s.stacks[q]?.length ? 1 : 0));
-    show(bare, 0, 1); land.animate([{ opacity: 1 }, { opacity: 0 }], { delay: SWAP + 80, duration: 40, fill: 'both' });
+    const own = wet.querySelector('.own-base'); show(bare, 0, 1); if (own) { own.animate([{ opacity: 1 }, { opacity: 0 }], { delay: SWAP + 80, duration: 40, fill: 'both' }); c.after(() => own.remove()); } land.animate([{ opacity: 1 }, { opacity: 0 }], { delay: SWAP + 80, duration: 40, fill: 'both' });
     const rafts = Object.fromEntries(hq.map((n) => { const el = raftAt(...c.L[n].slice(0, 2), c.m.nodes[n].hq === 'blue', bare); show(el, 0, 1); return [n, el]; }));
 
     // the submarine: cut off at the waterline, with foam round it
@@ -179,7 +179,7 @@ const SHOWS = {
       gulp(tx, ty + 30 * k, 370 * k, hit + 40, 950);
       const N = 9, turn = rnd(0, 40); for (let j = 0; j < N; j++) {
         const a0 = (j * 360 / N + turn) * Math.PI / 180, a1 = ((j + 1) * 360 / N + turn) * Math.PI / 180, am = (a0 + a1) / 2, P = (g, u) => `${(50 + Math.cos(g) * 34 * u).toFixed(1)}% ${(50 + Math.sin(g) * 34 * u / .78).toFixed(1)}%`, piece = put(ground, 'piece', tx, ty, 430, 360);
-        piece.style.backgroundPosition = old.style.backgroundPosition; img(piece, 'pool2d-w-rafts'); piece.style.clipPath = `polygon(${P(am + .5, .22)}, ${P(a0, .62)}, ${P(a0 + .1, 1.3)}, ${P(am, 1.4)}, ${P(a1, 1.3)}, ${P(a1 - .16, .6)})`; piece.style.transformOrigin = P(am, .8);
+        piece.style.backgroundPosition = old.style.backgroundPosition; piece.style.backgroundImage = old.style.backgroundImage; piece.style.clipPath = `polygon(${P(am + .5, .22)}, ${P(a0, .62)}, ${P(a0 + .1, 1.3)}, ${P(am, 1.4)}, ${P(a1, 1.3)}, ${P(a1 - .16, .6)})`; piece.style.transformOrigin = P(am, .8);
         const R = rnd(130, 250) * k, dx = Math.cos(am) * R, dy = Math.sin(am) * R * .7, up = rnd(120, 260) * k, spin = rnd(120, 330) * (Math.cos(am) < 0 ? -1 : 1), T = (x, y, g, z) => `${pcts(x, y, 430, 360)} rotate(${g.toFixed(0)}deg) scale(${z})`;
         run(piece, [{ transform: T(0, 0, 0, 1.12), opacity: 1, easing: 'cubic-bezier(.1,.65,.4,1)' }, { transform: T(dx * .6, dy * .5 - up, spin * .55, 1.12), opacity: 1, offset: .38, easing: 'cubic-bezier(.55,0,.9,.6)' }, { transform: T(dx, dy + 20, spin, .85), opacity: 1, offset: .72, easing: 'ease-out' }, { transform: T(dx * 1.08, dy + 42, spin * 1.06, .6), opacity: 0 }], hit + 60, rnd(1150, 1450), 'linear', 'none').onfinish = () => piece.remove();
       }
@@ -327,13 +327,13 @@ const SHOWS = {
     const layer = () => { const el = document.createElement('div'); el.className = 'flow winshow'; view.$('.bl-static').append(el); return el; }, stay = layer(), ground = layer(); made.push(ground); view.fitBoard();
     const goal = Object.keys(view.m.nodes).find((n) => view.m.nodes[n].hq && view.m.nodes[n].hq !== color), holder = view.$('.board-holder');
     view.$(`.stack[data-node="${goal}"]`)?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 150, duration: 350, fill: 'both' }); c.after(() => holder.classList.add(`won-${goal}`));
-    const HOT = '255, 214, 120', WHITE = '255, 244, 214', C = v === 'r' ? '255, 74, 60' : '70, 140, 255', C2 = v === 'r' ? '255, 150, 60' : '110, 220, 255', PARTY = [[C, HOT], ['120, 255, 130', WHITE], [HOT, C], ['214, 120, 255', C2], [C2, WHITE], [C, WHITE], ['255, 130, 200', HOT]];
+    const HOT = '255, 214, 120', WHITE = '255, 244, 214', { rgb: C, pale: C2 } = tone(color, v === 'r' ? { rgb: '255, 74, 60', pale: '255, 150, 60' } : { rgb: '70, 140, 255', pale: '110, 220, 255' }), PARTY = [[C, HOT], ['120, 255, 130', WHITE], [HOT, C], ['214, 120, 255', C2], [C2, WHITE], [C, WHITE], ['255, 130, 200', HOT]];
 
     // what stays: the doors (the far side has a second house) and the flag
-    const last = [], door = (x, y, i, at) => { const el = cell(put(stay, 'pict', x, y, 130, 130), 'doors', i + (v === 'b' ? 1 : 0), 6); made.pop(); last.push(run(el, [{ opacity: 0 }, { opacity: 1 }], at, 1)); };
+    const last = [], door = (x, y, i, at) => { const el = cell(put(stay, 'pict', x, y, 130, 130), 'doors', i + (v === 'b' ? 1 : 0), 6); el.style.backgroundImage = `url(${url('hills2d-w-doors', color)})`; made.pop(); last.push(run(el, [{ opacity: 0 }, { opacity: 1 }], at, 1)); };
     const [dx, dy, dr, chx, chy] = far ? [805, 133, 38, 757, 12] : [803, 1483, 54, 752, 1310]; door(dx, dy, far ? 0 : 2, BOOM + 170); if (far) door(181, 302, 4, BOOM + 620);
     const banner = view.$('.bl-static').querySelectorAll('.shire .banner')[far ? 1 : 0], cloth = banner?.firstElementChild;
-    if (cloth) { last.push(run(cloth, [{ top: v === 'b' ? 0 : '-100%' }, { top: v === 'b' ? '-100%' : 0 }], BOOM + 520, 1, 'steps(1, end)')); banner.style.transformOrigin = '5% 50%'; run(banner, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)', offset: .3 }, { transform: 'scaleX(0)', offset: .4 }, { transform: 'scale(1.3, 1.2)', offset: .7 }, { transform: 'scaleX(1)' }], BOOM + 320, 620, 'ease-in-out', 'none'); }
+    if (cloth) { const theirs = cloth.cloneNode(); theirs.style.top = v === 'b' ? '-100%' : 0; theirs.style.backgroundImage = `url(${url('hills2d-flags', color)})`; theirs.style.opacity = 0; cloth.after(theirs); last.push(run(cloth, [{ opacity: 1 }, { opacity: 0 }], BOOM + 520, 1), run(theirs, [{ opacity: 0 }, { opacity: 1 }], BOOM + 520, 1)); banner.style.transformOrigin = '5% 50%'; run(banner, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)', offset: .3 }, { transform: 'scaleX(0)', offset: .4 }, { transform: 'scale(1.3, 1.2)', offset: .7 }, { transform: 'scaleX(1)' }], BOOM + 320, 620, 'ease-in-out', 'none'); }
     c.after(() => last.forEach((a) => a.finish()));
 
     // dusk, with lamplight showing in it, and the light the bursts throw on the grass
@@ -419,7 +419,7 @@ const SHOWS = {
     const old = [...view.$('.bl-static').querySelectorAll('.wind .pennant')].filter((el, i) => (i > 1) === far), wind = document.createElement('div'); wind.className = `wind${flip ? ' back' : ''}`; wind.style.cssText = 'left:0;top:0;width:100%;height:100%;opacity:1;overflow:visible'; stay.append(wind);
     const last = old.map((el) => run(el, [{ opacity: 1 }, { opacity: 0 }], FALL, 60));
     (far ? [[709, -3, .74], [889, -3, .74]] : [[675, 1249, 1], [926, 1248, 1]]).forEach(([x, y, k], i) => {
-      const pole = put(wind, 'mast', x + 44 * k, y - 44 * k, 110 * k, 100 * k); made.pop(); pole.innerHTML = `<div class="pennant"><u style="top:${v === 'b' ? -100 : 0}%;background-image:url(${url('trenches2d-flags')});animation-delay:${-i * .41}s"></u></div>`;
+      const pole = put(wind, 'mast', x + 44 * k, y - 44 * k, 110 * k, 100 * k); made.pop(); pole.innerHTML = `<div class="pennant"><u style="top:${v === 'b' ? -100 : 0}%;background-image:url(${url('trenches2d-flags', color)});animation-delay:${-i * .41}s"></u></div>`;
       last.push(run(pole, [{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(1.25)', opacity: 1, offset: .5, easing: 'ease-in-out' }, { transform: 'scale(.94)', opacity: 1, offset: .75, easing: 'ease-in-out' }, { transform: 'scale(1)', opacity: 1 }], BACK + 40 + i * 170, 560));
     });
     const home = img(put(stay, 'pict', ...box), `${K}-${v}`); made.pop(); last.push(run(home, [{ opacity: 0 }, { opacity: 1 }], BACK, 1)); c.after(() => last.forEach((a) => a.finish()));
@@ -503,7 +503,7 @@ const SHOWS = {
     const level = (before) => { const el = document.createElement('div'); el.className = 'winshow brine'; sea.insertBefore(el, before); made.push(el); return el; };
     const deep = level(boats[0].parentNode.querySelector('u')), low = level(over ? null : sea.querySelector('img:not(.lap)')), sky = level(null), deck = level(null), ground = document.createElement('div'); ground.className = 'flow winshow'; view.$('.bl-static').append(ground); made.push(ground); view.fitBoard();
     // a copy of a boat keeps bobbing exactly as the boat itself does
-    const twin = (u, turned) => { const el = u.cloneNode(); el.style.visibility = ''; if (turned) img(el, `bay2d-${v}-turned`); return el; }, sync = (el, u) => { const a = el.getAnimations()[0], b = u.getAnimations()[0]; if (a && b) a.currentTime = b.currentTime; }, fill = (el) => { Object.assign(el.style, { left: 0, top: 0, width: '100%', height: '100%' }); return el; };
+    const twin = (u, turned) => { const el = u.cloneNode(); el.style.visibility = ''; if (turned) el.style.backgroundImage = `url(${url(`bay2d-${v}-turned`, color)})`; return el; }, sync = (el, u) => { const a = el.getAnimations()[0], b = u.getAnimations()[0]; if (a && b) a.currentTime = b.currentTime; }, fill = (el) => { Object.assign(el.style, { left: 0, top: 0, width: '100%', height: '100%' }); return el; };
     for (const n of foes) { // the ships in their new colour, for good
       const u = boats[SHIP[n][0]], el = twin(u, true); el.classList.add('winshow'); el.style.opacity = 0; u.after(el); sync(el, u); c.after(() => { el.getAnimations().forEach((a) => a.effect?.getKeyframes().some((k) => 'opacity' in k) && a.cancel()); el.style.opacity = 1; u.style.visibility = 'hidden'; });
       if (n !== goal) run(el, [{ opacity: 0 }, { opacity: 1 }], UP + 450, 400);
@@ -914,7 +914,7 @@ const SHOWS = {
     for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28, r = 150 + Math.random() * 230, s = 16 + Math.random() * 16; run(put(air, 'spark ember', cx, cy, s, s), [{ transform: 'translate(0, 0)', opacity: 0 }, { opacity: 1, offset: .12 }, { transform: `translate(${(Math.cos(a) * r / s * 100).toFixed(0)}%, ${((Math.sin(a) * r * .7 - 110) / s * 100).toFixed(0)}%) scale(.4)`, opacity: 0 }], FIRE + 300 + i * 70, 1100 + Math.random() * 500); }
     // the banners stay for a look at the board afterwards. Each is uncovered from the top while its picture stands still.
     const far = up, row = color === 'red' ? 0 : 1, hang = (cell, x, y, top, bottom, w, at, ms) => {
-      const box = document.createElement('div'), cloth = document.createElement('u'), rod = put(ground, 'rod', x, y + top, w + 14, 15); box.className = 'banner'; box.style.cssText = `left:${pc(x - 100)};top:${pc(y - 100)};width:12.5%;height:12.5%`; cloth.style.backgroundPosition = `${cell * 100 / 6}% ${row * 100}%`; box.append(cloth); ground.insertBefore(box, rod);
+      const box = document.createElement('div'), cloth = document.createElement('u'), rod = put(ground, 'rod', x, y + top, w + 14, 15); box.className = 'banner'; box.style.cssText = `left:${pc(x - 100)};top:${pc(y - 100)};width:12.5%;height:12.5%`; cloth.style.backgroundPosition = `${cell * 100 / 6}% ${row * 100}%`; cloth.style.backgroundImage = `url(${url('fort2d-banners', color)})`; box.append(cloth); ground.insertBefore(box, rod);
       const e = 'cubic-bezier(.35,.1,.35,1)', hid = (100 - top) / 2; run(box, [{ transform: `translateY(-${hid}%)`, opacity: 1 }, { transform: 'none', opacity: 1 }], at, ms, e); run(cloth, [{ transform: `translateY(${hid}%)` }, { transform: 'none' }], at, ms, e);
       run(rod, [{ transform: 'none', opacity: 1, easing: e }, { transform: `translateY(${((bottom - top) / 15 * 100).toFixed(0)}%)`, opacity: 1, offset: .86 }, { transform: `translateY(${((bottom - top) / 15 * 100).toFixed(0)}%)`, opacity: 0 }], at, ms / .86, 'linear', 'forwards');
       if (at > 0) run(box, [{ visibility: 'hidden' }, { visibility: 'hidden' }], 0, at, 'linear', 'none');

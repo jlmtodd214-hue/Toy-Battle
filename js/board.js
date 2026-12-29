@@ -2,7 +2,7 @@
 //  - static: terrain art (textures, paths, bases, H.Q.) — rendered once per map/orientation
 //  - dynamic: medals, troops, highlights and tap targets — re-rendered every update
 import { LOOKS, slot } from './looks.js';
-import { dressed, tone } from './army.js';
+import { dressed, nearBase, tone } from './army.js';
 import { TEAM, TROOPS, troopSpriteSVG, src, DUCK_PATH, cardArtInfo, effectIconInner, piece } from './troops.js';
 import { topOf, ownerOf, typeOf } from './engine.js';
 import { C, P } from './paint.js';
@@ -84,15 +84,21 @@ const deco = (m, flip) => (DECO[m.id]?.[flip ? 'b' : 'r'] || []).map(([n, ...at]
 const grounds = {};
 export function groundReady(m, flip) {
   const base = `assets/boards/${m.id}-${flip ? 'b' : 'r'}`;
-  const key = dressed(`${base}${m.art || ''}.webp`);
-  return grounds[key] ||= Promise.all([`${base}${m.art || ''}`, `${base}-bot`, `${base}-top`, ...deco(m, flip).map((d) => d[0])].map((n) => {
-    const im = new Image(); im.fetchPriority = 'high'; im.src = dressed(`${n}.webp`); return im.decode().then(() => im, () => { delete grounds[key]; }); }));
+  const near = [m.art || '', '-over', '-land', '-bot'].map((x) => nearBase(`${base}${x}.webp`)?.[0]).filter(Boolean), key = [dressed(`${base}${m.art || ''}.webp`), ...near].join();
+  return grounds[key] ||= Promise.all([`${base}${m.art || ''}`, `${base}-bot`, `${base}-top`, ...deco(m, flip).map((d) => d[0])].map((n) => dressed(`${n}.webp`)).concat(near).map((src) => {
+    const im = new Image(); im.fetchPriority = 'high'; im.src = src; return im.decode().then(() => im, () => { delete grounds[key]; }); }));
 }
+
+// The base at your own end in another colour, laid over a cut-out of the board; `box` puts its parts of the picture into words.
+const ofAll = (x, y, w, h) => `left:${pc100(x * W)};top:${pc100(y * W)};width:${pc100(w * W)};height:${pc100(h * W)}`;
+const ownBase = (pic, box) => { const q = nearBase(pic); return q ? `<div class="own-base" style="${box(...q.slice(1))};background-image:url(${q[0]})"></div>` : ''; };
 
 // A round piece of the painted ground, soft at its edge, to lay over the same spot and shake.
 export function groundPatch(m, flip, x, y, r) {
-  const wf = WIDE[m.id] || 1, pc = (v) => `${(v * 100).toFixed(3)}%`, d = 2 * r, w = W * wf, left = x - r + W * (wf - 1) / 2;
-  return `<i style="left:${pc((x - r) / W)};top:${pc((y - r) / H)};width:${pc(d / W)};height:${pc(d / H)};background:url(${dressed(`assets/boards/${m.id}-${flip ? 'b' : 'r'}${m.art || ''}.webp`)}) ${pc(left / (w - d))} ${pc((y - r) / (H - d))} / ${pc(w / d)} ${pc(H / d)} no-repeat"></i>`;
+  const wf = WIDE[m.id] || 1, pc = (v) => `${(v * 100).toFixed(3)}%`, d = 2 * r, w = W * wf, left = x - r + W * (wf - 1) / 2, src = `assets/boards/${m.id}-${flip ? 'b' : 'r'}${m.art || ''}.webp`;
+  // (a base at your own end in another colour lies over the ground)
+  const near = nearBase(src), [n, X, Y, NW, NH] = near || [], over = near ? `url(${n}) ${pc((left - X * w) / (NW * w - d))} ${pc((y - r - Y * H) / (NH * H - d))} / ${pc(NW * w / d)} ${pc(NH * H / d)} no-repeat, ` : '';
+  return `<i style="left:${pc((x - r) / W)};top:${pc((y - r) / H)};width:${pc(d / W)};height:${pc(d / H)};background:${over}url(${dressed(src)}) ${pc(left / (w - d))} ${pc((y - r) / (H - d))} / ${pc(w / d)} ${pc(H / d)} no-repeat"></i>`;
 }
 
 export function renderStatic(m, { flip = false } = {}) {
@@ -102,11 +108,12 @@ export function renderStatic(m, { flip = false } = {}) {
   // some maps are rendered wider than square (same camera) so their scenery fills wide screens
   const wf = WIDE[m.id] || 1;
   out += `<image href="${src}" x="${(-W * (wf - 1)) / 2}" y="0" width="${W * wf}" height="${H}" preserveAspectRatio="none"/>`;
+  const wide = W * wf, own = (pic, y, h) => { const q = nearBase(pic); return q ? `<image href="${q[0]}" x="${q[1] * wide - W * (wf - 1) / 2}" y="${y + q[2] * h}" width="${q[3] * wide}" height="${q[4] * h}" preserveAspectRatio="none"/>` : ''; };
   // the ground carries on past the image: behind the chest below, behind the HUD above (overflow is visible)
   const strip = (side, y) => `<image href="${base}-${side}.webp" x="${(-W * (wf - 1)) / 2}" y="${y}" width="${W * wf}" height="${EXT[side] + EXT.lap}" preserveAspectRatio="none"/>`;
   // each strip is followed by a flipped copy of itself, for screens that show even more ground
   const bot = strip('bot', H - EXT.lap), top = strip('top', -EXT.top);
-  out += `<g transform="translate(0 ${2 * (H + EXT.bot)}) scale(1 -1)">${bot}</g>${bot}<g transform="translate(0 ${-2 * EXT.top}) scale(1 -1)">${top}</g>${top}`;
+  out += `<g transform="translate(0 ${2 * (H + EXT.bot)}) scale(1 -1)">${bot}</g>${bot}${own(`${base}-bot.webp`, H - EXT.lap, EXT.bot + EXT.lap)}${own(src, 0, H)}<g transform="translate(0 ${-2 * EXT.top}) scale(1 -1)">${top}</g>${top}`;
   for (const [src2, x, y, w, h] of deco(m, flip)) out += `<image href="${src2}.webp" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
   if (!m.painted) for (const id in m.nodes) out += signs(m.nodes[id], L.nodes[id]);
   return out + '</svg>';
@@ -173,7 +180,7 @@ export function renderShire(m, flip) {
     <div style="${inF(84, 144, 192, 54)}"><em class="pool" style="width:${p(520, 192)};background-image:${img('ripple')};background-size:50% 100%"></em></div><img ${SHOWN} src="assets/boards/hills2d-falls.webp" alt="">
     <s style="${inF(98, 124, 52, 34)}"></s><s style="${inF(132, 128, 56, 36)};animation-delay:-1.1s"></s><s style="${inF(158, 122, 46, 32)};animation-delay:-2s"></s>
     <div class="slant" style="${inF(208.5, 54, 100, 100)}"><u class="wheel" style="${bit(0, 0, 100, 100)}"></u></div><u style="${inF(200, 15, 110, 145)};${bit(104, 0, 110, 145)}"></u></div>`;
-  const flag = (x, y, far) => `<div class="banner" style="${box(x - 3, y - 23, 66, 50)}"><u style="top:${!!far !== !!flip ? -100 : 0}%;background-image:${img('flags')}"></u></div>`;
+  const flag = (x, y, far) => `<div class="banner" style="${box(x - 3, y - 23, 66, 50)}"><u style="top:${!!far !== !!flip ? -100 : 0}%;background-image:url(${dressed('assets/boards/hills2d-flags.webp', !!far !== !!flip ? 'blue' : 'red')})"></u></div>`;
   const flags = `<u style="${box(890, 1296, 80, 56)};${bit(218, 0, 80, 56)}"></u><u style="${box(840, -36, 80, 60)};${bit(302, 0, 80, 60)}"></u>${flag(902, 1323, 0)}${flag(850, -7, 1)}`;
   const flies = FLIGHT.map(([x, y, sec], i) => `<div class="fly f${i}" style="${box(x - 22, y - 22, 44, 44)};animation-duration:${sec}s;animation-delay:${-i * 9}s">${['', 'l'].map((c) => `<u class="${c}" style="${bit(218 + 30 * i, 64, 26, 44)}"></u>`).join('')}</div>`).join('');
   return `<div class="flow cosy shire" aria-hidden="true">${falls}${flags}${lampLight(LAMPS)}<div class="haze">${chimney(753, 14, .55, 6)}${chimney(752, 1309, .85, 8)}</div>${flies}</div>`;
@@ -202,13 +209,14 @@ export function renderYard(m, flip) {
 export function renderPitch(m, flip) {
   if (m.id !== 'stadium2d') return '';
   const v = flip ? 'b' : 'r', p = (a, b) => `${+(a / (b || 1) * 100).toFixed(3)}%`, box = (x, y, w, h) => `left:${p(x, W)};top:${p(y, W)};width:${p(w, W)};height:${p(h, W)}`;
-  const bit = (name, [SW, SH], x, y, w, h) => `background-image:url(assets/boards/stadium2d-${name}.webp);background-position:${p(x, SW - w)} ${p(y, SH - h)};background-size:${p(SW, w)} ${p(SH, h)}`, BITS = [600, 200];
+  const whose = (y) => (y < 668) !== !!flip ? 'blue' : 'red'; // the stands' far half and the near one
+  const bit = (name, [SW, SH], x, y, w, h, at) => `background-image:url(${dressed(`assets/boards/stadium2d-${name}.webp`, at === undefined ? null : whose(at))});background-position:${p(x, SW - w)} ${p(y, SH - h)};background-size:${p(SW, w)} ${p(SH, h)}`, BITS = [600, 200];
   const F = PITCH.flags, C = PITCH.crowd;
-  const flags = F.at.map(([x, y, w, h, u, t, hang], i) => `<div class="cloth" style="${box(x, y, w, h)}"><u class="${hang ? 'hang' : ''}" style="${bit(`${v}-flags2`, F.sheet, u, t, w * 16, h)};animation-delay:${-(i * .37).toFixed(2)}s"></u></div>`).join('');
+  const flags = F.at.map(([x, y, w, h, u, t, hang], i) => `<div class="cloth" style="${box(x, y, w, h)}"><u class="${hang ? 'hang' : ''}" style="${bit(`${v}-flags2`, F.sheet, u, t, w * 16, h, y + h / 2)};animation-delay:${-(i * .37).toFixed(2)}s"></u></div>`).join('');
   const wave = 2 + Math.random() * 18, shine = Math.random() * 12; // at another moment each time the board opens
   // the wave starts on the left and goes round; nearer fans hop higher
   const crowd = C.at.map((chunk, i) => { const [x, y, w, h] = chunk[0], cx = x + w / 2, cy = y + h / 2, turn = (Math.atan2(cy - 800, cx - 800) / Math.PI + 1) / 2, k = cy > 900 ? 1 : cy > 400 ? .8 : .55;
-    return `<div class="fans" style="animation-delay:${(turn * 5 - 46 + wave).toFixed(2)}s;--h:${(-4.4 * k / 16).toFixed(3)}%">${chunk.map(([x, y, w, h, u, t], j) => `<u style="${box(x, y, w, h)};${bit(`${v}-crowd`, C.sheet, u, t, w, h)};--h:${(-3.4 * k / h * 100).toFixed(1)}%;animation-delay:${-((i * 5.3 + j * 8.7 + wave) % 17).toFixed(2)}s"></u>`).join('')}</div>`; }).join('');
+    return `<div class="fans" style="animation-delay:${(turn * 5 - 46 + wave).toFixed(2)}s;--h:${(-4.4 * k / 16).toFixed(3)}%">${chunk.map(([x, y, w, h, u, t], j) => `<u style="${box(x, y, w, h)};${bit(`${v}-crowd`, C.sheet, u, t, w, h, y + h / 2)};--h:${(-3.4 * k / h * 100).toFixed(1)}%;animation-delay:${-((i * 5.3 + j * 8.7 + wave) % 17).toFixed(2)}s"></u>`).join('')}</div>`; }).join('');
   const wings = PITCH.wings.map(([x, y, w, h, u, ox, oy], i) => `<u style="${box(x, y, w, h)};${bit('bits', BITS, u, 0, w, h)}"></u><u class="wing" style="${box(x, y, w, h)};${bit('bits', BITS, u, 100, w, h)};transform-origin:${ox}% ${oy}%;--a:${i % 2 ? 1 : -1};animation-delay:${i > 1 ? -9 : 0}s"></u>`).join('');
   const hoops = PITCH.hoops.map(([x, y, w, h], i) => `<div class="hoop" style="${box(x - w / 2 / .82, y - h / 2 / .82, w / .82, h / .82)}"><u style="${bit('bits', BITS, 450, 100, 100, 100)};animation-delay:${(i * 1.5 + (i > 2 ? 9 : 2) + shine).toFixed(1)}s"></u></div>`).join('');
   const snitch = `<div class="snitch" style="${box(0, 0, 112, 80)}"><s></s><div class="buzz">${['l', 'r'].map((c) => `<u class="${c}" style="${bit('bits', BITS, 300, 100, 53, 80)}"></u>`).join('')}<u class="ball" style="${bit('bits', BITS, 400, 0, 44, 44)}"></u></div></div>`;
@@ -238,7 +246,7 @@ export function renderCity(m, flip) {
     return `<div class="fall" style="${box(cx - bw / 2, Y(y), bw, bh * 1.12)}">${[0, 1, 2].map((k) => `<u style="background-position:${(i + k) % 2 * 20}% 0;${when(t, k / 3)}"></u>`).join('')}</div>${[0, 1].map((k) => `<u class="mist" style="${box(cx - bw * 1.1 + (k - .5) * bw * .7, Y(y) + bh * .84, bw * 2.2, bw * 1.7)};${when(6.4, k / 2 + i * .23)}"></u>`).join('')}`; }).join('');
   const flags = CITY.poles.map(([x, y], i) => `<div class="cloth" style="${box(X(x) - (flip ? 70.2 : 0), Y(y) - 29, 70.2, 58)}"><u style="top:${flip ? -100 : 0}%;animation-delay:${-i * .62}s"></u></div>`).join('');
   const badges = `<svg viewBox="0 0 ${W} ${W}" style="${box(0, 0, W, W)}">${Object.keys(m.nodes).map((id) => signs(m.nodes[id], lay(m, flip).nodes[id])).join('')}</svg>`;
-  return `<div class="flow city${flip ? ' back' : ''}" aria-hidden="true"><div class="sky" style="top:${p(T, W)};height:${p(H, W)};--light:${url('light')};--bits:${url('bits')};--puffs:${url('puffs')};--flags:${url('flags')}">${light}${stars}${clouds}<img ${SHOWN} src="assets/boards/clouds2d-${flip ? 'b' : 'r'}-over.webp" alt="" style="${box(0, 0, W, W)}">${falls}${flags}${badges}</div><div class="beams"></div></div>`;
+  return `<div class="flow city${flip ? ' back' : ''}" aria-hidden="true"><div class="sky" style="top:${p(T, W)};height:${p(H, W)};--light:${url('light')};--bits:${url('bits')};--puffs:${url('puffs')};--flags:url(${new URL(dressed('assets/boards/clouds2d-flags.webp', flip ? 'blue' : 'red'), document.baseURI).href})">${light}${stars}${clouds}<img ${SHOWN} src="assets/boards/clouds2d-${flip ? 'b' : 'r'}-over.webp" alt="" style="${box(0, 0, W, W)}">${ownBase(`assets/boards/clouds2d-${flip ? 'b' : 'r'}-over.webp`, (x, y, w, h) => box(x * W, y * W, w * W, h * W))}${falls}${flags}${badges}</div><div class="beams"></div></div>`;
 }
 // A temple that gives its extra Troop: the doorway flares and a beam of light rises from it, behind the toy.
 export function templeBeam(m, flip, node) {
@@ -273,9 +281,9 @@ export function renderSea(m, flip) {
   const net = (k) => `<em class="net${k}" style="width:${by(w, W)};height:${by(h, Q.h)};--x:${by(-Q.tile, w)};--y:${by(-Q.tile, h)};background-image:url(${img('web')});background-size:${by(Q.tile, w)} ${by(Q.tile, h)}"></em>`;
   const pic = (n, c = '') => `<img class="${c}" src="${img(`${v}-${n}`)}" alt="">`;
   // boats and buoys bob on their own, cut from one sheet; those with foam or a bridge in front of them lie beneath the land
-  const { sheet: [sw, sh], at } = Q[`${v}Afloat`], sprite = `${img(`${v}-afloat`)}`;
-  const bob = (top) => at.map(([over, boat, x, y, bw, bh, sx, sy, foot], i) => over !== top ? '' : `<u class="${boat ? 'boat' : 'buoy'}" style="left:${by(x, W)};top:${by(y - Q.y, Q.h)};width:${by(bw, W)};height:${by(bh, Q.h)};background:url(${sprite}) ${by(sx, sw - bw)} ${by(sy, sh - bh)} / ${by(sw, bw)} ${by(sh, bh)};transform-origin:50% ${foot - (boat ? 12 : 6)}%;animation-duration:${(boat ? 7 : 4.6) + i * .37}s;animation-delay:${-i * 1.9}s"></u>`).join('');
-  const ready = `onload="const s=new Image;s.src='${sprite}';Promise.all([this.decode().catch(()=>{}),s.decode()]).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
+  const { sheet: [sw, sh], at } = Q[`${v}Afloat`], sprite = img(`${v}-afloat`), whose = (y) => dressed(sprite, (y < 700) !== !!flip ? 'blue' : 'red');
+  const bob = (top) => at.map(([over, boat, x, y, bw, bh, sx, sy, foot], i) => over !== top ? '' : `<u class="${boat ? 'boat' : 'buoy'}" style="left:${by(x, W)};top:${by(y - Q.y, Q.h)};width:${by(bw, W)};height:${by(bh, Q.h)};background:url(${whose(boat ? y : 1000)}) ${by(sx, sw - bw)} ${by(sy, sh - bh)} / ${by(sw, bw)} ${by(sh, bh)};transform-origin:50% ${foot - (boat ? 12 : 6)}%;animation-duration:${(boat ? 7 : 4.6) + i * .37}s;animation-delay:${-i * 1.9}s"></u>`).join('');
+  const ready = `onload="Promise.all([this.decode().catch(()=>{}),...[${[...new Set([whose(0), whose(1000)])].map((x) => `'${x}'`)}].map((n)=>{const s=new Image;s.src=n;return s.decode()})]).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
   return `<div class="flow" aria-hidden="true"><div class="river sea" style="left:0;top:${by(Q.y, W)};width:100%;height:${by(Q.h, W)};background:linear-gradient(${Q[v]})">${net(1)}${net(2)}${pic('lap1', 'lap')}${pic('lap2', 'lap l2')}${bob(0)}<img ${ready} src="${img(`${v}-land`)}" alt="">${bob(1)}</div></div>`;
 }
 
@@ -295,7 +303,7 @@ export function renderPool(m, flip) {
   const puffs = [[2, 40, 15, 0], [5, 52, 9, -1.1], [1, 47, 11, -2.1], [6, 36, 8, -3], [3, 56, 12, -3.7]].map(([x, y, s, d]) => `<i style="left:${x}%;top:${y}%;width:${s * .9}%;height:${s}%;animation-delay:${d}s"></i>`).join('');
   const dive = [[800, 'go'], [428, 'back']].map(([y, c]) => `<div class="dive ${c}" style="${box(-60, y, 380, 340)}">${puffs}<u><q style="background-image:url(${img('deep')})"></q></u></div>`).join('');
   const ready = `onload="const l=(n)=>{const s=new Image;s.src='assets/boards/pool2d-'+n+'.webp';return s.decode()};Promise.all([this.decode().catch(()=>{}),l('float'),l('deep'),l('jet'),l('water')]).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
-  return `<div class="flow" aria-hidden="true"><div class="river sea wet" style="left:${by(x0, W)};top:${by(y0, W)};width:${by(w, W)};height:${by(h, W)};background:url(${img('water')}) 0 0 / 100% 100%">${dive}${net(1)}${net(2)}${jets}<img ${ready} src="${img(`${flip ? 'b' : 'r'}-land`)}" alt="">${parts('ball').map(float).join('')}${parts('duck').map(float).join('')}${parts('palm0').map(palm).join('')}${parts('palm1').map(palm).join('')}</div></div>`;
+  return `<div class="flow" aria-hidden="true"><div class="river sea wet" style="left:${by(x0, W)};top:${by(y0, W)};width:${by(w, W)};height:${by(h, W)};background:url(${img('water')}) 0 0 / 100% 100%">${dive}${net(1)}${net(2)}${jets}<img ${ready} src="${img(`${flip ? 'b' : 'r'}-land`)}" alt="">${ownBase(img(`${flip ? 'b' : 'r'}-land`), ofAll)}${parts('ball').map(float).join('')}${parts('duck').map(float).join('')}${parts('palm0').map(palm).join('')}${parts('palm1').map(palm).join('')}</div></div>`;
 }
 
 // The Volcanic Jungle (tools/render/lavaflow2d.py): two nets of bright veins creep across each other over the lava, bubbles swell
@@ -341,9 +349,9 @@ export function renderWind(m, flip) {
   const [sw, sh] = PLANTS.sheet, cut = (x, y, w, h, X, Y) => `${box(x, y, w, h)};background:url(${img('plants')}) ${pc(X, sw - w)} ${pc(Y, sh - h)} / ${pc(sw, w)} ${pc(sh, h)}`;
   const veils = VEILS.map(([n, y, k, sec, at]) => `<u class="veil" style="${box(0, y, 1000 * k, 300 * k)};background-image:url(${img(`dust${n}`)});animation-duration:${sec}s;animation-delay:${-at}s"></u>`).join('');
   const plants = PLANTS.at.map(([x, y, w, h, X, Y]) => `<u class="bare" style="${cut(x, y, w, h, X, Y)}"></u>`).join('') + PLANTS.at.map(([x, y, w, h, , , X, Y], i) => `<u class="plant" style="${cut(x, y, w, h, X, Y)};animation-duration:${5.2 + i % 4 * .7}s;animation-delay:${-i * 1.7}s"></u>`).join('');
-  const flags = tips.map(([x, y, k, far], i) => `<div class="pennant" style="${box(x - 11 * k, y - 94 * k, 110 * k, 100 * k)}"><u style="top:${!!far !== !!flip ? -100 : 0}%;background-image:url(${img('flags')});animation-delay:${-i * .41}s"></u></div>`).join('');
+  const flags = tips.map(([x, y, k, far], i) => `<div class="pennant" style="${box(x - 11 * k, y - 94 * k, 110 * k, 100 * k)}"><u style="top:${!!far !== !!flip ? -100 : 0}%;background-image:url(${dressed(img('flags'), !!far !== !!flip ? 'blue' : 'red')});animation-delay:${-i * .41}s"></u></div>`).join('');
   const weed = `<div class="weed" style="${box(0, 700, 92, 92)}"><u class="puff" style="background-image:url(${img('puff')})"></u><b><u style="background-image:url(${img('weed')})"></u></b></div>`;
-  return `<div class="flow" aria-hidden="true"><div class="wind${flip ? ' back' : ''}" style="left:0;top:${pc(T, W)};width:100%;height:${pc(H, W)}">${plants}<div class="gust">${veils}</div>${flags}<img src="${img(`${flip ? 'b' : 'r'}-over`)}" alt="" style="top:${pc(-40 - T, H)};height:${pc(1640, H)}"><div class="gust">${weed}</div></div></div>`;
+  return `<div class="flow" aria-hidden="true"><div class="wind${flip ? ' back' : ''}" style="left:0;top:${pc(T, W)};width:100%;height:${pc(H, W)}">${plants}<div class="gust">${veils}</div>${flags}<img src="${img(`${flip ? 'b' : 'r'}-over`)}" alt="" style="top:${pc(-40 - T, H)};height:${pc(1640, H)}">${ownBase(img(`${flip ? 'b' : 'r'}-over`), (x, y, w, h) => box(x * W, y * 1640 - 40, w * W, h * 1640))}<div class="gust">${weed}</div></div></div>`;
 }
 
 // ---- discarded cards: the hand card on its piece of worn board (.cboard), redrawn in plain SVG (same geometry as the hand card's CSS, laid out in a

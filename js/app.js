@@ -8,7 +8,7 @@ import * as Looks from './looks.js';
 import { GameView } from './game.js';
 import { botAction, together } from './bot.js';
 import { openReview } from './review.js';
-import { ARMY, setArmy, callArmy } from './army.js';
+import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
 import { makeCoach, FACE, STRENGTHS } from './coach.js';
 import { BLAST, calm } from './moves.js';
 import * as Net from './net.js';
@@ -43,7 +43,7 @@ let unsub = []; // firestore listeners
 let profile = null;
 
 function cleanup() {
-  view?.destroy?.(); view = null; setArmy();
+  view?.destroy?.(); view = null; setArmies();
   if (navigator.standalone) window.scrollTo(0, 0);
   unsub.forEach((u) => { try { u(); } catch { /* ignore */ } });
   unsub = [];
@@ -226,7 +226,7 @@ function home() {
     else if (hit('[data-act=start]')) {
       sfx('tap'); if (mode === 'online') { lobby(); return; }
       const id = choices[at] === 'random' ? anyMap() : choices[at];
-      if (mode === 'bot') startBot(id, botLevel()); else if (mode === 'local') setupLocal(id); else newMsgGame(id, 'home');
+      if (mode === 'bot') setupBot(id); else if (mode === 'local') setupLocal(id); else newMsgGame(id, 'home');
     }
   });
 }
@@ -302,15 +302,35 @@ const setLevel = (ev) => {
   if (lv.getAttribute('aria-checked') === 'true') return true;
   lv.parentElement.querySelectorAll('button').forEach((b) => { b.setAttribute('aria-checked', b === lv); b.classList.toggle('picked', b === lv); }); sfx('pick'); return true; // (.picked: it springs up only when tapped)
 };
+
+// The player's own colour, remembered on this device: the same toy on every card, picked up like the bots' above. One that the
+// other player (or the bot) has is grey and cannot be picked; whoever's favourite that is gets another for this game.
+const CARD_OF = { red: ['red'], blue: ['blue'], green: ['red', 0], purple: ['red', 1], gold: ['red', 2], brown: ['red', 3] };
+const colourFor = (taken = [], want = store.get('tt.colour')) => [want, 'red', 'blue', 'green'].find((c) => COLOURS[c] && !taken.includes(c));
+const colourHTML = (taken = [], now = colourFor(taken), label = 'Your color') => `<div class="colour-pick level-pick" role="radiogroup" aria-label="${label}">${Object.keys(CARD_OF).map((c) => {
+  const [team, k = null] = CARD_OF[c], no = taken.includes(c), art = cardArtImg(5, c === 'red' ? 'red' : 'blue').replace(/src="[^"]*"/, `src="${COLOURS[c].pics || !['red', 'blue'].includes(c) ? `assets/armies/${COLOURS[c].pics || c}/cards/robot3-blue-toon2.webp` : `assets/cards/robot3-${c}-toon2.webp`}"`);
+  return `<button type="button" role="radio" aria-checked="${c === now}" aria-label="${COLOURS[c].name}${no ? ', taken' : ''}" data-colour="${c}" ${no ? 'disabled' : ''}><div class="card ${team} has-img ${k === null ? '' : 'lv'}" style="--v:${Object.keys(CARD_OF).indexOf(c)};--k:${k ?? 0}">${piece()}${piece('front')}${piece('wear')}
+    <div class="card-art">${art}</div><div class="card-name">${COLOURS[c].name}</div></div></button>`;
+}).join('')}</div>`;
+// `keep`: also the favourite from now on
+const setColour = (ev, keep = true) => {
+  const b = ev.target.closest('[data-colour]'); if (!b) return null;
+  if (keep) { store.set('tt.colour', b.dataset.colour); callArmy(b.dataset.colour, true); }
+  if (b.getAttribute('aria-checked') !== 'true') { b.parentElement.querySelectorAll('button').forEach((x) => { x.setAttribute('aria-checked', x === b); x.classList.toggle('picked', x === b); }); sfx('pick'); }
+  return b.dataset.colour;
+};
+// Which side each colour plays: red is Red's and blue is Blue's, and any other takes what is left.
+const sideOf = (mine, theirs = null) => (mine === 'red' || theirs === 'blue' ? 'red' : mine === 'blue' || theirs === 'red' ? 'blue' : Math.random() < 0.5 ? 'red' : 'blue');
+
 const anyMap = () => MAP_LIST[Math.floor(Math.random() * MAP_LIST.length)].id;
 const RANDOM_PIC = `${MAP_LIST.slice(0, 4).map((m) => renderPreview(m)).join('')}<div class="dice"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="13" fill="#d8232c" stroke="#2a0f02" stroke-width="3"/><rect x="10" y="9" width="44" height="42" rx="10" fill="#f0474d"/><g fill="#fff6e0"><circle cx="20" cy="20" r="5"/><circle cx="44" cy="20" r="5"/><circle cx="32" cy="31" r="5"/><circle cx="20" cy="42" r="5"/><circle cx="44" cy="42" r="5"/></g></svg></div>`;
 
 // keepRandom: hand 'random' on instead of drawing a map now. now: the map chosen so far
-function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick = false, keepRandom = false, now = null } = {}) {
-  const reopen = () => mapPicker(title, onPick, { allowRandom, back, levelPick, keepRandom, now });
+function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick = false, colourPick = null, keepRandom = false, now = null } = {}) {
+  const reopen = () => mapPicker(title, onPick, { allowRandom, back, levelPick, colourPick, keepRandom, now });
   const el = screen(`
     <header class="topbar">${backBtn(back)}<h2>${title}</h2><button class="icon-btn gear" data-act="board-names" aria-label="Board names">${icon('pencil')}</button></header>
-    ${levelPick ? levelHTML() : ''}
+    ${levelPick ? levelHTML() : ''}${colourPick ? colourHTML([], colourPick) : ''}
     <div class="map-grid">
       ${allowRandom ? `<button class="map-card random" data-map="random"><div class="mp-prev">${RANDOM_PIC}</div><div class="mp-name">Random</div><div class="mp-blurb">Surprise me</div></button>` : ''}
       ${MAP_LIST.map((m) => `<button class="map-card" data-map="${m.id}"><div class="mp-prev">${renderPreview(m)}</div>
@@ -319,7 +339,7 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
   const cur = el.querySelector(`[data-map="${now}"]`); if (cur) { cur.classList.add('now'); cur.scrollIntoView({ block: 'center' }); }
   el.addEventListener('click', (ev) => {
     if (ev.target.closest('[data-act=board-names]')) { sfx('tap'); boardNames(reopen); return; }
-    if (setLevel(ev)) return;
+    if (setLevel(ev) || setColour(ev)) return;
     const b = ev.target.closest('[data-map]');
     if (!b) return;
     let id = b.dataset.map;
@@ -330,12 +350,26 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
 }
 
 // --------------------------------------------------------------- offline games
+// The bot is chosen; now your own colour, without the bot's.
+function setupBot(mapId, level = botLevel()) {
+  callArmy(ARMY[level]); callArmy(colourFor([ARMY[level]]), true);
+  const el = screen(`
+    <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[mapId].name)}</h2></header>
+    <form class="form">
+      <h3>You vs ${level === 'coach' ? 'the Coach' : `${BOTS[level][0]} Bot`}</h3>
+      <div class="mine"><b>Your color</b>${colourHTML([ARMY[level]])}</div>
+      <button class="btn go big" data-act="fight">Battle!</button>
+    </form>`);
+  el.addEventListener('click', setColour);
+  el.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); sfx('tap'); startBot(mapId, level); });
+}
+
 function startBot(mapId, level = botLevel()) {
-  const human = { red: 'blue', blue: 'red' }[ARMY[level]] || (Math.random() < 0.5 ? 'red' : 'blue'); // (you are never the bot's colour)
+  const mine = colourFor([ARMY[level]]), human = sideOf(mine, ARMY[level]);
   const state = E.newGame({ mapId });
   const names = { [human]: 'You', [E.other(human)]: level === 'coach' ? 'Coach' : `${BOTS[level][0]} Bot` };
-  const g = { state, names, human, level, start: state, acts: [] }; // (the first deal and every move: enough to play it all again, see js/review.js)
-  callArmy(ARMY[level]);
+  const g = { state, names, human, level, colours: { [human]: mine, [E.other(human)]: ARMY[level] }, start: state, acts: [] }; // (the first deal and every move: enough to play it all again, see js/review.js)
+  callArmy(ARMY[level]); callArmy(mine, true);
   if (level === 'coach') g.strength = STRENGTHS.includes(store.get('tt.coach')) ? store.get('tt.coach') : 'easy'; // (it plays harder after you win, easier after you lose)
   store.set('tt.bot', g);
   playBot(g);
@@ -346,7 +380,7 @@ function playBot(g) {
   app.innerHTML = '<div class="screen game-screen"></div>';
   let turn = []; // what you have done this turn; kept with the game once the turn is over
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, mode: 'bot', coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], army: ARMY[levelOf(g.level)], myColor: g.human, onMove: (a) => turn.push(a),
+    state: g.state, names: g.names, mode: 'bot', coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
     get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save: () => store.set('tt.bot', g), close: () => playBot(g) }); } : null; }, // (asked at the end: a new game has no moves yet)
     onCommit: (s, v) => {
       const was = g.state, mine = turn; g.state = s; g.acts?.push(...turn); turn = []; save();
@@ -354,7 +388,7 @@ function playBot(g) {
     },
     onExit: () => home(),
     onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, g.human); store.set('tt.bot', g); v.setState(g.state); } }),
-    onRematch: () => mapPicker('Rematch: choose a map', (id) => startBot(id, botLevel()), { levelPick: true }),
+    onRematch: () => mapPicker('Rematch: choose a map', (id) => setupBot(id), { levelPick: true }),
   });
   view.coach = coach;
   if (coach && g.acts.length === 0) { coach.hello(view); setTimeout(() => { if (view?.coach === coach) runBot(view, g); }, g.state.current === g.human ? 0 : 4600); return; }
@@ -441,17 +475,23 @@ function forfeit(s, loser) {
 }
 
 function setupLocal(mapId) {
+  const last = store.get('tt.pair') || { names: ['Player 1', 'Player 2'], colours: [colourFor(), colourFor([colourFor()], 'blue')] };
   const el = screen(`
     <header class="topbar">${backBtn('home')}<h2>Pass &amp; Play</h2></header>
     <form class="form">
-      <label>Red player<input name="red" value="Red" maxlength="16"></label>
-      <label>Blue player<input name="blue" value="Blue" maxlength="16"></label>
+      ${[0, 1].map((i) => `<label>Player ${i + 1}<input name="p${i}" value="${esc(last.names[i])}" maxlength="16"></label><div class="mine">${colourHTML([last.colours[1 - i]], last.colours[i], `Player ${i + 1}'s color`)}</div>`).join('')}
       <button class="btn go big">Start</button>
     </form>`);
+  const rows = [...el.querySelectorAll('.mine')];
+  el.addEventListener('click', (ev) => { // each takes its colour from the other's cards
+    const i = rows.findIndex((r) => r.contains(ev.target)), c = i >= 0 && setColour(ev, false); if (!c) return;
+    last.colours[i] = c; rows[1 - i].innerHTML = colourHTML([c], last.colours[1 - i], `Player ${2 - i}'s color`); callArmy(c, !i);
+  });
   el.querySelector('form').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const f = new FormData(ev.target);
-    const g = { state: E.newGame({ mapId }), names: { red: f.get('red') || 'Red', blue: f.get('blue') || 'Blue' } };
+    last.names = [0, 1].map((i) => f.get(`p${i}`).trim() || `Player ${i + 1}`); store.set('tt.pair', last);
+    const s = sideOf(...last.colours), g = { state: E.newGame({ mapId }), names: { [s]: last.names[0], [E.other(s)]: last.names[1] }, colours: { [s]: last.colours[0], [E.other(s)]: last.colours[1] } };
     store.set('tt.local', g);
     playLocal(g, true);
   });
@@ -461,11 +501,11 @@ function playLocal(g, fresh = false) {
   cleanup();
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, mode: 'local',
+    state: g.state, names: g.names, colours: g.colours, mode: 'local',
     onCommit: (s) => { g.state = s; store.set('tt.local', g); },
     onExit: () => home(),
     onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, v.s.current); store.set('tt.local', g); v.setState(g.state); } }),
-    onRematch: () => mapPicker('Rematch: choose a map', (id) => { const n = { state: E.newGame({ mapId: id }), names: g.names }; store.set('tt.local', n); playLocal(n, true); }),
+    onRematch: () => mapPicker('Rematch: choose a map', (id) => { const n = { state: E.newGame({ mapId: id }), names: g.names, colours: g.colours }; store.set('tt.local', n); playLocal(n, true); }),
   });
   if (g.state.phase !== 'over') { view.passScreen = true; view.render(); }
   void fresh;
@@ -527,7 +567,8 @@ function newMsgGame(mapId, back = 'msg') {
     <header class="topbar">${backBtn(back)}<h2>${esc(MAPS[mapId].name)}</h2></header>
     <form class="form">
       <label>Your name<input name="name" maxlength="16" autocomplete="nickname" value="${esc(myName())}" required></label>
-      <p class="note">Colors and who goes first are picked at random. If your friend goes first, you'll send the invite right away.</p>
+      <div class="mine"><b>Your color</b>${colourHTML()}</div>
+      <p class="note">Who goes first is picked at random. If your friend goes first, you'll send the invite right away.</p>
       <button class="btn go big">Start game</button>
     </form>`);
   el.querySelector('form').addEventListener('submit', (ev) => {
@@ -536,11 +577,12 @@ function newMsgGame(mapId, back = 'msg') {
     store.set('tt.myname', name);
     createMsgGame(mapId, name);
   });
+  el.addEventListener('click', setColour);
 }
 
 function createMsgGame(mapId, name) {
-  const myColor = Math.random() < 0.5 ? 'red' : 'blue';
-  const g = { id: Msg.newId(), myColor, names: { [myColor]: name, [E.other(myColor)]: 'Friend' }, state: E.newGame({ mapId }) };
+  const mine = colourFor(), myColor = sideOf(mine); callArmy(mine, true);
+  const g = { id: Msg.newId(), myColor, colours: { [myColor]: mine }, names: { [myColor]: name, [E.other(myColor)]: 'Friend' }, state: E.newGame({ mapId }) };
   Msg.save(g);
   playMsg(g, { invite: g.state.current !== myColor });
 }
@@ -549,7 +591,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
   cleanup();
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, mode: 'msg', myColor: g.myColor, celebrate, arrive, tally: () => Msg.tally(g),
+    state: g.state, names: g.names, colours: g.colours, mode: 'msg', myColor: g.myColor, celebrate, arrive, tally: () => Msg.tally(g),
     onCommit: (s, v) => {
       // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
       const before = [...g.state.players[g.myColor].rack];
@@ -567,7 +609,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
       resign: () => { g.state = forfeit(v.s, g.myColor); Msg.save(g); v.setState(g.state); sendSheet(v, g); },
       send: g.state.current !== g.myColor || g.state.phase === 'over' ? () => sendSheet(v, g) : null,
     }),
-    onRematch: () => mapPicker('Rematch: choose a map', (id) => createMsgGame(id, g.names[g.myColor]), { back: 'msg' }),
+    onRematch: () => mapPicker('Rematch: choose a map', (id) => createMsgGame(id, g.names[g.myColor]), { back: 'msg', colourPick: colourFor() }),
   });
   if (send) sendSheet(view, g, invite);
   else if (g.state.phase !== 'over' && g.state.current !== g.myColor) toast(`Waiting for ${g.names[E.other(g.myColor)]} to send their move back.`);
@@ -622,6 +664,7 @@ async function openFromLink(code) {
     const celebrate = s.phase === 'over' && local.state.phase !== 'over', arrive = Msg.progress(s) > Msg.progress(local.state); // only the first time it is opened
     local.state = s;
     local.names = { ...env.n, [local.myColor]: local.names[local.myColor] };
+    if (env.c) local.colours = { ...env.c, [local.myColor]: local.colours?.[local.myColor] ?? env.c[local.myColor] };
     Msg.save(local); Msg.catchUp(local, env.w);
     return playMsg(local, { celebrate, arrive });
   }
@@ -630,12 +673,14 @@ async function openFromLink(code) {
   const map = MAPS[s.mapId]; // the board is fetched while they read this, and then what its ending needs
   groundReady(map, mover === 'blue').then(() => { if (s.phase === 'over' && hasWin(map)) winReady(map); });
   const needName = !env.n[mover] || env.n[mover] === 'Friend';
+  const theirs = env.c?.[env.f] || env.f, choose = needName && s.phase !== 'over'; callArmy(theirs);
   const el = screen(`
     <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[s.mapId].name)}</h2></header>
     <form class="form">
       <h3>${esc(env.n[env.f])} sent you a game!</h3>
       <p>${s.phase === 'over' ? 'This game is over.' : `It's ${needName ? 'your' : esc(env.n[mover]) + "'s"} move.`}</p>
       ${needName ? `<label>Your name<input name="name" maxlength="16" value="${esc(myName())}" required></label>` : ''}
+      ${choose ? `<div class="mine"><b>Your color</b>${colourHTML([theirs])}</div>` : ''}
       <button class="btn go big" name="who" value="play">${s.phase === 'over' ? 'See the result' : needName ? 'Play my move' : `Play as ${esc(env.n[mover])}`}</button>
       <button class="btn ghosty" name="who" value="watch" formnovalidate>I sent this, just show me the board</button>
     </form>`);
@@ -648,10 +693,12 @@ async function openFromLink(code) {
       const name = (new FormData(ev.target).get('name') || '').trim() || 'Player';
       names[mover] = name; store.set('tt.myname', name);
     }
-    const g = { id: env.id, myColor, names, state: s };
+    const colours = env.c && { ...env.c }; // (a link from an older version of the game has none)
+    const g = { id: env.id, myColor, names, state: s, colours: choose && !watch ? { [env.f]: env.f, ...colours, [mover]: colourFor([theirs]) } : colours };
     Msg.save(g); Msg.catchUp(g, env.w);
     playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch });
   });
+  if (choose) el.addEventListener('click', setColour);
 }
 
 // --------------------------------------------------------------- online
