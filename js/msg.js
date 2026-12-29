@@ -3,6 +3,7 @@
 // of every message game so it can resume and detect old links.
 
 import { pack, unpack } from './link.js';
+import { settleFriend } from './trophies.js';
 
 const KEY = 'tt.msg.games';
 const VERSION = 1;
@@ -42,7 +43,7 @@ function slim(state) {
 // The data is packed small (js/link.js). A game that does not fit that is sent in full, letters and digits only:
 // "9", its length (three base-36 digits), then the data with - _ Q written as Q0 Q1 Q2.
 export async function linkFor(game, fromColor, page = 'turn.html') {
-  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: game.state, w: linkTally(game), ...(game.colours ? { c: { red: null, blue: null, ...game.colours } } : {}) };
+  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: game.state, w: linkTally(game), ...(game.colours ? { c: { red: null, blue: null, ...game.colours }, ...(game.tr ? { t: { red: null, blue: null, ...game.tr } } : {}) } : {}) };
   const to = new URL(`./${page}`, location.href.split(/[?#]/)[0]), small = pack(env);
   if (small) return `${to}#${small}`;
   const data = (await encode({ ...env, s: slim(game.state) })).replace(/[-_Q]/g, (c) => `Q${'-_Q'.indexOf(c)}`);
@@ -90,6 +91,7 @@ export function listed(now = Date.now()) {
 }
 export function get(id) { return all()[id] || null; }
 export function save(game) {
+  if (game.state.phase === 'over' && game.tr?.red && game.tr.blue && !game.gain) { const me = game.myColor; game.gain = settleFriend(game.id, game.tr[me], game.tr[me === 'red' ? 'blue' : 'red'], game.state.winner === me); }
   const games = all(), was = games[game.id], now = Date.now();
   games[game.id] = { ...game, updated: now, ended: game.state.phase !== 'over' ? undefined : was?.state.phase === 'over' ? endOf(was) : now }; // (opening it again later does not change when it ended)
   try { localStorage.setItem(KEY, JSON.stringify(games)); } catch { /* storage full or blocked */ }

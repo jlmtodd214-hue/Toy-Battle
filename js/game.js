@@ -9,6 +9,7 @@ import { between, change, calm, throwCard, throwFoe } from './moves.js';
 import { setArmies, wearArmies, dressed, dressAll, tone } from './army.js';
 import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
+import { show as cupCount } from './trophies.js';
 import { abilityName, mysteryText } from './abilities.js';
 
 const HAND_SHOWN = 4, CARD_STEP = 203; // cards shown in full; card spacing in chest units (see layoutHand)
@@ -321,7 +322,7 @@ export class GameView {
       <button class="brass menu-btn" data-act="menu" aria-label="Menu">${ICON_MENU}</button>
       <div class="msg-pic ${op} ${turnOp ? 'turn' : ''}">${faceSrc ? `<img src="${faceSrc}" alt="">` : troopArt(face, op)}</div>
       <div class="rim-info">
-        <div class="rim-name"><b>${esc(this.o.names[op])}</b>${P[op].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : ''}</div>
+        <div class="rim-name"><b>${esc(this.o.names[op])}</b>${this.o.trophies?.() ? `<span class="cups" role="img" aria-label="${this.o.trophies()} trophies"><img src="assets/ui/trophy.webp" alt="">${cupCount(this.o.trophies())}</span>` : ''}${P[op].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : ''}</div>
         <div class="rim-coins" role="img" aria-label="${P[op].medals} of ${m.objective} medals">${sock(op)}<span class="coin-count" aria-hidden="true">${P[op].medals}<small>/${m.objective}</small></span></div>
       </div>
       <div class="rim-cards" aria-label="${held} cards in hand, ${P[op].reserve.length} in reserve">
@@ -584,17 +585,18 @@ export class GameView {
     if (this.shown && !this.replay?.sealed) { if (!layer.querySelector('.sheet')) layer.innerHTML = ''; return; } // the result waits for the move
     if (this.shown || this.winning) { if (!layer.querySelector('.win-cover')) layer.innerHTML = '<div class="win-cover" data-act="skip-win"></div>'; return; }
     if (s.phase === 'over' && !this.dismissedOver) {
-      const won = this.o.mode === 'local' ? null : s.winner === this.viewer, tally = this.o.tally?.();
+      const won = this.o.mode === 'local' ? null : s.winner === this.viewer, tally = this.o.tally?.(), gain = this.o.gain?.();
       const reason = { hq: 'H.Q. captured!', medals: 'Medal objective reached!', stuck: 'A player could not draw or place — most medals wins (ties go against the stuck player).', resign: won === null ? `${esc(this.o.names[E.other(s.winner)])} resigned.` : won ? 'Your opponent resigned.' : 'You resigned.' }[s.reason] || '';
       layer.innerHTML = `<div class="overlay over"><div class="panel ${s.winner}">
         <div class="trophy">${((t) => (cardArtSrc(t, s.winner) ? `<img src="${cardArtSrc(t, s.winner)}" alt="">` : troopArt(t, s.winner)))(won === false ? this.o.face ?? 7 : 7)}</div>
         <h2>${won === null ? `${esc(this.o.names[s.winner])} wins!` : won ? 'Victory!' : 'Defeat'}</h2>
-        <p>${reason}</p>${this.o.note ? `<div class="coach-note"><img src="${cardArtSrc(this.o.face, E.other(this.viewer))}" alt=""><p>${esc(this.o.note())}</p></div>` : ''}<div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${esc(this.o.names[c])}</small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
+        <p>${reason}</p>${this.o.note ? `<div class="coach-note"><img src="${cardArtSrc(this.o.face, E.other(this.viewer))}" alt=""><p>${esc(this.o.note())}</p></div>` : ''}${gain ? `<div class="gain" role="img" aria-label="${gain.n} trophies, ${gain.d < 0 ? 'down' : 'up'} ${Math.abs(gain.d)}"><img src="assets/ui/trophy.webp" alt=""><b>${cupCount(gain.n)}</b><em class="${gain.d < 0 ? 'down' : 'up'}">${gain.d < 0 ? '−' : '+'}${Math.abs(gain.d)}</em></div>` : ''}<div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${esc(this.o.names[c])}</small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
         ${tally ? `<div class="tally"><small>Games won</small>${['red', 'blue'].map((c) => `<b class="${c}${c === s.winner ? ' up' : ''}">${tally[c]}</b>`).join('')}</div>` : ''}
         ${this.o.onReview ? '<button class="btn review-btn" data-act="review">Game review</button>' : ''}
         <div class="row"><button class="btn ghosty" data-act="see-board">See board</button>
         ${this.o.onRematch ? '<button class="btn go" data-act="rematch">Rematch</button>' : ''}
         <button class="btn" data-act="exit">Home</button></div></div></div>`;
+      if (gain && !this.gained) { this.gained = true; this.countCups(layer.querySelector('.gain'), gain); }
       return;
     }
     if (!layer.querySelector('.sheet')) layer.innerHTML = '';
@@ -609,6 +611,19 @@ export class GameView {
     layer.classList.add('leaving');
     setTimeout(() => { if (el.isConnected) done(); else layer.classList.remove('leaving'); }, 260);
   }
+  // the trophies run up (or down) to the new total, once
+  countCups(el, { n, d }) {
+    if (calm() || !d) return;
+    const b = el.firstElementChild.nextElementSibling, from = performance.now() + 650, long = 900;
+    el.classList.add('run'); b.textContent = cupCount(n - d);
+    const step = (now) => {
+      if (!b.isConnected) return;
+      const t = Math.min(1, Math.max(0, (now - from) / long)); b.textContent = cupCount(Math.round(n - d + d * (1 - (1 - t) ** 3)));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
   sheet(html) {
     this.$('.sheet-layer').classList.remove('sending', 'leaving');
     this.$('.sheet-layer').innerHTML = `<div class="sheet-bg" data-act="close-sheet"></div><div class="sheet carved">${html}<button class="mount-x sheet-x" data-act="close-sheet" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></svg></button></div>`;

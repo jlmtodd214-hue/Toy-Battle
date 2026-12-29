@@ -11,6 +11,7 @@ import { openReview } from './review.js';
 import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
 import { makeCoach, FACE, STRENGTHS } from './coach.js';
 import { BLAST, calm } from './moves.js';
+import * as Trophies from './trophies.js';
 import * as Net from './net.js';
 import * as Msg from './msg.js';
 import * as Names from './names.js';
@@ -85,6 +86,8 @@ function screen(html, cls = '') {
   return app.firstElementChild;
 }
 
+const CUP = '<img src="assets/ui/trophy.webp" alt="" draggable="false">';
+const cups = (n, cls = '') => `<span class="cups ${cls}" role="img" aria-label="${n} trophies">${CUP}${Trophies.show(n)}</span>`;
 const backBtn = (to = 'home') => `<button class="icon-btn" data-nav="${to}" aria-label="Back">${icon('back')}</button>`;
 
 // --------------------------------------------------------------- home
@@ -128,6 +131,7 @@ function home() {
     <div class="hm-stage">
       <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${ART[id] || id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${ART[id] || id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
       <button class="icon-btn hm-arrow prev" data-step="-1" aria-label="Previous map">${icon('back')}</button><button class="icon-btn hm-arrow next" data-step="1" aria-label="Next map">${icon('back')}</button>
+      ${cups(Trophies.total(), 'hm-cups')}
       <div class="hm-goal" role="img"><i class="medal-ico"></i><b></b></div>
       <button class="hm-hint" aria-label="See the full list of maps"><span>Swipe or tap to see all maps</span><span>Tap to see all maps</span><span>Swipe between maps</span><i class="hm-dots">${choices.map(() => '<b></b>').join('')}</i></button>
     </div>
@@ -373,42 +377,50 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
 // --------------------------------------------------------------- offline games
 // The bot is chosen; now your own colour, without the bot's.
 function setupBot(mapId, level = botLevel()) {
-  callArmy(ARMY[level]); callArmy(colourFor([ARMY[level]]), true);
+  callArmy(ARMY[level]); callArmy(colourFor([ARMY[level]]), true); const stake = Trophies.stakes(level);
   const el = screen(`
     <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[mapId].name)}</h2></header>
     <form class="form">
-      <h3>You vs ${level === 'coach' ? 'the Coach' : `${BOTS[level][0]} Bot`}</h3>
+      ${stake ? `<div class="versus"><div>You${cups(Trophies.total())}</div><b>VS</b><div>${BOTS[level][0]} Bot${cups(Trophies.BOT_TROPHIES[level])}</div></div>
+      <div class="stakes"><span class="up">Win +${stake.win}${CUP}</span><span class="down">Lose −${-stake.lose}${CUP}</span></div>` : '<h3>You vs the Coach</h3>'}
       <div class="mine"><b>Your color</b>${colourHTML([ARMY[level]])}</div>
       <button class="btn go big" data-act="fight">Battle!</button>
     </form>`);
   el.addEventListener('click', setColour);
-  el.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); sfx('tap'); startBot(mapId, level); });
+  el.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); sfx('tap');
+    const old = store.get('tt.bot'), go = () => startBot(mapId, level);
+    if (!old?.stake || old.gain || old.state.phase === 'over' || !old.moved) return go();
+    ask({ title: 'Give up your other game?', text: `You have a game going against ${esc(old.names[E.other(old.human)])}. Starting a new one counts as a loss: −${-old.stake.lose}\u00a0trophies.`, yes: 'Give it up', no: 'Go back', danger: true })
+      .then((yes) => { if (yes) { old.state = forfeit(old.state, old.human); saveBot(old); go(); } });
+  });
 }
+
+const saveBot = (g) => { if (g.stake && !g.gain && g.state.phase === 'over') g.gain = Trophies.settleBot(g.id, g.stake, g.state.winner === g.human); store.set('tt.bot', g); };
 
 function startBot(mapId, level = botLevel()) {
   const mine = colourFor([ARMY[level]]), human = sideOf(mine, ARMY[level]);
   const state = E.newGame({ mapId });
   const names = { [human]: 'You', [E.other(human)]: level === 'coach' ? 'Coach' : `${BOTS[level][0]} Bot` };
-  const g = { state, names, human, level, colours: { [human]: mine, [E.other(human)]: ARMY[level] }, start: state, acts: [] }; // (the first deal and every move: enough to play it all again, see js/review.js)
+  const g = { state, names, human, level, colours: { [human]: mine, [E.other(human)]: ARMY[level] }, start: state, acts: [], id: Msg.newId(), stake: Trophies.stakes(level) }; // (the first deal and every move: enough to play it all again, see js/review.js)
   callArmy(ARMY[level]); callArmy(mine, true);
   if (level === 'coach') g.strength = STRENGTHS.includes(store.get('tt.coach')) ? store.get('tt.coach') : 'easy'; // (it plays harder after you win, easier after you lose)
-  store.set('tt.bot', g);
+  saveBot(g);
   playBot(g);
 }
 
 function playBot(g) {
-  cleanup(); const save = () => store.set('tt.bot', g), coach = g.level === 'coach' ? makeCoach(g, { ask: (i, msg) => askCrew(i, msg), save }) : null;
+  cleanup(); const save = () => saveBot(g), coach = g.level === 'coach' ? makeCoach(g, { ask: (i, msg) => askCrew(i, msg), save }) : null;
   app.innerHTML = '<div class="screen game-screen"></div>';
   let turn = []; // what you have done this turn; kept with the game once the turn is over
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, mode: 'bot', coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
-    get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save: () => store.set('tt.bot', g), close: () => playBot(g) }); } : null; }, // (asked at the end: a new game has no moves yet)
+    state: g.state, names: g.names, mode: 'bot', gain: () => g.gain, coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
+    get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save, close: () => playBot(g) }); } : null; }, // (asked at the end: a new game has no moves yet)
     onCommit: (s, v) => {
-      const was = g.state, mine = turn; g.state = s; g.acts?.push(...turn); turn = []; save();
+      const was = g.state, mine = turn; g.state = s; g.moved = true; g.acts?.push(...turn); turn = []; save();
       if (coach && s.phase !== 'over') coach.after(v, was, mine).then((on) => { if (on && v === view) runBot(v, g); }); else runBot(v, g);
     },
     onExit: leaveGame,
-    onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, g.human); store.set('tt.bot', g); v.setState(g.state); } }),
+    onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, g.human); saveBot(g); v.setState(g.state); } }),
     onRematch: () => mapPicker('Rematch: choose a map', (id) => setupBot(id), { levelPick: true }),
   });
   view.coach = coach;
@@ -472,7 +484,7 @@ function runBot(v, g) {
     if (!flown && v.foePlays(next.log.slice(s.log.length), s, () => { if (v === view && v.s === s) step(action, true); })) return;
     v.hush = next.current === g.human; // its message and Replay wait until all of the move has been seen
     v.setState(next);
-    g.state = next; g.acts?.push(action); store.set('tt.bot', g);
+    g.state = next; g.acts?.push(action); saveBot(g);
     if (next.phase === 'over' || next.current === g.human) {
       if (next.phase === 'over') v.endSound();
       // told once it has been seen, and not over a card you have already picked up
@@ -603,7 +615,7 @@ function newMsgGame(mapId, back = 'msg') {
 
 function createMsgGame(mapId, name) {
   const mine = colourFor(), myColor = sideOf(mine); callArmy(mine, true);
-  const g = { id: Msg.newId(), myColor, colours: { [myColor]: mine }, names: { [myColor]: name, [E.other(myColor)]: 'Friend' }, state: E.newGame({ mapId }) };
+  const g = { id: Msg.newId(), myColor, colours: { [myColor]: mine }, names: { [myColor]: name, [E.other(myColor)]: 'Friend' }, tr: { [myColor]: Trophies.stamp() }, state: E.newGame({ mapId }) };
   Msg.save(g);
   playMsg(g, { invite: g.state.current !== myColor });
 }
@@ -612,7 +624,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
   cleanup();
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, colours: g.colours, mode: 'msg', myColor: g.myColor, celebrate, arrive, tally: () => Msg.tally(g),
+    state: g.state, names: g.names, colours: g.colours, mode: 'msg', myColor: g.myColor, celebrate, arrive, tally: () => Msg.tally(g), trophies: () => g.tr?.[E.other(g.myColor)]?.[0], gain: () => g.gain,
     onCommit: (s, v) => {
       // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
       const before = [...g.state.players[g.myColor].rack];
@@ -686,7 +698,7 @@ async function openFromLink(code) {
     local.state = s;
     local.names = { ...env.n, [local.myColor]: local.names[local.myColor] };
     if (env.c) local.colours = { ...env.c, [local.myColor]: local.colours?.[local.myColor] ?? env.c[local.myColor] };
-    Msg.save(local); Msg.catchUp(local, env.w);
+    Trophies.join(local, env.t); Msg.save(local); Msg.catchUp(local, env.w);
     return playMsg(local, { celebrate, arrive });
   }
   // First time this phone sees the game: ask who is playing here.
@@ -716,7 +728,7 @@ async function openFromLink(code) {
     }
     const colours = env.c && { ...env.c }; // (a link from an older version of the game has none)
     const g = { id: env.id, myColor, names, state: s, colours: choose && !watch ? { [env.f]: env.f, ...colours, [mover]: colourFor([theirs]) } : colours };
-    Msg.save(g); Msg.catchUp(g, env.w);
+    Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
     playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch });
   });
   if (choose) el.addEventListener('click', setColour);
@@ -1069,6 +1081,8 @@ function rulesHTML(map = null) {
     ${map ? `<div class="rule-map"><h3>${esc(map.name)}</h3><p>${map.blurb} Medal objective: <b>${map.objective}</b>.</p></div>` : ''}
     <h3>Goal</h3>
     <p>Win instantly by <b>placing a Troop on the enemy H.Q.</b> or by <b>reaching the map's medal objective</b>. If a player can neither draw nor place on their turn, the game ends: most medals wins, and a tie goes against the player who couldn't act.</p>
+    <h3>Trophies</h3>
+    <p>Everyone starts with 1,000. Win to earn more, lose and some go. Beating someone with more trophies than you earns more. Games against bots count for half, your first 10 games count double, and games with the Coach or on one phone don't count.</p>
     <h3>Setup</h3>
     <p>Each player has 24 Troops (3 copies of strengths 1–7 and the ★ joker). 4 random Troops are removed unseen. The first player starts with 3 Troops on their rack, the other with 4.</p>
     <h3>Your turn: do ONE</h3>

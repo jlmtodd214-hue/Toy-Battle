@@ -47,6 +47,8 @@ function game(io, e) {
   }
   // the armies' colours, each a player's choice or none yet: written last, so that an older version of the game reads all but these
   if (e ? e.c : io.more()) out.c = pair((c) => one(io, WORN, e?.c[c] ?? null));
+  // each player's trophies and games played, the same way: after all that older versions know of
+  if (e ? e.t && e.c : out.c && io.more()) out.t = pair((c) => { const t = e?.t[c]; return io(+!!t, 2) ? [io(t?.[0], 65536), io(t?.[1], 11)] : null; });
   return out;
 }
 

@@ -7,6 +7,7 @@ import * as E from '../js/engine.js';
 import { lay } from '../js/board.js';
 import * as Msg from '../js/msg.js';
 import { pack, unpack } from '../js/link.js';
+import * as T from '../js/trophies.js';
 import { lastTurn } from '../js/replay.js';
 import { makeRound, flight, PATHS } from '../js/show.js';
 import { botTurnActions, expertAction } from '../js/bot.js';
@@ -430,6 +431,24 @@ test('the bot does not take two Troops back for ever in one turn', () => {
   for (let i = 0; i < 3; i++) s.log.push({ turn: s.turn, kind: 'retreat', color: 'red', id: 'r2a', node: one });
   for (const l of ['easy', 'medium', 'hard', 'expert', 'master']) assert.deepEqual(botAction(s, l), { type: 'choose', skip: true });
   assert.notEqual(E.apply(s, { type: 'choose', skip: true }).current, 'red');
+});
+
+// trophies: both players' counts travel with the link, and each game counts once
+test('trophies go with the link and are won and lost by the same two counts', () => {
+  const kept = {}, was = globalThis.localStorage; globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = String(v); }, removeItem: (k) => { delete kept[k]; } };
+  const set = (n, g = 10) => { kept['tt.trophies'] = JSON.stringify({ n, g, done: [] }); };
+  const env = { v: 1, id: 'abc', n: { red: 'A', blue: 'B' }, f: 'red', s: E.newGame({ mapId: 'fort2d' }), c: { red: 'red', blue: null } };
+  for (const t of [{ red: [1016, 3], blue: null }, { red: [100, 0], blue: [2430, 10] }]) assert.deepEqual(unpack(pack({ ...env, t })).t, t);
+  assert.equal(unpack(pack(env)).t, undefined);
+  for (const [a, b, up, down] of [[1000, 1000, 16, 16], [1000, 1200, 24, 8], [1000, 800, 8, 24]]) {
+    set(a); assert.deepEqual(T.settleFriend('w', [a, 10], [b, 10], true), { n: a + up, d: up }); assert.equal(T.settleFriend('w', [a, 10], [b, 10], true).n, a + up); assert.equal(T.total(), a + up);
+    set(a); assert.equal(T.settleFriend('l', [a, 10], [b, 10], false).d, -down);
+  }
+  set(1000, 0); assert.equal(T.settleFriend('n', [1000, 0], [1000, 10], true).d, 32);
+  set(105); assert.deepEqual(T.settleFriend('f', [105, 10], [105, 10], false), { n: 100, d: -5 });
+  delete kept['tt.trophies']; const g = { myColor: 'red' }; T.join(g, { red: [1234, 10], blue: [900, 10] }); assert.equal(T.total(), 1234);
+  T.join(g, { red: [1, 0], blue: [2000, 10] }); assert.deepEqual(g.tr, { red: [1234, 10], blue: [900, 10] });
+  globalThis.localStorage = was;
 });
 
 console.log(`${passed} tests passed`);

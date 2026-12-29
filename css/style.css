@@ -126,12 +126,27 @@ h1, h2, h3, h4 { text-wrap: balance; }
   background: radial-gradient(80% 55% at 50% 104%, #ffffff47, #fff0), linear-gradient(#ffffff33, #ffffff14), #1b1c5c33; -webkit-backdrop-filter: blur(6px) saturate(1.4); backdrop-filter: blur(6px) saturate(1.4);
   box-shadow: inset 0 0 0 1px #ffffff66, inset 0 1.5px 1.5px #ffffffb8, inset 0 -1.5px 2px #ffffff47, 0 3px 8px #0005; }
 .hm-goal .medal-ico { width: 25px; height: 25px; } .hm-goal.none { opacity: 0; }
-.hm-new { position: absolute; z-index: 3; left: 9px; top: 1px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 11px; border-radius: 18px; pointer-events: none; animation: fade .3s both; font: 800 16px/1 Nunito, sans-serif; color: #fff; text-shadow: 0 1px 2px #000a;
+/* trophies */
+.cups { display: inline-flex; align-items: center; gap: 5px; flex: none; font: 800 15px/1 Nunito, sans-serif; color: #fff; text-shadow: 0 1px 2px #000a; } .cups img { width: auto; height: 20px; filter: drop-shadow(0 1px 1px #0007); }
+.hm-cups { position: absolute; z-index: 3; left: 9px; top: 1px; gap: 7px; height: 36px; padding: 0 13px 0 8px; border-radius: 18px; pointer-events: none; font-size: 19px;
+  background: radial-gradient(80% 55% at 50% 104%, #ffffff47, #fff0), linear-gradient(#ffffff33, #ffffff14), #1b1c5c33; -webkit-backdrop-filter: blur(6px) saturate(1.4); backdrop-filter: blur(6px) saturate(1.4);
+  box-shadow: inset 0 0 0 1px #ffffff66, inset 0 1.5px 1.5px #ffffffb8, inset 0 -1.5px 2px #ffffff47, 0 3px 8px #0005; } .hm-cups img { height: 26px; }
+.rim-name .cups { align-self: center; color: #ffe9b8; text-shadow: 0 1px 2px #2a0f02; } .rim-name .cups img { height: 19px; }
+.versus { display: flex; align-items: center; gap: 12px; } .versus > div { flex: 1 1 0; min-width: 0; padding: 10px 6px; text-align: center; border-radius: 16px; background: #0004; box-shadow: inset 0 0 0 1.5px #ffd98a55; font: 800 15px/1.2 Nunito, sans-serif; color: #fff2d8; } .versus > b { font: 400 22px/1 'Lilita One', sans-serif; color: #ffd66b; text-shadow: 0 2px 0 #0007; }
+.versus .cups { display: flex; justify-content: center; margin-top: 5px; font-size: 21px; } .versus .cups img { height: 26px; }
+.stakes { display: flex; gap: 10px; } .stakes span { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; border-radius: 12px; background: #0004; font: 800 16px/1 Nunito, sans-serif; } .stakes img { width: auto; height: 20px; }
+.stakes .up, .gain .up { color: #a8f59a; } .stakes .down, .gain .down { color: #ffaaa0; }
+.gain { align-self: center; display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 auto; padding: 7px 18px; border-radius: 18px; background: #210c02; box-shadow: inset 0 3px 5px #000c, 0 1px 0 #ffbf7a66; font: 800 24px/1 Nunito, sans-serif; color: #fff; } .gain img { width: auto; height: 38px; filter: drop-shadow(0 2px 3px #0008); } .gain b { font-weight: 800; font-variant-numeric: tabular-nums; } .gain em { font-style: normal; }
+.gain.run img { animation: cupPop .5s .6s cubic-bezier(.3, 1.6, .5, 1) both; } .gain.run em { animation: cupUp .45s .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes cupPop { from { transform: none; } 45% { transform: scale(1.28) rotate(-7deg); } to { transform: none; } } @keyframes cupUp { from { transform: translateY(12px) scale(.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gain.run * { animation: none; } }
+.hm-new { position: absolute; z-index: 3; left: 0; right: 0; top: 1px; width: max-content; margin: 0 auto; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 11px; border-radius: 18px; pointer-events: none; animation: fade .3s both; font: 800 16px/1 Nunito, sans-serif; color: #fff; text-shadow: 0 1px 2px #000a;
   background: radial-gradient(80% 55% at 50% 104%, #ffffff47, #fff0), linear-gradient(#ffffff33, #ffffff14), #1b1c5c33; -webkit-backdrop-filter: blur(6px) saturate(1.4); backdrop-filter: blur(6px) saturate(1.4);
   box-shadow: inset 0 0 0 1px #ffffff66, inset 0 1.5px 1.5px #ffffffb8, inset 0 -1.5px 2px #ffffff47, 0 3px 8px #0005; }
 .hm-new.done { animation: fade .3s both, fadeOut .4s 2.3s forwards; } .hm-new svg, .ver svg { flex: none; width: 20px; height: 20px; }
 .spin { flex: none; width: 17px; height: 17px; border-radius: 50%; border: 3px solid #ffffff4d; border-top-color: #ffd66b; animation: spin .9s linear infinite; }
 .ver { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; font: 800 16px/1.2 Nunito, sans-serif; color: #fff2d8; } .ver[hidden] { display: none; } .ver b { display: flex; align-items: center; gap: 7px; font-size: 14.5px; color: #b9f5a8; }
+@media (max-width: 365px) { .hm-new { gap: 0; padding: 0 9px; font-size: 0; } } /* no room beside the trophies: only the ring or the tick */
 .hm-play { padding: 6px 24px 18px; }
 .hm-opt { display: flex; align-items: center; justify-content: center; min-height: 40px; margin-bottom: 10px; font-weight: 800; font-size: 14.5px; color: #fff; text-shadow: 0 1px 2px #000, 0 1px 5px #000c; }
 .hm-play:has(.level-pick) { padding-bottom: 13px; } .home:has(.level-pick) > .hm-stage { flex-basis: 196px; }
