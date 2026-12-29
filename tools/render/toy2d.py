@@ -88,7 +88,7 @@ TOYS = {'hook': {'drawn': 'red', 'art': {'front': 'assets/cards/monkey-{}.webp',
       ([(470, -25), (590, -25), (590, 60), (520, 140), (476, 132)], (492, 125), -7, 1.7, 130),
       ([(0, 310), (190, 325), (215, 288), (340, 293), (352, 430), (300, 450), (240, 510), (150, 515), (0, 430)], (290, 360), -3.4, -.6, 0),
       ([(510, 270), (650, 275), (755, 450), (755, 650), (580, 660), (580, 500), (600, 440), (550, 412)], (570, 330), -3, .7, 0)]}},
- 'robot3': {'drawn': 'blue', 'paint': (.88, .98), 'art': {'front': 'assets/cards/robot3-{}.webp', 'back': 'tools/render/toys2d/robot-back.webp'},  # looks about, charges and fires
+ 'robot4': {'drawn': 'blue', 'paint': (.88, .98), 'art': {'front': 'assets/cards/robot-{}.webp', 'back': 'tools/render/toys2d/robot-back.webp'},  # looks about, charges and fires
   'front': {'feet': (365, 984), 'neck': (370, 322), 'hip': 700, 'nod': 1, 'n': 56, 'breaths': 2, 'sway': .45, 'holes': [], 'lean': (-32, 20),
     'head': [(110, -60), (565, -60), (565, 260), (505, 332), (420, 325), (310, 310), (250, 285), (190, 250), (110, 150)],
     'parts': [
@@ -335,12 +335,13 @@ def fire(col, al, m, end, aim, v, team):                  # the flash at the bar
     return pre / np.maximum(al, 1e-3)[..., None], al
 
 def alight(c, T, u):                                      # what shines on the toy itself: the eyes, the sweep over the visor, the light in the blaster
-    H, W = c.shape[:2]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); x -= PX; y -= 60; hue = HUE[T['team']]; pale = hue * .35 + 166
+    H, W = c.shape[:2]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); x -= PX; y -= 60; hue = HUE[T.get('shot', T['team'])]; pale = hue * .35 + 166
     spot = lambda p, rx, ry: np.exp(-((x - p[0]) / rx) ** 2 - ((y - p[1]) / ry) ** 2)
     def lay(c, w, q): w = np.clip(w, 0, 1)[..., None]; return c * (1 - w) + np.float32(q) * w
+    own = lambda q: lamp([q], T.get('shot', T['team']))[0]
     if 'visor' in T:
         glass = cv2.GaussianBlur(cv2.fillPoly(np.zeros((H, W), np.float32), [np.array(T['visor'], np.int32) + [PX, 60]], 1), (0, 0), 2)
-        if .02 < u < .4: c = lay(c, glass * np.exp(-((x - 425 - 95 * told(SCAN, u - .015)) / 20) ** 2) * .55, (235, 215, 90))
+        if .02 < u < .4: c = lay(c, glass * np.exp(-((x - 425 - 95 * told(SCAN, u - .015)) / 20) ** 2) * .55, own((235, 215, 90)))
         how = [k for q, k in EYES if q <= u][-1]; m = np.zeros((H * 2, W * 2), np.uint8)
         for n, ((ex, ey), w, h, tilt) in enumerate(T['eyes']):
             q = np.radians(tilt); e = lambda px, py: [int(round(2 * (ex + PX + px * np.cos(q) - py * np.sin(q)) * 8)), int(round(2 * (ey + 60 + px * np.sin(q) + py * np.cos(q)) * 8))]
@@ -349,10 +350,10 @@ def alight(c, T, u):                                      # what shines on the t
             lo, hi = {'open': (h, h), 'shut': (2, 2), 'narrow': (h * 1.05, h * .3), 'wide': (h * 1.45, h * 1.45)}[how]; cut = (h * 1.1 if how == 'narrow' else 0) * (1 if n == 0 else -1)
             cv2.fillPoly(m, [np.array([e(-w, -hi - cut * .6), e(w, -hi + cut * .6), e(w, lo), e(-w, lo)], np.int32)], 255, cv2.LINE_AA, 3)
         m = cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
-        c = lay(c, cv2.GaussianBlur(m, (0, 0), 9) * .75 * glass, (225, 185, 40)); c = lay(c, cv2.GaussianBlur(m, (0, 0), 1.2) * glass, (255, 250, 150))
+        c = lay(c, cv2.GaussianBlur(m, (0, 0), 9) * .75 * glass, own((225, 185, 40))); c = lay(c, cv2.GaussianBlur(m, (0, 0), 1.2) * glass, own((255, 250, 150)))
     if 'lens' in T:
         p, (rx, ry) = T['lens']; k = told(LOAD, u); r = np.hypot((x - p[0]) / rx, (y - p[1]) / ry); on = np.clip((1.12 - r) * 7, 0, 1)
-        c = lay(c, on * max(0, -k), (50, 42, 78) if T['team'] == 'red' else (70, 60, 40)); c = lay(c, on * max(0, k) * .9, pale); c = lay(c, np.clip(1.2 - r * 1.3, 0, 1) * max(0, k), (255, 255, 255))
+        c = lay(c, on * max(0, -k), own((70, 60, 40))); c = lay(c, on * max(0, k) * .9, pale); c = lay(c, np.clip(1.2 - r * 1.3, 0, 1) * max(0, k), (255, 255, 255))
     return c
 
 def blast(col, al, m, aim, vent, u, team):                # light drawn into the barrel m, the flash and the short bolt along 'aim', the steam from 'vent'
@@ -379,7 +380,12 @@ def blast(col, al, m, aim, vent, u, team):                # light drawn into the
         if 0 < q < 1: px = vent[0] + (n % 3 - 1) * 4 * (1 + q) + 3 * np.sin(4 * q + n); lay(glow(px, vent[1] - 24 * q ** .8, 3.5 + 6 * q) * .62 * min(1, q * 6) * (1 - q), (240, 238, 236))
     return pre / np.maximum(al, 1e-3)[..., None], al
 
-HUE = {'red': np.float32((60, 60, 255)), 'blue': np.float32((255, 150, 30))}
+# XB-42's eyes and the light in its blaster: Blue's are a light cyan; the others' as much lighter than the toy's own colour: hue (0-180), saturation and brightness against Blue's
+LAMP = {'red': (6, 1.5, 1), 'green': (50, 1.35, 1), 'purple': (145, 1.35, 1), 'gold3': (25, 1.7, 1), 'brown': (13, 1.8, 1)}
+def lamp(im, colour):                                     # cyan light in the colour of that army's (im: rows of BGR, 0..255)
+    if colour not in LAMP: return np.float32(im)
+    H, S, V = LAMP[colour]; q = cv2.cvtColor((np.float32(im) / 255).reshape(-1, 1, 3), cv2.COLOR_BGR2HSV); q[..., 0] = H * 2; q[..., 1] = np.minimum(q[..., 1] * S, .92); q[..., 2] = np.minimum(q[..., 2] * V, 1); return (cv2.cvtColor(q, cv2.COLOR_HSV2BGR) * 255).reshape(np.shape(im))
+HUE = {'red': np.float32((60, 60, 255)), 'blue': np.float32((255, 150, 30)), 'green': np.float32((74, 200, 62)), 'purple': np.float32((255, 84, 164)), 'gold3': np.float32((40, 190, 255)), 'brown': np.float32((62, 125, 205))}
 def sword(c, a, S, F, k, wide_=CELL):                                  # cuts the arm out; returns the rest of the toy and what lays the arm over it at a moment
     H, W = a.shape; on = lambda p: np.float32(p) + [PX, 60]; P, G = on(S['at']), on(S['grip']); way = -1 if S['behind'] else 1
     cut = lambda poly: cv2.GaussianBlur(cv2.fillPoly(np.zeros((H, W), np.float32), [on(poly).astype(np.int32)], 1), (0, 0), 1)
@@ -555,7 +561,8 @@ def frames(c, a, T):
             col, al = fire(col, al, (gx + (mx - F[0]) * k, gy + (my - F[1]) * k), end, aim, u - FIRE, T['team'])
         if 'blasts' in T and not NOFX:
             m, aim, vent = T['blasts']; q = total(); on = lambda p: [g + (p[n] + q[n][p[1] + 60, p[0] + PX] - F[n]) * k for n, g in enumerate((gx, gy))]
-            col, al = blast(col, al, on(m), aim, on(vent), u, T['team'])
+            col = T['dress'](col, al) if 'dress' in T else col     # the toy in another colour (robots.py), before its shot is drawn over it
+            col, al = blast(col, al, on(m), aim, on(vent), u, T.get('shot', T['team']))
         out.append(np.dstack([col, al * 255]).clip(0, 255).astype(np.uint8))
     return out
 

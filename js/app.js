@@ -308,7 +308,7 @@ const setLevel = (ev) => {
 const CARD_OF = { red: ['red'], blue: ['blue'], green: ['red', 0], purple: ['red', 1], gold: ['red', 2], brown: ['red', 3] };
 const colourFor = (taken = [], want = store.get('tt.colour')) => [want, 'red', 'blue', 'green'].find((c) => COLOURS[c] && !taken.includes(c));
 const colourHTML = (taken = [], now = colourFor(taken), label = 'Your color') => `<div class="colour-pick level-pick" role="radiogroup" aria-label="${label}">${Object.keys(CARD_OF).map((c) => {
-  const [team, k = null] = CARD_OF[c], no = taken.includes(c), art = cardArtImg(5, c === 'red' ? 'red' : 'blue').replace(/src="[^"]*"/, `src="${COLOURS[c].pics || !['red', 'blue'].includes(c) ? `assets/armies/${COLOURS[c].pics || c}/cards/robot3-blue-toon2.webp` : `assets/cards/robot3-${c}-toon2.webp`}"`);
+  const [team, k = null] = CARD_OF[c], no = taken.includes(c), art = cardArtImg(5, c === 'red' ? 'red' : 'blue').replace(/src="[^"]*"/, `src="${COLOURS[c].pics || !['red', 'blue'].includes(c) ? `assets/armies/${COLOURS[c].pics || c}/cards/robot4-blue-toon2.webp` : `assets/cards/robot4-${c}-toon2.webp`}"`);
   return `<button type="button" role="radio" aria-checked="${c === now}" aria-label="${COLOURS[c].name}${no ? ', taken' : ''}" data-colour="${c}" ${no ? 'disabled' : ''}><div class="card ${team} has-img ${k === null ? '' : 'lv'}" style="--v:${Object.keys(CARD_OF).indexOf(c)};--k:${k ?? 0}">${piece()}${piece('front')}${piece('wear')}
     <div class="card-art">${art}</div><div class="card-name">${COLOURS[c].name}</div></div></button>`;
 }).join('')}</div>`;

@@ -61,7 +61,7 @@ const CARD_ART = {
   monkey: { red: 'assets/cards/monkey-red.webp', blue: 'assets/cards/monkey-blue.webp', plume: true }, // Hook's card
   duck: { red: 'assets/cards/duck-red.webp', blue: 'assets/cards/duck-blue.webp', sides: true }, // Kwak's card
   commando: { red: 'assets/cards/capn-red.webp', blue: 'assets/cards/capn-blue.webp', sides: true }, // Cap'n's card
-  volt: { red: 'assets/cards/robot3-red.webp', blue: 'assets/cards/robot3-blue.webp', zoom: 1.25, sides: true }, // XB-42's card
+  volt: { red: 'assets/cards/robot4-red.webp', blue: 'assets/cards/robot4-blue.webp', zoom: 1.25, sides: true }, // XB-42's card
 };
 // Path of a look's still card picture for this team, or null when it has none.
 const artSrc = (type, color) => CARD_ART[slot(type).look]?.[color] || null;

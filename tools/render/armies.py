@@ -53,10 +53,11 @@ def pair(x, y, **k): J.append(([('b', x), ('r', y)], dict(src=x, side='b', other
 def far(r, b, **k): J.append(([('b', r)], dict(src=r, side='b', other=b, **k))); J.append(([('r', b)], dict(src=r, side='b', other=b, onto=b, **k)))   # the board from either end: its far base, painted from the blue one
 def both(name, **k): one(name, 'b', **k); one(name, 'r', **k)                                                         # a sheet with both sides' things
 # toys as they face you, their cards, rings and badges
-for n in 'kwak skully2 capn2 jumbo hook robot3 star roxy'.split():
+# (XB-42's pictures, robot4, are made by robots.py)
+for n in 'kwak skully2 capn2 jumbo hook robot4 star roxy'.split():
     for f in ('-anim', ''): J.append(([(s, f'{T}{n}-{c}{f}') for s, c in (('b', 'blue'), ('r', 'red'))], dict(src=f'{T}{n}-blue{f}', side='b', toy=n)))
-for n in 'kwak skully2 capn2 jumbo hook robot3 star roxy'.split(): J.append(([(s, f'{T}{n}-{c}-back-anim') for s, c in (('b', 'blue'), ('r', 'red'))], dict(src=f'{T}{n}-blue-back-anim', side='b', toy=n)))
-for n in 'skull knight monkey duck capn robot3 unicorn'.split():
+for n in 'kwak skully2 capn2 jumbo hook robot4 star roxy'.split(): J.append(([(s, f'{T}{n}-{c}-back-anim') for s, c in (('b', 'blue'), ('r', 'red'))], dict(src=f'{T}{n}-blue-back-anim', side='b', toy=n)))
+for n in 'skull knight monkey duck capn robot4 unicorn'.split():
     for f in ('', '-toon2'): J.append(([('b', f'{C}{n}-blue{f}'), ('r', f'{C}{n}-red{f}' if n != 'unicorn' else f'{C}{n}{f}')], dict(src=f'{C}{n}-blue{f}', side='b', toy=n)))
 for n in ('ring', 'badge'): J.append(([('b', f'{n}-b'), ('r', f'{n}-r')], dict(src=f'{n}-b', side='b')))
 W = lambda m, *names: [pair(f'{B}{m}-{n}-b', f'{B}{m}-{n}-r') for n in names]
@@ -108,7 +109,7 @@ near(b_('rocket2d-r'), b_('rocket2d-b'), at=[(60, 1140, 460, 1580)])
 near(b_('trenches2d-r'), b_('trenches2d-b'), at=[(540, 1160, 1080, 1600)]); near(b_('trenches2d-r-over'), b_('trenches2d-b-over'), at=[(540, 1160, 1080, 1640)])
 near(b_('hills2d-r'), b_('hills2d-b'), at=[(500, 1200, 1100, 1600)])
 
-TOY = dict(robot3=dict(cool=100, lo=.3, hi=.5), jumbo=dict(lo=.3, hi=.5), knight=dict(lo=.3, hi=.5), skully2=dict(lo=.32, hi=.5), skull=dict(lo=.32, hi=.5))
+TOY = dict(robot4=dict(cool=100, lo=.3, hi=.5), jumbo=dict(lo=.3, hi=.5), knight=dict(lo=.3, hi=.5), skully2=dict(lo=.32, hi=.5), skull=dict(lo=.32, hi=.5))
 def file_of(j):
     names, k = j; n = names[0][1]; twice = sum(n == m for q, _ in J for _, m in q) > 1; return n + (f'@{names[0][0]}' if twice else '')
 def mask(im, k, opt):
@@ -153,7 +154,7 @@ def start(nb): NB.update(nb)
 if __name__ == '__main__':
     A = sys.argv[1:]; get = lambda n, d: next((a.split('=', 1)[1] for a in A if a.startswith(n + '=')), d); out = get('out', 'assets/armies'); only = get('only', ''); cs = [a for a in A if '=' not in a] or list(PAINT)
     own = lambda j, c: c in ('red', 'blue') and len(j[0]) == 2                          # (Blue worn by Red: the picture there is of Blue's)
-    q = [(j, c, out) for c in cs for j in J if re.search(only, j[0][0][1]) and not own(j, c)]; size = 0
+    q = [(j, c, out) for c in cs for j in J if re.search(only, j[0][0][1]) and not own(j, c) and 'robot4' not in j[0][0][1]]; size = 0
     with ProcessPoolExecutor(4) as p:
         for z, n, box in p.map(cut, [(n, c, out) for c in cs for n in N if re.search(only, n[0] + '-near') or re.search(only, 'crowd') and 'stadium2d-' in n[0]]): size += z; NB[n] = box
         size += sum(p.map(make, [x for x in q if 'crowd' not in x[0][1]]))
