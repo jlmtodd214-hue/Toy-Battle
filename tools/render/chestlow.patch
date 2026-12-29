@@ -1,0 +1,94 @@
+diff --git a/css/style.css b/css/style.css
+index 8a7e76c..6bd3d70 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -694,7 +694,9 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+    Cards are placed by layoutHand() in game.js, not by scrolling (iOS would not scroll them).
+    The chest picture is 1229 units wide; --u is one picture unit. It is cut into three slices: the lid's top
+    (200u), a plain middle, and the velvet box plus its front (433u). */
+-.game .hand-area.chest { --w: min(100vw, 560px); --over: calc(var(--w) * .015); --u: calc(var(--w) * 1.03 / 1229); padding: 0 0 var(--safe-b); background: none; border: 0; box-shadow: none; border-radius: 0; filter: none; }
++.game .hand-area.chest { --w: min(100vw, 560px); --over: calc(var(--w) * .015); --u: calc(var(--w) * 1.03 / 1229);
++  /* its lowest plank lies below the screen, or under the iPhone's home bar where there is one; --drop is how much lower that puts it all (read by fitBoard) */
++  --cut: max(0px, calc(66 * var(--u)) - var(--safe-b)); --drop: max(var(--safe-b), calc(66 * var(--u))); scroll-margin-bottom: var(--drop); bottom: calc(-1 * var(--cut)); padding: 0; background: none; border: 0; box-shadow: none; border-radius: 0; filter: none; }
+ .game .hand-area.chest::before { content: ''; position: absolute; inset: calc(100% - 300 * var(--u) - var(--safe-b)) 0 0; background: linear-gradient(#0000, #1a0f07 60%); z-index: -1; }
+ .game .chest { --lid: calc(122px - 31 * var(--u)); --lid-saved: 18; --tuck: 9px; }
+ /* the chest is a touch wider than the screen, so its corners meet the edges */
+@@ -702,7 +704,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .chest-lid { position: relative; box-sizing: border-box; height: var(--lid); }
+ .chest-lid::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(200 * var(--u) + 1px); background: url(../assets/ui/chest-top.webp) 0 0 / 100% 100%; filter: drop-shadow(0 -3px 6px #0006); /* never on the whole chest: every swipe would redraw it */ }
+ .chest-lid::after { content: ''; position: absolute; left: 0; right: 0; top: calc(200 * var(--u)); bottom: -1px; background: url(../assets/ui/chest-mid.webp) 0 0 / 100% 100%; }
+-.chest-box { touch-action: none; position: relative; height: calc(449 * var(--u)); background: url(../assets/ui/chest-box.webp) 0 0 / 100% 100%; }
++.chest-box { touch-action: none; position: relative; height: calc(449 * var(--u)); background: url(../assets/ui/chest-box2.webp) 0 0 / 100% 100%; }
+ /* HUD built into the lid. Row 1 sits on the lid's wide plank either side of the clasp, row 2 under it. */
+ .game .chest .hud-me { display: block; margin: 0; }
+ .lid-coins { position: absolute; z-index: 1; top: calc(94 * var(--u)); height: calc(84 * var(--u)); left: calc(90 * var(--u)); right: calc(90 * var(--u)); display: flex; justify-content: space-between; }
+@@ -987,7 +989,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .game .chest .hand > .card::after { content: ''; position: absolute; z-index: -2; inset: 0; border-radius: 14px; background: #1a0004; filter: blur(7px); opacity: 0; transition: opacity .34s, transform .34s; pointer-events: none; }
+ .game .chest .hand > .card.selected::after { opacity: .8; transform: translate(12px, 5px); }
+ /* the chest's front, drawn again above the cards so their bottoms are tucked in behind it */
+-.chest-front { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(160 * var(--u)); background: url(../assets/ui/chest-box.webp) 0 100% / 100% calc(449 * var(--u)); pointer-events: none; }
++.chest-front { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(160 * var(--u)); background: url(../assets/ui/chest-box2.webp) 0 100% / 100% calc(449 * var(--u)); pointer-events: none; }
+ .chest-front::before { content: ''; position: absolute; left: calc(124 * var(--u)); right: calc(124 * var(--u)); bottom: 100%; height: 7px; background: linear-gradient(#0000, #1a000088); }
+ /* cards are taller by --tuck, the part hidden behind the front; everything printed on them moves up by as much */
+ .game .chest .hand .card { --foot: calc(22px + var(--tuck)); width: calc(200 * var(--u)); max-width: none; aspect-ratio: auto; height: calc(267 * var(--u) + var(--tuck)); }
+@@ -998,7 +1000,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .game .chest .hand .card-name { bottom: calc(3px + var(--tuck)); font-size: calc(36 * var(--u)); }
+ .game .chest .empty-hand { align-self: flex-end; margin-bottom: 34px; width: 92%; text-align: center; color: #fff; text-shadow: 0 1px 3px #000; }
+ .game .chest .rack-meter { position: absolute; z-index: 3; left: calc(142 * var(--u)); right: calc(142 * var(--u)); bottom: calc(95 * var(--u)); margin: 0; justify-content: space-between; gap: 0; }
+-.game .chest .rm-bar { flex: none; width: calc(362 * var(--u)); padding: 3px; background: #3a1c08; box-shadow: inset 0 2px 3px #000a, 0 1px 0 #ffc37a88; }
++.game .chest .rm-bar { flex: none; width: calc(384 * var(--u)); padding: 3px; background: #3a1c08; box-shadow: inset 0 2px 3px #000a, 0 1px 0 #ffc37a88; }
+ .game .chest .rm-bar i { height: calc(24 * var(--u)); }
+ .game .chest .rm-bar i:not(.on) { background: #5b300f; }
+ .game .chest .rm-bar.red i.on { background: #ff4a4f; box-shadow: inset 0 2px 0 #ff9a9c; }
+@@ -1523,7 +1525,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .review-btn { width: 100%; color: #fff; text-shadow: 0 1.5px 0 #0b2c6b; background: linear-gradient(#7cc4ff, #2f83e6 55%, #1a5cb8); box-shadow: 0 0 0 1.5px #0a2350, inset 0 2px 0 #d8efff, inset 0 -4px 0 #0c3a7a80, 0 5px 9px #0009; }
+ .reviewing .hand-area > :not(.rv) { opacity: 0 !important; pointer-events: none !important; } .reviewing .hand-area > :not(.rv) * { pointer-events: none !important; }
+ .reviewing .turn-banner { display: none; }
+-.rv { position: absolute; z-index: 5; inset: 0 0 0; display: flex; flex-direction: column; gap: 5px; padding: 6px 12px calc(max(var(--safe-b), 4px) + 4px); color: #fbeccd; background: linear-gradient(#a4541a5c, #6b30105c), url(../assets/ui/menu-wood.webp) 50% 0 / 560px auto; border-top: 4px solid #e2a02c; box-shadow: 0 -2px 0 #5a2a04, 0 -6px 14px #0008, inset 0 3px 0 #0005; }
++.rv { position: absolute; z-index: 5; inset: calc(-1 * var(--drop)) 0 var(--cut); display: flex; flex-direction: column; gap: 5px; padding: 6px 12px calc(max(var(--safe-b), 4px) + 4px); color: #fbeccd; background: linear-gradient(#a4541a5c, #6b30105c), url(../assets/ui/menu-wood.webp) 50% 0 / 560px auto; border-top: 4px solid #e2a02c; box-shadow: 0 -2px 0 #5a2a04, 0 -6px 14px #0008, inset 0 3px 0 #0005; }
+ .rv-bar { position: relative; flex: none; height: 20px; border-radius: 7px; overflow: hidden; background: #1c0a02; box-shadow: inset 0 2px 4px #000c, 0 1px 0 #ffbf7a55; }
+ .rv-bar i { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(#8be07b, #2f9e44); transition: transform .45s cubic-bezier(.3, .8, .3, 1); }
+ .rv-bar b { position: absolute; top: 2px; left: 8px; font: 400 13px/16px 'Lilita One', sans-serif; color: #fff; text-shadow: 0 1px 2px #000, 0 0 2px #000; } .rv-bar b + b { left: auto; right: 8px; }
+diff --git a/js/game.js b/js/game.js
+index d7af1bc..cd0bdff 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -397,7 +397,7 @@ export class GameView {
+     // Messages float over the lid, so the chest's height is constant. The lid is a little shorter than it
+     // used to be (--lid-saved): that uncovers more map below the board instead of zooming it (see fitBoard).
+     const g = this.$('.game');
+-    const tray = this.$('.hand-area').offsetHeight - LID_OVERLAP, top = this.$('.hud-top').offsetHeight;
++    const chest = this.$('.hand-area'), tray = Math.round(chest.offsetHeight + parseFloat(getComputedStyle(chest).bottom)) - LID_OVERLAP, top = this.$('.hud-top').offsetHeight;
+     if (!(Math.abs(tray - (this.trayH || 0)) <= 3)) { this.trayH = tray; g.style.setProperty('--tray-h', tray + 'px'); } // ignore pixel-level wobble
+     g.style.setProperty('--top-h', Math.max(0, top - 22) + 'px');
+     this.fitBoard();
+@@ -449,7 +449,7 @@ export class GameView {
+       col.style.setProperty('--dgap', `${n > 1 ? Math.min(4, (room - n * 57) / (n - 1)) : 4}px`);
+     }
+     const holder = this.$('.board-holder');
+-    const saved = parseFloat(getComputedStyle(this.$('.chest')).getPropertyValue('--lid-saved')) || 0;
++    const st = getComputedStyle(this.$('.chest')), saved = (parseFloat(st.getPropertyValue('--lid-saved')) || 0) + (parseFloat(st.scrollMarginBottom) || 0);
+     const cw = holder.clientWidth, ch = holder.clientHeight - saved;
+     if (!cw || !ch) return;
+     const b = contentBox(this.m, this.viewer === 'blue');
+diff --git a/sw.js b/sw.js
+index 5c6f966..c675a3a 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v403';
++const VERSION = 'tt-v404';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+@@ -8,7 +8,7 @@ const SHELL = [
+   'js/msg.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+-  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/slim-mid.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
++  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box2.webp', 'assets/ui/hud-rim.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/slim-mid.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
+   'icons/toybox-192.png', 'icons/toybox-512.png', 'icons/toybox-180.png',
+ ];
+ const LINKED = /\/(challenged?|result|move|over|turn|new|end)\.html$/; // the same page as index.html, with another preview in Messages
