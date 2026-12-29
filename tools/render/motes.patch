@@ -1,0 +1,102 @@
+diff --git a/css/style.css b/css/style.css
+index f9dcc17..a9bfc53 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -410,6 +410,18 @@ svg .bob.t3, .troop-art.t3.idle { animation: stomp 2.2s ease-in-out infinite; }
+ @keyframes padGlow { 50% { opacity: .6; } }
+ @keyframes padWave { from { transform: scale(.55); opacity: 0; } 35% { opacity: .75; } to { transform: scale(1.3); opacity: 0; } }
+ @keyframes padBreathe { 50% { transform: scale(1.07); } }
++/* sparks that drift up from a marked base (renderMotes) */
++.motes { position: absolute; pointer-events: none; background: url(../assets/ui/motes.webp) 0 0 / 0 0 no-repeat; } /* the picture is fetched before it is needed */
++.game .board-holder > .motes { inset: auto; }
++.mo { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); animation: moIn .3s backwards; }
++.mo i, .mo b { position: absolute; inset: 0; opacity: 0; background: url(../assets/ui/motes.webp) 0 calc(var(--row) * 33.3333%) / 500% 400% no-repeat; }
++.mo i { animation: moRise 2.4s var(--t) linear infinite; } .mo i:nth-child(2) { background-position-x: 25%; animation-delay: calc(var(--t) - .6s); } .mo i:nth-child(3) { background-position-x: 50%; animation-delay: calc(var(--t) - 1.2s); } .mo i:nth-child(4) { background-position-x: 75%; animation-delay: calc(var(--t) - 1.8s); }
++.mo b { background-position-x: 100%; } .mo.on b { animation: moBurst .6s ease-out both; } .mo.on i { animation-duration: 1.4s; }
++.mo.off { opacity: 0; transition: opacity .2s; }
++@keyframes moIn { from { opacity: 0; } }
++@keyframes moRise { from { transform: translateY(4%) scale(.94); opacity: 0; } 22% { opacity: 1; } 55% { opacity: .9; } to { transform: translateY(-24%) scale(1.04); opacity: 0; } }
++@keyframes moBurst { from { transform: scale(.62); opacity: 0; } 20% { opacity: 1; } to { transform: scale(1.24); opacity: 0; } }
++@media (prefers-reduced-motion: reduce) { .mo { display: none; } }
+ .recent ellipse { animation: recent 1.4s ease-in-out infinite; }
+ .ghost-token { opacity: .8; animation: ghosty 1s ease-in-out infinite; }
+ @keyframes recent { 50% { opacity: .25; } }
+diff --git a/js/board.js b/js/board.js
+index 9c06a03..2c04a0f 100644
+--- a/js/board.js
++++ b/js/board.js
+@@ -433,6 +433,15 @@ function padSVG([x, y0, sx, sy, ry], r, kind, id) {
+     <g class="pad-marks edge">${marks}</g><g class="pad-marks">${marks}</g></g>`;
+ }
+ 
++// Sparks that drift up from a marked base, and burst when it is picked (tools/render/field/motes.py): plain elements, so that they cost little to move
++export function renderMotes(m, flip, highlight, picked) {
++  const L = lay(m, flip), pc = (v) => `${(v / 16).toFixed(3)}%`;
++  return (highlight || []).map(([id, kind], i) => {
++    const [x, y0, sx, , ry] = L.nodes[id], on = id === picked;
++    return `<div class="mo${on ? ' on' : ''}" data-k="${id}-${kind}" style="left:${pc(x)};top:${pc(ry ?? y0)};width:${pc(256 * sx * (m.nodes[id].hq ? 1.3 : 1))};--row:${on ? 1 : kind === 'target' ? 2 : kind === 'own' ? 3 : 0};--t:${-(i * .37 % 2.4).toFixed(2)}s"><i></i><i></i><i></i><i></i><b></b></div>`;
++  }).join('');
++}
++
+ // Soft shadow under a troop's disc: a gradient that matches a 2px blur, without filtering on every redraw.
+ const SHADE = `<radialGradient id="tok-shade">${[[.8, .35], [.85, .33], [.88, .28], [.91, .175], [.94, .07], [.97, .02], [1, 0]].map(([o, a]) => `<stop offset="${o}" stop-opacity="${a}"/>`).join('')}</radialGradient>`;
+ 
+diff --git a/js/game.js b/js/game.js
+index 11226c5..1ce96dc 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -2,7 +2,7 @@
+ import * as E from './engine.js';
+ import { hasWin, playWin, winReady } from './win.js';
+ import { MAPS, SPECIALS, specialName } from './maps.js';
+-import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, W as IMG_W, H as IMG_H } from './board.js';
++import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, renderMotes, contentBox, flatCardImg, W as IMG_W, H as IMG_H } from './board.js';
+ import { playShow } from './show.js';
+ import { lastTurn } from './replay.js';
+ import { between, change, calm, throwCard, throwFoe } from './moves.js';
+@@ -99,7 +99,7 @@ export class GameView {
+     return `
+     <div class="game">
+       <header class="hud hud-top"></header>
+-      <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div><div class="bl-fx"></div><div class="bl-air"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
++      <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div><div class="motes" aria-hidden="true"></div><div class="bl-fx"></div><div class="bl-air"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
+       <footer class="hand-area chest">
+         <div class="chest-lid">
+           <div class="prompt"></div>
+@@ -295,6 +295,7 @@ export class GameView {
+       this.stopShow?.(); this.stopShow = null;
+       this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}-blur.webp`, document.baseURI).href})`);
+     }
++    this.renderMotes(m, flip, highlight);
+     patch(this.$('.bl-dyn'), renderDynamic(s, m, {
+       flip, highlight, ghost: this.ghost, recent: this.shown ? null : this.recent,
+     }));
+@@ -470,7 +471,7 @@ export class GameView {
+     const vb = `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
+     holder.querySelectorAll('svg.board').forEach((el) => { if (el.getAttribute('viewBox') !== vb) el.setAttribute('viewBox', vb); });
+     const k = cw / w;
+-    for (const flow of holder.querySelectorAll('.flow')) Object.assign(flow.style, { left: `${(-x * k).toFixed(1)}px`, top: `${(-y * k).toFixed(1)}px`, width: `${(IMG_W * k).toFixed(1)}px`, height: `${(IMG_H * k).toFixed(1)}px` });
++    for (const flow of holder.querySelectorAll('.flow, .motes')) Object.assign(flow.style, { left: `${(-x * k).toFixed(1)}px`, top: `${(-y * k).toFixed(1)}px`, width: `${(IMG_W * k).toFixed(1)}px`, height: `${(IMG_H * k).toFixed(1)}px` });
+   }
+ 
+   canSelectCards() {
+@@ -481,6 +482,19 @@ export class GameView {
+ 
+   legalFor(t) { return E.legalNodesForType(this.s, this.viewer, t); }
+ 
++  // Sparks round the bases that can be played on (js/board.js). They fade when they are no longer needed.
++  renderMotes(m, flip, highlight) {
++    const el = this.$('.motes'), had = [...el.children].filter((p) => !p.classList.contains('off'));
++    const html = renderMotes(m, flip, highlight, this.ghost?.node); if (el._last === html) return; el._last = html;
++    const box = document.createElement('div'); box.innerHTML = html;
++    const next = new Map([...box.children].map((p) => [p.dataset.k, p]));
++    for (const p of had) {
++      const n = next.get(p.dataset.k); next.delete(p.dataset.k);
++      if (n) { p.className = n.className; p.style.setProperty('--row', n.style.getPropertyValue('--row')); } else if (calm()) p.remove(); else { p.classList.add('off'); setTimeout(() => p.remove(), 260); }
++    }
++    el.append(...next.values());
++  }
++
+   highlights() {
+     const out = [];
+     if (!this.myTurn) return out;
