@@ -537,7 +537,7 @@ function gameMenu(v, { resign, send = null }) {
 function myName() { return store.get('tt.myname') || ''; }
 
 function msgHome() {
-  const games = Object.values(Msg.all()).sort((a, b) => b.updated - a.updated);
+  const games = Msg.listed();
   const el = screen(`
     <header class="topbar">${backBtn('home')}<h2>Play by Message</h2></header>
     <p class="note">Take turns over iMessage, like a message game: play your move, send the link, and your friend taps it to play theirs.</p>

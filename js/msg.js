@@ -80,10 +80,18 @@ function candidates(data, n) {
 export function all() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
 }
+const DAY = 864e5, endOf = (g) => g.ended ?? g.updated;
+// The games to list, latest first: a finished one leaves the list 3 days after it ended. It stays on the phone for 60 days
+// though, so that tapping one of its old links shows how it ended and does not start it again from that move.
+export function listed(now = Date.now()) {
+  const games = Object.values(all()), age = (g) => (g.state.phase === 'over' ? (now - endOf(g)) / DAY : 0);
+  for (const g of games) if (age(g) >= 60) { count(g); remove(g.id); }
+  return games.filter((g) => age(g) < 3).sort((a, b) => b.updated - a.updated);
+}
 export function get(id) { return all()[id] || null; }
 export function save(game) {
-  const games = all();
-  games[game.id] = { ...game, updated: Date.now() };
+  const games = all(), was = games[game.id], now = Date.now();
+  games[game.id] = { ...game, updated: now, ended: game.state.phase !== 'over' ? undefined : was?.state.phase === 'over' ? endOf(was) : now }; // (opening it again later does not change when it ended)
   try { localStorage.setItem(KEY, JSON.stringify(games)); } catch { /* storage full or blocked */ }
   if (game.state.phase === 'over') count(game);
 }
