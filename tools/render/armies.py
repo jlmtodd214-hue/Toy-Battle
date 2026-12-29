@@ -1,0 +1,103 @@
+"""The bots' armies in more colours: everything of one side that is painted red or blue, painted green, purple, gold and brown.
+python3 tools/render/armies.py [colour ...] [only=part of a name] [out=folder]   makes assets/armies/<colour>/... and js/armies.js (which picture stands for which).
+A bot always plays from the far side. Most pictures come from Blue's (its colour is nowhere else on the toys, skin or wood);
+where Red's and Blue's pictures are the same but for the colour, the difference between the two tells what is to be painted."""
+import sys, os, json, re, cv2, numpy as np
+from concurrent.futures import ProcessPoolExecutor
+B, T, C = 'boards/', 'troops/', 'cards/'
+# hue (0-180), how much of the source's saturation, brightness; from Blue's own, h 108 s .73 v .85
+PAINT = dict(green=(61, .86, .80), purple=(136, .92, .96), gold=(21.5, 1.18, 1.17), brown=(13, .90, .74))
+RED = (178.5, .95)          # Red's hue; what is as bright as Blue's
+def read(n): im = cv2.imread(f'assets/{n}.webp', cv2.IMREAD_UNCHANGED); assert im is not None, n; return im
+def hsv(im): return cv2.cvtColor(im[..., :3].astype(np.float32) / 255, cv2.COLOR_BGR2HSV) * np.float32((.5, 1, 1))
+ramp = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
+def paint(im, colour, m, side):
+    """im with what m (0..1) marks in the new colour; light stays light and shade stays shade"""
+    H, S, V = PAINT[colour]; h = hsv(im); s, v = h[..., 1], h[..., 2]; d = h[..., 0] - (108 if side == 'b' else RED[0]); d = (d + 90) % 180 - 90
+    k = ramp(s, .1, .6); vv = V if side == 'b' else V * RED[1]
+    nv = v * (1 + (vv - 1) * k); over = np.clip(nv - 1, 0, 1)                                      # what would be brighter than white pales instead
+    n = np.dstack([(H + np.clip(d, -12, 12) * (.12 if side == 'r' else .35 if colour != 'gold' else .3) - (4 * ramp(.62 - v, 0, .5) if colour == 'gold' else 0)) % 180 * 2, np.clip(s * S - over * .8, 0, 1), np.clip(nv, 0, 1)]).astype(np.float32)
+    out = im.astype(np.float32).copy(); new = cv2.cvtColor(n, cv2.COLOR_HSV2BGR) * 255; out[..., :3] = out[..., :3] * (1 - m[..., None]) + new * m[..., None]; return out.clip(0, 255).astype(np.uint8)
+def hue(im, side, lo=.22, hi=.42, warm=8, cool=99):
+    h = hsv(im); H, s, v = h[..., 0], h[..., 1], h[..., 2]
+    w = ramp(H, cool - 3, cool + 2) * (1 - ramp(H, 124, 131)) if side == 'b' else np.maximum(ramp(H, 163, 169), 1 - ramp(H, warm - 3, warm))
+    w = w * ramp(s, lo, hi) * ramp(v, .05, .14)
+    return w
+def boxes(m, at):
+    if not at: return m
+    k = np.zeros_like(m)
+    for x0, y0, x1, y1 in at: k[max(0, y0):y1, max(0, x0):x1] = 1
+    return m * k
+def differ(a, b): d = np.abs(a[..., :3].astype(np.float32) - b[..., :3]).max(2); return ramp(cv2.GaussianBlur(d, (0, 0), .7), 16, 46)
+
+J = []   # (names it stands for: [(side, name)], how)
+one = lambda name, side, **k: J.append(([(side, name)], dict(src=name, side=side, **k)))
+def pair(x, y, **k): J.append(([('b', x), ('r', y)], dict(src=x, side='b', other=y, **k)))                      # the same picture in blue and red
+def far(r, b, **k): J.append(([('b', r)], dict(src=r, side='b', other=b, **k))); J.append(([('r', b)], dict(src=r, side='b', other=b, onto=b, **k)))   # the board from either end: its far base, painted from the blue one
+def both(name, **k): one(name, 'b', **k); one(name, 'r', **k)                                                         # a sheet with both sides' things
+# toys as they face you, their cards, rings and badges
+for n in 'kwak skully2 capn2 jumbo hook robot3 star roxy'.split():
+    for f in ('-anim', ''): J.append(([(s, f'{T}{n}-{c}{f}') for s, c in (('b', 'blue'), ('r', 'red'))], dict(src=f'{T}{n}-blue{f}', side='b', toy=n)))
+for n in 'skull knight monkey duck capn robot3 unicorn'.split():
+    for f in ('', '-toon2'): J.append(([('b', f'{C}{n}-blue{f}'), ('r', f'{C}{n}-red{f}' if n != 'unicorn' else f'{C}{n}{f}')], dict(src=f'{C}{n}-blue{f}', side='b', toy=n)))
+for n in ('ring', 'badge'): J.append(([('b', f'{n}-b'), ('r', f'{n}-r')], dict(src=f'{n}-b', side='b')))
+W = lambda m, *names: [pair(f'{B}{m}-{n}-b', f'{B}{m}-{n}-r') for n in names]
+# Castle Field
+one(f'{B}fort2d-r', 'b', at=[(200, 0, 1400, 590)], lo=.35, hi=.5, cool=85); one(f'{B}fort2d-b', 'r', at=[(200, 0, 1400, 590)], lo=.5, hi=.62)
+both(f'{B}fort2d-banners', cool=85); J.append(([('b', f'{B}fort2d-dragon-b')], dict(src=f'{B}fort2d-dragon-b', side='b', cool=85))); one(f'{B}fort2d-dragon-r', 'r', warm=9)
+# Winter Wonderland
+far(f'{B}winter2d-r', f'{B}winter2d-b', at=[(960, 0, 1330, 200)], hue=1); far(f'{B}winter2d-r-top', f'{B}winter2d-b-top', at=[(960, 440, 1330, 540)], hue=1); pair(f'{B}winter2d-present-blue', f'{B}winter2d-present-red'); pair(f'{B}winter2d-cabin-bf2', f'{B}winter2d-cabin-rf2', hue=1); pair(f'{B}winter2d-cabin-rn2', f'{B}winter2d-cabin-bn2', hue=1)
+# Quidditch pitch
+far(f'{B}stadium2d-r2', f'{B}stadium2d-b2', at=[(0, 0, 1600, 668)]); far(f'{B}stadium2d-r-top', f'{B}stadium2d-b-top'); one(f'{B}stadium2d-r-flags2', 'b'); one(f'{B}stadium2d-b-flags2', 'r')
+J.append(([('b', f'{B}stadium2d-r-crowd')], dict(crowd=('r', 'b')))); J.append(([('r', f'{B}stadium2d-b-crowd')], dict(crowd=('b', 'r'))))
+for n in ('ride-{}', 'ride-{}2', 'catch2-{}', 'turn2-{}'): one(B + 'stadium2d-' + n.format('blue'), 'b', lo=.3, hi=.5); one(B + 'stadium2d-' + n.format('red'), 'r', lo=.56, hi=.68, warm=11)
+# Cemetery
+one(f'{B}attic2d-r2', 'b', at=[(1140, 0, 1500, 250)], lo=.45, hi=.62); one(f'{B}attic2d-b2', 'r', at=[(1140, 0, 1520, 250)], lo=.5, hi=.65)
+for n, s in (('bf', 'r'), ('bn', 'b'), ('rf', 'b'), ('rn', 'r')): one(f'{B}attic2d-crypt-{n}', s, lo=.5, hi=.65)
+# City of Clouds: the board shows through its own cut-out, so its castle is painted with the cut-out's
+for v, s in (('r', 'b'), ('b', 'r')): one(f'{B}clouds2d-{v}-over', s, at=[(480, 0, 1120, 215), (690, 170, 910, 330)], lo=.42, hi=.58); one(f'{B}clouds2d-{v}3', s, at=[(480, 0, 1120, 215), (690, 170, 910, 330)], lo=.42, hi=.58, over=f'{B}clouds2d-{v}-over'); one(f'{B}clouds2d-{v}-top', s, at=[(540, 470, 1060, 540)], lo=.62, hi=.74)
+pair(f'{B}clouds2d-bow-b', f'{B}clouds2d-bow-r'); both(f'{B}clouds2d-flags')
+# Volcanic Jungle
+far(f'{B}lava2d-r-2', f'{B}lava2d-b-2', at=[(1000, 0, 1420, 300)]); W('lava2d-w', 'far', 'near', 'fall1', 'fall2', 'fall3', 'bits')
+# Caribbean Sea
+SHIP = [(255, 0, 620, 300), (985, 0, 1320, 300)]
+one(f'{B}bay2d-r', 'b', at=SHIP, cool=105, lo=.5, hi=.62); one(f'{B}bay2d-b', 'r', at=[(640, 0, 930, 250)], lo=.5, hi=.65); one(f'{B}bay2d-r-top', 'b', at=[(300, 380, 1320, 540)], cool=105, lo=.5, hi=.62); one(f'{B}bay2d-b-top', 'r', at=[(700, 420, 900, 540)], lo=.5, hi=.62)
+one(f'{B}bay2d-r-afloat', 'b'); one(f'{B}bay2d-b-afloat', 'r', at=[(0, 424, 269, 716)], lo=.5, hi=.65); one(f'{B}bay2d-r-turned', 'b'); one(f'{B}bay2d-b-turned', 'r', at=[(0, 0, 760, 424)], lo=.5, hi=.65)
+# Tropical Pool, Death Star, Battlefield, the Shire
+far(f'{B}pool2d-r', f'{B}pool2d-b', at=[(0, 0, 2000, 800)]); far(f'{B}pool2d-r-land', f'{B}pool2d-b-land', at=[(0, 0, 1700, 900)]); J.append(([('b', f'{B}pool2d-w-rafts')], dict(src=f'{B}pool2d-w-rafts', side='b', at=[(0, 360, 1720, 720)], lo=.3, hi=.45))); one(f'{B}pool2d-w-rafts', 'r', at=[(0, 0, 1720, 360)], lo=.25, hi=.4)
+far(f'{B}rocket2d-r', f'{B}rocket2d-b', at=[(900, 0, 1600, 400)]); W('rocket2d-w', 'bits', 'ship-near', 'ship-far', 'clean-near', 'clean-far', 'hole-near', 'hole-far')
+far(f'{B}trenches2d-r', f'{B}trenches2d-b', at=[(500, 0, 1100, 300)]); far(f'{B}trenches2d-r-over', f'{B}trenches2d-b-over', at=[(500, 0, 1100, 340)]); far(f'{B}trenches2d-r-top', f'{B}trenches2d-b-top'); both(f'{B}trenches2d-flags'); W('trenches2d-w', 'back', 'front', 'roll', 'chute', 'heap', 'far', 'near')
+far(f'{B}hills2d-r', f'{B}hills2d-b', at=[(0, 0, 1600, 420)]); far(f'{B}hills2d-r-top', f'{B}hills2d-b-top'); both(f'{B}hills2d-flags'); both(f'{B}hills2d-w-doors'); pair(f'{B}hills2d-w-dragon-b', f'{B}hills2d-w-dragon-r', full=1)
+
+TOY = dict(robot3=dict(cool=100, lo=.3, hi=.5), jumbo=dict(lo=.3, hi=.5), knight=dict(lo=.3, hi=.5), skully2=dict(lo=.32, hi=.5), skull=dict(lo=.32, hi=.5))
+def file_of(j):
+    names, k = j; n = names[0][1]; twice = sum(n == m for q, _ in J for _, m in q) > 1; return n + (f'@{names[0][0]}' if twice else '')
+def make(q):
+    j, colour, out = q; names, k = j; opt = {x: k[x] for x in ('lo', 'hi', 'warm', 'cool') if x in k}
+    if 'crowd' in k:                                                                     # the fans, cut again from the painted board
+        v, o = k['crowd']; im = read(f'{B}stadium2d-{v}-crowd').copy(); board = cv2.imread(f'{out}/{colour}/{B}stadium2d-{v}2.webp'); was = read(f'{B}stadium2d-{v}2'); at = json.load(open(os.path.join(os.path.dirname(__file__), 'crowd.json')))
+        for x, y, w, h, u, t in (p for c in at for p in c):
+            x, y, w, h, u, t = map(int, (x, y, w, h, u, t)); a, b = board[y:y + h, x:x + w], was[y:y + h, x:x + w, :3]; g = im[t:t + h, u:u + w]; hh, ww = min(len(a), len(g)), min(a.shape[1], g.shape[1]); m = np.abs(a[:hh, :ww].astype(int) - b[:hh, :ww]).max(2) > 26; g[:hh, :ww, :3][m] = a[:hh, :ww][m]
+    else:
+        im = read(k['src']); side = k['side']
+        if 'other' in k:
+            m = differ(im, read(k['other']))
+            if k.get('hue'): m = m * hue(im, 'b', .2, .4)
+            if im.shape[2] == 4: m = m * (im[..., 3] > 0)
+            if k.get('full'): m = np.ones(im.shape[:2], np.float32)
+        else: m = hue(im, side, **{**(dict(cool=80) if 'toy' in k else {}), **TOY.get(k.get('toy'), {}), **opt})
+        m = boxes(m, k.get('at')); new = paint(im, colour, m, side)
+        if k.get('over'):
+            o = read(k['over']); a = (o[..., 3] > 200).astype(np.float32) * boxes(np.ones(o.shape[:2], np.float32), k['at']); new = np.where((a * m > 0)[..., None], new, im)
+        if k.get('onto'): im = read(k['onto']); m = differ(im, read(k['src'])); m = boxes(m, k.get('at')); a = m[..., None]; keep = im.copy(); im[..., :3] = (im[..., :3] * (1 - a) + new[..., :3] * a).clip(0, 255)
+        else: im = new
+    f = f'{out}/{colour}/{file_of(j)}.webp'; os.makedirs(os.path.dirname(f), exist_ok=True); cv2.imwrite(f, im, [cv2.IMWRITE_WEBP_QUALITY, 86]); return os.path.getsize(f)
+if __name__ == '__main__':
+    A = sys.argv[1:]; get = lambda n, d: next((a.split('=', 1)[1] for a in A if a.startswith(n + '=')), d); out = get('out', 'assets/armies'); only = get('only', ''); cs = [a for a in A if '=' not in a] or list(PAINT)
+    q = [(j, c, out) for c in cs for j in J if re.search(only, j[0][0][1])]
+    with ProcessPoolExecutor(4) as p: size = sum(p.map(make, [x for x in q if 'crowd' not in x[0][1]])) + sum(p.map(make, [x for x in q if 'crowd' in x[0][1]]))
+    print(len(q), 'pictures', round(size / 1e6, 1), 'MB')
+    M = {'b': {}, 'r': {}}
+    for j in J:
+        for s, n in j[0]: M[s][n] = file_of(j)
+    if not only: open('js/armies.js', 'w').write('// Made by tools/render/armies.py: which of the pictures in assets/armies/<colour>/ stands for which, for a bot that plays Blue (b) or Red (r).\nexport const PICTURES = ' + json.dumps(M, separators=(',', ':')) + ';\n')
