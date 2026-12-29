@@ -22,10 +22,13 @@ export const tone = (s, own) => (worn[s] ? { ...own, ...COLOURS[worn[s]] } : own
 
 // Red's and Blue's pictures of the same thing have one painted picture between them: worn by the other side, the original will do
 const pair = {}; for (const s of SIDES) for (const [n, f] of Object.entries(PICTURES[s[0]])) (pair[f] ||= {})[s] = n;
+// pictures made again since, in a folder of their own: gold banners with a dark crown, Star with a horn and harness that go with the colour (tools/render/star.py)
+const BETTER = { gold: [[/fort2d-(r|b|banners)/, 'gold4'], [/\/(star|unicorn)-/, 'gold3-star']], green: [[/\/(star|unicorn)-/, 'green-star']], brown: [[/\/(star|unicorn)-/, 'brown-star']] };
+const better = (c, name) => BETTER[c]?.find(([re]) => re.test(name))?.[1];
 // (its cards and its pictures may be in different folders: gold cards are lighter than gold toys)
 const at = (c, name) => (/^(cards|wear)$/.test(name) && (c === 'red' || c === 'blue') ? `assets/ui/${name === 'cards' ? 'cards2' : name}-${c}.webp`
   : pair[name]?.[c] ? `assets/${pair[name][c]}.webp`
-    : `assets/armies/${/^(cards|wear)$/.test(name) ? c : c === 'gold' && /fort2d-(r|b|banners)/.test(name) ? 'gold4' : COLOURS[c].pics || c}/${name}.webp`);
+    : `assets/armies/${/^(cards|wear)$/.test(name) ? c : better(c, name) || COLOURS[c].pics || c}/${name}.webp`);
 // The picture to show in place of this one (assets/….webp). One with something of both sides in it needs to be told whose is wanted.
 export function dressed(path, side = null) {
   if (!path || !(worn.red || worn.blue)) return path;
