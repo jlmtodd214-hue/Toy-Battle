@@ -148,7 +148,7 @@ export function throwFoe(view, id, node, s) {
   // across, down, and the card itself, each in its own box: so its way is a curve
   const across = document.createElement('div'), down = document.createElement('div'), card = document.createElement('div');
   across.className = 'blast-card foe-card'; across.style.cssText = `left:${X - W / 2}px;top:${Y - H / 2}px;width:${W}px;height:${H}px`;
-  card.innerHTML = `<div class="back">${cardBackHTML(color)}</div><div class="face"><div class="dcard ${color}" style="--v:${wear(id)}">${flatCardImg(id)}</div><i class="thrown-light"></i></div>`;
+  card.innerHTML = `<div class="back">${cardBackHTML(color)}</div><div class="card-up"><div class="dcard ${color}" style="--v:${wear(id)}">${flatCardImg(id)}</div><i class="thrown-light"></i></div>`;
   down.append(card); across.append(down); layer.append(across);
   across.animate([{ transform: `translateX(${dx}px)`, easing: 'cubic-bezier(.5, 0, .3, 1)' }, { offset: .7, transform: 'none' }, { transform: 'none' }], t);
   down.animate([{ transform: `translateY(${dy}px)`, easing: 'cubic-bezier(.35, .1, .25, 1)' }, { offset: .7, transform: 'translateY(-6px)', easing: soft }, { transform: 'none' }], t);
@@ -220,7 +220,7 @@ function blasted(view, e, from, s, stack) {
   const sx = Math.min(o.width - W / 2 - 14, Math.max(W / 2 + 14, mine ? X : o.width - W / 2 - 62)), sy = mine ? Y - 150 : Y + 150; // where the card is shown
   const add = (cls, x, y, w, h, html = '') => { const el = document.createElement('div'); el.className = `${cls} by-${e.color}`; el.style.cssText = `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px`; el.innerHTML = html; layer.append(el); return el; };
   const at = (x, y, k, r) => `translate(${x - sx}px, ${y - sy}px) rotate(${r}deg) scale(${k})`, k0 = from.w / W, t = { duration: OUT, delay: wait, fill: 'both' };
-  const card = add('blast-card', sx, sy, W, H, `<div class="back">${mine ? '' : cardBackHTML(ownerOf(e.id))}</div><div class="face"><div class="dcard ${ownerOf(e.id)}" style="--v:${wear(e.id)}">${flatCardImg(e.id)}</div></div>`);
+  const card = add('blast-card', sx, sy, W, H, `<div class="back">${mine ? '' : cardBackHTML(ownerOf(e.id))}</div><div class="card-up"><div class="dcard ${ownerOf(e.id)}" style="--v:${wear(e.id)}">${flatCardImg(e.id)}</div></div>`);
   gone(card.animate([
     { transform: at(X, Y, k0, 0) }, { offset: HIT / OUT, transform: at(X, Y, k0, 0), easing: 'ease-out' },
     { offset: .21, transform: at(X + 5, Y + (mine ? 7 : 9), k0 * 1.12, 11), easing: 'cubic-bezier(.3, .5, .3, 1)' }, { offset: .42, transform: at(sx, sy, 1.06, -5), easing: soft }, { offset: .5, transform: at(sx, sy, 1, 0), easing: soft },
