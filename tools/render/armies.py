@@ -6,13 +6,21 @@ import sys, os, json, re, cv2, numpy as np
 from concurrent.futures import ProcessPoolExecutor
 B, T, C = 'boards/', 'troops/', 'cards/'
 # hue (0-180), how much of the source's saturation, brightness; from Blue's own, h 108 s .73 v .85
-PAINT = dict(green=(61, .86, .80), purple=(136, .92, .96), gold2=(21.2, 1.25, .92), brown=(13, .90, .74))
+PAINT = dict(green=(61, .86, .80), purple=(136, .92, .96), gold3='metal', brown=(13, .90, .74))
 RED = (178.5, .95)          # Red's hue; what is as bright as Blue's
 def read(n): im = cv2.imread(f'assets/{n}.webp', cv2.IMREAD_UNCHANGED); assert im is not None, n; return im
 def hsv(im): return cv2.cvtColor(im[..., :3].astype(np.float32) / 255, cv2.COLOR_BGR2HSV) * np.float32((.5, 1, 1))
 ramp = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
+# gold is not one colour: bronze in the shade, warm in the middle, pale where it shines
+GOLD = np.float32([(0, 22, 9, 1), (.15, 74, 38, 5), (.3, 140, 84, 14), (.44, 196, 130, 22), (.55, 224, 160, 34), (.68, 243, 194, 70), (.82, 253, 227, 140), (1, 255, 250, 228)])
+def metal(im, m):
+    h = hsv(im); L = 1.16 * h[..., 2] * (1 - .55 * h[..., 1]); L = np.where(L > .7, .7 + (L - .7) * .53, L); w = m + 1e-3; r = max(3, min(im.shape[:2]) / 60)
+    soft = cv2.GaussianBlur(L * w, (0, 0), r) / cv2.GaussianBlur(w, (0, 0), r); L = np.clip(L + .7 * (L - soft), 0, 1)          # (more shine and shade than cloth or plastic has)
+    new = np.dstack([np.interp(L, GOLD[:, 0], GOLD[:, i]) for i in (3, 2, 1)]); out = im.astype(np.float32).copy()
+    out[..., :3] = out[..., :3] * (1 - m[..., None]) + new * m[..., None]; return out.clip(0, 255).astype(np.uint8)
 def paint(im, colour, m, side):
     """im with what m (0..1) marks in the new colour; light stays light and shade stays shade"""
+    if PAINT[colour] == 'metal': return metal(im, m)
     H, S, V = PAINT[colour]; h = hsv(im); s, v = h[..., 1], h[..., 2]; d = h[..., 0] - (108 if side == 'b' else RED[0]); d = (d + 90) % 180 - 90
     k = ramp(s, .1, .6); vv = V if side == 'b' else V * RED[1]
     nv = v * (1 + (vv - 1) * k); over = np.clip(nv - 1, 0, 1)                                      # what would be brighter than white pales instead
