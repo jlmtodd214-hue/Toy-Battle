@@ -5,6 +5,7 @@ import sys, cv2, numpy as np
 K = 3; W, H, TAB = 200, 267, 62; P = 12  # P: room around it, for the shadow
 WEAR = 'wear' in sys.argv
 TOP = {'red': ((233, 100, 106), (229, 72, 77), (190, 48, 56)), 'blue': ((88, 145, 222), (59, 125, 216), (40, 92, 168))}
+TABS = {}   # other tops, by name (levelcards.py)
 PAPER = np.float32((246, 226, 200))
 def shape(team, Z):
     h, w = int((H + TAB + 2 * P) * Z), int((W + 2 * P) * Z); at = lambda x, y: [int(round((x + P) * Z * 16)), int(round((y + P + TAB) * Z * 16))]
@@ -13,7 +14,7 @@ def shape(team, Z):
         for cx, cy, a in ((W - i - r, i + r, -90), (W - i - r, H - i - r, 0), (i + r, H - i - r, 90), (i + r, i + r, 180)): q += [at(cx + r * np.cos(np.radians(a + b)), cy + r * np.sin(np.radians(a + b))) for b in range(0, 91, 6)]
         cv2.fillPoly(m, [np.array(q, np.int32)], 255, cv2.LINE_AA, 4); return m
     t = lambda x, y: (10 + .17 * 180 + x / 60 * 118.8, -57 + y / 30 * 87.6); quad = lambda a, b, c: [((1 - k) ** 2 * a[0] + 2 * k * (1 - k) * b[0] + k * k * c[0], (1 - k) ** 2 * a[1] + 2 * k * (1 - k) * b[1] + k * k * c[1]) for k in np.linspace(0, 1, 12)]
-    p = [(2, 30), (2, 14)] + quad((2, 14), (2, 3), (13, 3)) + [(47, 3)] + quad((47, 3), (58, 3), (58, 14)) + [(58, 30)] if team == 'blue' else [(2, 30), (2, 10), (30, 2), (58, 10), (58, 30)]
+    p = [(2, 30), (2, 14)] + quad((2, 14), (2, 3), (13, 3)) + [(47, 3)] + quad((47, 3), (58, 3), (58, 14)) + [(58, 30)] if team == 'blue' else TABS[team](quad) if team in TABS else [(2, 30), (2, 10), (30, 2), (58, 10), (58, 30)]
     m = np.zeros((h, w), np.uint8); cv2.fillPoly(m, [np.array([at(*t(*q)) for q in p], np.int32)], 255, cv2.LINE_AA, 4); k = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(2 * r * Z) + 1,) * 2)
     inner = np.maximum(box(10, 24), cv2.erode(m, k(4.6))); tab = cv2.dilate(m, k(4.6)); tab[int((P + TAB + 30) * Z):] = 0; return np.maximum(box(0, 34), tab), inner
 FOLD = [[((200, 192), (138, 267), .85), ((0, 62), (52, 0), .6)],      # what each piece of board has been through: creases (from, to, how strong)

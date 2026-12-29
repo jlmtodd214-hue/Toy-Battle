@@ -124,7 +124,8 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .hm-goal .medal-ico { width: 25px; height: 25px; } .hm-goal.none { opacity: 0; }
 .hm-play { padding: 6px 24px 18px; }
 .hm-opt { display: flex; align-items: center; justify-content: center; min-height: 40px; margin-bottom: 10px; font-weight: 800; font-size: 14.5px; color: #fff; text-shadow: 0 1px 2px #000, 0 1px 5px #000c; }
-.hm-opt .level-pick { margin: 7px auto 0; }
+.hm-play:has(.level-pick) { padding-bottom: 13px; } .home:has(.level-pick) > .hm-stage { flex-basis: 196px; }
+.hm-opt .level-pick { margin: 18px -16px 0; width: calc(100% + 32px); }
 .hm-play .go.big { min-height: 66px; font-size: 27px; border-radius: 18px; }
 .pair { display: flex; gap: 12px; }
 .pair > .big { flex: 1; width: auto; min-width: 0; }
@@ -194,12 +195,6 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .mode-toggle { display: inline-flex; gap: 2px; padding: 3px; border-radius: 99px; background: #210c02; box-shadow: inset 0 2px 4px #000c, 0 1px 0 #ffbf7a66; font-family: 'Lilita One'; font-size: 14px; cursor: pointer; }
 .mode-toggle b { padding: 4px 14px; border-radius: 99px; font-weight: 400; color: #d9b688; }
 .mode-toggle b.on { color: #552a02; background: linear-gradient(#ffe489, #f0ae2e 60%, #d98f1f); box-shadow: inset 0 1.5px 0 #fff6cf, 0 1px 3px #000a; }
-.level-pick { display: flex; justify-content: center; gap: 4px; width: 100%; max-width: 390px; margin: 0 auto 14px; }
-.level-pick button { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; }
-.level-pick i { display: block; position: relative; width: 46px; height: 46px; margin: 0 auto 3px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 30%, #4a78b8, #14305c); box-shadow: 0 0 0 2px #d9b688, 0 2px 5px #0009; opacity: .88; transition: transform .16s, opacity .16s; }
-.level-pick img { position: absolute; left: 7%; top: 9%; width: 86%; height: 100%; object-fit: contain; object-position: 50% 0; }
-.level-pick b { display: block; font: 400 14px/1.1 'Lilita One', sans-serif; color: #f3dfc0; text-shadow: 0 1.5px 2px #000; }
-.level-pick [aria-checked=true] i { opacity: 1; transform: scale(1.07); box-shadow: 0 0 0 3px #ffd34d, 0 0 12px 2px #ffc93599, 0 3px 6px #000a; } .level-pick [aria-checked=true] b { color: #ffd34d; }
 
 /* game lists */
 .lobby > .note { margin: 4px 4px 14px; }
@@ -1555,3 +1550,20 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 /* ---- the coach (js/coach.js) */
 .prompt .msg.says.mistake h4, .prompt .msg.says.blunder h4 { color: #ffb27a; } .prompt .msg.says.great h4 { color: #9fd0ff; } .prompt .msg.says.best h4, .prompt .msg.says.good h4 { color: #a9e88f; }
 .coach-note { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 14px; text-align: left; background: #210c02; box-shadow: inset 0 3px 5px #000c, 0 1px 0 #ffbf7a66; } .coach-note img { flex: none; width: 50px; height: 58px; object-fit: contain; } .coach-note p { font-size: 14px; line-height: 1.3; }
+
+/* ---- the bots: character cards like those in your hand (LEVEL_CARD in js/app.js), picked up the same way; sizes are parts of a card's width */
+.level-pick { --cw: min(63px, calc((100vw - 16px - 5 * 5px) / 6)); display: flex; justify-content: center; gap: 5px; padding-top: calc(.3 * var(--cw)); margin: 0 auto 16px; }
+.level-pick button { position: relative; flex: none; width: var(--cw); padding: 0; border: 0; background: none; cursor: pointer; transition: transform .28s cubic-bezier(.2, .8, .3, 1); -webkit-tap-highlight-color: transparent; }
+.level-pick button::before { content: ''; position: absolute; inset: calc(-.32 * var(--cw)) -2.5px -6px; } /* the tab can be tapped too */
+.level-pick .card { --bw: 2px; --foot: calc(.3 * var(--cw)); width: 100%; height: calc(1.335 * var(--cw)); pointer-events: none; transition: transform .28s cubic-bezier(.2, .8, .3, 1); }
+.level-pick .card-art { bottom: calc(.25 * var(--cw)); }
+.level-pick .card-name { bottom: calc(.05 * var(--cw)); font-size: calc(.215 * var(--cw)); line-height: 1.15; letter-spacing: 0; }
+.level-pick .card-fx { width: calc(.27 * var(--cw)); height: calc(.27 * var(--cw)); right: 3px; bottom: calc(.32 * var(--cw)); }
+.level-pick .card-badge { left: 50%; top: calc(-.285 * var(--cw)); width: 30px; height: calc(.3 * var(--cw)); transform: translateX(-50%); border: 0; background: none; box-shadow: none; font-size: calc(.24 * var(--cw)); color: #fff3d6; text-shadow: 0 1px 0 #3a0a0899, 0 0 2px #3a0a08cc; }
+.level-pick .duck-ico { width: calc(.25 * var(--cw)); height: calc(.25 * var(--cw)); margin-top: 3px; } .level-pick [data-l=coach] .duck-ico { width: calc(.34 * var(--cw)); height: calc(.34 * var(--cw)); margin-top: 1px; } .level-pick .duck-ico path { fill: #fff3d6; stroke: #3b0d0a; stroke-width: 1.1px; paint-order: stroke; }
+.card.lv { --sheet: url(../assets/ui/level-cards.webp); --wear: url(../assets/ui/level-wear.webp); } .card.lv > .cboard > i { background-size: 400% 100%; background-position: calc(var(--k) * 33.3333%) 0; }
+.level-pick .card::after { content: ''; position: absolute; z-index: -2; inset: 0; border-radius: 14px; background: #0a0218; filter: blur(7px); opacity: 0; transition: opacity .34s, transform .34s; }
+.level-pick [aria-checked=true] { z-index: 2; } .level-pick [aria-checked=true] .card { transform: translateY(-9px) scale(1.12) rotate(-3deg); } .level-pick [aria-checked=true] .card::after { opacity: .8; transform: translate(9px, 5px); }
+.level-pick .picked .card { --low: 6px; animation: pick-up .52s; }
+.level-pick button:has(~ [aria-checked=true]) { transform: translateX(-3px); } .level-pick [aria-checked=true] ~ button { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) { .level-pick .picked .card { animation: none; } }

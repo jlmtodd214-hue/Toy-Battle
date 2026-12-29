@@ -3,7 +3,7 @@ import { MAP_LIST, MAPS, SPECIALS } from './maps.js';
 import { MODELS, ART } from './models.js';
 import { groundReady, renderPreview } from './board.js';
 import { hasWin, winReady } from './win.js';
-import { TROOPS, cardHTML, cardArtSrc, effectIcon, lookSrc, effectText, badgeHTML } from './troops.js';
+import { TROOPS, cardHTML, cardArtSrc, cardArtImg, piece, effectIcon, lookSrc, effectText, badgeHTML } from './troops.js';
 import * as Looks from './looks.js';
 import { GameView } from './game.js';
 import { botAction, together } from './bot.js';
@@ -287,11 +287,19 @@ const BOTS = { coach: ['Coach', FACE], easy: ['Easy', 0], medium: ['Medium', 1],
 const levelOf = (l) => (l === 'normal' ? 'hard' : BOTS[l] ? l : 'expert'); // (Hard was called Normal once)
 const botLevel = () => { try { return levelOf(localStorage.getItem('tt.botlevel')); } catch { return 'expert'; } };
 
-const levelHTML = () => `<div class="level-pick" role="radiogroup" aria-label="Bot strength">${Object.entries(BOTS).map(([l, [n, t]]) => `<button type="button" role="radio" aria-checked="${botLevel() === l}" data-l="${l}"><i><img src="${cardArtSrc(t, 'blue')}" alt=""></i><b>${n}</b></button>`).join('')}</div>`;
+// They are character cards like those in your hand, with the level for a name: [colour of the toy, its card's place among level-cards.webp (none: a hand card's own), wear].
+const LEVEL_CARD = { coach: ['brown', 3], easy: ['red', 0], medium: ['blue', null, 1], hard: ['red', null, 3], expert: ['purple', 1], master: ['red', 2] };
+const WHISTLE = '<svg class="duck-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6.500h11.500a.8.8 0 0 1 .8.8v3.400a.8.8 0 0 1-.8.8h-5.200A6.700 6.700 0 1 1 10 6.500z"/><circle cx="9.600" cy="13.200" r="2.500" fill="#3b0d0a"/><path d="M3.500 5.500L2 3.700M8 3.700L7.700 1.500M12.500 4.200L13.800 2.300" fill="none" stroke="#fff3d6" stroke-width="1.700" stroke-linecap="round" style="fill:none;stroke:#fff3d6;stroke-width:1.700px"/></svg>';
+const levelHTML = () => `<div class="level-pick" role="radiogroup" aria-label="Bot strength">${Object.entries(BOTS).map(([l, [n, t]]) => {
+  const on = botLevel() === l, [team, k, v = 0] = LEVEL_CARD[l], art = ['purple', 'brown'].includes(team) ? cardArtImg(t, 'blue').replace('-blue-', `-${team}-`) : cardArtImg(t, team);
+  return `<button type="button" role="radio" aria-checked="${on}" aria-label="${n}" data-l="${l}"><div class="card ${team === 'blue' ? 'blue' : 'red'} has-img ${k === null ? '' : 'lv'}" style="--v:${v};--k:${k ?? 0}">${piece()}${piece('front')}${piece('wear')}
+    <div class="card-badge">${l === 'coach' ? WHISTLE : badgeHTML(t)}</div><div class="card-art">${art}</div><div class="card-name">${n}</div>${t === 7 ? '' : `<div class="card-fx">${effectIcon(t)}</div>`}</div></button>`;
+}).join('')}</div>`;
 const setLevel = (ev) => {
   const lv = ev.target.closest('.level-pick button'); if (!lv) return false;
   try { localStorage.setItem('tt.botlevel', lv.dataset.l); } catch { /* storage unavailable */ }
-  lv.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', b === lv)); sfx('tap'); return true;
+  if (lv.getAttribute('aria-checked') === 'true') return true;
+  lv.parentElement.querySelectorAll('button').forEach((b) => { b.setAttribute('aria-checked', b === lv); b.classList.toggle('picked', b === lv); }); sfx('pick'); return true; // (.picked: it springs up only when tapped)
 };
 const anyMap = () => MAP_LIST[Math.floor(Math.random() * MAP_LIST.length)].id;
 const RANDOM_PIC = `${MAP_LIST.slice(0, 4).map((m) => renderPreview(m)).join('')}<div class="dice"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="13" fill="#d8232c" stroke="#2a0f02" stroke-width="3"/><rect x="10" y="9" width="44" height="42" rx="10" fill="#f0474d"/><g fill="#fff6e0"><circle cx="20" cy="20" r="5"/><circle cx="44" cy="20" r="5"/><circle cx="32" cy="31" r="5"/><circle cx="20" cy="42" r="5"/><circle cx="44" cy="42" r="5"/></g></svg></div>`;
