@@ -347,7 +347,7 @@ function playBot(g) {
     onRematch: () => mapPicker('Rematch: choose a map', (id) => startBot(id, botLevel()), { levelPick: true }),
   });
   view.coach = coach;
-  if (coach && g.acts.length === 0) { coach.hello(view); setTimeout(() => { if (view?.coach === coach) runBot(view, g); }, g.state.current === g.human ? 0 : 2800); return; }
+  if (coach && g.acts.length === 0) { coach.hello(view); setTimeout(() => { if (view?.coach === coach) runBot(view, g); }, g.state.current === g.human ? 0 : 4600); return; }
   if (coach && g.state.phase !== 'over' && g.state.current === g.human) coach.before(view);
   runBot(view, g);
 }
