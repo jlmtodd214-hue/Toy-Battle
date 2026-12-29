@@ -289,11 +289,10 @@ const botLevel = () => { try { return levelOf(localStorage.getItem('tt.botlevel'
 
 // They are character cards like those in your hand, with the level for a name: [colour of the toy, its card's place among level-cards.webp (none: a hand card's own), wear].
 const LEVEL_CARD = { coach: ['brown', 3], easy: ['red', 0], medium: ['blue', null, 1], hard: ['red', null, 3], expert: ['purple', 1], master: ['red', 2] };
-const WHISTLE = '<svg class="duck-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6.500h11.500a.8.8 0 0 1 .8.8v3.400a.8.8 0 0 1-.8.8h-5.200A6.700 6.700 0 1 1 10 6.500z"/><circle cx="9.600" cy="13.200" r="2.500" fill="#3b0d0a"/><path d="M3.500 5.500L2 3.700M8 3.700L7.700 1.500M12.500 4.200L13.800 2.300" fill="none" stroke="#fff3d6" stroke-width="1.700" stroke-linecap="round" style="fill:none;stroke:#fff3d6;stroke-width:1.700px"/></svg>';
 const levelHTML = () => `<div class="level-pick" role="radiogroup" aria-label="Bot strength">${Object.entries(BOTS).map(([l, [n, t]]) => {
   const on = botLevel() === l, [team, k, v = 0] = LEVEL_CARD[l], art = ['purple', 'brown'].includes(team) ? cardArtImg(t, 'blue').replace('-blue-', `-${team}-`) : cardArtImg(t, team);
   return `<button type="button" role="radio" aria-checked="${on}" aria-label="${n}" data-l="${l}"><div class="card ${team === 'blue' ? 'blue' : 'red'} has-img ${k === null ? '' : 'lv'}" style="--v:${v};--k:${k ?? 0}">${piece()}${piece('front')}${piece('wear')}
-    <div class="card-badge">${l === 'coach' ? WHISTLE : badgeHTML(t)}</div><div class="card-art">${art}</div><div class="card-name">${n}</div>${t === 7 ? '' : `<div class="card-fx">${effectIcon(t)}</div>`}</div></button>`;
+    <div class="card-art">${art}</div><div class="card-name">${n}</div></div></button>`;
 }).join('')}</div>`;
 const setLevel = (ev) => {
   const lv = ev.target.closest('.level-pick button'); if (!lv) return false;

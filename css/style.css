@@ -1558,9 +1558,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .level-pick .card { --bw: 2px; --foot: calc(.3 * var(--cw)); width: 100%; height: calc(1.335 * var(--cw)); pointer-events: none; transition: transform .28s cubic-bezier(.2, .8, .3, 1); }
 .level-pick .card-art { bottom: calc(.25 * var(--cw)); }
 .level-pick .card-name { bottom: calc(.05 * var(--cw)); font-size: calc(.215 * var(--cw)); line-height: 1.15; letter-spacing: 0; }
-.level-pick .card-fx { width: calc(.27 * var(--cw)); height: calc(.27 * var(--cw)); right: 3px; bottom: calc(.32 * var(--cw)); }
-.level-pick .card-badge { left: 50%; top: calc(-.285 * var(--cw)); width: 30px; height: calc(.3 * var(--cw)); transform: translateX(-50%); border: 0; background: none; box-shadow: none; font-size: calc(.24 * var(--cw)); color: #fff3d6; text-shadow: 0 1px 0 #3a0a0899, 0 0 2px #3a0a08cc; }
-.level-pick .duck-ico { width: calc(.25 * var(--cw)); height: calc(.25 * var(--cw)); margin-top: 3px; } .level-pick [data-l=coach] .duck-ico { width: calc(.34 * var(--cw)); height: calc(.34 * var(--cw)); margin-top: 1px; } .level-pick .duck-ico path { fill: #fff3d6; stroke: #3b0d0a; stroke-width: 1.1px; paint-order: stroke; }
 .card.lv { --sheet: url(../assets/ui/level-cards.webp); --wear: url(../assets/ui/level-wear.webp); } .card.lv > .cboard > i { background-size: 400% 100%; background-position: calc(var(--k) * 33.3333%) 0; }
 .level-pick .card::after { content: ''; position: absolute; z-index: -2; inset: 0; border-radius: 14px; background: #0a0218; filter: blur(7px); opacity: 0; transition: opacity .34s, transform .34s; }
 .level-pick [aria-checked=true] { z-index: 2; } .level-pick [aria-checked=true] .card { transform: translateY(-9px) scale(1.12) rotate(-3deg); } .level-pick [aria-checked=true] .card::after { opacity: .8; transform: translate(9px, 5px); }
