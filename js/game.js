@@ -397,7 +397,7 @@ export class GameView {
     // Messages float over the lid, so the chest's height is constant. The lid is a little shorter than it
     // used to be (--lid-saved): that uncovers more map below the board instead of zooming it (see fitBoard).
     const g = this.$('.game');
-    const tray = this.$('.hand-area').offsetHeight - LID_OVERLAP, top = this.$('.hud-top').offsetHeight;
+    const chest = this.$('.hand-area'), tray = Math.round(chest.offsetHeight + parseFloat(getComputedStyle(chest).bottom)) - LID_OVERLAP, top = this.$('.hud-top').offsetHeight;
     if (!(Math.abs(tray - (this.trayH || 0)) <= 3)) { this.trayH = tray; g.style.setProperty('--tray-h', tray + 'px'); } // ignore pixel-level wobble
     g.style.setProperty('--top-h', Math.max(0, top - 22) + 'px');
     this.fitBoard();
@@ -449,7 +449,7 @@ export class GameView {
       col.style.setProperty('--dgap', `${n > 1 ? Math.min(4, (room - n * 57) / (n - 1)) : 4}px`);
     }
     const holder = this.$('.board-holder');
-    const saved = parseFloat(getComputedStyle(this.$('.chest')).getPropertyValue('--lid-saved')) || 0;
+    const st = getComputedStyle(this.$('.chest')), saved = (parseFloat(st.getPropertyValue('--lid-saved')) || 0) + (parseFloat(st.scrollMarginBottom) || 0);
     const cw = holder.clientWidth, ch = holder.clientHeight - saved;
     if (!cw || !ch) return;
     const b = contentBox(this.m, this.viewer === 'blue');
