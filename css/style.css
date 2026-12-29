@@ -865,8 +865,11 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .game .mount-deck .card-back:not(:last-child) { transform: translateX(calc(-32 * var(--u))) rotate(-9deg); }
 .game .mount-deck .card-back span { display: none; }
 /* what is chosen or looked up lies on the chest's own planks, inside its gold frame */
-.sheet.carved { left: 6px; right: 6px; border-width: 30px 30px 32px; border-image: url(../assets/ui/carved.webp) 90 90 96 / 30px 30px 32px stretch; padding: 0 0 2px; margin: 0; overflow: visible; max-height: none; background: none; gap: 8px; }
-.sheet.carved::before { content: ''; position: absolute; z-index: -1; inset: -22px -23px -22px; border-radius: 9px; background: linear-gradient(#a4541a5c, #6b30105c), url(../assets/ui/menu-wood.webp) 50% 0 / 560px auto; box-shadow: inset 0 9px 12px -2px #120400, inset 0 0 14px 2px #120400cc; }
+/* the wood, then its rim, both inside the sheet's own layer: behind the shade over the board they changed colour when the slide ended */
+.sheet.carved { --shade: #0e0400a6; isolation: isolate; left: 6px; right: 6px; border-width: 30px 30px 32px; border-image: none; padding: 0 0 2px; margin: 0; overflow: visible; max-height: none; background: none; gap: 8px; }
+.sheet.carved::before { content: ''; position: absolute; z-index: -1; inset: -22px -23px -22px; border-radius: 9px; background: linear-gradient(var(--shade), var(--shade)), linear-gradient(#a4541a5c, #6b30105c), url(../assets/ui/menu-wood.webp) 50% 0 / 560px auto; box-shadow: inset 0 9px 12px -2px #120400, inset 0 0 14px 2px #120400cc; }
+.sheet.carved::after { content: ''; position: absolute; z-index: -1; inset: -30px -30px -32px; pointer-events: none; border: solid #0000; border-width: 30px 30px 32px; border-image: url(../assets/ui/carved.webp) 90 90 96 / 30px 30px 32px stretch; }
+.sending .sheet.carved { --shade: #0000; }
 .sheet.carved h3 { padding-right: 34px; font-size: 23px; line-height: 1.1; color: #f7c04a; text-shadow: 0 -1px 0 #2a0f02, 0 1.5px 0 #ffd98a44, 0 0 3px #1a0600; }
 .sheet.carved p { color: #fbeccd; font-size: 14.5px; text-shadow: 0 1px 2px #1a0600; }
 .sheet.carved > .rules { max-height: min(74vh, 640px); overflow: hidden auto; margin-right: -8px; padding-right: 8px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; } .sheet.carved > .rules h3 { margin: 18px 0 5px; padding-right: 34px; } .sheet.carved > .rules .rule-map h3 { margin: 0; }
