@@ -1,0 +1,373 @@
+diff --git a/css/style.css b/css/style.css
+index 7223cc1..e76a8e5 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -126,12 +126,27 @@ h1, h2, h3, h4 { text-wrap: balance; }
+   background: radial-gradient(80% 55% at 50% 104%, #ffffff47, #fff0), linear-gradient(#ffffff33, #ffffff14), #1b1c5c33; -webkit-backdrop-filter: blur(6px) saturate(1.4); backdrop-filter: blur(6px) saturate(1.4);
+   box-shadow: inset 0 0 0 1px #ffffff66, inset 0 1.5px 1.5px #ffffffb8, inset 0 -1.5px 2px #ffffff47, 0 3px 8px #0005; }
+ .hm-goal .medal-ico { width: 25px; height: 25px; } .hm-goal.none { opacity: 0; }
+-.hm-new { position: absolute; z-index: 3; left: 9px; top: 1px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 11px; border-radius: 18px; pointer-events: none; animation: fade .3s both; font: 800 16px/1 Nunito, sans-serif; color: #fff; text-shadow: 0 1px 2px #000a;
++/* trophies */
++.cups { display: inline-flex; align-items: center; gap: 5px; flex: none; font: 800 15px/1 Nunito, sans-serif; color: #fff; text-shadow: 0 1px 2px #000a; } .cups img { width: auto; height: 20px; filter: drop-shadow(0 1px 1px #0007); }
++.hm-cups { position: absolute; z-index: 3; left: 9px; top: 1px; gap: 7px; height: 36px; padding: 0 13px 0 8px; border-radius: 18px; pointer-events: none; font-size: 19px;
++  background: radial-gradient(80% 55% at 50% 104%, #ffffff47, #fff0), linear-gradient(#ffffff33, #ffffff14), #1b1c5c33; -webkit-backdrop-filter: blur(6px) saturate(1.4); backdrop-filter: blur(6px) saturate(1.4);
++  box-shadow: inset 0 0 0 1px #ffffff66, inset 0 1.5px 1.5px #ffffffb8, inset 0 -1.5px 2px #ffffff47, 0 3px 8px #0005; } .hm-cups img { height: 26px; }
++.rim-name .cups { align-self: center; color: #ffe9b8; text-shadow: 0 1px 2px #2a0f02; } .rim-name .cups img { height: 19px; }
++.versus { display: flex; align-items: center; gap: 12px; } .versus > div { flex: 1 1 0; min-width: 0; padding: 10px 6px; text-align: center; border-radius: 16px; background: #0004; box-shadow: inset 0 0 0 1.5px #ffd98a55; font: 800 15px/1.2 Nunito, sans-serif; color: #fff2d8; } .versus > b { font: 400 22px/1 'Lilita One', sans-serif; color: #ffd66b; text-shadow: 0 2px 0 #0007; }
++.versus .cups { display: flex; justify-content: center; margin-top: 5px; font-size: 21px; } .versus .cups img { height: 26px; }
++.stakes { display: flex; gap: 10px; } .stakes span { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; border-radius: 12px; background: #0004; font: 800 16px/1 Nunito, sans-serif; } .stakes img { width: auto; height: 20px; }
++.stakes .up, .gain .up { color: #a8f59a; } .stakes .down, .gain .down { color: #ffaaa0; }
++.gain { align-self: center; display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 auto; padding: 7px 18px; border-radius: 18px; background: #210c02; box-shadow: inset 0 3px 5px #000c, 0 1px 0 #ffbf7a66; font: 800 24px/1 Nunito, sans-serif; color: #fff; } .gain img { width: auto; height: 38px; filter: drop-shadow(0 2px 3px #0008); } .gain b { font-weight: 800; font-variant-numeric: tabular-nums; } .gain em { font-style: normal; }
++.gain.run img { animation: cupPop .5s .6s cubic-bezier(.3, 1.6, .5, 1) both; } .gain.run em { animation: cupUp .45s .5s cubic-bezier(.3, 1.4, .5, 1) both; }
++@keyframes cupPop { from { transform: none; } 45% { transform: scale(1.28) rotate(-7deg); } to { transform: none; } } @keyframes cupUp { from { transform: translateY(12px) scale(.6); opacity: 0; } }
++@media (prefers-reduced-motion: reduce) { .gain.run * { animation: none; } }
++.hm-new { position: absolute; z-index: 3; left: 0; right: 0; top: 1px; width: max-content; margin: 0 auto; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 11px; border-radius: 18px; pointer-events: none; animation: fade .3s both; font: 800 16px/1 Nunito, sans-serif; color: #fff; text-shadow: 0 1px 2px #000a;
+   background: radial-gradient(80% 55% at 50% 104%, #ffffff47, #fff0), linear-gradient(#ffffff33, #ffffff14), #1b1c5c33; -webkit-backdrop-filter: blur(6px) saturate(1.4); backdrop-filter: blur(6px) saturate(1.4);
+   box-shadow: inset 0 0 0 1px #ffffff66, inset 0 1.5px 1.5px #ffffffb8, inset 0 -1.5px 2px #ffffff47, 0 3px 8px #0005; }
+ .hm-new.done { animation: fade .3s both, fadeOut .4s 2.3s forwards; } .hm-new svg, .ver svg { flex: none; width: 20px; height: 20px; }
+ .spin { flex: none; width: 17px; height: 17px; border-radius: 50%; border: 3px solid #ffffff4d; border-top-color: #ffd66b; animation: spin .9s linear infinite; }
+ .ver { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; font: 800 16px/1.2 Nunito, sans-serif; color: #fff2d8; } .ver[hidden] { display: none; } .ver b { display: flex; align-items: center; gap: 7px; font-size: 14.5px; color: #b9f5a8; }
++@media (max-width: 365px) { .hm-new { gap: 0; padding: 0 9px; font-size: 0; } } /* no room beside the trophies: only the ring or the tick */
+ .hm-play { padding: 6px 24px 18px; }
+ .hm-opt { display: flex; align-items: center; justify-content: center; min-height: 40px; margin-bottom: 10px; font-weight: 800; font-size: 14.5px; color: #fff; text-shadow: 0 1px 2px #000, 0 1px 5px #000c; }
+ .hm-play:has(.level-pick) { padding-bottom: 13px; } .home:has(.level-pick) > .hm-stage { flex-basis: 196px; }
+diff --git a/js/app.js b/js/app.js
+index 14674d3..2f57adf 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -11,6 +11,7 @@ import { openReview } from './review.js';
+ import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
+ import { makeCoach, FACE, STRENGTHS } from './coach.js';
+ import { BLAST, calm } from './moves.js';
++import * as Trophies from './trophies.js';
+ import * as Net from './net.js';
+ import * as Msg from './msg.js';
+ import * as Names from './names.js';
+@@ -85,6 +86,8 @@ function screen(html, cls = '') {
+   return app.firstElementChild;
+ }
+ 
++const CUP = '<img src="assets/ui/trophy.webp" alt="" draggable="false">';
++const cups = (n, cls = '') => `<span class="cups ${cls}" role="img" aria-label="${n} trophies">${CUP}${Trophies.show(n)}</span>`;
+ const backBtn = (to = 'home') => `<button class="icon-btn" data-nav="${to}" aria-label="Back">${icon('back')}</button>`;
+ 
+ // --------------------------------------------------------------- home
+@@ -128,6 +131,7 @@ function home() {
+     <div class="hm-stage">
+       <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${ART[id] || id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${ART[id] || id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
+       <button class="icon-btn hm-arrow prev" data-step="-1" aria-label="Previous map">${icon('back')}</button><button class="icon-btn hm-arrow next" data-step="1" aria-label="Next map">${icon('back')}</button>
++      ${cups(Trophies.total(), 'hm-cups')}
+       <div class="hm-goal" role="img"><i class="medal-ico"></i><b></b></div>
+       <button class="hm-hint" aria-label="See the full list of maps"><span>Swipe or tap to see all maps</span><span>Tap to see all maps</span><span>Swipe between maps</span><i class="hm-dots">${choices.map(() => '<b></b>').join('')}</i></button>
+     </div>
+@@ -373,42 +377,50 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
+ // --------------------------------------------------------------- offline games
+ // The bot is chosen; now your own colour, without the bot's.
+ function setupBot(mapId, level = botLevel()) {
+-  callArmy(ARMY[level]); callArmy(colourFor([ARMY[level]]), true);
++  callArmy(ARMY[level]); callArmy(colourFor([ARMY[level]]), true); const stake = Trophies.stakes(level);
+   const el = screen(`
+     <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[mapId].name)}</h2></header>
+     <form class="form">
+-      <h3>You vs ${level === 'coach' ? 'the Coach' : `${BOTS[level][0]} Bot`}</h3>
++      ${stake ? `<div class="versus"><div>You${cups(Trophies.total())}</div><b>VS</b><div>${BOTS[level][0]} Bot${cups(Trophies.BOT_TROPHIES[level])}</div></div>
++      <div class="stakes"><span class="up">Win +${stake.win}${CUP}</span><span class="down">Lose −${-stake.lose}${CUP}</span></div>` : '<h3>You vs the Coach</h3>'}
+       <div class="mine"><b>Your color</b>${colourHTML([ARMY[level]])}</div>
+       <button class="btn go big" data-act="fight">Battle!</button>
+     </form>`);
+   el.addEventListener('click', setColour);
+-  el.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); sfx('tap'); startBot(mapId, level); });
++  el.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); sfx('tap');
++    const old = store.get('tt.bot'), go = () => startBot(mapId, level);
++    if (!old?.stake || old.gain || old.state.phase === 'over' || !old.moved) return go();
++    ask({ title: 'Give up your other game?', text: `You have a game going against ${esc(old.names[E.other(old.human)])}. Starting a new one counts as a loss: −${-old.stake.lose}\u00a0trophies.`, yes: 'Give it up', no: 'Go back', danger: true })
++      .then((yes) => { if (yes) { old.state = forfeit(old.state, old.human); saveBot(old); go(); } });
++  });
+ }
+ 
++const saveBot = (g) => { if (g.stake && !g.gain && g.state.phase === 'over') g.gain = Trophies.settleBot(g.id, g.stake, g.state.winner === g.human); store.set('tt.bot', g); };
++
+ function startBot(mapId, level = botLevel()) {
+   const mine = colourFor([ARMY[level]]), human = sideOf(mine, ARMY[level]);
+   const state = E.newGame({ mapId });
+   const names = { [human]: 'You', [E.other(human)]: level === 'coach' ? 'Coach' : `${BOTS[level][0]} Bot` };
+-  const g = { state, names, human, level, colours: { [human]: mine, [E.other(human)]: ARMY[level] }, start: state, acts: [] }; // (the first deal and every move: enough to play it all again, see js/review.js)
++  const g = { state, names, human, level, colours: { [human]: mine, [E.other(human)]: ARMY[level] }, start: state, acts: [], id: Msg.newId(), stake: Trophies.stakes(level) }; // (the first deal and every move: enough to play it all again, see js/review.js)
+   callArmy(ARMY[level]); callArmy(mine, true);
+   if (level === 'coach') g.strength = STRENGTHS.includes(store.get('tt.coach')) ? store.get('tt.coach') : 'easy'; // (it plays harder after you win, easier after you lose)
+-  store.set('tt.bot', g);
++  saveBot(g);
+   playBot(g);
+ }
+ 
+ function playBot(g) {
+-  cleanup(); const save = () => store.set('tt.bot', g), coach = g.level === 'coach' ? makeCoach(g, { ask: (i, msg) => askCrew(i, msg), save }) : null;
++  cleanup(); const save = () => saveBot(g), coach = g.level === 'coach' ? makeCoach(g, { ask: (i, msg) => askCrew(i, msg), save }) : null;
+   app.innerHTML = '<div class="screen game-screen"></div>';
+   let turn = []; // what you have done this turn; kept with the game once the turn is over
+   view = new GameView(app.firstElementChild, {
+-    state: g.state, names: g.names, mode: 'bot', coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
+-    get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save: () => store.set('tt.bot', g), close: () => playBot(g) }); } : null; }, // (asked at the end: a new game has no moves yet)
++    state: g.state, names: g.names, mode: 'bot', gain: () => g.gain, coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
++    get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save, close: () => playBot(g) }); } : null; }, // (asked at the end: a new game has no moves yet)
+     onCommit: (s, v) => {
+-      const was = g.state, mine = turn; g.state = s; g.acts?.push(...turn); turn = []; save();
++      const was = g.state, mine = turn; g.state = s; g.moved = true; g.acts?.push(...turn); turn = []; save();
+       if (coach && s.phase !== 'over') coach.after(v, was, mine).then((on) => { if (on && v === view) runBot(v, g); }); else runBot(v, g);
+     },
+     onExit: leaveGame,
+-    onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, g.human); store.set('tt.bot', g); v.setState(g.state); } }),
++    onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, g.human); saveBot(g); v.setState(g.state); } }),
+     onRematch: () => mapPicker('Rematch: choose a map', (id) => setupBot(id), { levelPick: true }),
+   });
+   view.coach = coach;
+@@ -472,7 +484,7 @@ function runBot(v, g) {
+     if (!flown && v.foePlays(next.log.slice(s.log.length), s, () => { if (v === view && v.s === s) step(action, true); })) return;
+     v.hush = next.current === g.human; // its message and Replay wait until all of the move has been seen
+     v.setState(next);
+-    g.state = next; g.acts?.push(action); store.set('tt.bot', g);
++    g.state = next; g.acts?.push(action); saveBot(g);
+     if (next.phase === 'over' || next.current === g.human) {
+       if (next.phase === 'over') v.endSound();
+       // told once it has been seen, and not over a card you have already picked up
+@@ -603,7 +615,7 @@ function newMsgGame(mapId, back = 'msg') {
+ 
+ function createMsgGame(mapId, name) {
+   const mine = colourFor(), myColor = sideOf(mine); callArmy(mine, true);
+-  const g = { id: Msg.newId(), myColor, colours: { [myColor]: mine }, names: { [myColor]: name, [E.other(myColor)]: 'Friend' }, state: E.newGame({ mapId }) };
++  const g = { id: Msg.newId(), myColor, colours: { [myColor]: mine }, names: { [myColor]: name, [E.other(myColor)]: 'Friend' }, tr: { [myColor]: Trophies.stamp() }, state: E.newGame({ mapId }) };
+   Msg.save(g);
+   playMsg(g, { invite: g.state.current !== myColor });
+ }
+@@ -612,7 +624,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
+   cleanup();
+   app.innerHTML = '<div class="screen game-screen"></div>';
+   view = new GameView(app.firstElementChild, {
+-    state: g.state, names: g.names, colours: g.colours, mode: 'msg', myColor: g.myColor, celebrate, arrive, tally: () => Msg.tally(g),
++    state: g.state, names: g.names, colours: g.colours, mode: 'msg', myColor: g.myColor, celebrate, arrive, tally: () => Msg.tally(g), trophies: () => g.tr?.[E.other(g.myColor)]?.[0], gain: () => g.gain,
+     onCommit: (s, v) => {
+       // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
+       const before = [...g.state.players[g.myColor].rack];
+@@ -686,7 +698,7 @@ async function openFromLink(code) {
+     local.state = s;
+     local.names = { ...env.n, [local.myColor]: local.names[local.myColor] };
+     if (env.c) local.colours = { ...env.c, [local.myColor]: local.colours?.[local.myColor] ?? env.c[local.myColor] };
+-    Msg.save(local); Msg.catchUp(local, env.w);
++    Trophies.join(local, env.t); Msg.save(local); Msg.catchUp(local, env.w);
+     return playMsg(local, { celebrate, arrive });
+   }
+   // First time this phone sees the game: ask who is playing here.
+@@ -716,7 +728,7 @@ async function openFromLink(code) {
+     }
+     const colours = env.c && { ...env.c }; // (a link from an older version of the game has none)
+     const g = { id: env.id, myColor, names, state: s, colours: choose && !watch ? { [env.f]: env.f, ...colours, [mover]: colourFor([theirs]) } : colours };
+-    Msg.save(g); Msg.catchUp(g, env.w);
++    Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
+     playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch });
+   });
+   if (choose) el.addEventListener('click', setColour);
+@@ -1069,6 +1081,8 @@ function rulesHTML(map = null) {
+     ${map ? `<div class="rule-map"><h3>${esc(map.name)}</h3><p>${map.blurb} Medal objective: <b>${map.objective}</b>.</p></div>` : ''}
+     <h3>Goal</h3>
+     <p>Win instantly by <b>placing a Troop on the enemy H.Q.</b> or by <b>reaching the map's medal objective</b>. If a player can neither draw nor place on their turn, the game ends: most medals wins, and a tie goes against the player who couldn't act.</p>
++    <h3>Trophies</h3>
++    <p>Everyone starts with 1,000. Win to earn more, lose and some go. Beating someone with more trophies than you earns more. Games against bots count for half, your first 10 games count double, and games with the Coach or on one phone don't count.</p>
+     <h3>Setup</h3>
+     <p>Each player has 24 Troops (3 copies of strengths 1–7 and the ★ joker). 4 random Troops are removed unseen. The first player starts with 3 Troops on their rack, the other with 4.</p>
+     <h3>Your turn: do ONE</h3>
+diff --git a/js/game.js b/js/game.js
+index 6d053b5..7eb623d 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -9,6 +9,7 @@ import { between, change, calm, throwCard, throwFoe } from './moves.js';
+ import { setArmies, wearArmies, dressed, dressAll, tone } from './army.js';
+ import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
+ import { patch } from './morph.js';
++import { show as cupCount } from './trophies.js';
+ import { abilityName, mysteryText } from './abilities.js';
+ 
+ const HAND_SHOWN = 4, CARD_STEP = 203; // cards shown in full; card spacing in chest units (see layoutHand)
+@@ -321,7 +322,7 @@ export class GameView {
+       <button class="brass menu-btn" data-act="menu" aria-label="Menu">${ICON_MENU}</button>
+       <div class="msg-pic ${op} ${turnOp ? 'turn' : ''}">${faceSrc ? `<img src="${faceSrc}" alt="">` : troopArt(face, op)}</div>
+       <div class="rim-info">
+-        <div class="rim-name"><b>${esc(this.o.names[op])}</b>${P[op].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : ''}</div>
++        <div class="rim-name"><b>${esc(this.o.names[op])}</b>${this.o.trophies?.() ? `<span class="cups" role="img" aria-label="${this.o.trophies()} trophies"><img src="assets/ui/trophy.webp" alt="">${cupCount(this.o.trophies())}</span>` : ''}${P[op].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : ''}</div>
+         <div class="rim-coins" role="img" aria-label="${P[op].medals} of ${m.objective} medals">${sock(op)}<span class="coin-count" aria-hidden="true">${P[op].medals}<small>/${m.objective}</small></span></div>
+       </div>
+       <div class="rim-cards" aria-label="${held} cards in hand, ${P[op].reserve.length} in reserve">
+@@ -584,17 +585,18 @@ export class GameView {
+     if (this.shown && !this.replay?.sealed) { if (!layer.querySelector('.sheet')) layer.innerHTML = ''; return; } // the result waits for the move
+     if (this.shown || this.winning) { if (!layer.querySelector('.win-cover')) layer.innerHTML = '<div class="win-cover" data-act="skip-win"></div>'; return; }
+     if (s.phase === 'over' && !this.dismissedOver) {
+-      const won = this.o.mode === 'local' ? null : s.winner === this.viewer, tally = this.o.tally?.();
++      const won = this.o.mode === 'local' ? null : s.winner === this.viewer, tally = this.o.tally?.(), gain = this.o.gain?.();
+       const reason = { hq: 'H.Q. captured!', medals: 'Medal objective reached!', stuck: 'A player could not draw or place — most medals wins (ties go against the stuck player).', resign: won === null ? `${esc(this.o.names[E.other(s.winner)])} resigned.` : won ? 'Your opponent resigned.' : 'You resigned.' }[s.reason] || '';
+       layer.innerHTML = `<div class="overlay over"><div class="panel ${s.winner}">
+         <div class="trophy">${((t) => (cardArtSrc(t, s.winner) ? `<img src="${cardArtSrc(t, s.winner)}" alt="">` : troopArt(t, s.winner)))(won === false ? this.o.face ?? 7 : 7)}</div>
+         <h2>${won === null ? `${esc(this.o.names[s.winner])} wins!` : won ? 'Victory!' : 'Defeat'}</h2>
+-        <p>${reason}</p>${this.o.note ? `<div class="coach-note"><img src="${cardArtSrc(this.o.face, E.other(this.viewer))}" alt=""><p>${esc(this.o.note())}</p></div>` : ''}<div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${esc(this.o.names[c])}</small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
++        <p>${reason}</p>${this.o.note ? `<div class="coach-note"><img src="${cardArtSrc(this.o.face, E.other(this.viewer))}" alt=""><p>${esc(this.o.note())}</p></div>` : ''}${gain ? `<div class="gain" role="img" aria-label="${gain.n} trophies, ${gain.d < 0 ? 'down' : 'up'} ${Math.abs(gain.d)}"><img src="assets/ui/trophy.webp" alt=""><b>${cupCount(gain.n)}</b><em class="${gain.d < 0 ? 'down' : 'up'}">${gain.d < 0 ? '−' : '+'}${Math.abs(gain.d)}</em></div>` : ''}<div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${esc(this.o.names[c])}</small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
+         ${tally ? `<div class="tally"><small>Games won</small>${['red', 'blue'].map((c) => `<b class="${c}${c === s.winner ? ' up' : ''}">${tally[c]}</b>`).join('')}</div>` : ''}
+         ${this.o.onReview ? '<button class="btn review-btn" data-act="review">Game review</button>' : ''}
+         <div class="row"><button class="btn ghosty" data-act="see-board">See board</button>
+         ${this.o.onRematch ? '<button class="btn go" data-act="rematch">Rematch</button>' : ''}
+         <button class="btn" data-act="exit">Home</button></div></div></div>`;
++      if (gain && !this.gained) { this.gained = true; this.countCups(layer.querySelector('.gain'), gain); }
+       return;
+     }
+     if (!layer.querySelector('.sheet')) layer.innerHTML = '';
+@@ -609,6 +611,19 @@ export class GameView {
+     layer.classList.add('leaving');
+     setTimeout(() => { if (el.isConnected) done(); else layer.classList.remove('leaving'); }, 260);
+   }
++  // the trophies run up (or down) to the new total, once
++  countCups(el, { n, d }) {
++    if (calm() || !d) return;
++    const b = el.firstElementChild.nextElementSibling, from = performance.now() + 650, long = 900;
++    el.classList.add('run'); b.textContent = cupCount(n - d);
++    const step = (now) => {
++      if (!b.isConnected) return;
++      const t = Math.min(1, Math.max(0, (now - from) / long)); b.textContent = cupCount(Math.round(n - d + d * (1 - (1 - t) ** 3)));
++      if (t < 1) requestAnimationFrame(step);
++    };
++    requestAnimationFrame(step);
++  }
++
+   sheet(html) {
+     this.$('.sheet-layer').classList.remove('sending', 'leaving');
+     this.$('.sheet-layer').innerHTML = `<div class="sheet-bg" data-act="close-sheet"></div><div class="sheet carved">${html}<button class="mount-x sheet-x" data-act="close-sheet" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></svg></button></div>`;
+diff --git a/js/link.js b/js/link.js
+index 14a5349..e2ba8df 100644
+--- a/js/link.js
++++ b/js/link.js
+@@ -47,6 +47,8 @@ function game(io, e) {
+   }
+   // the armies' colours, each a player's choice or none yet: written last, so that an older version of the game reads all but these
+   if (e ? e.c : io.more()) out.c = pair((c) => one(io, WORN, e?.c[c] ?? null));
++  // each player's trophies and games played, the same way: after all that older versions know of
++  if (e ? e.t && e.c : out.c && io.more()) out.t = pair((c) => { const t = e?.t[c]; return io(+!!t, 2) ? [io(t?.[0], 65536), io(t?.[1], 11)] : null; });
+   return out;
+ }
+ 
+diff --git a/js/msg.js b/js/msg.js
+index cf75a16..7f300a3 100644
+--- a/js/msg.js
++++ b/js/msg.js
+@@ -3,6 +3,7 @@
+ // of every message game so it can resume and detect old links.
+ 
+ import { pack, unpack } from './link.js';
++import { settleFriend } from './trophies.js';
+ 
+ const KEY = 'tt.msg.games';
+ const VERSION = 1;
+@@ -42,7 +43,7 @@ function slim(state) {
+ // The data is packed small (js/link.js). A game that does not fit that is sent in full, letters and digits only:
+ // "9", its length (three base-36 digits), then the data with - _ Q written as Q0 Q1 Q2.
+ export async function linkFor(game, fromColor, page = 'turn.html') {
+-  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: game.state, w: linkTally(game), ...(game.colours ? { c: { red: null, blue: null, ...game.colours } } : {}) };
++  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: game.state, w: linkTally(game), ...(game.colours ? { c: { red: null, blue: null, ...game.colours }, ...(game.tr ? { t: { red: null, blue: null, ...game.tr } } : {}) } : {}) };
+   const to = new URL(`./${page}`, location.href.split(/[?#]/)[0]), small = pack(env);
+   if (small) return `${to}#${small}`;
+   const data = (await encode({ ...env, s: slim(game.state) })).replace(/[-_Q]/g, (c) => `Q${'-_Q'.indexOf(c)}`);
+@@ -90,6 +91,7 @@ export function listed(now = Date.now()) {
+ }
+ export function get(id) { return all()[id] || null; }
+ export function save(game) {
++  if (game.state.phase === 'over' && game.tr?.red && game.tr.blue && !game.gain) { const me = game.myColor; game.gain = settleFriend(game.id, game.tr[me], game.tr[me === 'red' ? 'blue' : 'red'], game.state.winner === me); }
+   const games = all(), was = games[game.id], now = Date.now();
+   games[game.id] = { ...game, updated: now, ended: game.state.phase !== 'over' ? undefined : was?.state.phase === 'over' ? endOf(was) : now }; // (opening it again later does not change when it ended)
+   try { localStorage.setItem(KEY, JSON.stringify(games)); } catch { /* storage full or blocked */ }
+diff --git a/js/trophies.js b/js/trophies.js
+new file mode 100644
+index 0000000..fe08ea8
+--- /dev/null
++++ b/js/trophies.js
+@@ -0,0 +1,38 @@
++// Trophies: an Elo rating. Beating someone with more of them earns more, losing to someone with fewer costs more.
++// They live on this phone; in a message game each player's count from when they joined travels with the link, so both
++// phones reckon with the same two numbers.
++const KEY = 'tt.trophies', START = 1000, FLOOR = 100, NEW = 10; // the first games count double, to get to your level sooner
++export const BOT_TROPHIES = { easy: 700, medium: 1000, hard: 1100, expert: 1250, master: 1400 }; // from how often they beat each other
++const FRIEND = 32, BOT = 16;
++
++const load = () => { try { const t = JSON.parse(localStorage.getItem(KEY)); if (Number.isInteger(t?.n)) return t; } catch { /* start again */ } return null; };
++const put = (t) => { try { localStorage.setItem(KEY, JSON.stringify(t)); } catch { /* storage full or blocked */ } };
++export const total = () => load()?.n ?? START;
++export const stamp = () => { const t = load(); return [t?.n ?? START, Math.min(NEW, t?.g ?? 0)]; }; // what a link carries: trophies, and games played up to 10
++export const show = (n) => n.toLocaleString('en-US');
++
++const change = (mine, theirs, won, k) => Math.round(k * ((load()?.g ?? 0) < NEW ? 2 : 1) * ((won ? 1 : 0) - 1 / (1 + 10 ** ((theirs - mine) / 400)))) || 0;
++// what a game against this bot would win and lose
++export const stakes = (level) => (BOT_TROPHIES[level] ? { win: change(total(), BOT_TROPHIES[level], true, BOT), lose: change(total(), BOT_TROPHIES[level], false, BOT) } : null);
++
++// A game is over: { n: trophies now, d: the change }. Each game counts once, however often it is opened.
++function settle(id, d) {
++  const t = load() || { n: START, g: 0, done: [] }, was = t.done.find(([x]) => x === id);
++  if (was) return { n: was[1], d: was[2] };
++  const n = Math.max(FLOOR, t.n + d);
++  d = n - t.n; t.n = n; t.g++; t.done = [...t.done, [id, n, d]].slice(-300); put(t);
++  return { n, d };
++}
++export const settleBot = (id, stake, won) => settle(id, won ? stake.win : stake.lose);
++export const settleFriend = (id, mine, theirs, won) => settle(id, change(mine[0], theirs[0], won, FRIEND));
++
++const good = (t) => (Array.isArray(t) && Number.isInteger(t[0]) && t[0] >= 0 ? [t[0], Number.isInteger(t[1]) ? t[1] : 0] : undefined);
++// Both players' trophies in a message game: `game.tr`, filled in from the link just opened. A player's count, once known, stays
++// as it was when they joined. A game begun before there were trophies has none and does not count.
++export function join(game, sent) {
++  if (!sent) return;
++  const me = game.myColor, op = me === 'red' ? 'blue' : 'red', tr = game.tr || {}, back = good(sent[me]);
++  if (back && !load()) put({ n: back[0], g: back[1], done: [] }); // this phone lost its count: the friend's link still has it
++  const theirs = tr[op] || good(sent[op]);
++  if (theirs) game.tr = { [op]: theirs, [me]: tr[me] || back || stamp() };
++}
+diff --git a/sw.js b/sw.js
+index ec82ade..0bbc865 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,14 +1,14 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v425';
++const VERSION = 'tt-v426';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+   'js/app.js', 'js/models.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/army.js', 'js/armies.js', 'js/game.js', 'js/net.js', 'js/config.js',
+-  'js/msg.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
++  'js/msg.js', 'js/trophies.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+-  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box2.webp', 'assets/ui/hud-rim.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/slim-mid.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/level-cards.webp', 'assets/ui/level-wear.webp', 'assets/cards/robot4-purple-toon2.webp', 'assets/cards/capn-brown-toon2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
++  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box2.webp', 'assets/ui/hud-rim.webp', 'assets/ui/trophy.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/slim-mid.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/level-cards.webp', 'assets/ui/level-wear.webp', 'assets/cards/robot4-purple-toon2.webp', 'assets/cards/capn-brown-toon2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
+   'icons/toybox-192.png', 'icons/toybox-512.png', 'icons/toybox-180.png',
+ ];
+ const LINKED = /\/(challenged?|result|move|over|turn|new|end)\.html$/; // the same page as index.html, with another preview in Messages
+diff --git a/tests/engine.test.mjs b/tests/engine.test.mjs
+index 3281151..5fbf891 100644
+--- a/tests/engine.test.mjs
++++ b/tests/engine.test.mjs
+@@ -434,3 +434,21 @@ test('the bot does not take two Troops back for ever in one turn', () => {
+ 
+ console.log(`${passed} tests passed`);
+ void MAPS;
++
++// trophies: both players' counts travel with the link, and each game counts once
++test('trophies go with the link and are won and lost by the same two counts', async () => {
++  const kept = {}, was = globalThis.localStorage; globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = String(v); }, removeItem: (k) => { delete kept[k]; } };
++  const T = await import('../js/trophies.js'), { pack, unpack } = await import('../js/link.js'), set = (n, g = 10) => { kept['tt.trophies'] = JSON.stringify({ n, g, done: [] }); };
++  const env = { v: 1, id: 'abc', n: { red: 'A', blue: 'B' }, f: 'red', s: E.newGame({ mapId: 'fort2d' }), c: { red: 'red', blue: null } };
++  for (const t of [{ red: [1016, 3], blue: null }, { red: [100, 0], blue: [2430, 10] }]) assert.deepEqual(unpack(pack({ ...env, t })).t, t);
++  assert.equal(unpack(pack(env)).t, undefined);
++  for (const [a, b, up, down] of [[1000, 1000, 16, 16], [1000, 1200, 24, 8], [1000, 800, 8, 24]]) {
++    set(a); assert.deepEqual(T.settleFriend('w', [a, 10], [b, 10], true), { n: a + up, d: up }); assert.equal(T.settleFriend('w', [a, 10], [b, 10], true).n, a + up); assert.equal(T.total(), a + up);
++    set(a); assert.equal(T.settleFriend('l', [a, 10], [b, 10], false).d, -down);
++  }
++  set(1000, 0); assert.equal(T.settleFriend('n', [1000, 0], [1000, 10], true).d, 32);
++  set(105); assert.deepEqual(T.settleFriend('f', [105, 10], [105, 10], false), { n: 100, d: -5 });
++  delete kept['tt.trophies']; const g = { myColor: 'red' }; T.join(g, { red: [1234, 10], blue: [900, 10] }); assert.equal(T.total(), 1234);
++  T.join(g, { red: [1, 0], blue: [2000, 10] }); assert.deepEqual(g.tr, { red: [1234, 10], blue: [900, 10] });
++  globalThis.localStorage = was;
++});
