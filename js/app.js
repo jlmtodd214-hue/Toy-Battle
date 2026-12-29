@@ -335,7 +335,7 @@ function playBot(g) {
   let turn = []; // what you have done this turn; kept with the game once the turn is over
   view = new GameView(app.firstElementChild, {
     state: g.state, names: g.names, mode: 'bot', face: g.face = BOTS[levelOf(g.level)][1], myColor: g.human, onMove: (a) => turn.push(a),
-    onReview: g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save: () => store.set('tt.bot', g), close: () => playBot(g) }); } : null,
+    get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save: () => store.set('tt.bot', g), close: () => playBot(g) }); } : null; }, // (asked at the end: a new game has no moves yet)
     onCommit: (s, v) => { g.state = s; g.acts?.push(...turn); turn = []; store.set('tt.bot', g); runBot(v, g); },
     onExit: () => home(),
     onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, g.human); store.set('tt.bot', g); v.setState(g.state); } }),
