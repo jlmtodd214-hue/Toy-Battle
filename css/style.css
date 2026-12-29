@@ -315,7 +315,10 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .sheet h3, .panel h2 { margin: 0; font-size: 24px; color: #ffd66b; text-shadow: 0 2px 0 #000a; }
 .sheet h4 { margin: 0; color: #ffd66b; }
 .sheet p, .panel p { margin: 0; line-height: 1.4; font-weight: 600; }
-.sheet .menu .btn { width: 100%; }
+.sheet .menu { display: flex; flex-wrap: wrap; gap: 11px 10px; margin-top: 4px; }
+.sheet .menu .go { flex: 1 0 100%; min-height: 62px; font-size: 21px; border-radius: 16px; }
+.sheet .menu .tile { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 5px; min-height: 76px; padding: 6px 0; font-size: min(15px, 3.7vw); white-space: nowrap; border-radius: 18px; }
+.sheet .menu .tile .ico { width: 28px; height: 28px; }
 .stack-list { display: flex; gap: 12px; flex-wrap: wrap; padding: 10px 4px; }
 .stack-list.pick > div { cursor: pointer; }
 .card-detail { display: flex; gap: 16px; align-items: center; }
@@ -866,6 +869,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .sheet.carved::before { content: ''; position: absolute; z-index: -1; inset: -22px -23px -22px; border-radius: 9px; background: linear-gradient(#a4541a5c, #6b30105c), url(../assets/ui/menu-wood.webp) 50% 0 / 560px auto; box-shadow: inset 0 9px 12px -2px #120400, inset 0 0 14px 2px #120400cc; }
 .sheet.carved h3 { padding-right: 34px; font-size: 23px; line-height: 1.1; color: #f7c04a; text-shadow: 0 -1px 0 #2a0f02, 0 1.5px 0 #ffd98a44, 0 0 3px #1a0600; }
 .sheet.carved p { color: #fbeccd; font-size: 14.5px; text-shadow: 0 1px 2px #1a0600; }
+.sheet.carved > .rules { max-height: min(74vh, 640px); overflow: hidden auto; margin-right: -8px; padding-right: 8px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; } .sheet.carved > .rules h3 { margin: 18px 0 5px; padding-right: 34px; } .sheet.carved > .rules .rule-map h3 { margin: 0; }
 .sheet.carved .stack-list { max-height: 56vh; overflow: hidden auto; margin: 0 -8px; padding: 22px 8px 6px; justify-content: center; -webkit-overflow-scrolling: touch; }
 .sheet.carved .stack-list.pick > div { transition: transform .12s; }
 .sheet.carved .stack-list.pick > div:active { transform: translateY(2px) scale(.94); }

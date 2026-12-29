@@ -515,10 +515,10 @@ function gameMenu(v, { resign, send = null }) {
   v.sheet(`<h3>Menu</h3>
     <div class="menu">
       ${send ? `<button class="btn go" data-act="resend">${icon('chat')}Send move link again</button>` : ''}
-      <button class="btn" data-act="rules-sheet">${icon('book')}Quick rules</button>
-      <button class="btn" data-act="toggle-sound">${isMuted() ? `${icon('mute')}Sound off` : `${icon('sound')}Sound on`}</button>
-      ${v.s.phase !== 'over' ? `<button class="btn danger" data-act="resign">${icon('flag')}Resign</button>` : ''}
-      <button class="btn" data-act="exit">${icon('home')}Return to menu</button>
+      <button class="btn tile" data-act="rules-sheet">${icon('book')}Rules</button>
+      <button class="btn tile" data-act="toggle-sound">${isMuted() ? `${icon('mute')}Sound off` : `${icon('sound')}Sound on`}</button>
+      <button class="btn tile" data-act="exit">${icon('home')}Home</button>
+      ${v.s.phase !== 'over' ? `<button class="btn danger tile" data-act="resign">${icon('flag')}Resign</button>` : ''}
     </div>`);
   const layer = v.root.querySelector('.sheet-layer');
   layer.onclick = (ev) => {
