@@ -38,7 +38,8 @@ export function alert(s, me) {
 // g: the game as app.js keeps it. ask(worker number, message): an answer from a worker. save(): the game is stored.
 export function makeCoach(g, { ask, save }) {
   const human = g.human, log = (g.lessons ||= {}); let hintFor = null, best = null;
-  const say = (v, title, text, btns = [], more = {}) => { text = text.replace(/H\.Q\.\./g, 'H.Q.').trim(); v.say = { title, text, btns, ms: 2600 + 55 * (title.length + text.length), ...more }; v.render(); };
+  // what it says stays until you pick up a card (or draw, or make a move), or it has something new to say
+  const say = (v, title, text, btns = [], more = {}) => { text = text.replace(/H\.Q\.\./g, 'H.Q.').trim(); v.say = { title, text, btns, ...more }; v.render(); };
   const note = (k) => { log[k] = (log[k] || 0) + 1; };
   const HINT = ['coach-hint', 'Hint'];
 
@@ -46,7 +47,7 @@ export function makeCoach(g, { ask, save }) {
     face: FACE,
     hello(v) {
       const t = (TIPS[g.state.mapId] || '').replace('{4}', name(4));
-      say(v, any(['Ready when you are!', "Let's play!", 'Good to see you!']), `${t} Ask for a hint any time.`, [], { ms: 9000 });
+      say(v, any(['Ready when you are!', "Let's play!", 'Good to see you!']), v.myTurn ? t : `${t} Ask for a hint any time.`, v.myTurn ? [HINT] : []);
     },
     // After your turn: true when the game goes on, false when it was taken back.
     async after(v, before, mine) {
@@ -66,7 +67,7 @@ export function makeCoach(g, { ask, save }) {
       note(fault ? (fault[0] === 'hq' ? 'hq' : 'coins') : t.worst.best.draw ? 'draw' : t.worst.did.t === 4 && t.worst.did.node ? 'hook' : 'other');
       const why = fault ? `This ${fault[1]}.` : t.worst.best.draw ? 'Drawing cards was stronger here.' : miss ? `You had a move that ${miss}.` : 'You had a stronger move.';
       sfx('spot');
-      const again = await new Promise((done) => { v.onSay = (act) => { if (act === 'coach-back') done(true); else if (act === 'coach-on') done(false); }; say(v, t.cls === 'blunder' ? 'Wait! That one hurts.' : 'Hold on a second.', `${why} Want to try again?`, [['coach-back', 'Take back'], ['coach-on', 'Play on', 'quiet']], { cls: t.cls, ms: 0, keep: true }); });
+      const again = await new Promise((done) => { v.onSay = (act) => { if (act === 'coach-back') done(true); else if (act === 'coach-on') done(false); }; say(v, t.cls === 'blunder' ? 'Wait! That one hurts.' : 'Hold on a second.', `${why} Want to try again?`, [['coach-back', 'Take back'], ['coach-on', 'Play on', 'quiet']], { cls: t.cls, keep: true }); });
       v.onSay = null; if (!v.root.isConnected || v.s !== s) return false;
       v.$('.bl-fx .rv-pin')?.remove();
       if (!again) { v.say = null; v.render(); return true; }
@@ -82,19 +83,19 @@ export function makeCoach(g, { ask, save }) {
       const e = explain({ ...t, cls: 'best', loss: 0, next: 0, worst: null }, human, name, COACH);
       const w = alert(s, human), own = w && reasons(t.before, t.after, t.color, false, COACH).map((r) => r[1]).filter((r) => !(w[0] === 'hq' ? /path right up/ : ['stop', 'last'].includes(w[0]) ? /sets up/ : /^$/).test(r))[0];
       const why = steps[0].did.draw ? (t.before.players[E.other(human)].rack.length <= 2 ? 'I was running out of cards.' : 'I wanted more to choose from.') : w ? (own ? `It ${own}.` : '') : e.text.split(/(?<=[^Q][.!?]|H\.Q\.) (?=[A-Z])/)[0];
-      say(v, e.title, w ? `${why} ${w[1]}` : why, [HINT, ['replay', 'Replay', 'quiet']], { ms: 8500 });
+      say(v, e.title, w ? `${why} ${w[1]}` : why, [HINT, ['replay', 'Replay', 'quiet']]);
     },
     async hint(v) {
       const s = v.s; if (!v.myTurn) return; sfx('tap'); v.sel = null; v.ghost = null; v.asks = false; v.recap = null;
       if (hintFor !== s) {
-        say(v, 'Let me think…', '', [], { ms: 0, keep: true }); note('hint');
+        say(v, 'Let me think…', '', [], { keep: true }); note('hint');
         const looks = (await Promise.all([0, 1, 2].map((i) => ask(i, { state: s, level: 'master', ms: 700 })))).filter(Boolean);
         if (!v.root.isConnected || v.s !== s) return; const a = looks.length && together(s, looks); if (!a) { v.say = null; return v.render(); }
         best = a; hintFor = s;
       }
       const did = unpack(s, pack(s, best)), then = E.apply(s, best), why = reasons(s, then, human, true, COACH).map((r) => r[1]);
       const idea = did.draw ? 'Nothing on the board is urgent. More cards would give you more choices.' : did.skip ? "This ability doesn't help you right now." : why.length ? `Look for a move that ${why[0]}.` : `Think about ${did.t !== undefined ? name(did.t) : 'the middle of the board'}.`;
-      say(v, 'Hint', idea, [['coach-show', 'Show me'], ['coach-ok', 'OK', 'quiet']], { ms: 0 });
+      say(v, 'Hint', idea, [['coach-show', 'Show me'], ['coach-ok', 'OK', 'quiet']]);
     },
     show(v) {
       if (hintFor !== v.s || !best) return; const s = v.s, did = unpack(s, pack(s, best)); v.say = null; sfx('spot');

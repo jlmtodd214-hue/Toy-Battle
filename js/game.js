@@ -514,10 +514,8 @@ export class GameView {
       msg.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(10px) scale(.96)', opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).onfinish = away;
     }, 3200);
     if (this.shown) html = '';
-    else if (this.say && !this.sel && !this.ghost && !this.asks) { // the coach speaks (js/coach.js)
+    else if (this.say && s.phase !== 'over' && !this.sel && !this.ghost && !this.asks) { // the coach speaks (js/coach.js)
       const w = this.say; html = panel(`recap says ${w.cls || ''}`, face(this.o.face, E.other(this.viewer)), '', w.title, esc(w.text), w.btns.map(([a, l, c = '']) => btn(a, l, c)).join(''));
-      if (!w.keep) html = html.replace('<div ', '<div data-act="coach-ok" '); // a tap on it puts it away
-      if (w.ms && !w.timer) w.timer = setTimeout(() => { if (this.say === w && this.root.isConnected && !this.shown) { this.say = null; this.render(); } }, w.ms);
     }
     else if (this.recap && !this.ghost) {
       const { color, lines, id } = this.recap;
