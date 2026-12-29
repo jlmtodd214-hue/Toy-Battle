@@ -419,7 +419,9 @@ function runBot(v, g) {
     later(750);
   };
   clearTimeout(v.botTimer);
-  if (v.s.current !== g.human && v.s.phase !== 'over') later(Math.max(blastedIn(v.s, v.s.turn - 1) ? BLAST + 150 : 900, (v.coinsDone || 0) - performance.now()));
+  // the coach leaves a second or two more to read what it said about your move, when it said something
+  const read = v.coach && g.acts.length && v.say ? Math.min(2000, 700 + 10 * v.say.text.length) : 0;
+  if (v.s.current !== g.human && v.s.phase !== 'over') later(Math.max(blastedIn(v.s, v.s.turn - 1) ? BLAST + 150 : 900, (v.coinsDone || 0) - performance.now()) + read);
 }
 
 function forfeit(s, loser) {
