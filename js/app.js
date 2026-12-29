@@ -8,6 +8,7 @@ import * as Looks from './looks.js';
 import { GameView } from './game.js';
 import { botAction, together } from './bot.js';
 import { openReview } from './review.js';
+import { makeCoach, FACE, STRENGTHS } from './coach.js';
 import { BLAST, calm } from './moves.js';
 import * as Net from './net.js';
 import * as Msg from './msg.js';
@@ -282,7 +283,7 @@ function boardNames(back) {
 
 // --------------------------------------------------------------- map picker
 // Bot strength, remembered on this device; each has a character of the game for its face (the number is the troop's).
-const BOTS = { easy: ['Easy', 0], medium: ['Medium', 1], hard: ['Hard', 3], expert: ['Expert', 5], master: ['Master', 7] };
+const BOTS = { coach: ['Coach', FACE], easy: ['Easy', 0], medium: ['Medium', 1], hard: ['Hard', 3], expert: ['Expert', 5], master: ['Master', 7] };
 const levelOf = (l) => (l === 'normal' ? 'hard' : BOTS[l] ? l : 'expert'); // (Hard was called Normal once)
 const botLevel = () => { try { return levelOf(localStorage.getItem('tt.botlevel')); } catch { return 'expert'; } };
 
@@ -323,37 +324,50 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
 function startBot(mapId, level = botLevel()) {
   const human = Math.random() < 0.5 ? 'red' : 'blue';
   const state = E.newGame({ mapId });
-  const names = { [human]: 'You', [E.other(human)]: `${BOTS[level][0]} Bot` };
+  const names = { [human]: 'You', [E.other(human)]: level === 'coach' ? 'Coach' : `${BOTS[level][0]} Bot` };
   const g = { state, names, human, level, start: state, acts: [] }; // (the first deal and every move: enough to play it all again, see js/review.js)
+  if (level === 'coach') g.strength = STRENGTHS.includes(store.get('tt.coach')) ? store.get('tt.coach') : 'easy'; // (it plays harder after you win, easier after you lose)
   store.set('tt.bot', g);
   playBot(g);
 }
 
 function playBot(g) {
-  cleanup();
+  cleanup(); const save = () => store.set('tt.bot', g), coach = g.level === 'coach' ? makeCoach(g, { ask: (i, msg) => askCrew(i, msg), save }) : null;
   app.innerHTML = '<div class="screen game-screen"></div>';
   let turn = []; // what you have done this turn; kept with the game once the turn is over
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, mode: 'bot', face: g.face = BOTS[levelOf(g.level)][1], myColor: g.human, onMove: (a) => turn.push(a),
+    state: g.state, names: g.names, mode: 'bot', coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], myColor: g.human, onMove: (a) => turn.push(a),
     get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save: () => store.set('tt.bot', g), close: () => playBot(g) }); } : null; }, // (asked at the end: a new game has no moves yet)
-    onCommit: (s, v) => { g.state = s; g.acts?.push(...turn); turn = []; store.set('tt.bot', g); runBot(v, g); },
+    onCommit: (s, v) => {
+      const was = g.state, mine = turn; g.state = s; g.acts?.push(...turn); turn = []; save();
+      if (coach && s.phase !== 'over') coach.after(v, was, mine).then((on) => { if (on && v === view) runBot(v, g); }); else runBot(v, g);
+    },
     onExit: () => home(),
     onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, g.human); store.set('tt.bot', g); v.setState(g.state); } }),
     onRematch: () => mapPicker('Rematch: choose a map', (id) => startBot(id, botLevel()), { levelPick: true }),
   });
+  view.coach = coach;
+  if (coach && g.acts.length === 0) { coach.hello(view); setTimeout(() => { if (view?.coach === coach) runBot(view, g); }, g.state.current === g.human ? 0 : 2800); return; }
+  if (coach && g.state.phase !== 'over' && g.state.current === g.human) coach.before(view);
   runBot(view, g);
 }
 
 // Master thinks in up to three workers at once, and they put together what they found.
 let crew = null;
-function thinkHard(s) {
-  try { crew ||= Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 3) - 1)) }, () => new Worker(new URL('./bot-worker.js', import.meta.url), { type: 'module' })); } catch { return Promise.resolve(null); }
-  const id = ++botAsk;
-  return Promise.all(crew.map((w) => new Promise((done) => {
+const hire = () => {
+  try { crew ||= Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 3) - 1)) }, () => new Worker(new URL('./bot-worker.js', import.meta.url), { type: 'module' })); } catch { crew = []; }
+  return crew;
+};
+function askCrew(i, msg) {
+  const l = hire(), w = l[i % l.length], id = ++botAsk; if (!w) return Promise.resolve(null);
+  return new Promise((done) => {
     const end = (l) => { clearTimeout(late); w.removeEventListener('message', got); w.removeEventListener('error', fail); done(l); };
     const got = ({ data }) => { if (data.id === id) end(data.look); }, fail = () => end(null), late = setTimeout(fail, 6000);
-    w.addEventListener('message', got); w.addEventListener('error', fail); w.postMessage({ id, state: s, level: 'master' });
-  }))).then((looks) => { const l = looks.filter(Boolean); return l.length ? together(s, l) : null; });
+    w.addEventListener('message', got); w.addEventListener('error', fail); w.postMessage({ ...msg, id });
+  });
+}
+function thinkHard(s) {
+  return Promise.all(hire().map((_, i) => askCrew(i, { state: s, level: 'master' }))).then((looks) => { const l = looks.filter(Boolean); return l.length ? together(s, l) : null; });
 }
 
 // Ask the bot for a move. It thinks in a worker so the screen keeps moving; without one it thinks here.
@@ -382,7 +396,7 @@ const blastedIn = (s, turn) => !calm() && s.log.some((e) => ['steal', 'pick'].in
 function runBot(v, g) {
   // the bot starts thinking right away; the pause only keeps its moves easy to follow
   const later = (ms) => {
-    const s = v.s, move = think(s, g.level);
+    const s = v.s, move = think(s, g.strength || g.level);
     v.botTimer = setTimeout(async () => { const a = await move; if (v.s === s) step(a); }, ms);
   };
   const step = (action, flown) => { // flown: its card has come to the base
@@ -397,7 +411,7 @@ function runBot(v, g) {
     if (next.phase === 'over' || next.current === g.human) {
       if (next.phase === 'over') v.endSound();
       // told once it has been seen, and not over a card you have already picked up
-      const tell = () => { if (v !== view || v.s !== next) return; v.hush = false; if (!v.sel && !v.asks && !v.shown) v.showRecapFor(next); v.render(); };
+      const tell = () => { if (v !== view || v.s !== next) return; v.hush = false; if (!v.sel && !v.asks && !v.shown) v.showRecapFor(next); if (v.coach) v.coach.before(v); v.render(); };
       if (calm() || next.phase === 'over') return tell();
       setTimeout(tell, blastedIn(next, next.turn - 1) ? BLAST : 850);
       return;

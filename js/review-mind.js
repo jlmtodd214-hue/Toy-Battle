@@ -1,8 +1,8 @@
 // The thinking behind a game review: the game played again from its first deal, and every choice weighed as the bot weighs its
 // own - by practice games that know only what that player could know then. Luck in the draw is never held against a move.
 import * as E from './engine.js';
-import { search, glance } from './bot-mind.js';
-import { toSim, mapInfo, pop, DRAW, SKIP, USE, TROOP1ST, BASE1ST, PLACE, NODE, REVIVE, PICK, SNIPE, PUSH } from './bot-sim.js';
+import { toAction } from './bot-mind.js';
+import { mapInfo, DRAW, SKIP, USE, TROOP1ST, BASE1ST, PLACE, NODE, REVIVE, PICK, SNIPE, PUSH } from './bot-sim.js';
 
 // The turns of a game: { color, before, after, steps: [{ s, action, after, events }] }
 export function turnsOf(start, acts) {
@@ -38,15 +38,11 @@ export function unpack(s, a) {
   return { t: (a - PLACE) >> 5, node: ids[(a - PLACE) & 31] };
 }
 
-// How good was this one choice? { best, played, second: packed moves; qBest, qPlayed, qSecond: chances to win; sims }
-export function weigh(s, action, { first = 380, then = 420, simsFirst = 25000, simsThen = 25000 } = {}) {
-  const played = pack(s, action), legal = toSim(s).moves();
-  const look = search(s, { budgetMs: first, maxSims: simsFirst });
-  if (legal.length < 2) return { played, best: played, qPlayed: look[0]?.q ?? .5, qBest: look[0]?.q ?? .5, sims: look.sims, only: true };
-  const top = look[0].a === SKIP && look[1]?.n > look[0].n * .6 ? look[1].a : look[0].a, rival = played !== top ? played : look.find((e) => e.a !== top).a; // the best one against yours (or, when they are the same, against the next best)
-  const duel = search(s, { budgetMs: then, maxSims: simsThen, only: [top, rival] }), q = (a) => duel.find((e) => e.a === a).q;
-  const out = { played, best: top, qPlayed: q(played), qBest: q(top), sims: look.sims + duel.sims, legal: legal.length };
-  if (played === top) { out.second = rival; out.qSecond = q(rival); if (out.qSecond > out.qBest) out.qBest = out.qSecond; }
-  else if (out.qPlayed >= out.qBest) { out.second = top; out.qSecond = out.qBest; out.best = played; out.qBest = out.qPlayed; }
-  return out;
+// Puts the answers of weigh (js/weigh.js) into a turn: what it gave away, and its worst choice next to the better one.
+export function measure(t) {
+  for (const x of t.steps) { x.blank = !x.answer; Object.assign(x, x.answer || { qBest: .5, qPlayed: .5, best: null }); x.did = x.answer ? unpack(x.s, x.played) : null; }
+  const known = t.steps.filter((x) => !x.blank), loss = (x) => Math.max(0, x.qBest - x.qPlayed); if (!known.length) { t.steps[0].did = {}; t.blank = true; }
+  t.loss = known.reduce((a, x) => a + loss(x), 0); const w = known.reduce((a, x) => (!a || loss(x) > loss(a) ? x : a), null);
+  if (w) t.worst = { s: w.s, did: w.did, best: unpack(w.s, w.best), alt: E.apply(w.s, toAction(w.s, w.best)) };
+  return t;
 }

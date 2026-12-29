@@ -13,6 +13,7 @@ import { abilityName, mysteryText } from './abilities.js';
 const HAND_SHOWN = 4, CARD_STEP = 203; // cards shown in full; card spacing in chest units (see layoutHand)
 const ICON_BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21M9 5V3H15V5M5 6L6.5 21H17.5L19 6M10 10V17M14 10V17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ICON_MENU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H20M4 12H20M4 18H20" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
+const ICON_HINT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5a7.500 7.500 0 0 0-4.500 13.500c.8.7 1.200 1.500 1.300 2.500h6.400c.1-1 .5-1.800 1.300-2.500A7.500 7.500 0 0 0 12 1.500zM8.800 19h6.400v1.500a2 2 0 0 1-2 2h-2.400a2 2 0 0 1-2-2z" fill="currentColor"/></svg>';
 const ICON_REPLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 9.2A7.6 7.6 0 1 1 4.6 14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M3.2 3.6L4.4 10.6L11 8.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 // each ability in two or three words, for choosing which goes first
 const DOES = { 1: 'Draw 2', 2: 'Place 1 more', 3: 'Smash 1', 5: 'Blast 1', 6: 'Draw 1', retreat: 'Bring 1 back', draw: 'Draw 1', push: 'Push 1 away', revive: 'Revive 1', snipe: 'Pin a card', mystery: 'Random ability' };
@@ -332,7 +333,7 @@ export class GameView {
     patch(this.$('.hud-me'), `
       <div class="lid-coins" role="img" aria-label="${got} of ${m.objective} medals"><div>${sockets(0, half)}</div><div>${sockets(half, m.objective)}<span class="coin-count" aria-hidden="true">${got}<small>/${m.objective}</small></span></div></div>
       <div class="lid-row">
-        <div>${this.o.mode === 'bot' && this.myTurn && !s.pending && !this.shown && !this.recap && !this.hush && lastTurn(s) ? `<button class="lid-replay" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : ''}</div>
+        <div>${this.o.mode === 'bot' && this.myTurn && !this.shown && !this.recap && !this.say && !this.hush && this.o.coach ? `<button class="lid-replay" data-act="coach-hint">${ICON_HINT}Hint</button>` : this.o.mode === 'bot' && this.myTurn && !s.pending && !this.shown && !this.recap && !this.hush && !this.o.coach && lastTurn(s) ? `<button class="lid-replay" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : ''}</div>
         <div class="turn-sign ${active ? 'lit' : ''}">${P[me].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : turnText}</div>
         <div><button class="brass discard-btn" data-act="discard" aria-label="Discard pile, ${s.discard.length} cards">${ICON_BIN}<b>${s.discard.length}</b></button></div>
       </div>`);
@@ -504,6 +505,7 @@ export class GameView {
     const btn = (act, label, cls = '') => `<button class="msg-btn ${cls}" data-act="${act}">${label}</button>`;
     const panel = (kind, pic, tag, title, text, btns = '', close = '') => `<div class="msg ${kind}">${pic}<div class="msg-txt">${tag ? `<small>${tag}</small>` : ''}<h4>${title}</h4>${text ? `<p>${text}</p>` : ''}</div>${btns ? `<div class="msg-btns">${btns}</div>` : ''}${close ? `<button class="msg-x" data-act="${close}" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>` : ''}</div>`;
     const bare = (t) => { const src = cardArtSrc(t, this.viewer); return src ? `<img src="${src}" alt="" decoding="sync">` : troopArt(t, this.viewer); };
+    if (this.say && !this.say.keep && (this.sel || this.ghost || this.asks)) this.say = null;
     let html = '', lid = null; // a question with one button goes on the chest's lid with a jewel; anything that needs the board keeps to the low plate
     const bot = this.o.mode === 'bot', told = this.recap;
     if (bot && told && !this.shown && !told.timer) told.timer = setTimeout(() => { // read by now: it makes way, and Replay stays on the chest
@@ -512,6 +514,11 @@ export class GameView {
       msg.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(10px) scale(.96)', opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).onfinish = away;
     }, 3200);
     if (this.shown) html = '';
+    else if (this.say && !this.sel && !this.ghost && !this.asks) { // the coach speaks (js/coach.js)
+      const w = this.say; html = panel(`recap says ${w.cls || ''}`, face(this.o.face, E.other(this.viewer)), '', w.title, esc(w.text), w.btns.map(([a, l, c = '']) => btn(a, l, c)).join(''));
+      if (!w.keep) html = html.replace('<div ', '<div data-act="coach-ok" '); // a tap on it puts it away
+      if (w.ms && !w.timer) w.timer = setTimeout(() => { if (this.say === w && this.root.isConnected && !this.shown) { this.say = null; this.render(); } }, w.ms);
+    }
     else if (this.recap && !this.ghost) {
       const { color, lines, id } = this.recap;
       html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), (this.recap.again ? `<button class="msg-btn quiet again" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : '') + btn('dismiss-recap', 'OK'));
@@ -579,7 +586,7 @@ export class GameView {
       layer.innerHTML = `<div class="overlay over"><div class="panel ${s.winner}">
         <div class="trophy">${((t) => (cardArtSrc(t, s.winner) ? `<img src="${cardArtSrc(t, s.winner)}" alt="">` : troopArt(t, s.winner)))(won === false ? this.o.face ?? 7 : 7)}</div>
         <h2>${won === null ? `${esc(this.o.names[s.winner])} wins!` : won ? 'Victory!' : 'Defeat'}</h2>
-        <p>${reason}</p><div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${esc(this.o.names[c])}</small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
+        <p>${reason}</p>${this.o.note ? `<div class="coach-note"><img src="${cardArtSrc(this.o.face, E.other(this.viewer))}" alt=""><p>${esc(this.o.note())}</p></div>` : ''}<div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${esc(this.o.names[c])}</small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
         ${tally ? `<div class="tally"><small>Games won</small>${['red', 'blue'].map((c) => `<b class="${c}${c === s.winner ? ' up' : ''}">${tally[c]}</b>`).join('')}</div>` : ''}
         ${this.o.onReview ? '<button class="btn review-btn" data-act="review">Game review</button>' : ''}
         <div class="row"><button class="btn ghosty" data-act="see-board">See board</button>
@@ -624,7 +631,7 @@ export class GameView {
   act(action) {
     let next;
     try { next = E.apply(this.s, action); } catch (e) { this.toast(e.message); return; }
-    this.o.onMove?.(action);
+    this.o.onMove?.(action); this.say = null;
     const prev = this.s;
     this.sel = null; this.ghost = null; this.asks = false; this.pushFrom = null; this.recap = null; this.recent = new Set();
     const newRegions = next.log.slice(prev.log.length).filter((e) => e.kind === 'region' && e.color === this.viewer);
@@ -896,6 +903,10 @@ export class GameView {
       case 'ready': this.passScreen = false; this.showRecapFor(this.s); return this.render();
       case 'see-board': this.dismissedOver = true; return this.render();
       case 'exit': return this.o.onExit?.();
+      case 'coach-hint': return this.o.coach?.hint(this);
+      case 'coach-show': return this.o.coach?.show(this);
+      case 'coach-ok': this.say = null; return this.render();
+      case 'coach-back': case 'coach-on': sfx('tap'); return this.onSay?.(act);
       case 'review': sfx('tap'); return this.o.onReview?.();
       case 'rematch': return this.o.onRematch?.();
       case 'revive': {

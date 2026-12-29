@@ -5,4 +5,4 @@ import { load, judge2 } from './bot-eye.js';
 import { NET } from './bot-net.js';
 
 load({ h: NET.h, a: Float32Array.from(NET.a), b: Float32Array.from(NET.b) });
-export const look = (s) => search(s, { budgetMs: toSim(s).moves().length < 2 ? 60 : s.pending ? 1400 : 2200, maxSims: 120000, plies: 1, eye: judge2 }).map(({ a, n, q }) => ({ a, n, q }));
+export const look = (s, ms = s.pending ? 1400 : 2200) => search(s, { budgetMs: toSim(s).moves().length < 2 ? 60 : ms, maxSims: 120000, plies: 1, eye: judge2 }).map(({ a, n, q }) => ({ a, n, q }));

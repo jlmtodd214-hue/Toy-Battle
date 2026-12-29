@@ -196,7 +196,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .mode-toggle b.on { color: #552a02; background: linear-gradient(#ffe489, #f0ae2e 60%, #d98f1f); box-shadow: inset 0 1.5px 0 #fff6cf, 0 1px 3px #000a; }
 .level-pick { display: flex; justify-content: center; gap: 4px; width: 100%; max-width: 390px; margin: 0 auto 14px; }
 .level-pick button { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; }
-.level-pick i { display: block; position: relative; width: 47px; height: 47px; margin: 0 auto 3px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 30%, #4a78b8, #14305c); box-shadow: 0 0 0 2px #d9b688, 0 2px 5px #0009; opacity: .88; transition: transform .16s, opacity .16s; }
+.level-pick i { display: block; position: relative; width: 46px; height: 46px; margin: 0 auto 3px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 30%, #4a78b8, #14305c); box-shadow: 0 0 0 2px #d9b688, 0 2px 5px #0009; opacity: .88; transition: transform .16s, opacity .16s; }
 .level-pick img { position: absolute; left: 7%; top: 9%; width: 86%; height: 100%; object-fit: contain; object-position: 50% 0; }
 .level-pick b { display: block; font: 400 14px/1.1 'Lilita One', sans-serif; color: #f3dfc0; text-shadow: 0 1.5px 2px #000; }
 .level-pick [aria-checked=true] i { opacity: 1; transform: scale(1.07); box-shadow: 0 0 0 3px #ffd34d, 0 0 12px 2px #ffc93599, 0 3px 6px #000a; } .level-pick [aria-checked=true] b { color: #ffd34d; }
@@ -1549,3 +1549,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .rv-graph { display: block; width: 100%; margin-top: 3px; } .rv-graph rect { fill: #210c02; } .rv-graph .area { fill: #35a84a88; } .rv-graph .line { fill: none; stroke: #9cf08a; stroke-width: 2; stroke-linejoin: round; } .rv-graph .half { stroke: #fff5; stroke-dasharray: 3 4; } .rv-graph circle { fill: var(--c); stroke: #fff; stroke-width: 1.5; }
 .rv-table { width: 100%; border-collapse: collapse; } .rv-table td { width: 22%; font: 400 18px 'Lilita One', sans-serif; color: #ffd66b; } .rv-table th { padding: 1px 0; font: 800 14px Nunito, sans-serif; text-align: left; } .rv-table .rv-mark { width: 21px; height: 21px; font-size: 12px; margin: 1px 9px 1px 22px; vertical-align: middle; }
 .rv-load { height: 14px; border-radius: 7px; overflow: hidden; background: #210c02; box-shadow: inset 0 2px 4px #000c; } .rv-load i { display: block; height: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(#ffe08a, #e79a16); transition: transform .3s; }
+
+/* ---- the coach (js/coach.js) */
+.prompt .msg.says.mistake h4, .prompt .msg.says.blunder h4 { color: #ffb27a; } .prompt .msg.says.great h4 { color: #9fd0ff; } .prompt .msg.says.best h4, .prompt .msg.says.good h4 { color: #a9e88f; }
+.coach-note { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 14px; text-align: left; background: #210c02; box-shadow: inset 0 3px 5px #000c, 0 1px 0 #ffbf7a66; } .coach-note img { flex: none; width: 50px; height: 58px; object-fit: contain; } .coach-note p { font-size: 14px; line-height: 1.3; }

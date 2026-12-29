@@ -16,9 +16,11 @@ export const accuracy = (turns) => (turns.length ? Math.round(turns.reduce((a, t
 
 const coins = (n) => `${n} coin${n > 1 ? 's' : ''}`;
 // What changed on the board from a to b, for the player who moved: [weight, words], the most telling first. me: 'You' speaks.
-function reasons(a, b, color, me) {
+const BOT = { who: 'The bot', foe: 'the bot', foes: "the bot's", its: 'its' };
+export const COACH = { who: 'I', foe: 'me', foes: 'my', its: 'my' }; // the coach speaks for itself
+export function reasons(a, b, color, me, V = BOT) {
   const x = toSim(a), y = toSim(b), c = color === 'red' ? 0 : 1, o = 1 - c, M = x.M, out = [];
-  const foe = me ? 'the bot' : 'you', foes = me ? "the bot's" : 'your', my = me ? 'your' : 'its';
+  const foe = me ? V.foe : 'you', foes = me ? V.foes : 'your', my = me ? 'your' : V.its;
   if (b.phase === 'over' && b.winner === color) return [[99, b.reason === 'hq' ? `takes ${foes} H.Q. and wins the game` : b.reason === 'medals' ? 'brings in the last coins and wins the game' : `leaves ${foe} without a move and wins the game`]];
   const got = y.medals(c) - x.medals(c); if (got) out.push([10 + got, `wins ${coins(got)}`]);
   const open = (s, k) => (s.conn(k) & M.hq[1 - k]) !== 0;
@@ -40,10 +42,10 @@ function reasons(a, b, color, me) {
   return out.sort((p, q) => q[0] - p[0]);
 }
 // What b leaves the other player able to do at once.
-function leaves(b, color, me) {
+export function leaves(b, color, me, V = BOT) {
   if (b.phase === 'over') return [];
-  const y = toSim(b), c = color === 'red' ? 0 : 1, o = 1 - c, M = y.M, out = [], foe = me ? 'the bot' : 'you';
-  if (y.conn(o) & M.hq[c]) out.push(['hq', `leaves the path to ${me ? 'your' : 'its'} H.Q. open`]);
+  const y = toSim(b), c = color === 'red' ? 0 : 1, o = 1 - c, M = y.M, out = [], foe = me ? V.foe : 'you';
+  if (y.conn(o) & M.hq[c]) out.push(['hq', `leaves the path to ${me ? 'your' : V.its} H.Q. open`]);
   let n = 0; M.regions.forEach((r, i) => { const miss = r.mask & ~y.own(o); if (!(y.taken >> i & 1) && pop(miss) === 1 && y.conn(o) & miss) n += r.medals; });
   if (n) out.push([`c${n}`, `leaves ${foe} one base away from ${coins(n)}`]);
   return out;
@@ -64,15 +66,15 @@ const PAST = { play: 'played', draw: 'drew', leave: 'left', use: 'used', pin: 'p
 export const past = (t) => t.replace(/^\w+/, (w) => PAST[w] || w);
 
 // { title, text } for a turn. t: { color, before, after, loss, worst: { s, did, best, alt } (alt: the board after the better choice), next }
-export function explain(t, human, name) {
-  const me = t.color === human, who = me ? 'You' : 'The bot', bad = ['inaccuracy', 'mistake', 'blunder'].includes(t.cls), first = t.steps[0], w = t.worst;
+export function explain(t, human, name, V = BOT) {
+  const me = t.color === human, who = me ? 'You' : V.who, bad = ['inaccuracy', 'mistake', 'blunder'].includes(t.cls), first = t.steps[0], w = t.worst;
   const acts = t.steps.filter((x, i) => !i || x.did.node || x.did.t !== undefined).map((x) => past(told(x.s, x.did, name)));
   const verbs = acts.slice(0, 3).map((a, i, l) => (i && a.startsWith('played ') && l[i - 1].startsWith('played ') ? a.slice(7) : a)); // (played Cap'n and Star)
   const title = `${who} ${join(verbs)}`;
-  const why = reasons(t.before, t.after, t.color, me).slice(0, 2).map((r) => r[1]), left = leaves(t.after, t.color, me);
+  const why = reasons(t.before, t.after, t.color, me, V).slice(0, 2).map((r) => r[1]), left = leaves(t.after, t.color, me, V);
   let text = ''; const same = w && w.best.node && w.best.t !== undefined && w.best.t === w.did.t ? ' on another base' : '', over = t.after.phase === 'over';
   if (bad) {
-    const alt = reasons(w.s, w.alt, t.color, me).map((r) => r[1]), had = new Set(reasons(w.s, t.after, t.color, me).map((r) => r[1])), cured = new Set(leaves(w.alt, t.color, me).map((r) => r[0]));
+    const alt = reasons(w.s, w.alt, t.color, me, V).map((r) => r[1]), had = new Set(reasons(w.s, t.after, t.color, me, V).map((r) => r[1])), cured = new Set(leaves(w.alt, t.color, me, V).map((r) => r[0]));
     const better = alt.filter((r) => !had.has(r)).slice(0, 2), fault = left.find((l) => !cured.has(l[0]));
     const n = w.s.players[t.color].rack.length;
     const late = w.s !== first.s ? 'After that first part, better' : 'Better';
