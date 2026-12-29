@@ -1,0 +1,715 @@
+diff --git a/css/style.css b/css/style.css
+index d4f892d..a0dac09 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -1272,8 +1272,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .flow.pitch .blue .film b { background-image: url(../assets/boards/stadium2d-ride-blue.webp); }
+ .flow.pitch .red.two .film b { background-image: url(../assets/boards/stadium2d-ride-red2.webp); }
+ .flow.pitch .blue.two .film b { background-image: url(../assets/boards/stadium2d-ride-blue2.webp); }
+-.game[data-army=red] .flow.pitch.air .red .film b, .game[data-army=blue] .flow.pitch.air .blue .film b { background-image: var(--army-ride); }
+-.game[data-army=red] .flow.pitch.air .red.two .film b, .game[data-army=blue] .flow.pitch.air .blue.two .film b { background-image: var(--army-ride2); }
+ /* drawn further back in its cell: BACK / (834 * 240 / 236) of the rider's box */
+ .flow.pitch .blue.two .film { left: -23.35%; right: -1.65%; }
+ @keyframes filmDown { to { transform: translateY(-100%); } }
+@@ -1342,7 +1340,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .winshow .spark.ember { --c: 255, 138, 24; }
+ .winshow .banner { overflow: hidden; opacity: 1; }
+ .winshow .banner u { inset: 0; position: absolute; background: url(../assets/boards/fort2d-banners.webp) 0 0 / 700% 200% no-repeat; }
+-.game[data-army] .winshow .banner u { background-image: var(--army-banners); }
+ .winshow .rod { border-radius: 99px; background: linear-gradient(#ffe48a, #f2ae2c 45%, #a8650f); box-shadow: 0 2px 3px #0006; }
+ .winshow .bit { border-radius: 2px; }
+ .won-HB .stack[data-node="HB"], .won-HB1 .stack[data-node="HB1"], .won-HB2 .stack[data-node="HB2"], .won-HR .stack[data-node="HR"] { visibility: hidden; }
+@@ -1568,10 +1565,31 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .level-pick button:has(~ [aria-checked=true]) { transform: translateX(-3px); } .level-pick [aria-checked=true] ~ button { transform: translateX(3px); }
+ @media (prefers-reduced-motion: reduce) { .level-pick .picked .card { animation: none; } }
+ 
+-/* a bot's army in another colour (js/army.js): its cards, and what is red or blue in code */
+-.game[data-army=red] .red:is(.card, .card-back, .dcard), .game[data-army=blue] .blue:is(.card, .card-back, .dcard) { --sheet: var(--army-sheet); --wear: var(--army-wear); --c: var(--army-main); --cd: var(--army-dark); --cl: var(--army-light); }
+-.game[data-army=red] .red > .db-card, .game[data-army=blue] .blue > .db-card { --wear: var(--army-wear); }
+-.game[data-army=red] .by-red, .game[data-army=blue] .by-blue { --shot: var(--army-rgb); --pale: var(--army-pale); }
+-.game[data-army=red] .msg-pic.red::before, .game[data-army=blue] .msg-pic.blue::before { background: radial-gradient(circle at 50% 30%, var(--army-light), var(--army-main) 45%, var(--army-dark)); }
+-.game[data-army=red] .score .red small, .game[data-army=blue] .score .blue small { color: var(--army-light); }
+-.game[data-army=red] .rv-card:not(.blue), .game[data-army=blue] .rv-card.blue { background: linear-gradient(var(--army-main), var(--army-dark)); }
++/* the armies in other colours (js/army.js): their cards, and what is red or blue in code */
++.flow .own-base { position: absolute; inset: auto; opacity: 1; animation: none; background-size: 100% 100%; background-repeat: no-repeat; }
++.game[data-red] .red:is(.card, .card-back, .dcard) { --sheet: var(--red-sheet); --wear: var(--red-wear); --c: var(--red-main); --cd: var(--red-dark); --cl: var(--red-light); }
++.game[data-red] .red > .db-card { --wear: var(--red-wear); }
++.game[data-red] .by-red { --shot: var(--red-rgb); --pale: var(--red-pale); }
++.game[data-red] .msg-pic.red::before { background: radial-gradient(circle at 50% 30%, var(--red-light), var(--red-main) 45%, var(--red-dark)); }
++.game[data-red] .score .red small, .game[data-red] .rv-acc .red b, .game[data-red] .tally .red { color: var(--red-light); }
++.game[data-red] .chest .rm-bar.red i.on { background: var(--red-main); box-shadow: inset 0 2px 0 var(--red-light); }
++.game[data-red] .overlay.pass.red { background: radial-gradient(color-mix(in srgb, var(--red-main) 85%, #0000), color-mix(in srgb, var(--red-dark) 95%, #0000)); }
++.game[data-red] .flow.pitch.air .red .film b { background-image: var(--red-ride); }
++.game[data-red] .flow.pitch.air .red.two .film b { background-image: var(--red-ride2); }
++.game[data-blue] .blue:is(.card, .card-back, .dcard) { --sheet: var(--blue-sheet); --wear: var(--blue-wear); --c: var(--blue-main); --cd: var(--blue-dark); --cl: var(--blue-light); }
++.game[data-blue] .blue > .db-card { --wear: var(--blue-wear); }
++.game[data-blue] .by-blue { --shot: var(--blue-rgb); --pale: var(--blue-pale); }
++.game[data-blue] .msg-pic.blue::before { background: radial-gradient(circle at 50% 30%, var(--blue-light), var(--blue-main) 45%, var(--blue-dark)); }
++.game[data-blue] .score .blue small, .game[data-blue] .rv-acc .blue b, .game[data-blue] .tally .blue { color: var(--blue-light); }
++.game[data-blue] .chest .rm-bar.blue i.on { background: var(--blue-main); box-shadow: inset 0 2px 0 var(--blue-light); }
++.game[data-blue] .overlay.pass.blue { background: radial-gradient(color-mix(in srgb, var(--blue-main) 85%, #0000), color-mix(in srgb, var(--blue-dark) 95%, #0000)); }
++.game[data-blue] .flow.pitch.air .blue .film b { background-image: var(--blue-ride); }
++.game[data-blue] .flow.pitch.air .blue.two .film b { background-image: var(--blue-ride2); }
++.game[data-red] .rv-card:not(.blue) { background: linear-gradient(var(--red-main), var(--red-dark)); }
++.game[data-blue] .rv-card.blue { background: linear-gradient(var(--blue-main), var(--blue-dark)); }
++
++/* your own colour: the same cards again (colourHTML in js/app.js); the other player's is taken */
++.level-pick [data-colour]:disabled { cursor: default; } .level-pick [data-colour]:disabled .card { filter: grayscale(1) brightness(.6); opacity: .8; }
++.hm-opt:has(.colour-pick) { flex-direction: column; } .hm-opt .colour-pick { --cw: min(51px, 11.9vw); gap: 7px; margin-top: 11px; } .hm-opt:has(.colour-pick) .level-pick:first-child { margin-top: 12px; }
++@media (max-height: 690px) { .home:has(.colour-pick) > .hm-stage { flex-basis: 130px; min-height: 0; } .hm-opt .colour-pick { --cw: 42px; margin-top: 8px; } .hm-play:has(.colour-pick) .go.big { min-height: 54px; } }
++.form .mine { display: grid; gap: 2px; font-weight: 800; } .form .mine .level-pick { --cw: min(56px, calc((100vw - 76px - 5 * 5px) / 6)); margin: 0 -8px 4px; }
+diff --git a/js/app.js b/js/app.js
+index 19d2015..6919ea8 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -8,7 +8,7 @@ import * as Looks from './looks.js';
+ import { GameView } from './game.js';
+ import { botAction, together } from './bot.js';
+ import { openReview } from './review.js';
+-import { ARMY, setArmy, callArmy } from './army.js';
++import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
+ import { makeCoach, FACE, STRENGTHS } from './coach.js';
+ import { BLAST, calm } from './moves.js';
+ import * as Net from './net.js';
+@@ -43,7 +43,7 @@ let unsub = []; // firestore listeners
+ let profile = null;
+ 
+ function cleanup() {
+-  view?.destroy?.(); view = null; setArmy();
++  view?.destroy?.(); view = null; setArmies();
+   if (navigator.standalone) window.scrollTo(0, 0);
+   unsub.forEach((u) => { try { u(); } catch { /* ignore */ } });
+   unsub = [];
+@@ -207,7 +207,7 @@ function home() {
+     el.querySelectorAll('.hm-tab').forEach((t) => { const on = t.dataset.mode === mode; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); });
+     const open = saved[mode] && saved[mode].state.phase !== 'over';
+     el.querySelector('.hm-play').innerHTML = `
+-      <div class="hm-opt">${mode === 'bot' ? levelHTML() : mode === 'msg' ? (waiting.length ? `<button class="btn small ${turns ? '' : 'ghosty'}" data-nav="msg">${turns ? `Your move in ${turns} game${turns > 1 ? 's' : ''}` : 'Your games'}</button>` : 'Take turns with a friend over iMessage') : mode === 'local' ? 'Two players on one phone' : 'Play live with a code'}</div>
++      <div class="hm-opt">${mode === 'bot' ? levelHTML() + colourHTML([ARMY[botLevel()]]) : mode === 'msg' ? (waiting.length ? `<button class="btn small ${turns ? '' : 'ghosty'}" data-nav="msg">${turns ? `Your move in ${turns} game${turns > 1 ? 's' : ''}` : 'Your games'}</button>` : 'Take turns with a friend over iMessage') : mode === 'local' ? 'Two players on one phone' : 'Play live with a code'}</div>
+       <div class="pair"><button class="btn go big" data-act="start">${mode === 'msg' ? `${icon('chat')}Send Challenge` : mode === 'online' ? 'Go Online' : 'Battle!'}</button>
+         ${open ? `<button class="btn big resume" data-nav="${mode}-resume">${icon('play')}<span>Resume</span></button>` : ''}</div>`;
+   };
+@@ -222,7 +222,7 @@ function home() {
+     const hit = (sel) => ev.target.closest(sel), tab = hit('.hm-tab'), arrow = hit('.hm-arrow'), slide = hit('.hm-slide') || (hit('.hm-hint') && slides[at]);
+     if (hit('.hm-die')) { roll(); return; } if (rolling && !tab) return;
+     if (tab) { if (!dragged || !ev.detail) choose(tabs.indexOf(tab)); dragged = false; } else if (arrow) { sfx('tap'); go(at + +arrow.dataset.step); } else if (slide && +slide.dataset.i !== at) go(+slide.dataset.i);
+-    else if (slide) { sfx('tap'); store.set('tt.lists', Math.min(3, (store.get('tt.lists') || 0) + 1)); hint(); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('.level-pick button')) setLevel(ev);
++    else if (slide) { sfx('tap'); store.set('tt.lists', Math.min(3, (store.get('tt.lists') || 0) + 1)); hint(); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('.level-pick button')) { if (!setColour(ev)) setLevel(ev); }
+     else if (hit('[data-act=start]')) {
+       sfx('tap'); if (mode === 'online') { lobby(); return; }
+       const id = choices[at] === 'random' ? anyMap() : choices[at];
+@@ -298,19 +298,40 @@ const levelHTML = () => `<div class="level-pick" role="radiogroup" aria-label="B
+ const setLevel = (ev) => {
+   const lv = ev.target.closest('.level-pick button'); if (!lv) return false;
+   try { localStorage.setItem('tt.botlevel', lv.dataset.l); } catch { /* storage unavailable */ }
+-  callArmy(ARMY[lv.dataset.l]);
++  callArmy(ARMY[lv.dataset.l]); const mine = document.querySelector('.colour-pick'); if (mine) mine.outerHTML = colourHTML([ARMY[lv.dataset.l]]);
+   if (lv.getAttribute('aria-checked') === 'true') return true;
+   lv.parentElement.querySelectorAll('button').forEach((b) => { b.setAttribute('aria-checked', b === lv); b.classList.toggle('picked', b === lv); }); sfx('pick'); return true; // (.picked: it springs up only when tapped)
+ };
++
++// The player's own colour, remembered on this device: the same toy on every card, picked up like the bots' above. One that the
++// other player (or the bot) has is grey and cannot be picked; whoever's favourite that is gets another for this game.
++const CARD_OF = { red: ['red'], blue: ['blue'], green: ['red', 0], purple: ['red', 1], gold: ['red', 2], brown: ['red', 3] };
++const colourFor = (taken = [], want = store.get('tt.colour')) => [want, 'red', 'blue', 'green'].find((c) => COLOURS[c] && !taken.includes(c));
++const colourHTML = (taken = [], now = colourFor(taken), label = 'Your color') => `<div class="colour-pick level-pick" role="radiogroup" aria-label="${label}">${Object.keys(CARD_OF).map((c) => {
++  const [team, k = null] = CARD_OF[c], no = taken.includes(c), art = cardArtImg(5, c === 'red' ? 'red' : 'blue').replace(/src="[^"]*"/, `src="${COLOURS[c].pics || !['red', 'blue'].includes(c) ? `assets/armies/${COLOURS[c].pics || c}/cards/robot3-blue-toon2.webp` : `assets/cards/robot3-${c}-toon2.webp`}"`);
++  return `<button type="button" role="radio" aria-checked="${c === now}" aria-label="${COLOURS[c].name}${no ? ', taken' : ''}" data-colour="${c}" ${no ? 'disabled' : ''}><div class="card ${team} has-img ${k === null ? '' : 'lv'}" style="--v:${Object.keys(CARD_OF).indexOf(c)};--k:${k ?? 0}">${piece()}${piece('front')}${piece('wear')}
++    <div class="card-art">${art}</div><div class="card-name">${COLOURS[c].name}</div></div></button>`;
++}).join('')}</div>`;
++const pickedColour = (row) => row?.querySelector('[aria-checked=true]')?.dataset.colour;
++// `keep`: also the favourite from now on
++const setColour = (ev, keep = true) => {
++  const b = ev.target.closest('[data-colour]'); if (!b) return null;
++  if (keep) { store.set('tt.colour', b.dataset.colour); callArmy(b.dataset.colour, true); }
++  if (b.getAttribute('aria-checked') !== 'true') { b.parentElement.querySelectorAll('button').forEach((x) => { x.setAttribute('aria-checked', x === b); x.classList.toggle('picked', x === b); }); sfx('pick'); }
++  return b.dataset.colour;
++};
++// Which side each colour plays: red is Red's and blue is Blue's, and any other takes what is left.
++const sideOf = (mine, theirs = null) => (mine === 'red' || theirs === 'blue' ? 'red' : mine === 'blue' || theirs === 'red' ? 'blue' : Math.random() < 0.5 ? 'red' : 'blue');
++
+ const anyMap = () => MAP_LIST[Math.floor(Math.random() * MAP_LIST.length)].id;
+ const RANDOM_PIC = `${MAP_LIST.slice(0, 4).map((m) => renderPreview(m)).join('')}<div class="dice"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="13" fill="#d8232c" stroke="#2a0f02" stroke-width="3"/><rect x="10" y="9" width="44" height="42" rx="10" fill="#f0474d"/><g fill="#fff6e0"><circle cx="20" cy="20" r="5"/><circle cx="44" cy="20" r="5"/><circle cx="32" cy="31" r="5"/><circle cx="20" cy="42" r="5"/><circle cx="44" cy="42" r="5"/></g></svg></div>`;
+ 
+ // keepRandom: hand 'random' on instead of drawing a map now. now: the map chosen so far
+-function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick = false, keepRandom = false, now = null } = {}) {
+-  const reopen = () => mapPicker(title, onPick, { allowRandom, back, levelPick, keepRandom, now });
++function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick = false, colourPick = null, keepRandom = false, now = null } = {}) {
++  const reopen = () => mapPicker(title, onPick, { allowRandom, back, levelPick, colourPick, keepRandom, now });
+   const el = screen(`
+     <header class="topbar">${backBtn(back)}<h2>${title}</h2><button class="icon-btn gear" data-act="board-names" aria-label="Board names">${icon('pencil')}</button></header>
+-    ${levelPick ? levelHTML() : ''}
++    ${levelPick ? levelHTML() : ''}${levelPick || colourPick ? colourHTML(levelPick ? [ARMY[botLevel()]] : [], colourPick || undefined) : ''}
+     <div class="map-grid">
+       ${allowRandom ? `<button class="map-card random" data-map="random"><div class="mp-prev">${RANDOM_PIC}</div><div class="mp-name">Random</div><div class="mp-blurb">Surprise me</div></button>` : ''}
+       ${MAP_LIST.map((m) => `<button class="map-card" data-map="${m.id}"><div class="mp-prev">${renderPreview(m)}</div>
+@@ -319,7 +340,7 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
+   const cur = el.querySelector(`[data-map="${now}"]`); if (cur) { cur.classList.add('now'); cur.scrollIntoView({ block: 'center' }); }
+   el.addEventListener('click', (ev) => {
+     if (ev.target.closest('[data-act=board-names]')) { sfx('tap'); boardNames(reopen); return; }
+-    if (setLevel(ev)) return;
++    if (setLevel(ev) || setColour(ev)) return;
+     const b = ev.target.closest('[data-map]');
+     if (!b) return;
+     let id = b.dataset.map;
+@@ -331,11 +352,11 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
+ 
+ // --------------------------------------------------------------- offline games
+ function startBot(mapId, level = botLevel()) {
+-  const human = { red: 'blue', blue: 'red' }[ARMY[level]] || (Math.random() < 0.5 ? 'red' : 'blue'); // (you are never the bot's colour)
++  const mine = colourFor([ARMY[level]]), human = sideOf(mine, ARMY[level]);
+   const state = E.newGame({ mapId });
+   const names = { [human]: 'You', [E.other(human)]: level === 'coach' ? 'Coach' : `${BOTS[level][0]} Bot` };
+-  const g = { state, names, human, level, start: state, acts: [] }; // (the first deal and every move: enough to play it all again, see js/review.js)
+-  callArmy(ARMY[level]);
++  const g = { state, names, human, level, colours: { [human]: mine, [E.other(human)]: ARMY[level] }, start: state, acts: [] }; // (the first deal and every move: enough to play it all again, see js/review.js)
++  callArmy(ARMY[level]); callArmy(mine, true);
+   if (level === 'coach') g.strength = STRENGTHS.includes(store.get('tt.coach')) ? store.get('tt.coach') : 'easy'; // (it plays harder after you win, easier after you lose)
+   store.set('tt.bot', g);
+   playBot(g);
+@@ -346,7 +367,7 @@ function playBot(g) {
+   app.innerHTML = '<div class="screen game-screen"></div>';
+   let turn = []; // what you have done this turn; kept with the game once the turn is over
+   view = new GameView(app.firstElementChild, {
+-    state: g.state, names: g.names, mode: 'bot', coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], army: ARMY[levelOf(g.level)], myColor: g.human, onMove: (a) => turn.push(a),
++    state: g.state, names: g.names, mode: 'bot', coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
+     get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save: () => store.set('tt.bot', g), close: () => playBot(g) }); } : null; }, // (asked at the end: a new game has no moves yet)
+     onCommit: (s, v) => {
+       const was = g.state, mine = turn; g.state = s; g.acts?.push(...turn); turn = []; save();
+@@ -441,17 +462,23 @@ function forfeit(s, loser) {
+ }
+ 
+ function setupLocal(mapId) {
++  const last = store.get('tt.pair') || { names: ['Player 1', 'Player 2'], colours: [colourFor(), colourFor([colourFor()], 'blue')] };
+   const el = screen(`
+     <header class="topbar">${backBtn('home')}<h2>Pass &amp; Play</h2></header>
+     <form class="form">
+-      <label>Red player<input name="red" value="Red" maxlength="16"></label>
+-      <label>Blue player<input name="blue" value="Blue" maxlength="16"></label>
++      ${[0, 1].map((i) => `<label>Player ${i + 1}<input name="p${i}" value="${esc(last.names[i])}" maxlength="16"></label><div class="mine">${colourHTML([last.colours[1 - i]], last.colours[i], `Player ${i + 1}'s color`)}</div>`).join('')}
+       <button class="btn go big">Start</button>
+     </form>`);
++  const rows = [...el.querySelectorAll('.mine')];
++  el.addEventListener('click', (ev) => { // each takes its colour from the other's cards
++    const i = rows.findIndex((r) => r.contains(ev.target)), c = i >= 0 && setColour(ev, false); if (!c) return;
++    last.colours[i] = c; rows[1 - i].innerHTML = colourHTML([c], last.colours[1 - i], `Player ${2 - i}'s color`); callArmy(c, !i);
++  });
+   el.querySelector('form').addEventListener('submit', (ev) => {
+     ev.preventDefault();
+     const f = new FormData(ev.target);
+-    const g = { state: E.newGame({ mapId }), names: { red: f.get('red') || 'Red', blue: f.get('blue') || 'Blue' } };
++    last.names = [0, 1].map((i) => f.get(`p${i}`).trim() || `Player ${i + 1}`); store.set('tt.pair', last);
++    const s = sideOf(...last.colours), g = { state: E.newGame({ mapId }), names: { [s]: last.names[0], [E.other(s)]: last.names[1] }, colours: { [s]: last.colours[0], [E.other(s)]: last.colours[1] } };
+     store.set('tt.local', g);
+     playLocal(g, true);
+   });
+@@ -461,11 +488,11 @@ function playLocal(g, fresh = false) {
+   cleanup();
+   app.innerHTML = '<div class="screen game-screen"></div>';
+   view = new GameView(app.firstElementChild, {
+-    state: g.state, names: g.names, mode: 'local',
++    state: g.state, names: g.names, colours: g.colours, mode: 'local',
+     onCommit: (s) => { g.state = s; store.set('tt.local', g); },
+     onExit: () => home(),
+     onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, v.s.current); store.set('tt.local', g); v.setState(g.state); } }),
+-    onRematch: () => mapPicker('Rematch: choose a map', (id) => { const n = { state: E.newGame({ mapId: id }), names: g.names }; store.set('tt.local', n); playLocal(n, true); }),
++    onRematch: () => mapPicker('Rematch: choose a map', (id) => { const n = { state: E.newGame({ mapId: id }), names: g.names, colours: g.colours }; store.set('tt.local', n); playLocal(n, true); }),
+   });
+   if (g.state.phase !== 'over') { view.passScreen = true; view.render(); }
+   void fresh;
+@@ -527,7 +554,8 @@ function newMsgGame(mapId, back = 'msg') {
+     <header class="topbar">${backBtn(back)}<h2>${esc(MAPS[mapId].name)}</h2></header>
+     <form class="form">
+       <label>Your name<input name="name" maxlength="16" autocomplete="nickname" value="${esc(myName())}" required></label>
+-      <p class="note">Colors and who goes first are picked at random. If your friend goes first, you'll send the invite right away.</p>
++      <div class="mine"><b>Your color</b>${colourHTML()}</div>
++      <p class="note">Who goes first is picked at random. If your friend goes first, you'll send the invite right away.</p>
+       <button class="btn go big">Start game</button>
+     </form>`);
+   el.querySelector('form').addEventListener('submit', (ev) => {
+@@ -536,11 +564,12 @@ function newMsgGame(mapId, back = 'msg') {
+     store.set('tt.myname', name);
+     createMsgGame(mapId, name);
+   });
++  el.addEventListener('click', setColour);
+ }
+ 
+ function createMsgGame(mapId, name) {
+-  const myColor = Math.random() < 0.5 ? 'red' : 'blue';
+-  const g = { id: Msg.newId(), myColor, names: { [myColor]: name, [E.other(myColor)]: 'Friend' }, state: E.newGame({ mapId }) };
++  const mine = colourFor(), myColor = sideOf(mine); callArmy(mine, true);
++  const g = { id: Msg.newId(), myColor, colours: { [myColor]: mine }, names: { [myColor]: name, [E.other(myColor)]: 'Friend' }, state: E.newGame({ mapId }) };
+   Msg.save(g);
+   playMsg(g, { invite: g.state.current !== myColor });
+ }
+@@ -549,7 +578,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
+   cleanup();
+   app.innerHTML = '<div class="screen game-screen"></div>';
+   view = new GameView(app.firstElementChild, {
+-    state: g.state, names: g.names, mode: 'msg', myColor: g.myColor, celebrate, arrive, tally: () => Msg.tally(g),
++    state: g.state, names: g.names, colours: g.colours, mode: 'msg', myColor: g.myColor, celebrate, arrive, tally: () => Msg.tally(g),
+     onCommit: (s, v) => {
+       // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
+       const before = [...g.state.players[g.myColor].rack];
+@@ -567,7 +596,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
+       resign: () => { g.state = forfeit(v.s, g.myColor); Msg.save(g); v.setState(g.state); sendSheet(v, g); },
+       send: g.state.current !== g.myColor || g.state.phase === 'over' ? () => sendSheet(v, g) : null,
+     }),
+-    onRematch: () => mapPicker('Rematch: choose a map', (id) => createMsgGame(id, g.names[g.myColor]), { back: 'msg' }),
++    onRematch: () => mapPicker('Rematch: choose a map', (id) => createMsgGame(id, g.names[g.myColor]), { back: 'msg', colourPick: colourFor() }),
+   });
+   if (send) sendSheet(view, g, invite);
+   else if (g.state.phase !== 'over' && g.state.current !== g.myColor) toast(`Waiting for ${g.names[E.other(g.myColor)]} to send their move back.`);
+@@ -622,6 +651,7 @@ async function openFromLink(code) {
+     const celebrate = s.phase === 'over' && local.state.phase !== 'over', arrive = Msg.progress(s) > Msg.progress(local.state); // only the first time it is opened
+     local.state = s;
+     local.names = { ...env.n, [local.myColor]: local.names[local.myColor] };
++    if (env.c) local.colours = { ...env.c, [local.myColor]: local.colours?.[local.myColor] ?? env.c[local.myColor] };
+     Msg.save(local); Msg.catchUp(local, env.w);
+     return playMsg(local, { celebrate, arrive });
+   }
+@@ -630,12 +660,14 @@ async function openFromLink(code) {
+   const map = MAPS[s.mapId]; // the board is fetched while they read this, and then what its ending needs
+   groundReady(map, mover === 'blue').then(() => { if (s.phase === 'over' && hasWin(map)) winReady(map); });
+   const needName = !env.n[mover] || env.n[mover] === 'Friend';
++  const theirs = env.c?.[env.f] || env.f, choose = needName && s.phase !== 'over'; callArmy(theirs);
+   const el = screen(`
+     <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[s.mapId].name)}</h2></header>
+     <form class="form">
+       <h3>${esc(env.n[env.f])} sent you a game!</h3>
+       <p>${s.phase === 'over' ? 'This game is over.' : `It's ${needName ? 'your' : esc(env.n[mover]) + "'s"} move.`}</p>
+       ${needName ? `<label>Your name<input name="name" maxlength="16" value="${esc(myName())}" required></label>` : ''}
++      ${choose ? `<div class="mine"><b>Your color</b>${colourHTML([theirs])}</div>` : ''}
+       <button class="btn go big" name="who" value="play">${s.phase === 'over' ? 'See the result' : needName ? 'Play my move' : `Play as ${esc(env.n[mover])}`}</button>
+       <button class="btn ghosty" name="who" value="watch" formnovalidate>I sent this, just show me the board</button>
+     </form>`);
+@@ -648,10 +680,12 @@ async function openFromLink(code) {
+       const name = (new FormData(ev.target).get('name') || '').trim() || 'Player';
+       names[mover] = name; store.set('tt.myname', name);
+     }
+-    const g = { id: env.id, myColor, names, state: s };
++    const colours = env.c && { ...env.c }; // (a link from an older version of the game has none)
++    const g = { id: env.id, myColor, names, state: s, colours: choose && !watch ? { [env.f]: env.f, ...colours, [mover]: colourFor([theirs]) } : colours };
+     Msg.save(g); Msg.catchUp(g, env.w);
+     playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch });
+   });
++  if (choose) el.addEventListener('click', setColour);
+ }
+ 
+ // --------------------------------------------------------------- online
+diff --git a/js/armies.js b/js/armies.js
+index 17d9d64..5197855 100644
+--- a/js/armies.js
++++ b/js/armies.js
+@@ -1,2 +1,4 @@
+-// Made by tools/render/armies.py: which of the pictures in assets/armies/<colour>/ stands for which, for a bot that plays Blue (b) or Red (r).
+-export const PICTURES = {"b":{"troops/kwak-blue-anim":"troops/kwak-blue-anim","troops/kwak-blue":"troops/kwak-blue","troops/skully2-blue-anim":"troops/skully2-blue-anim","troops/skully2-blue":"troops/skully2-blue","troops/capn2-blue-anim":"troops/capn2-blue-anim","troops/capn2-blue":"troops/capn2-blue","troops/jumbo-blue-anim":"troops/jumbo-blue-anim","troops/jumbo-blue":"troops/jumbo-blue","troops/hook-blue-anim":"troops/hook-blue-anim","troops/hook-blue":"troops/hook-blue","troops/robot3-blue-anim":"troops/robot3-blue-anim","troops/robot3-blue":"troops/robot3-blue","troops/star-blue-anim":"troops/star-blue-anim","troops/star-blue":"troops/star-blue","troops/roxy-blue-anim":"troops/roxy-blue-anim","troops/roxy-blue":"troops/roxy-blue","cards/skull-blue":"cards/skull-blue","cards/skull-blue-toon2":"cards/skull-blue-toon2","cards/knight-blue":"cards/knight-blue","cards/knight-blue-toon2":"cards/knight-blue-toon2","cards/monkey-blue":"cards/monkey-blue","cards/monkey-blue-toon2":"cards/monkey-blue-toon2","cards/duck-blue":"cards/duck-blue","cards/duck-blue-toon2":"cards/duck-blue-toon2","cards/capn-blue":"cards/capn-blue","cards/capn-blue-toon2":"cards/capn-blue-toon2","cards/robot3-blue":"cards/robot3-blue","cards/robot3-blue-toon2":"cards/robot3-blue-toon2","cards/unicorn-blue":"cards/unicorn-blue","cards/unicorn-blue-toon2":"cards/unicorn-blue-toon2","ring-b":"ring-b","badge-b":"badge-b","boards/fort2d-r":"boards/fort2d-r","boards/fort2d-banners":"boards/fort2d-banners@b","boards/fort2d-dragon-b":"boards/fort2d-dragon-b","boards/winter2d-r":"boards/winter2d-r","boards/winter2d-r-top":"boards/winter2d-r-top","boards/winter2d-present-blue":"boards/winter2d-present-blue","boards/winter2d-cabin-bf2":"boards/winter2d-cabin-bf2","boards/winter2d-cabin-rn2":"boards/winter2d-cabin-rn2","boards/stadium2d-r2":"boards/stadium2d-r2","boards/stadium2d-r-top":"boards/stadium2d-r-top","boards/stadium2d-r-flags2":"boards/stadium2d-r-flags2","boards/stadium2d-r-crowd":"boards/stadium2d-r-crowd","boards/stadium2d-ride-blue":"boards/stadium2d-ride-blue","boards/stadium2d-ride-blue2":"boards/stadium2d-ride-blue2","boards/stadium2d-catch2-blue":"boards/stadium2d-catch2-blue","boards/stadium2d-turn2-blue":"boards/stadium2d-turn2-blue","boards/attic2d-r2":"boards/attic2d-r2","boards/attic2d-crypt-bn":"boards/attic2d-crypt-bn","boards/attic2d-crypt-rf":"boards/attic2d-crypt-rf","boards/clouds2d-r-over":"boards/clouds2d-r-over","boards/clouds2d-r3":"boards/clouds2d-r3","boards/clouds2d-r-top":"boards/clouds2d-r-top","boards/clouds2d-bow-b":"boards/clouds2d-bow-b","boards/clouds2d-flags":"boards/clouds2d-flags@b","boards/lava2d-r-2":"boards/lava2d-r-2","boards/lava2d-w-far-b":"boards/lava2d-w-far-b","boards/lava2d-w-near-b":"boards/lava2d-w-near-b","boards/lava2d-w-fall1-b":"boards/lava2d-w-fall1-b","boards/lava2d-w-fall2-b":"boards/lava2d-w-fall2-b","boards/lava2d-w-fall3-b":"boards/lava2d-w-fall3-b","boards/lava2d-w-bits-b":"boards/lava2d-w-bits-b","boards/bay2d-r":"boards/bay2d-r","boards/bay2d-r-top":"boards/bay2d-r-top","boards/bay2d-r-afloat":"boards/bay2d-r-afloat","boards/bay2d-r-turned":"boards/bay2d-r-turned","boards/pool2d-r":"boards/pool2d-r","boards/pool2d-r-land":"boards/pool2d-r-land","boards/pool2d-w-rafts":"boards/pool2d-w-rafts@b","boards/rocket2d-r":"boards/rocket2d-r","boards/rocket2d-w-bits-b":"boards/rocket2d-w-bits-b","boards/rocket2d-w-ship-near-b":"boards/rocket2d-w-ship-near-b","boards/rocket2d-w-ship-far-b":"boards/rocket2d-w-ship-far-b","boards/rocket2d-w-clean-near-b":"boards/rocket2d-w-clean-near-b","boards/rocket2d-w-clean-far-b":"boards/rocket2d-w-clean-far-b","boards/rocket2d-w-hole-near-b":"boards/rocket2d-w-hole-near-b","boards/rocket2d-w-hole-far-b":"boards/rocket2d-w-hole-far-b","boards/trenches2d-r":"boards/trenches2d-r","boards/trenches2d-r-over":"boards/trenches2d-r-over","boards/trenches2d-r-top":"boards/trenches2d-r-top","boards/trenches2d-flags":"boards/trenches2d-flags@b","boards/trenches2d-w-back-b":"boards/trenches2d-w-back-b","boards/trenches2d-w-front-b":"boards/trenches2d-w-front-b","boards/trenches2d-w-roll-b":"boards/trenches2d-w-roll-b","boards/trenches2d-w-chute-b":"boards/trenches2d-w-chute-b","boards/trenches2d-w-heap-b":"boards/trenches2d-w-heap-b","boards/trenches2d-w-far-b":"boards/trenches2d-w-far-b","boards/trenches2d-w-near-b":"boards/trenches2d-w-near-b","boards/hills2d-r":"boards/hills2d-r","boards/hills2d-r-top":"boards/hills2d-r-top","boards/hills2d-flags":"boards/hills2d-flags@b","boards/hills2d-w-doors":"boards/hills2d-w-doors@b","boards/hills2d-w-dragon-b":"boards/hills2d-w-dragon-b"},"r":{"troops/kwak-red-anim":"troops/kwak-blue-anim","troops/kwak-red":"troops/kwak-blue","troops/skully2-red-anim":"troops/skully2-blue-anim","troops/skully2-red":"troops/skully2-blue","troops/capn2-red-anim":"troops/capn2-blue-anim","troops/capn2-red":"troops/capn2-blue","troops/jumbo-red-anim":"troops/jumbo-blue-anim","troops/jumbo-red":"troops/jumbo-blue","troops/hook-red-anim":"troops/hook-blue-anim","troops/hook-red":"troops/hook-blue","troops/robot3-red-anim":"troops/robot3-blue-anim","troops/robot3-red":"troops/robot3-blue","troops/star-red-anim":"troops/star-blue-anim","troops/star-red":"troops/star-blue","troops/roxy-red-anim":"troops/roxy-blue-anim","troops/roxy-red":"troops/roxy-blue","cards/skull-red":"cards/skull-blue","cards/skull-red-toon2":"cards/skull-blue-toon2","cards/knight-red":"cards/knight-blue","cards/knight-red-toon2":"cards/knight-blue-toon2","cards/monkey-red":"cards/monkey-blue","cards/monkey-red-toon2":"cards/monkey-blue-toon2","cards/duck-red":"cards/duck-blue","cards/duck-red-toon2":"cards/duck-blue-toon2","cards/capn-red":"cards/capn-blue","cards/capn-red-toon2":"cards/capn-blue-toon2","cards/robot3-red":"cards/robot3-blue","cards/robot3-red-toon2":"cards/robot3-blue-toon2","cards/unicorn":"cards/unicorn-blue","cards/unicorn-toon2":"cards/unicorn-blue-toon2","ring-r":"ring-b","badge-r":"badge-b","boards/fort2d-b":"boards/fort2d-b","boards/fort2d-banners":"boards/fort2d-banners@r","boards/fort2d-dragon-r":"boards/fort2d-dragon-r","boards/winter2d-b":"boards/winter2d-b","boards/winter2d-b-top":"boards/winter2d-b-top","boards/winter2d-present-red":"boards/winter2d-present-blue","boards/winter2d-cabin-rf2":"boards/winter2d-cabin-bf2","boards/winter2d-cabin-bn2":"boards/winter2d-cabin-rn2","boards/stadium2d-b2":"boards/stadium2d-b2","boards/stadium2d-b-top":"boards/stadium2d-b-top","boards/stadium2d-b-flags2":"boards/stadium2d-b-flags2","boards/stadium2d-b-crowd":"boards/stadium2d-b-crowd","boards/stadium2d-ride-red":"boards/stadium2d-ride-red","boards/stadium2d-ride-red2":"boards/stadium2d-ride-red2","boards/stadium2d-catch2-red":"boards/stadium2d-catch2-red","boards/stadium2d-turn2-red":"boards/stadium2d-turn2-red","boards/attic2d-b2":"boards/attic2d-b2","boards/attic2d-crypt-bf":"boards/attic2d-crypt-bf","boards/attic2d-crypt-rn":"boards/attic2d-crypt-rn","boards/clouds2d-b-over":"boards/clouds2d-b-over","boards/clouds2d-b3":"boards/clouds2d-b3","boards/clouds2d-b-top":"boards/clouds2d-b-top","boards/clouds2d-bow-r":"boards/clouds2d-bow-b","boards/clouds2d-flags":"boards/clouds2d-flags@r","boards/lava2d-b-2":"boards/lava2d-b-2","boards/lava2d-w-far-r":"boards/lava2d-w-far-b","boards/lava2d-w-near-r":"boards/lava2d-w-near-b","boards/lava2d-w-fall1-r":"boards/lava2d-w-fall1-b","boards/lava2d-w-fall2-r":"boards/lava2d-w-fall2-b","boards/lava2d-w-fall3-r":"boards/lava2d-w-fall3-b","boards/lava2d-w-bits-r":"boards/lava2d-w-bits-b","boards/bay2d-b":"boards/bay2d-b","boards/bay2d-b-top":"boards/bay2d-b-top","boards/bay2d-b-afloat":"boards/bay2d-b-afloat","boards/bay2d-b-turned":"boards/bay2d-b-turned","boards/pool2d-b":"boards/pool2d-b","boards/pool2d-b-land":"boards/pool2d-b-land","boards/pool2d-w-rafts":"boards/pool2d-w-rafts@r","boards/rocket2d-b":"boards/rocket2d-b","boards/rocket2d-w-bits-r":"boards/rocket2d-w-bits-b","boards/rocket2d-w-ship-near-r":"boards/rocket2d-w-ship-near-b","boards/rocket2d-w-ship-far-r":"boards/rocket2d-w-ship-far-b","boards/rocket2d-w-clean-near-r":"boards/rocket2d-w-clean-near-b","boards/rocket2d-w-clean-far-r":"boards/rocket2d-w-clean-far-b","boards/rocket2d-w-hole-near-r":"boards/rocket2d-w-hole-near-b","boards/rocket2d-w-hole-far-r":"boards/rocket2d-w-hole-far-b","boards/trenches2d-b":"boards/trenches2d-b","boards/trenches2d-b-over":"boards/trenches2d-b-over","boards/trenches2d-b-top":"boards/trenches2d-b-top","boards/trenches2d-flags":"boards/trenches2d-flags@r","boards/trenches2d-w-back-r":"boards/trenches2d-w-back-b","boards/trenches2d-w-front-r":"boards/trenches2d-w-front-b","boards/trenches2d-w-roll-r":"boards/trenches2d-w-roll-b","boards/trenches2d-w-chute-r":"boards/trenches2d-w-chute-b","boards/trenches2d-w-heap-r":"boards/trenches2d-w-heap-b","boards/trenches2d-w-far-r":"boards/trenches2d-w-far-b","boards/trenches2d-w-near-r":"boards/trenches2d-w-near-b","boards/hills2d-b":"boards/hills2d-b","boards/hills2d-b-top":"boards/hills2d-b-top","boards/hills2d-flags":"boards/hills2d-flags@r","boards/hills2d-w-doors":"boards/hills2d-w-doors@r","boards/hills2d-w-dragon-r":"boards/hills2d-w-dragon-b"}};
++// Made by tools/render/armies.py: which of the pictures in assets/armies/<colour>/ stands for which, for Blue's (b) and Red's (r) army in another
++// colour; and the near bases, cut-outs to lay over their boards: x, y, width and height as parts of the board.
++export const PICTURES = {"b":{"troops/kwak-blue-anim":"troops/kwak-blue-anim","troops/kwak-blue":"troops/kwak-blue","troops/skully2-blue-anim":"troops/skully2-blue-anim","troops/skully2-blue":"troops/skully2-blue","troops/capn2-blue-anim":"troops/capn2-blue-anim","troops/capn2-blue":"troops/capn2-blue","troops/jumbo-blue-anim":"troops/jumbo-blue-anim","troops/jumbo-blue":"troops/jumbo-blue","troops/hook-blue-anim":"troops/hook-blue-anim","troops/hook-blue":"troops/hook-blue","troops/robot3-blue-anim":"troops/robot3-blue-anim","troops/robot3-blue":"troops/robot3-blue","troops/star-blue-anim":"troops/star-blue-anim","troops/star-blue":"troops/star-blue","troops/roxy-blue-anim":"troops/roxy-blue-anim","troops/roxy-blue":"troops/roxy-blue","troops/kwak-blue-back-anim":"troops/kwak-blue-back-anim","troops/skully2-blue-back-anim":"troops/skully2-blue-back-anim","troops/capn2-blue-back-anim":"troops/capn2-blue-back-anim","troops/jumbo-blue-back-anim":"troops/jumbo-blue-back-anim","troops/hook-blue-back-anim":"troops/hook-blue-back-anim","troops/robot3-blue-back-anim":"troops/robot3-blue-back-anim","troops/star-blue-back-anim":"troops/star-blue-back-anim","troops/roxy-blue-back-anim":"troops/roxy-blue-back-anim","cards/skull-blue":"cards/skull-blue","cards/skull-blue-toon2":"cards/skull-blue-toon2","cards/knight-blue":"cards/knight-blue","cards/knight-blue-toon2":"cards/knight-blue-toon2","cards/monkey-blue":"cards/monkey-blue","cards/monkey-blue-toon2":"cards/monkey-blue-toon2","cards/duck-blue":"cards/duck-blue","cards/duck-blue-toon2":"cards/duck-blue-toon2","cards/capn-blue":"cards/capn-blue","cards/capn-blue-toon2":"cards/capn-blue-toon2","cards/robot3-blue":"cards/robot3-blue","cards/robot3-blue-toon2":"cards/robot3-blue-toon2","cards/unicorn-blue":"cards/unicorn-blue","cards/unicorn-blue-toon2":"cards/unicorn-blue-toon2","ring-b":"ring-b","badge-b":"badge-b","boards/fort2d-r":"boards/fort2d-r","boards/fort2d-banners":"boards/fort2d-banners@b","boards/fort2d-dragon-b":"boards/fort2d-dragon-b","boards/winter2d-r":"boards/winter2d-r","boards/winter2d-r-top":"boards/winter2d-r-top","boards/winter2d-present-blue":"boards/winter2d-present-blue","boards/winter2d-cabin-bf2":"boards/winter2d-cabin-bf2","boards/winter2d-cabin-rn2":"boards/winter2d-cabin-rn2","boards/stadium2d-r2":"boards/stadium2d-r2","boards/stadium2d-r-top":"boards/stadium2d-r-top","boards/stadium2d-r-flags2":"boards/stadium2d-r-flags2@b","boards/stadium2d-b-flags2":"boards/stadium2d-b-flags2@b","boards/stadium2d-r-crowd":"boards/stadium2d-r-crowd@b","boards/stadium2d-b-crowd":"boards/stadium2d-b-crowd@b","boards/stadium2d-ride-blue":"boards/stadium2d-ride-blue","boards/stadium2d-ride-blue2":"boards/stadium2d-ride-blue2","boards/stadium2d-catch2-blue":"boards/stadium2d-catch2-blue","boards/stadium2d-turn2-blue":"boards/stadium2d-turn2-blue","boards/attic2d-r2":"boards/attic2d-r2","boards/attic2d-crypt-bn":"boards/attic2d-crypt-bn","boards/attic2d-crypt-rf":"boards/attic2d-crypt-rf","boards/clouds2d-r-over":"boards/clouds2d-r-over","boards/clouds2d-r3":"boards/clouds2d-r3","boards/clouds2d-r-top":"boards/clouds2d-r-top","boards/clouds2d-bow-b":"boards/clouds2d-bow-b","boards/clouds2d-flags":"boards/clouds2d-flags@b","boards/lava2d-r-2":"boards/lava2d-r-2","boards/lava2d-w-far-b":"boards/lava2d-w-far-b","boards/lava2d-w-near-b":"boards/lava2d-w-near-b","boards/lava2d-w-fall1-b":"boards/lava2d-w-fall1-b","boards/lava2d-w-fall2-b":"boards/lava2d-w-fall2-b","boards/lava2d-w-fall3-b":"boards/lava2d-w-fall3-b","boards/lava2d-w-bits-b":"boards/lava2d-w-bits-b","boards/bay2d-r":"boards/bay2d-r","boards/bay2d-r-top":"boards/bay2d-r-top","boards/bay2d-r-afloat":"boards/bay2d-r-afloat@b","boards/bay2d-b-afloat":"boards/bay2d-b-afloat@b","boards/bay2d-r-turned":"boards/bay2d-r-turned@b","boards/bay2d-b-turned":"boards/bay2d-b-turned@b","boards/pool2d-r":"boards/pool2d-r","boards/pool2d-r-land":"boards/pool2d-r-land","boards/pool2d-w-rafts":"boards/pool2d-w-rafts@b","boards/rocket2d-r":"boards/rocket2d-r","boards/rocket2d-w-bits-b":"boards/rocket2d-w-bits-b","boards/rocket2d-w-ship-near-b":"boards/rocket2d-w-ship-near-b","boards/rocket2d-w-ship-far-b":"boards/rocket2d-w-ship-far-b","boards/rocket2d-w-clean-near-b":"boards/rocket2d-w-clean-near-b","boards/rocket2d-w-clean-far-b":"boards/rocket2d-w-clean-far-b","boards/rocket2d-w-hole-near-b":"boards/rocket2d-w-hole-near-b","boards/rocket2d-w-hole-far-b":"boards/rocket2d-w-hole-far-b","boards/trenches2d-r":"boards/trenches2d-r","boards/trenches2d-r-over":"boards/trenches2d-r-over","boards/trenches2d-r-top":"boards/trenches2d-r-top","boards/trenches2d-flags":"boards/trenches2d-flags@b","boards/trenches2d-w-back-b":"boards/trenches2d-w-back-b","boards/trenches2d-w-front-b":"boards/trenches2d-w-front-b","boards/trenches2d-w-roll-b":"boards/trenches2d-w-roll-b","boards/trenches2d-w-chute-b":"boards/trenches2d-w-chute-b","boards/trenches2d-w-heap-b":"boards/trenches2d-w-heap-b","boards/trenches2d-w-far-b":"boards/trenches2d-w-far-b","boards/trenches2d-w-near-b":"boards/trenches2d-w-near-b","boards/hills2d-r":"boards/hills2d-r","boards/hills2d-r-top":"boards/hills2d-r-top","boards/hills2d-flags":"boards/hills2d-flags@b","boards/hills2d-w-doors":"boards/hills2d-w-doors@b","boards/hills2d-w-dragon-b":"boards/hills2d-w-dragon-b"},"r":{"troops/kwak-red-anim":"troops/kwak-blue-anim","troops/kwak-red":"troops/kwak-blue","troops/skully2-red-anim":"troops/skully2-blue-anim","troops/skully2-red":"troops/skully2-blue","troops/capn2-red-anim":"troops/capn2-blue-anim","troops/capn2-red":"troops/capn2-blue","troops/jumbo-red-anim":"troops/jumbo-blue-anim","troops/jumbo-red":"troops/jumbo-blue","troops/hook-red-anim":"troops/hook-blue-anim","troops/hook-red":"troops/hook-blue","troops/robot3-red-anim":"troops/robot3-blue-anim","troops/robot3-red":"troops/robot3-blue","troops/star-red-anim":"troops/star-blue-anim","troops/star-red":"troops/star-blue","troops/roxy-red-anim":"troops/roxy-blue-anim","troops/roxy-red":"troops/roxy-blue","troops/kwak-red-back-anim":"troops/kwak-blue-back-anim","troops/skully2-red-back-anim":"troops/skully2-blue-back-anim","troops/capn2-red-back-anim":"troops/capn2-blue-back-anim","troops/jumbo-red-back-anim":"troops/jumbo-blue-back-anim","troops/hook-red-back-anim":"troops/hook-blue-back-anim","troops/robot3-red-back-anim":"troops/robot3-blue-back-anim","troops/star-red-back-anim":"troops/star-blue-back-anim","troops/roxy-red-back-anim":"troops/roxy-blue-back-anim","cards/skull-red":"cards/skull-blue","cards/skull-red-toon2":"cards/skull-blue-toon2","cards/knight-red":"cards/knight-blue","cards/knight-red-toon2":"cards/knight-blue-toon2","cards/monkey-red":"cards/monkey-blue","cards/monkey-red-toon2":"cards/monkey-blue-toon2","cards/duck-red":"cards/duck-blue","cards/duck-red-toon2":"cards/duck-blue-toon2","cards/capn-red":"cards/capn-blue","cards/capn-red-toon2":"cards/capn-blue-toon2","cards/robot3-red":"cards/robot3-blue","cards/robot3-red-toon2":"cards/robot3-blue-toon2","cards/unicorn":"cards/unicorn-blue","cards/unicorn-toon2":"cards/unicorn-blue-toon2","ring-r":"ring-b","badge-r":"badge-b","boards/fort2d-b":"boards/fort2d-b","boards/fort2d-banners":"boards/fort2d-banners@r","boards/fort2d-dragon-r":"boards/fort2d-dragon-r","boards/winter2d-b":"boards/winter2d-b","boards/winter2d-b-top":"boards/winter2d-b-top","boards/winter2d-present-red":"boards/winter2d-present-blue","boards/winter2d-cabin-rf2":"boards/winter2d-cabin-bf2","boards/winter2d-cabin-bn2":"boards/winter2d-cabin-rn2","boards/stadium2d-b2":"boards/stadium2d-b2","boards/stadium2d-b-top":"boards/stadium2d-b-top","boards/stadium2d-r-flags2":"boards/stadium2d-r-flags2@r","boards/stadium2d-b-flags2":"boards/stadium2d-b-flags2@r","boards/stadium2d-r-crowd":"boards/stadium2d-r-crowd@r","boards/stadium2d-b-crowd":"boards/stadium2d-b-crowd@r","boards/stadium2d-ride-red":"boards/stadium2d-ride-red","boards/stadium2d-ride-red2":"boards/stadium2d-ride-red2","boards/stadium2d-catch2-red":"boards/stadium2d-catch2-red","boards/stadium2d-turn2-red":"boards/stadium2d-turn2-red","boards/attic2d-b2":"boards/attic2d-b2","boards/attic2d-crypt-bf":"boards/attic2d-crypt-bf","boards/attic2d-crypt-rn":"boards/attic2d-crypt-rn","boards/clouds2d-b-over":"boards/clouds2d-b-over","boards/clouds2d-b3":"boards/clouds2d-b3","boards/clouds2d-b-top":"boards/clouds2d-b-top","boards/clouds2d-bow-r":"boards/clouds2d-bow-b","boards/clouds2d-flags":"boards/clouds2d-flags@r","boards/lava2d-b-2":"boards/lava2d-b-2","boards/lava2d-w-far-r":"boards/lava2d-w-far-b","boards/lava2d-w-near-r":"boards/lava2d-w-near-b","boards/lava2d-w-fall1-r":"boards/lava2d-w-fall1-b","boards/lava2d-w-fall2-r":"boards/lava2d-w-fall2-b","boards/lava2d-w-fall3-r":"boards/lava2d-w-fall3-b","boards/lava2d-w-bits-r":"boards/lava2d-w-bits-b","boards/bay2d-b":"boards/bay2d-b","boards/bay2d-b-top":"boards/bay2d-b-top","boards/bay2d-r-afloat":"boards/bay2d-r-afloat@r","boards/bay2d-b-afloat":"boards/bay2d-b-afloat@r","boards/bay2d-r-turned":"boards/bay2d-r-turned@r","boards/bay2d-b-turned":"boards/bay2d-b-turned@r","boards/pool2d-b":"boards/pool2d-b","boards/pool2d-b-land":"boards/pool2d-b-land","boards/pool2d-w-rafts":"boards/pool2d-w-rafts@r","boards/rocket2d-b":"boards/rocket2d-b","boards/rocket2d-w-bits-r":"boards/rocket2d-w-bits-b","boards/rocket2d-w-ship-near-r":"boards/rocket2d-w-ship-near-b","boards/rocket2d-w-ship-far-r":"boards/rocket2d-w-ship-far-b","boards/rocket2d-w-clean-near-r":"boards/rocket2d-w-clean-near-b","boards/rocket2d-w-clean-far-r":"boards/rocket2d-w-clean-far-b","boards/rocket2d-w-hole-near-r":"boards/rocket2d-w-hole-near-b","boards/rocket2d-w-hole-far-r":"boards/rocket2d-w-hole-far-b","boards/trenches2d-b":"boards/trenches2d-b","boards/trenches2d-b-over":"boards/trenches2d-b-over","boards/trenches2d-b-top":"boards/trenches2d-b-top","boards/trenches2d-flags":"boards/trenches2d-flags@r","boards/trenches2d-w-back-r":"boards/trenches2d-w-back-b","boards/trenches2d-w-front-r":"boards/trenches2d-w-front-b","boards/trenches2d-w-roll-r":"boards/trenches2d-w-roll-b","boards/trenches2d-w-chute-r":"boards/trenches2d-w-chute-b","boards/trenches2d-w-heap-r":"boards/trenches2d-w-heap-b","boards/trenches2d-w-far-r":"boards/trenches2d-w-far-b","boards/trenches2d-w-near-r":"boards/trenches2d-w-near-b","boards/hills2d-b":"boards/hills2d-b","boards/hills2d-b-top":"boards/hills2d-b-top","boards/hills2d-flags":"boards/hills2d-flags@r","boards/hills2d-w-doors":"boards/hills2d-w-doors@r","boards/hills2d-w-dragon-r":"boards/hills2d-w-dragon-b"}};
++export const NEAR = {"boards/fort2d-r":[0.17,0.63875,0.65938,0.31812],"boards/fort2d-b":[0.16875,0.5825,0.69938,0.37938],"boards/winter2d-r":[0.03375,0.77,0.26375,0.20688],"boards/winter2d-b":[0.05625,0.77625,0.23938,0.19875],"boards/stadium2d-r2":[0.0,0.41375,1.0,0.58625],"boards/stadium2d-b2":[0.0,0.41375,1.0,0.58625],"boards/stadium2d-r-bot":[0.09875,0.0,0.74875,0.93558],"boards/stadium2d-b-bot":[0.09875,0.0,0.74875,0.93558],"boards/attic2d-r2":[0.07375,0.80875,0.16562,0.1575],"boards/attic2d-b2":[0.07625,0.85,0.18438,0.15],"boards/clouds2d-r3":[0.1025,0.5625,0.82625,0.36438],"boards/clouds2d-r-over":[0.1025,0.5625,0.82562,0.38812],"boards/clouds2d-b3":[0.0925,0.5625,0.8075,0.34812],"boards/clouds2d-b-over":[0.08125,0.5625,0.82188,0.36875],"boards/lava2d-r-2":[0.09875,0.84625,0.17875,0.15375],"boards/lava2d-b-2":[0.09875,0.84625,0.17875,0.15375],"boards/lava2d-r-bot":[0.15875,0.0,0.0525,0.06442],"boards/lava2d-b-bot":[0.15875,0.0,0.0525,0.06442],"boards/bay2d-r":[0.44875,0.6775,0.26125,0.2675],"boards/bay2d-b":[0.015,0.67125,0.96938,0.2825],"boards/pool2d-r":[0.162,0.88375,0.675,0.11625],"boards/pool2d-b":[0.162,0.88375,0.675,0.11625],"boards/pool2d-r-land":[0.16118,0.54307,0.73824,0.30987],"boards/pool2d-b-land":[0.16118,0.54307,0.73824,0.30987],"boards/rocket2d-r":[0.06625,0.7375,0.18312,0.20562],"boards/rocket2d-b":[0.06625,0.7375,0.18312,0.20562],"boards/trenches2d-r":[0.3875,0.76625,0.22625,0.19375],"boards/trenches2d-b":[0.3875,0.76625,0.22625,0.19375],"boards/trenches2d-r-over":[0.38375,0.77195,0.23188,0.20488],"boards/trenches2d-b-over":[0.38375,0.77195,0.23188,0.20488],"boards/hills2d-r":[0.46625,0.81125,0.13688,0.14812],"boards/hills2d-b":[0.46625,0.81125,0.13688,0.14812]};
+diff --git a/js/army.js b/js/army.js
+index 8eb303d..e632654 100644
+--- a/js/army.js
++++ b/js/army.js
+@@ -1,9 +1,12 @@
+-// A bot's army in the colour of its card. The game itself only knows Red and Blue; here the side a bot plays gets another
+-// colour to be shown in, and its own pictures (tools/render/armies.py). No army: Red and Blue as they are.
+-import { PICTURES } from './armies.js';
++// The colours of the two armies. The game itself only knows Red and Blue; here each side may be worn in another colour (a
++// bot's is that of its card, a player's the one they chose), with its own pictures (tools/render/armies.py). A side without
++// one looks as it always did.
++import { PICTURES, NEAR } from './armies.js';
+ 
+ // what is drawn in code: main, dark and light, as rgb for light and glows, a pale one, and pale enough to write with
+ export const COLOURS = {
++  red: { name: 'Red', main: '#e5484d', dark: '#9b1c22', light: '#ffb3b5', rgb: '255, 59, 66', pale: '255, 196, 190' },
++  blue: { name: 'Blue', main: '#3b7dd8', dark: '#173f7a', light: '#b6d4ff', rgb: '41, 150, 255', pale: '190, 232, 255' },
+   green: { name: 'Green', main: '#2fa53a', dark: '#12551b', light: '#9be69b', rgb: '62, 200, 74', pale: '205, 255, 205' },
+   purple: { name: 'Purple', main: '#8a3fe0', dark: '#43157c', light: '#cfa8ff', rgb: '164, 84, 255', pale: '232, 208, 255' },
+   gold: { name: 'Gold', pics: 'gold3', main: '#dca022', dark: '#6e4303', light: '#ffdc7a', rgb: '255, 190, 40', pale: '255, 240, 190' },
+@@ -11,33 +14,49 @@ export const COLOURS = {
+ };
+ // the bots' colours; one that is red or blue simply plays that side
+ export const ARMY = { coach: 'brown', easy: 'green', medium: 'blue', hard: 'red', expert: 'purple', master: 'gold' };
++const SIDES = ['red', 'blue'], other = (s) => (s === 'red' ? 'blue' : 'red');
+ 
+-let side = null, colour = null;
+-export function setArmy(s = null, c = null) { [side, colour] = COLOURS[c] ? [s, c] : [null, null]; }
+-export const tone = (s, own) => (s === side ? { ...own, ...COLOURS[colour] } : own);
++const worn = { red: null, blue: null };
++export function setArmies(c) { for (const s of SIDES) worn[s] = COLOURS[c?.[s]] && c[s] !== s ? c[s] : null; }
++export const tone = (s, own) => (worn[s] ? { ...own, ...COLOURS[worn[s]] } : own);
++
++// Red's and Blue's pictures of the same thing have one painted picture between them: worn by the other side, the original will do
++const pair = {}; for (const s of SIDES) for (const [n, f] of Object.entries(PICTURES[s[0]])) (pair[f] ||= {})[s] = n;
+ // (its cards and its pictures may be in different folders: gold cards are lighter than gold toys)
+-const at = (c, name) => `assets/armies/${/^(cards|wear)$/.test(name) ? c : c === 'gold' && /fort2d-(r|b|banners)/.test(name) ? 'gold4' : COLOURS[c].pics || c}/${name}.webp`, file = (name) => at(colour, name);
+-// The picture to show in place of this one (assets/….webp).
+-export function dressed(path) {
+-  const name = side && path && PICTURES[side[0]][path.slice(7, -5)];
+-  return name ? file(name) : path;
++const at = (c, name) => (/^(cards|wear)$/.test(name) && (c === 'red' || c === 'blue') ? `assets/ui/${name === 'cards' ? 'cards2' : name}-${c}.webp`
++  : pair[name]?.[c] ? `assets/${pair[name][c]}.webp`
++    : `assets/armies/${/^(cards|wear)$/.test(name) ? c : c === 'gold' && /fort2d-(r|b|banners)/.test(name) ? 'gold4' : COLOURS[c].pics || c}/${name}.webp`);
++// The picture to show in place of this one (assets/….webp). One with something of both sides in it needs to be told whose is wanted.
++export function dressed(path, side = null) {
++  if (!path || !(worn.red || worn.blue)) return path;
++  const name = path.slice(7, -5); if (side && !PICTURES[side[0]][name]) side = null;
++  const s = side || SIDES.find((x) => PICTURES[x[0]][name]), f = s && worn[s] && PICTURES[s[0]][name];
++  return f && (side || !PICTURES[other(s)[0]][name]) ? at(worn[s], f) : path;
+ }
+ // the same for every picture named in a piece of html
+-export const dressAll = (html) => (side ? html.replace(/assets\/[\w/-]+\.webp/g, dressed) : html);
+-// the game's own element says which side it is and holds what the style sheet needs
+-export function wearArmy(el) {
+-  if (!side) return;
+-  const url = (p) => `url(${new URL(p, document.baseURI).href})`, C = COLOURS[colour], S = el.style;
+-  el.dataset.army = side;
+-  for (const [k, v] of Object.entries({ sheet: url(file('cards')), wear: url(file('wear')), ride: url(dressed(`assets/boards/stadium2d-ride-${side}.webp`)), ride2: url(dressed(`assets/boards/stadium2d-ride-${side}2.webp`)), banners: url(dressed('assets/boards/fort2d-banners.webp')), main: C.main, dark: C.dark, light: C.light, rgb: C.rgb, pale: C.pale })) S.setProperty(`--army-${k}`, v);
++export const dressAll = (html) => (worn.red || worn.blue ? html.replace(/assets\/[\w/-]+\.webp/g, (p) => dressed(p)) : html);
++// The near base on a board (its picture has the name of the side whose end it is seen from) in its colour, to lay over it:
++// [picture, x, y, width, height], as parts of the board; null when it looks as it is.
++export function nearBase(path) {
++  const name = path.slice(7, -5), box = NEAR[name], s = /2d-r/.test(name) ? 'red' : 'blue';
++  return box && worn[s] ? [at(worn[s], `${name}-near`), ...box] : null;
++}
++// the game's own element holds what the style sheet needs of each side
++export function wearArmies(el) {
++  const url = (p) => `url(${new URL(p, document.baseURI).href})`;
++  for (const s of SIDES) {
++    if (!worn[s]) continue;
++    const c = worn[s], C = COLOURS[c]; el.dataset[s] = c;
++    for (const [k, v] of Object.entries({ sheet: url(at(c, 'cards')), wear: url(at(c, 'wear')), ride: url(dressed(`assets/boards/stadium2d-ride-${s}.webp`)), ride2: url(dressed(`assets/boards/stadium2d-ride-${s}2.webp`)), main: C.main, dark: C.dark, light: C.light, rgb: C.rgb, pale: C.pale })) el.style.setProperty(`--${s}-${k}`, v);
++  }
+ }
+-// What every map needs of a new army, its cards and toys, fetched one by one as soon as its card is tapped; another card tapped, and the rest is left.
+-const TOYS = Object.entries(PICTURES.b).filter(([k]) => /^troops\/.*-anim$/.test(k)).map(([, v]) => v);
+-let calling = null;
+-export async function callArmy(c) {
+-  calling = c; if (!COLOURS[c]) return;
+-  for (const n of ['cards', 'wear', 'ring-b', 'badge-b', ...TOYS]) {
+-    if (calling !== c) return;
++// What every map needs of an army, its cards and toys, fetched one by one as soon as its card is tapped; another card tapped,
++// and the rest is left. Your own are seen from behind.
++const TOYS = Object.keys(PICTURES.b).filter((k) => /^troops\/.*-anim$/.test(k)), calling = {};
++export async function callArmy(c, mine = false) {
++  calling[mine] = c; if (!COLOURS[c]) return;
++  for (const n of ['cards', 'wear', 'ring-b', 'badge-b', ...TOYS.filter((k) => k.includes('-back-') === mine)]) {
++    if (calling[mine] !== c) return;
+     try { await (await fetch(at(c, n))).blob(); } catch { return; }
+   }
+ }
+diff --git a/js/board.js b/js/board.js
+index e27a6dd..e5b5abb 100644
+--- a/js/board.js
++++ b/js/board.js
+@@ -2,7 +2,7 @@
+ //  - static: terrain art (textures, paths, bases, H.Q.) — rendered once per map/orientation
+ //  - dynamic: medals, troops, highlights and tap targets — re-rendered every update
+ import { LOOKS, slot } from './looks.js';
+-import { dressed, tone } from './army.js';
++import { dressed, nearBase, tone } from './army.js';
+ import { TEAM, TROOPS, troopSpriteSVG, src, DUCK_PATH, cardArtInfo, effectIconInner, piece } from './troops.js';
+ import { topOf, ownerOf, typeOf } from './engine.js';
+ import { C, P } from './paint.js';
+@@ -84,15 +84,21 @@ const deco = (m, flip) => (DECO[m.id]?.[flip ? 'b' : 'r'] || []).map(([n, ...at]
+ const grounds = {};
+ export function groundReady(m, flip) {
+   const base = `assets/boards/${m.id}-${flip ? 'b' : 'r'}`;
+-  const key = dressed(`${base}${m.art || ''}.webp`);
+-  return grounds[key] ||= Promise.all([`${base}${m.art || ''}`, `${base}-bot`, `${base}-top`, ...deco(m, flip).map((d) => d[0])].map((n) => {
+-    const im = new Image(); im.fetchPriority = 'high'; im.src = dressed(`${n}.webp`); return im.decode().then(() => im, () => { delete grounds[key]; }); }));
++  const near = [m.art || '', '-over', '-land', '-bot'].map((x) => nearBase(`${base}${x}.webp`)?.[0]).filter(Boolean), key = [dressed(`${base}${m.art || ''}.webp`), ...near].join();
++  return grounds[key] ||= Promise.all([`${base}${m.art || ''}`, `${base}-bot`, `${base}-top`, ...deco(m, flip).map((d) => d[0])].map((n) => dressed(`${n}.webp`)).concat(near).map((src) => {
++    const im = new Image(); im.fetchPriority = 'high'; im.src = src; return im.decode().then(() => im, () => { delete grounds[key]; }); }));
+ }
+ 
++// The base at your own end in another colour, laid over a cut-out of the board; `box` puts its parts of the picture into words.
++const ofAll = (x, y, w, h) => `left:${pc100(x * W)};top:${pc100(y * W)};width:${pc100(w * W)};height:${pc100(h * W)}`;
++const ownBase = (pic, box) => { const q = nearBase(pic); return q ? `<div class="own-base" style="${box(...q.slice(1))};background-image:url(${q[0]})"></div>` : ''; };
++
+ // A round piece of the painted ground, soft at its edge, to lay over the same spot and shake.
+ export function groundPatch(m, flip, x, y, r) {
+-  const wf = WIDE[m.id] || 1, pc = (v) => `${(v * 100).toFixed(3)}%`, d = 2 * r, w = W * wf, left = x - r + W * (wf - 1) / 2;
+-  return `<i style="left:${pc((x - r) / W)};top:${pc((y - r) / H)};width:${pc(d / W)};height:${pc(d / H)};background:url(${dressed(`assets/boards/${m.id}-${flip ? 'b' : 'r'}${m.art || ''}.webp`)}) ${pc(left / (w - d))} ${pc((y - r) / (H - d))} / ${pc(w / d)} ${pc(H / d)} no-repeat"></i>`;
++  const wf = WIDE[m.id] || 1, pc = (v) => `${(v * 100).toFixed(3)}%`, d = 2 * r, w = W * wf, left = x - r + W * (wf - 1) / 2, src = `assets/boards/${m.id}-${flip ? 'b' : 'r'}${m.art || ''}.webp`;
++  // (a base at your own end in another colour lies over the ground)
++  const near = nearBase(src), [n, X, Y, NW, NH] = near || [], over = near ? `url(${n}) ${pc((left - X * w) / (NW * w - d))} ${pc((y - r - Y * H) / (NH * H - d))} / ${pc(NW * w / d)} ${pc(NH * H / d)} no-repeat, ` : '';
++  return `<i style="left:${pc((x - r) / W)};top:${pc((y - r) / H)};width:${pc(d / W)};height:${pc(d / H)};background:${over}url(${dressed(src)}) ${pc(left / (w - d))} ${pc((y - r) / (H - d))} / ${pc(w / d)} ${pc(H / d)} no-repeat"></i>`;
+ }
+ 
+ export function renderStatic(m, { flip = false } = {}) {
+@@ -102,11 +108,12 @@ export function renderStatic(m, { flip = false } = {}) {
+   // some maps are rendered wider than square (same camera) so their scenery fills wide screens
+   const wf = WIDE[m.id] || 1;
+   out += `<image href="${src}" x="${(-W * (wf - 1)) / 2}" y="0" width="${W * wf}" height="${H}" preserveAspectRatio="none"/>`;
++  const wide = W * wf, own = (pic, y, h) => { const q = nearBase(pic); return q ? `<image href="${q[0]}" x="${q[1] * wide - W * (wf - 1) / 2}" y="${y + q[2] * h}" width="${q[3] * wide}" height="${q[4] * h}" preserveAspectRatio="none"/>` : ''; };
+   // the ground carries on past the image: behind the chest below, behind the HUD above (overflow is visible)
+   const strip = (side, y) => `<image href="${base}-${side}.webp" x="${(-W * (wf - 1)) / 2}" y="${y}" width="${W * wf}" height="${EXT[side] + EXT.lap}" preserveAspectRatio="none"/>`;
+   // each strip is followed by a flipped copy of itself, for screens that show even more ground
+   const bot = strip('bot', H - EXT.lap), top = strip('top', -EXT.top);
+-  out += `<g transform="translate(0 ${2 * (H + EXT.bot)}) scale(1 -1)">${bot}</g>${bot}<g transform="translate(0 ${-2 * EXT.top}) scale(1 -1)">${top}</g>${top}`;
++  out += `<g transform="translate(0 ${2 * (H + EXT.bot)}) scale(1 -1)">${bot}</g>${bot}${own(`${base}-bot.webp`, H - EXT.lap, EXT.bot + EXT.lap)}${own(src, 0, H)}<g transform="translate(0 ${-2 * EXT.top}) scale(1 -1)">${top}</g>${top}`;
+   for (const [src2, x, y, w, h] of deco(m, flip)) out += `<image href="${src2}.webp" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+   if (!m.painted) for (const id in m.nodes) out += signs(m.nodes[id], L.nodes[id]);
+   return out + '</svg>';
+@@ -173,7 +180,7 @@ export function renderShire(m, flip) {
+     <div style="${inF(84, 144, 192, 54)}"><em class="pool" style="width:${p(520, 192)};background-image:${img('ripple')};background-size:50% 100%"></em></div><img ${SHOWN} src="assets/boards/hills2d-falls.webp" alt="">
+     <s style="${inF(98, 124, 52, 34)}"></s><s style="${inF(132, 128, 56, 36)};animation-delay:-1.1s"></s><s style="${inF(158, 122, 46, 32)};animation-delay:-2s"></s>
+     <div class="slant" style="${inF(208.5, 54, 100, 100)}"><u class="wheel" style="${bit(0, 0, 100, 100)}"></u></div><u style="${inF(200, 15, 110, 145)};${bit(104, 0, 110, 145)}"></u></div>`;
+-  const flag = (x, y, far) => `<div class="banner" style="${box(x - 3, y - 23, 66, 50)}"><u style="top:${!!far !== !!flip ? -100 : 0}%;background-image:${img('flags')}"></u></div>`;
++  const flag = (x, y, far) => `<div class="banner" style="${box(x - 3, y - 23, 66, 50)}"><u style="top:${!!far !== !!flip ? -100 : 0}%;background-image:url(${dressed('assets/boards/hills2d-flags.webp', !!far !== !!flip ? 'blue' : 'red')})"></u></div>`;
+   const flags = `<u style="${box(890, 1296, 80, 56)};${bit(218, 0, 80, 56)}"></u><u style="${box(840, -36, 80, 60)};${bit(302, 0, 80, 60)}"></u>${flag(902, 1323, 0)}${flag(850, -7, 1)}`;
+   const flies = FLIGHT.map(([x, y, sec], i) => `<div class="fly f${i}" style="${box(x - 22, y - 22, 44, 44)};animation-duration:${sec}s;animation-delay:${-i * 9}s">${['', 'l'].map((c) => `<u class="${c}" style="${bit(218 + 30 * i, 64, 26, 44)}"></u>`).join('')}</div>`).join('');
+   return `<div class="flow cosy shire" aria-hidden="true">${falls}${flags}${lampLight(LAMPS)}<div class="haze">${chimney(753, 14, .55, 6)}${chimney(752, 1309, .85, 8)}</div>${flies}</div>`;
+@@ -202,13 +209,14 @@ export function renderYard(m, flip) {
+ export function renderPitch(m, flip) {
+   if (m.id !== 'stadium2d') return '';
+   const v = flip ? 'b' : 'r', p = (a, b) => `${+(a / (b || 1) * 100).toFixed(3)}%`, box = (x, y, w, h) => `left:${p(x, W)};top:${p(y, W)};width:${p(w, W)};height:${p(h, W)}`;
+-  const bit = (name, [SW, SH], x, y, w, h) => `background-image:url(assets/boards/stadium2d-${name}.webp);background-position:${p(x, SW - w)} ${p(y, SH - h)};background-size:${p(SW, w)} ${p(SH, h)}`, BITS = [600, 200];
++  const whose = (y) => (y < 668) !== !!flip ? 'blue' : 'red'; // the stands' far half and the near one
++  const bit = (name, [SW, SH], x, y, w, h, at) => `background-image:url(${dressed(`assets/boards/stadium2d-${name}.webp`, at === undefined ? null : whose(at))});background-position:${p(x, SW - w)} ${p(y, SH - h)};background-size:${p(SW, w)} ${p(SH, h)}`, BITS = [600, 200];
+   const F = PITCH.flags, C = PITCH.crowd;
+-  const flags = F.at.map(([x, y, w, h, u, t, hang], i) => `<div class="cloth" style="${box(x, y, w, h)}"><u class="${hang ? 'hang' : ''}" style="${bit(`${v}-flags2`, F.sheet, u, t, w * 16, h)};animation-delay:${-(i * .37).toFixed(2)}s"></u></div>`).join('');
++  const flags = F.at.map(([x, y, w, h, u, t, hang], i) => `<div class="cloth" style="${box(x, y, w, h)}"><u class="${hang ? 'hang' : ''}" style="${bit(`${v}-flags2`, F.sheet, u, t, w * 16, h, y + h / 2)};animation-delay:${-(i * .37).toFixed(2)}s"></u></div>`).join('');
+   const wave = 2 + Math.random() * 18, shine = Math.random() * 12; // at another moment each time the board opens
+   // the wave starts on the left and goes round; nearer fans hop higher
+   const crowd = C.at.map((chunk, i) => { const [x, y, w, h] = chunk[0], cx = x + w / 2, cy = y + h / 2, turn = (Math.atan2(cy - 800, cx - 800) / Math.PI + 1) / 2, k = cy > 900 ? 1 : cy > 400 ? .8 : .55;
+-    return `<div class="fans" style="animation-delay:${(turn * 5 - 46 + wave).toFixed(2)}s;--h:${(-4.4 * k / 16).toFixed(3)}%">${chunk.map(([x, y, w, h, u, t], j) => `<u style="${box(x, y, w, h)};${bit(`${v}-crowd`, C.sheet, u, t, w, h)};--h:${(-3.4 * k / h * 100).toFixed(1)}%;animation-delay:${-((i * 5.3 + j * 8.7 + wave) % 17).toFixed(2)}s"></u>`).join('')}</div>`; }).join('');
++    return `<div class="fans" style="animation-delay:${(turn * 5 - 46 + wave).toFixed(2)}s;--h:${(-4.4 * k / 16).toFixed(3)}%">${chunk.map(([x, y, w, h, u, t], j) => `<u style="${box(x, y, w, h)};${bit(`${v}-crowd`, C.sheet, u, t, w, h, y + h / 2)};--h:${(-3.4 * k / h * 100).toFixed(1)}%;animation-delay:${-((i * 5.3 + j * 8.7 + wave) % 17).toFixed(2)}s"></u>`).join('')}</div>`; }).join('');
+   const wings = PITCH.wings.map(([x, y, w, h, u, ox, oy], i) => `<u style="${box(x, y, w, h)};${bit('bits', BITS, u, 0, w, h)}"></u><u class="wing" style="${box(x, y, w, h)};${bit('bits', BITS, u, 100, w, h)};transform-origin:${ox}% ${oy}%;--a:${i % 2 ? 1 : -1};animation-delay:${i > 1 ? -9 : 0}s"></u>`).join('');
+   const hoops = PITCH.hoops.map(([x, y, w, h], i) => `<div class="hoop" style="${box(x - w / 2 / .82, y - h / 2 / .82, w / .82, h / .82)}"><u style="${bit('bits', BITS, 450, 100, 100, 100)};animation-delay:${(i * 1.5 + (i > 2 ? 9 : 2) + shine).toFixed(1)}s"></u></div>`).join('');
+   const snitch = `<div class="snitch" style="${box(0, 0, 112, 80)}"><s></s><div class="buzz">${['l', 'r'].map((c) => `<u class="${c}" style="${bit('bits', BITS, 300, 100, 53, 80)}"></u>`).join('')}<u class="ball" style="${bit('bits', BITS, 400, 0, 44, 44)}"></u></div></div>`;
+@@ -238,7 +246,7 @@ export function renderCity(m, flip) {
+     return `<div class="fall" style="${box(cx - bw / 2, Y(y), bw, bh * 1.12)}">${[0, 1, 2].map((k) => `<u style="background-position:${(i + k) % 2 * 20}% 0;${when(t, k / 3)}"></u>`).join('')}</div>${[0, 1].map((k) => `<u class="mist" style="${box(cx - bw * 1.1 + (k - .5) * bw * .7, Y(y) + bh * .84, bw * 2.2, bw * 1.7)};${when(6.4, k / 2 + i * .23)}"></u>`).join('')}`; }).join('');
+   const flags = CITY.poles.map(([x, y], i) => `<div class="cloth" style="${box(X(x) - (flip ? 70.2 : 0), Y(y) - 29, 70.2, 58)}"><u style="top:${flip ? -100 : 0}%;animation-delay:${-i * .62}s"></u></div>`).join('');
+   const badges = `<svg viewBox="0 0 ${W} ${W}" style="${box(0, 0, W, W)}">${Object.keys(m.nodes).map((id) => signs(m.nodes[id], lay(m, flip).nodes[id])).join('')}</svg>`;
+-  return `<div class="flow city${flip ? ' back' : ''}" aria-hidden="true"><div class="sky" style="top:${p(T, W)};height:${p(H, W)};--light:${url('light')};--bits:${url('bits')};--puffs:${url('puffs')};--flags:${url('flags')}">${light}${stars}${clouds}<img ${SHOWN} src="assets/boards/clouds2d-${flip ? 'b' : 'r'}-over.webp" alt="" style="${box(0, 0, W, W)}">${falls}${flags}${badges}</div><div class="beams"></div></div>`;
++  return `<div class="flow city${flip ? ' back' : ''}" aria-hidden="true"><div class="sky" style="top:${p(T, W)};height:${p(H, W)};--light:${url('light')};--bits:${url('bits')};--puffs:${url('puffs')};--flags:url(${new URL(dressed('assets/boards/clouds2d-flags.webp', flip ? 'blue' : 'red'), document.baseURI).href})">${light}${stars}${clouds}<img ${SHOWN} src="assets/boards/clouds2d-${flip ? 'b' : 'r'}-over.webp" alt="" style="${box(0, 0, W, W)}">${ownBase(`assets/boards/clouds2d-${flip ? 'b' : 'r'}-over.webp`, (x, y, w, h) => box(x * W, y * W, w * W, h * W))}${falls}${flags}${badges}</div><div class="beams"></div></div>`;
+ }
+ // A temple that gives its extra Troop: the doorway flares and a beam of light rises from it, behind the toy.
+ export function templeBeam(m, flip, node) {
+@@ -273,9 +281,9 @@ export function renderSea(m, flip) {
+   const net = (k) => `<em class="net${k}" style="width:${by(w, W)};height:${by(h, Q.h)};--x:${by(-Q.tile, w)};--y:${by(-Q.tile, h)};background-image:url(${img('web')});background-size:${by(Q.tile, w)} ${by(Q.tile, h)}"></em>`;
+   const pic = (n, c = '') => `<img class="${c}" src="${img(`${v}-${n}`)}" alt="">`;
+   // boats and buoys bob on their own, cut from one sheet; those with foam or a bridge in front of them lie beneath the land
+-  const { sheet: [sw, sh], at } = Q[`${v}Afloat`], sprite = `${img(`${v}-afloat`)}`;
+-  const bob = (top) => at.map(([over, boat, x, y, bw, bh, sx, sy, foot], i) => over !== top ? '' : `<u class="${boat ? 'boat' : 'buoy'}" style="left:${by(x, W)};top:${by(y - Q.y, Q.h)};width:${by(bw, W)};height:${by(bh, Q.h)};background:url(${sprite}) ${by(sx, sw - bw)} ${by(sy, sh - bh)} / ${by(sw, bw)} ${by(sh, bh)};transform-origin:50% ${foot - (boat ? 12 : 6)}%;animation-duration:${(boat ? 7 : 4.6) + i * .37}s;animation-delay:${-i * 1.9}s"></u>`).join('');
+-  const ready = `onload="const s=new Image;s.src='${sprite}';Promise.all([this.decode().catch(()=>{}),s.decode()]).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
++  const { sheet: [sw, sh], at } = Q[`${v}Afloat`], sprite = img(`${v}-afloat`), whose = (y) => dressed(sprite, (y < 700) !== !!flip ? 'blue' : 'red');
++  const bob = (top) => at.map(([over, boat, x, y, bw, bh, sx, sy, foot], i) => over !== top ? '' : `<u class="${boat ? 'boat' : 'buoy'}" style="left:${by(x, W)};top:${by(y - Q.y, Q.h)};width:${by(bw, W)};height:${by(bh, Q.h)};background:url(${whose(boat ? y : 1000)}) ${by(sx, sw - bw)} ${by(sy, sh - bh)} / ${by(sw, bw)} ${by(sh, bh)};transform-origin:50% ${foot - (boat ? 12 : 6)}%;animation-duration:${(boat ? 7 : 4.6) + i * .37}s;animation-delay:${-i * 1.9}s"></u>`).join('');
++  const ready = `onload="Promise.all([this.decode().catch(()=>{}),...[${[...new Set([whose(0), whose(1000)])].map((x) => `'${x}'`)}].map((n)=>{const s=new Image;s.src=n;return s.decode()})]).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
+   return `<div class="flow" aria-hidden="true"><div class="river sea" style="left:0;top:${by(Q.y, W)};width:100%;height:${by(Q.h, W)};background:linear-gradient(${Q[v]})">${net(1)}${net(2)}${pic('lap1', 'lap')}${pic('lap2', 'lap l2')}${bob(0)}<img ${ready} src="${img(`${v}-land`)}" alt="">${bob(1)}</div></div>`;
+ }
+ 
+@@ -295,7 +303,7 @@ export function renderPool(m, flip) {
+   const puffs = [[2, 40, 15, 0], [5, 52, 9, -1.1], [1, 47, 11, -2.1], [6, 36, 8, -3], [3, 56, 12, -3.7]].map(([x, y, s, d]) => `<i style="left:${x}%;top:${y}%;width:${s * .9}%;height:${s}%;animation-delay:${d}s"></i>`).join('');
+   const dive = [[800, 'go'], [428, 'back']].map(([y, c]) => `<div class="dive ${c}" style="${box(-60, y, 380, 340)}">${puffs}<u><q style="background-image:url(${img('deep')})"></q></u></div>`).join('');
+   const ready = `onload="const l=(n)=>{const s=new Image;s.src='assets/boards/pool2d-'+n+'.webp';return s.decode()};Promise.all([this.decode().catch(()=>{}),l('float'),l('deep'),l('jet'),l('water')]).then(()=>this.parentNode.classList.add('on'),()=>{})"`;
+-  return `<div class="flow" aria-hidden="true"><div class="river sea wet" style="left:${by(x0, W)};top:${by(y0, W)};width:${by(w, W)};height:${by(h, W)};background:url(${img('water')}) 0 0 / 100% 100%">${dive}${net(1)}${net(2)}${jets}<img ${ready} src="${img(`${flip ? 'b' : 'r'}-land`)}" alt="">${parts('ball').map(float).join('')}${parts('duck').map(float).join('')}${parts('palm0').map(palm).join('')}${parts('palm1').map(palm).join('')}</div></div>`;
++  return `<div class="flow" aria-hidden="true"><div class="river sea wet" style="left:${by(x0, W)};top:${by(y0, W)};width:${by(w, W)};height:${by(h, W)};background:url(${img('water')}) 0 0 / 100% 100%">${dive}${net(1)}${net(2)}${jets}<img ${ready} src="${img(`${flip ? 'b' : 'r'}-land`)}" alt="">${ownBase(img(`${flip ? 'b' : 'r'}-land`), ofAll)}${parts('ball').map(float).join('')}${parts('duck').map(float).join('')}${parts('palm0').map(palm).join('')}${parts('palm1').map(palm).join('')}</div></div>`;
+ }
+ 
+ // The Volcanic Jungle (tools/render/lavaflow2d.py): two nets of bright veins creep across each other over the lava, bubbles swell
+@@ -341,9 +349,9 @@ export function renderWind(m, flip) {
+   const [sw, sh] = PLANTS.sheet, cut = (x, y, w, h, X, Y) => `${box(x, y, w, h)};background:url(${img('plants')}) ${pc(X, sw - w)} ${pc(Y, sh - h)} / ${pc(sw, w)} ${pc(sh, h)}`;
+   const veils = VEILS.map(([n, y, k, sec, at]) => `<u class="veil" style="${box(0, y, 1000 * k, 300 * k)};background-image:url(${img(`dust${n}`)});animation-duration:${sec}s;animation-delay:${-at}s"></u>`).join('');
+   const plants = PLANTS.at.map(([x, y, w, h, X, Y]) => `<u class="bare" style="${cut(x, y, w, h, X, Y)}"></u>`).join('') + PLANTS.at.map(([x, y, w, h, , , X, Y], i) => `<u class="plant" style="${cut(x, y, w, h, X, Y)};animation-duration:${5.2 + i % 4 * .7}s;animation-delay:${-i * 1.7}s"></u>`).join('');
+-  const flags = tips.map(([x, y, k, far], i) => `<div class="pennant" style="${box(x - 11 * k, y - 94 * k, 110 * k, 100 * k)}"><u style="top:${!!far !== !!flip ? -100 : 0}%;background-image:url(${img('flags')});animation-delay:${-i * .41}s"></u></div>`).join('');
++  const flags = tips.map(([x, y, k, far], i) => `<div class="pennant" style="${box(x - 11 * k, y - 94 * k, 110 * k, 100 * k)}"><u style="top:${!!far !== !!flip ? -100 : 0}%;background-image:url(${dressed(img('flags'), !!far !== !!flip ? 'blue' : 'red')});animation-delay:${-i * .41}s"></u></div>`).join('');
+   const weed = `<div class="weed" style="${box(0, 700, 92, 92)}"><u class="puff" style="background-image:url(${img('puff')})"></u><b><u style="background-image:url(${img('weed')})"></u></b></div>`;
+-  return `<div class="flow" aria-hidden="true"><div class="wind${flip ? ' back' : ''}" style="left:0;top:${pc(T, W)};width:100%;height:${pc(H, W)}">${plants}<div class="gust">${veils}</div>${flags}<img src="${img(`${flip ? 'b' : 'r'}-over`)}" alt="" style="top:${pc(-40 - T, H)};height:${pc(1640, H)}"><div class="gust">${weed}</div></div></div>`;
++  return `<div class="flow" aria-hidden="true"><div class="wind${flip ? ' back' : ''}" style="left:0;top:${pc(T, W)};width:100%;height:${pc(H, W)}">${plants}<div class="gust">${veils}</div>${flags}<img src="${img(`${flip ? 'b' : 'r'}-over`)}" alt="" style="top:${pc(-40 - T, H)};height:${pc(1640, H)}">${ownBase(img(`${flip ? 'b' : 'r'}-over`), (x, y, w, h) => box(x * W, y * 1640 - 40, w * W, h * 1640))}<div class="gust">${weed}</div></div></div>`;
+ }
+ 
+ // ---- discarded cards: the hand card on its piece of worn board (.cboard), redrawn in plain SVG (same geometry as the hand card's CSS, laid out in a
+diff --git a/js/game.js b/js/game.js
+index 9c68c60..6d053b5 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -6,7 +6,7 @@ import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, render
+ import { playShow } from './show.js';
+ import { lastTurn } from './replay.js';
+ import { between, change, calm, throwCard, throwFoe } from './moves.js';
+-import { setArmy, wearArmy, dressed, dressAll, tone } from './army.js';
++import { setArmies, wearArmies, dressed, dressAll, tone } from './army.js';
+ import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
+ import { patch } from './morph.js';
+ import { abilityName, mysteryText } from './abilities.js';
+@@ -58,9 +58,9 @@ export class GameView {
+     this.recent = new Set();
+     this.recap = null;
+     this.busy = false;
+-    setArmy(opts.army && E.other(opts.myColor), opts.army); // (a bot's side in the colour of its card)
++    setArmies(opts.colours); // { red, blue }: what each side is shown in
+     this.root.innerHTML = this.shell();
+-    wearArmy(this.$('.game'));
++    wearArmies(this.$('.game'));
+     this.bind();
+     // a picture that failed to arrive (weak signal) is asked for again a few times
+     this.$('.game').addEventListener('error', ({ target: im }) => {
+diff --git a/js/link.js b/js/link.js
+index ad8478c..14a5349 100644
+--- a/js/link.js
++++ b/js/link.js
+@@ -8,6 +8,7 @@ const COLORS = ['red', 'blue'], IDS = COLORS.flatMap((c) => [0, 1, 2, 3, 4, 5, 6
+ // These lists are part of links already sent: only ever add to the end.
+ const PHASES = ['action', 'over'], REASONS = [null, 'hq', 'medals', 'stuck', 'resign'];
+ const KINDS = ['start', 'end', 'win', 'place', 'draw', 'skip', 'region', 'smash', 'steal', 'retreat', 'push', 'revive', 'pick', 'snipe', 'mystery', 'jam', 'jammed'];
++const WORN = [null, 'red', 'blue', 'green', 'purple', 'gold', 'brown'];
+ const WORDS = [null, 'draw', 'push', 'revive', 'retreat', 'mystery', 'snipe', 'pick', 'jam', 'hq', 'medals', 'stuck', 'resign', 0, 1, 2, 3, 4, 5, 6, 7];
+ 
+ // `io(value, size)` writes a whole number below `size`, or reads the next one: the same description of a game does both.
+@@ -44,6 +45,8 @@ function game(io, e) {
+     out.w = pair((c) => io(e?.w[c], 4096));
+     if (io(+!!e?.w.last, 2)) out.w.last = [word(io, e?.w.last[0], SMALL), color(io, e?.w.last[1])];
+   }
++  // the armies' colours, each a player's choice or none yet: written last, so that an older version of the game reads all but these
++  if (e ? e.c : io.more()) out.c = pair((c) => one(io, WORN, e?.c[c] ?? null));
+   return out;
+ }
+ 
+@@ -78,7 +81,7 @@ export function unpack(code) {
+   const len = DIGITS.indexOf(code[1]) * 62 + DIGITS.indexOf(code[2]), body = code.slice(5, 5 + len);
+   if (code[0] !== 'T' || body.length !== len || check(body) !== code.slice(3, 5)) throw new Error('cut link');
+   let n = 0n; for (const c of [...body].reverse()) n = n * 62n + BigInt(DIGITS.indexOf(c));
+-  return game((_, size) => { const v = n % BigInt(size); n /= BigInt(size); return Number(v); });
++  return game(Object.assign((_, size) => { const v = n % BigInt(size); n /= BigInt(size); return Number(v); }, { more: () => n > 1n }));
+ }
+ 
+ // For a phone that still has an older version of the app saved: the pages links go to (see tools/pages.py) are new to it,
+diff --git a/js/msg.js b/js/msg.js
+index e7aa4aa..020b607 100644
+--- a/js/msg.js
++++ b/js/msg.js
+@@ -42,7 +42,7 @@ function slim(state) {
+ // The data is packed small (js/link.js). A game that does not fit that is sent in full, letters and digits only:
+ // "9", its length (three base-36 digits), then the data with - _ Q written as Q0 Q1 Q2.
+ export async function linkFor(game, fromColor, page = 'turn.html') {
+-  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: game.state, w: linkTally(game) };
++  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: game.state, w: linkTally(game), ...(game.colours ? { c: { red: null, blue: null, ...game.colours } } : {}) };
+   const to = new URL(`./${page}`, location.href.split(/[?#]/)[0]), small = pack(env);
+   if (small) return `${to}#${small}`;
+   const data = (await encode({ ...env, s: slim(game.state) })).replace(/[-_Q]/g, (c) => `Q${'-_Q'.indexOf(c)}`);
+diff --git a/js/review.js b/js/review.js
+index d0d3856..2873817 100644
+--- a/js/review.js
++++ b/js/review.js
+@@ -36,7 +36,7 @@ function weighAll(steps, tell) {
+ 
+ export function openReview(root, g, { save, close }) {
+   const human = g.human, bot = E.other(human), turns = turnsOf(g.start, g.acts), steps = turns.flatMap((t) => t.steps);
+-  const view = new GameView(root, { state: g.state, names: g.names, mode: 'bot', face: g.face, army: ARMY[g.level], myColor: human }), $ = (q) => root.querySelector(q);
++  const view = new GameView(root, { state: g.state, names: g.names, mode: 'bot', face: g.face, colours: g.colours || { [bot]: ARMY[g.level] }, myColor: human }), $ = (q) => root.querySelector(q);
+   let at = 0, run = 0, better = false, job = null, only = false, graded = false; // only: from one of your mistakes to the next
+   view.dismissedOver = true; view.shown = g.start; let marks = []; view.highlights = () => marks;
+   $('.game').classList.add('reviewing');
+diff --git a/js/troops.js b/js/troops.js
+index b2936b0..1c61e45 100644
+--- a/js/troops.js
++++ b/js/troops.js
+@@ -43,7 +43,7 @@ export const TROOPS = Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((t) => [t,
+ export const src = (type, color) => dressed(`assets/troops/${fileFor(type)}-${color}.webp`);
+ export const sheetSrc = (type, color) => dressed(`assets/troops/${fileFor(type)}-${color}-anim.webp`);
+ // Same toy seen from behind: used for the viewer's own pieces on the board (they face the opponent).
+-export const backSheetSrc = (type, color) => `assets/troops/${fileFor(type)}-${color}-back-anim.webp`;
++export const backSheetSrc = (type, color) => dressed(`assets/troops/${fileFor(type)}-${color}-back-anim.webp`);
+ export const lookSrc = (look, color, anim = false) => `assets/troops/${LOOKS[look].file}-${color}${anim ? '-anim.webp' : '.webp'}`;
+ export const FRAMES = 20, LOOP_S = 1.6, FRAME_PX = 384;
+ // Phase offset tied to a shared clock, so a redraw continues the loop instead of restarting it.
+diff --git a/js/win.js b/js/win.js
+index eeeced3..a3f7aba 100644
+--- a/js/win.js
++++ b/js/win.js
+@@ -19,11 +19,11 @@ const ART = { clouds2d: ['clouds2d-bits', 'clouds2d-bow-r', 'clouds2d-bow-b'], f
+   lava2d: ['far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`, `bare-${n}`]).concat(['r', 'b'].flatMap((v) => [`fall1-${v}`, `fall2-${v}`, `fall3-${v}`, `bits-${v}`]), 'erupt', 'rim', 'drops', 'boulders', 'splash', 'smoke', 'pool', 'lip').map((n) => `lava2d-w-${n}`).concat('clouds2d-bits'),
+   hills2d: ['dab', 'cart', 'wheel', 'rockets', 'dragon-r', 'dragon-b', 'doors', 'hide-far', 'hide-near'].map((n) => `hills2d-w-${n}`),
+   rocket2d: ['beam', 'flash', 'ball', 'burnout', 'flames', 'smoke', 'turn', 'glow-near', 'glow-far'].concat(...['r', 'b'].map((v) => ['bits', 'ship-near', 'ship-far', 'clean-near', 'clean-far', 'hole-near', 'hole-far'].map((n) => `${n}-${v}`))).map((n) => `rocket2d-w-${n}`) };
+-const url = (name) => new URL(dressed(`assets/boards/${name}.webp`), document.baseURI).href;
++const url = (name, side) => new URL(dressed(`assets/boards/${name}.webp`, side), document.baseURI).href;
+ const rgbOf = (c) => tone(c, { rgb: RGB[c] }).rgb;
+ const paperOf = (c) => { const t = tone(c, c === 'blue' ? { main: '#2f7dff', light: '#8fc0ff' } : { main: '#f2323f', light: '#ff8f8f' }); return [t.main, t.light, '#ffc93c', '#fff']; }; // the winner's confetti
+ const art = {}, pics = {}; // (kept by the pictures' own names: a bot's army has others)
+-export const winReady = (m) => Promise.all((ART[m.id] || []).map((n) => { const u = url(n), im = pics[n] = art[u] ||= new Image(); if (!im.src) im.src = u; return im.decode().catch(() => {}); }));
++export const winReady = (m) => Promise.all((ART[m.id] || []).flatMap((n) => [...new Set([url(n, 'red'), url(n, 'blue')])].map((u) => { const im = pics[n] = art[u] ||= new Image(); if (!im.src) im.src = u; return im.decode().catch(() => {}); })));
+ export const hasWin = (m) => !!SHOWS[m.id] && !still();
+ 
+ // Returns { done, end, finish }: done settles when the show is over, end() tidies up (also halfway), finish() first puts everything where it would have come to rest.
+@@ -143,9 +143,9 @@ const SHOWS = {
+     // the pieces go down, and rafts in the winner's colour come up in their place (and stay). A toy that stands on one is thrown
+     // into the air and lands on the new one. The one that was taken goes last.
+     const SWAP = T0 + 1000, land = wet.querySelector(':scope > img'), bare = new Image(); bare.src = url('pool2d-w-bare'); bare.alt = ''; bare.style.opacity = 0; land.after(bare); // the board without its four rafts
+-    const raftAt = (x, y, blue, host) => { const el = document.createElement('div'); el.className = 'raft'; el.style.cssText = `left:${(x - 215 + 200) / 20}%;top:${(y - 180 + 280) / 22.4}%;width:21.5%;height:${360 / 22.4}%;opacity:0;background-position:${((y < 800 ? 0 : 2) + (x > 800 ? 1 : 0)) / 3 * 100}% ${blue ? 100 : 0}%`; img(el, 'pool2d-w-rafts'); if (host) host.after(el); return el; };
++    const raftAt = (x, y, blue, host) => { const el = document.createElement('div'); el.className = 'raft'; el.style.cssText = `left:${(x - 215 + 200) / 20}%;top:${(y - 180 + 280) / 22.4}%;width:21.5%;height:${360 / 22.4}%;opacity:0;background-position:${((y < 800 ? 0 : 2) + (x > 800 ? 1 : 0)) / 3 * 100}% ${blue ? 100 : 0}%`; el.style.backgroundImage = `url(${url('pool2d-w-rafts', blue ? 'blue' : 'red')})`; if (host) host.after(el); return el; };
+     const show = (el, from, to) => el.animate([{ opacity: from }, { opacity: to }], { delay: SWAP, duration: 60, fill: 'both' }), hq = Object.keys(c.m.nodes).filter((n) => c.m.nodes[n].hq), foes = hq.filter((n) => c.m.nodes[n].hq !== color).sort((p, q) => (view.s.stacks[p]?.length ? 1 : 0) - (view.s.stacks[q]?.length ? 1 : 0));
+-    show(bare, 0, 1); land.animate([{ opacity: 1 }, { opacity: 0 }], { delay: SWAP + 80, duration: 40, fill: 'both' });
++    const own = wet.querySelector('.own-base'); show(bare, 0, 1); if (own) { own.animate([{ opacity: 1 }, { opacity: 0 }], { delay: SWAP + 80, duration: 40, fill: 'both' }); c.after(() => own.remove()); } land.animate([{ opacity: 1 }, { opacity: 0 }], { delay: SWAP + 80, duration: 40, fill: 'both' });
+     const rafts = Object.fromEntries(hq.map((n) => { const el = raftAt(...c.L[n].slice(0, 2), c.m.nodes[n].hq === 'blue', bare); show(el, 0, 1); return [n, el]; }));
+ 
+     // the submarine: cut off at the waterline, with foam round it
+@@ -179,7 +179,7 @@ const SHOWS = {
+       gulp(tx, ty + 30 * k, 370 * k, hit + 40, 950);
+       const N = 9, turn = rnd(0, 40); for (let j = 0; j < N; j++) {
+         const a0 = (j * 360 / N + turn) * Math.PI / 180, a1 = ((j + 1) * 360 / N + turn) * Math.PI / 180, am = (a0 + a1) / 2, P = (g, u) => `${(50 + Math.cos(g) * 34 * u).toFixed(1)}% ${(50 + Math.sin(g) * 34 * u / .78).toFixed(1)}%`, piece = put(ground, 'piece', tx, ty, 430, 360);
+-        piece.style.backgroundPosition = old.style.backgroundPosition; img(piece, 'pool2d-w-rafts'); piece.style.clipPath = `polygon(${P(am + .5, .22)}, ${P(a0, .62)}, ${P(a0 + .1, 1.3)}, ${P(am, 1.4)}, ${P(a1, 1.3)}, ${P(a1 - .16, .6)})`; piece.style.transformOrigin = P(am, .8);
++        piece.style.backgroundPosition = old.style.backgroundPosition; piece.style.backgroundImage = old.style.backgroundImage; piece.style.clipPath = `polygon(${P(am + .5, .22)}, ${P(a0, .62)}, ${P(a0 + .1, 1.3)}, ${P(am, 1.4)}, ${P(a1, 1.3)}, ${P(a1 - .16, .6)})`; piece.style.transformOrigin = P(am, .8);
+         const R = rnd(130, 250) * k, dx = Math.cos(am) * R, dy = Math.sin(am) * R * .7, up = rnd(120, 260) * k, spin = rnd(120, 330) * (Math.cos(am) < 0 ? -1 : 1), T = (x, y, g, z) => `${pcts(x, y, 430, 360)} rotate(${g.toFixed(0)}deg) scale(${z})`;
+         run(piece, [{ transform: T(0, 0, 0, 1.12), opacity: 1, easing: 'cubic-bezier(.1,.65,.4,1)' }, { transform: T(dx * .6, dy * .5 - up, spin * .55, 1.12), opacity: 1, offset: .38, easing: 'cubic-bezier(.55,0,.9,.6)' }, { transform: T(dx, dy + 20, spin, .85), opacity: 1, offset: .72, easing: 'ease-out' }, { transform: T(dx * 1.08, dy + 42, spin * 1.06, .6), opacity: 0 }], hit + 60, rnd(1150, 1450), 'linear', 'none').onfinish = () => piece.remove();
+       }
+@@ -327,13 +327,13 @@ const SHOWS = {
+     const layer = () => { const el = document.createElement('div'); el.className = 'flow winshow'; view.$('.bl-static').append(el); return el; }, stay = layer(), ground = layer(); made.push(ground); view.fitBoard();
+     const goal = Object.keys(view.m.nodes).find((n) => view.m.nodes[n].hq && view.m.nodes[n].hq !== color), holder = view.$('.board-holder');
+     view.$(`.stack[data-node="${goal}"]`)?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 150, duration: 350, fill: 'both' }); c.after(() => holder.classList.add(`won-${goal}`));
+-    const HOT = '255, 214, 120', WHITE = '255, 244, 214', C = v === 'r' ? '255, 74, 60' : '70, 140, 255', C2 = v === 'r' ? '255, 150, 60' : '110, 220, 255', PARTY = [[C, HOT], ['120, 255, 130', WHITE], [HOT, C], ['214, 120, 255', C2], [C2, WHITE], [C, WHITE], ['255, 130, 200', HOT]];
++    const HOT = '255, 214, 120', WHITE = '255, 244, 214', { rgb: C, pale: C2 } = tone(color, v === 'r' ? { rgb: '255, 74, 60', pale: '255, 150, 60' } : { rgb: '70, 140, 255', pale: '110, 220, 255' }), PARTY = [[C, HOT], ['120, 255, 130', WHITE], [HOT, C], ['214, 120, 255', C2], [C2, WHITE], [C, WHITE], ['255, 130, 200', HOT]];
+ 
+     // what stays: the doors (the far side has a second house) and the flag
+-    const last = [], door = (x, y, i, at) => { const el = cell(put(stay, 'pict', x, y, 130, 130), 'doors', i + (v === 'b' ? 1 : 0), 6); made.pop(); last.push(run(el, [{ opacity: 0 }, { opacity: 1 }], at, 1)); };
++    const last = [], door = (x, y, i, at) => { const el = cell(put(stay, 'pict', x, y, 130, 130), 'doors', i + (v === 'b' ? 1 : 0), 6); el.style.backgroundImage = `url(${url('hills2d-w-doors', color)})`; made.pop(); last.push(run(el, [{ opacity: 0 }, { opacity: 1 }], at, 1)); };
+     const [dx, dy, dr, chx, chy] = far ? [805, 133, 38, 757, 12] : [803, 1483, 54, 752, 1310]; door(dx, dy, far ? 0 : 2, BOOM + 170); if (far) door(181, 302, 4, BOOM + 620);
+     const banner = view.$('.bl-static').querySelectorAll('.shire .banner')[far ? 1 : 0], cloth = banner?.firstElementChild;
+-    if (cloth) { last.push(run(cloth, [{ top: v === 'b' ? 0 : '-100%' }, { top: v === 'b' ? '-100%' : 0 }], BOOM + 520, 1, 'steps(1, end)')); banner.style.transformOrigin = '5% 50%'; run(banner, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)', offset: .3 }, { transform: 'scaleX(0)', offset: .4 }, { transform: 'scale(1.3, 1.2)', offset: .7 }, { transform: 'scaleX(1)' }], BOOM + 320, 620, 'ease-in-out', 'none'); }
++    if (cloth) { const theirs = cloth.cloneNode(); theirs.style.top = v === 'b' ? '-100%' : 0; theirs.style.backgroundImage = `url(${url('hills2d-flags', color)})`; theirs.style.opacity = 0; cloth.after(theirs); last.push(run(cloth, [{ opacity: 1 }, { opacity: 0 }], BOOM + 520, 1), run(theirs, [{ opacity: 0 }, { opacity: 1 }], BOOM + 520, 1)); banner.style.transformOrigin = '5% 50%'; run(banner, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)', offset: .3 }, { transform: 'scaleX(0)', offset: .4 }, { transform: 'scale(1.3, 1.2)', offset: .7 }, { transform: 'scaleX(1)' }], BOOM + 320, 620, 'ease-in-out', 'none'); }
+     c.after(() => last.forEach((a) => a.finish()));
+ 
+     // dusk, with lamplight showing in it, and the light the bursts throw on the grass
+@@ -419,7 +419,7 @@ const SHOWS = {
+     const old = [...view.$('.bl-static').querySelectorAll('.wind .pennant')].filter((el, i) => (i > 1) === far), wind = document.createElement('div'); wind.className = `wind${flip ? ' back' : ''}`; wind.style.cssText = 'left:0;top:0;width:100%;height:100%;opacity:1;overflow:visible'; stay.append(wind);
+     const last = old.map((el) => run(el, [{ opacity: 1 }, { opacity: 0 }], FALL, 60));
+     (far ? [[709, -3, .74], [889, -3, .74]] : [[675, 1249, 1], [926, 1248, 1]]).forEach(([x, y, k], i) => {
+-      const pole = put(wind, 'mast', x + 44 * k, y - 44 * k, 110 * k, 100 * k); made.pop(); pole.innerHTML = `<div class="pennant"><u style="top:${v === 'b' ? -100 : 0}%;background-image:url(${url('trenches2d-flags')});animation-delay:${-i * .41}s"></u></div>`;
++      const pole = put(wind, 'mast', x + 44 * k, y - 44 * k, 110 * k, 100 * k); made.pop(); pole.innerHTML = `<div class="pennant"><u style="top:${v === 'b' ? -100 : 0}%;background-image:url(${url('trenches2d-flags', color)});animation-delay:${-i * .41}s"></u></div>`;
+       last.push(run(pole, [{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(1.25)', opacity: 1, offset: .5, easing: 'ease-in-out' }, { transform: 'scale(.94)', opacity: 1, offset: .75, easing: 'ease-in-out' }, { transform: 'scale(1)', opacity: 1 }], BACK + 40 + i * 170, 560));
+     });
+     const home = img(put(stay, 'pict', ...box), `${K}-${v}`); made.pop(); last.push(run(home, [{ opacity: 0 }, { opacity: 1 }], BACK, 1)); c.after(() => last.forEach((a) => a.finish()));
+@@ -503,7 +503,7 @@ const SHOWS = {
+     const level = (before) => { const el = document.createElement('div'); el.className = 'winshow brine'; sea.insertBefore(el, before); made.push(el); return el; };
+     const deep = level(boats[0].parentNode.querySelector('u')), low = level(over ? null : sea.querySelector('img:not(.lap)')), sky = level(null), deck = level(null), ground = document.createElement('div'); ground.className = 'flow winshow'; view.$('.bl-static').append(ground); made.push(ground); view.fitBoard();
+     // a copy of a boat keeps bobbing exactly as the boat itself does
+-    const twin = (u, turned) => { const el = u.cloneNode(); el.style.visibility = ''; if (turned) img(el, `bay2d-${v}-turned`); return el; }, sync = (el, u) => { const a = el.getAnimations()[0], b = u.getAnimations()[0]; if (a && b) a.currentTime = b.currentTime; }, fill = (el) => { Object.assign(el.style, { left: 0, top: 0, width: '100%', height: '100%' }); return el; };
++    const twin = (u, turned) => { const el = u.cloneNode(); el.style.visibility = ''; if (turned) el.style.backgroundImage = `url(${url(`bay2d-${v}-turned`, color)})`; return el; }, sync = (el, u) => { const a = el.getAnimations()[0], b = u.getAnimations()[0]; if (a && b) a.currentTime = b.currentTime; }, fill = (el) => { Object.assign(el.style, { left: 0, top: 0, width: '100%', height: '100%' }); return el; };
+     for (const n of foes) { // the ships in their new colour, for good
+       const u = boats[SHIP[n][0]], el = twin(u, true); el.classList.add('winshow'); el.style.opacity = 0; u.after(el); sync(el, u); c.after(() => { el.getAnimations().forEach((a) => a.effect?.getKeyframes().some((k) => 'opacity' in k) && a.cancel()); el.style.opacity = 1; u.style.visibility = 'hidden'; });
+       if (n !== goal) run(el, [{ opacity: 0 }, { opacity: 1 }], UP + 450, 400);
+@@ -914,7 +914,7 @@ const SHOWS = {
+     for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28, r = 150 + Math.random() * 230, s = 16 + Math.random() * 16; run(put(air, 'spark ember', cx, cy, s, s), [{ transform: 'translate(0, 0)', opacity: 0 }, { opacity: 1, offset: .12 }, { transform: `translate(${(Math.cos(a) * r / s * 100).toFixed(0)}%, ${((Math.sin(a) * r * .7 - 110) / s * 100).toFixed(0)}%) scale(.4)`, opacity: 0 }], FIRE + 300 + i * 70, 1100 + Math.random() * 500); }
+     // the banners stay for a look at the board afterwards. Each is uncovered from the top while its picture stands still.
+     const far = up, row = color === 'red' ? 0 : 1, hang = (cell, x, y, top, bottom, w, at, ms) => {
+-      const box = document.createElement('div'), cloth = document.createElement('u'), rod = put(ground, 'rod', x, y + top, w + 14, 15); box.className = 'banner'; box.style.cssText = `left:${pc(x - 100)};top:${pc(y - 100)};width:12.5%;height:12.5%`; cloth.style.backgroundPosition = `${cell * 100 / 6}% ${row * 100}%`; box.append(cloth); ground.insertBefore(box, rod);
++      const box = document.createElement('div'), cloth = document.createElement('u'), rod = put(ground, 'rod', x, y + top, w + 14, 15); box.className = 'banner'; box.style.cssText = `left:${pc(x - 100)};top:${pc(y - 100)};width:12.5%;height:12.5%`; cloth.style.backgroundPosition = `${cell * 100 / 6}% ${row * 100}%`; cloth.style.backgroundImage = `url(${url('fort2d-banners', color)})`; box.append(cloth); ground.insertBefore(box, rod);
+       const e = 'cubic-bezier(.35,.1,.35,1)', hid = (100 - top) / 2; run(box, [{ transform: `translateY(-${hid}%)`, opacity: 1 }, { transform: 'none', opacity: 1 }], at, ms, e); run(cloth, [{ transform: `translateY(${hid}%)` }, { transform: 'none' }], at, ms, e);
+       run(rod, [{ transform: 'none', opacity: 1, easing: e }, { transform: `translateY(${((bottom - top) / 15 * 100).toFixed(0)}%)`, opacity: 1, offset: .86 }, { transform: `translateY(${((bottom - top) / 15 * 100).toFixed(0)}%)`, opacity: 0 }], at, ms / .86, 'linear', 'forwards');
+       if (at > 0) run(box, [{ visibility: 'hidden' }, { visibility: 'hidden' }], 0, at, 'linear', 'none');
+diff --git a/sw.js b/sw.js
+index f2fcc5c..108db21 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v413';
++const VERSION = 'tt-v414';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
