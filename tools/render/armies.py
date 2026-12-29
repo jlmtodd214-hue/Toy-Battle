@@ -6,7 +6,7 @@ import sys, os, json, re, cv2, numpy as np
 from concurrent.futures import ProcessPoolExecutor
 B, T, C = 'boards/', 'troops/', 'cards/'
 # hue (0-180), how much of the source's saturation, brightness; from Blue's own, h 108 s .73 v .85
-PAINT = dict(green=(61, .86, .80), purple=(136, .92, .96), gold=(21.5, 1.18, 1.17), brown=(13, .90, .74))
+PAINT = dict(green=(61, .86, .80), purple=(136, .92, .96), gold2=(21.2, 1.25, .92), brown=(13, .90, .74))
 RED = (178.5, .95)          # Red's hue; what is as bright as Blue's
 def read(n): im = cv2.imread(f'assets/{n}.webp', cv2.IMREAD_UNCHANGED); assert im is not None, n; return im
 def hsv(im): return cv2.cvtColor(im[..., :3].astype(np.float32) / 255, cv2.COLOR_BGR2HSV) * np.float32((.5, 1, 1))
@@ -16,7 +16,7 @@ def paint(im, colour, m, side):
     H, S, V = PAINT[colour]; h = hsv(im); s, v = h[..., 1], h[..., 2]; d = h[..., 0] - (108 if side == 'b' else RED[0]); d = (d + 90) % 180 - 90
     k = ramp(s, .1, .6); vv = V if side == 'b' else V * RED[1]
     nv = v * (1 + (vv - 1) * k); over = np.clip(nv - 1, 0, 1)                                      # what would be brighter than white pales instead
-    n = np.dstack([(H + np.clip(d, -12, 12) * (.12 if side == 'r' else .35 if colour != 'gold' else .3) - (4 * ramp(.62 - v, 0, .5) if colour == 'gold' else 0)) % 180 * 2, np.clip(s * S - over * .8, 0, 1), np.clip(nv, 0, 1)]).astype(np.float32)
+    n = np.dstack([(H + np.clip(d, -12, 12) * (.12 if side == 'r' else .35 if colour[:4] != 'gold' else .3) - (4 * ramp(.62 - v, 0, .5) if colour[:4] == 'gold' else 0)) % 180 * 2, np.clip(s * S - over * .8, 0, 1), np.clip(nv, 0, 1)]).astype(np.float32)
     out = im.astype(np.float32).copy(); new = cv2.cvtColor(n, cv2.COLOR_HSV2BGR) * 255; out[..., :3] = out[..., :3] * (1 - m[..., None]) + new * m[..., None]; return out.clip(0, 255).astype(np.uint8)
 def hue(im, side, lo=.22, hi=.42, warm=8, cool=99):
     h = hsv(im); H, s, v = h[..., 0], h[..., 1], h[..., 2]
