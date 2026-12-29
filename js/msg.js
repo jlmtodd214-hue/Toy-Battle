@@ -108,7 +108,7 @@ export function remove(id) {
 const WINS = 'tt.msg.wins';
 const rival = (g) => { const n = (g.names[g.myColor === 'red' ? 'blue' : 'red'] || '').trim().toLowerCase(); return n === 'friend' ? '' : n; }; // 'Friend' = no name yet
 const add = (r, id, who) => { if (!r.ids.includes(id)) { r.ids.push(id); r[who]++; r.last = [id, who]; } };
-function change(g, fn) {
+function change(g, fn, was) {
   const key = rival(g); if (!key) return;
   let wins; try { wins = JSON.parse(localStorage.getItem(WINS)); } catch { /* start again */ }
   const put = (k, f) => f(Object.hasOwn(wins, k) ? wins[k] : (wins[k] = { me: 0, them: 0, ids: [] }));
@@ -116,11 +116,17 @@ function change(g, fn) {
     wins = {};
     for (const o of Object.values(all()).sort((a, b) => a.updated - b.updated)) if (o.state.phase === 'over' && rival(o)) put(rival(o), (r) => add(r, o.id, o.state.winner === o.myColor ? 'me' : 'them'));
   }
+  if (was && was !== key && Object.hasOwn(wins, was)) { // the same friend under a new name: their count comes along
+    const o = wins[was]; delete wins[was];
+    put(key, (r) => { r.me = Math.max(r.me, o.me); r.them = Math.max(r.them, o.them); r.ids = [...new Set([...o.ids, ...r.ids])]; r.last ||= o.last; });
+  }
   put(key, fn);
   try { localStorage.setItem(WINS, JSON.stringify(wins)); } catch { /* storage full or blocked */ }
   return wins[key];
 }
 const count = (g) => change(g, (r) => add(r, g.id, g.state.winner === g.myColor ? 'me' : 'them'));
+// The friend in game `g` has changed their name; `names` are the names from before. Call it before saving the game.
+export const renamed = (g, names) => change(g, () => {}, rival({ ...g, names }));
 // Games won by each color's player in this game, or null when they have not finished one yet.
 export function tally(g) {
   const r = change(g, () => {});

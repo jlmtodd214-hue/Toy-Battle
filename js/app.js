@@ -698,8 +698,9 @@ async function openFromLink(code) {
   if (local) {
     if (Msg.progress(s) < Msg.progress(local.state)) { toast("That's an older move. Opening the latest one."); return playMsg(local); }
     const celebrate = s.phase === 'over' && local.state.phase !== 'over', arrive = Msg.progress(s) > Msg.progress(local.state); // only the first time it is opened
-    local.state = s;
-    local.names = { ...env.n, [local.myColor]: local.names[local.myColor] };
+    const before = local.names; local.state = s;
+    local.names = { ...env.n, [local.myColor]: before[local.myColor] };
+    if (arrive) Msg.renamed(local, before); // (a link opened again may still have an older name)
     if (env.c) local.colours = { ...env.c, [local.myColor]: local.colours?.[local.myColor] ?? env.c[local.myColor] };
     Msg.wear(local, null, env.a); Trophies.join(local, env.t); Msg.save(local); Msg.catchUp(local, env.w);
     return playMsg(local, { celebrate, arrive });

@@ -364,6 +364,15 @@ test('both phones keep the same count of games won, whatever goes missing', () =
   assert.deepEqual(on(old, () => Msg.tally(copy('x', 'red'))), { red: 1, blue: 1 });
   // the other way round in the next game: the colors swap, the count follows the player
   assert.deepEqual(on(ann, () => Msg.tally(copy('y', 'blue', null, { red: 'Bob', blue: 'Ann' }))), { blue: 2, red: 2 });
+  // Ann becomes Annie during game h: Bob's count goes with her, even when her link brings none, and nothing is counted twice
+  const was = { red: 'Ann', blue: 'Bob' }, now = { red: 'Annie', blue: 'Bob' }, his = (names) => on(bob, () => Msg.tally(copy('x', 'blue', null, names)));
+  on(bob, () => { const g = copy('h', 'blue', 'red', now); Msg.renamed(g, was); Msg.save(g); });
+  assert.deepEqual([his(now), his(was)], [{ red: 3, blue: 2 }, null]);
+  on(bob, () => { Msg.save(copy('e', 'blue', 'blue', now)); Msg.renamed(copy('h', 'blue', 'red', now), now); Msg.renamed(copy('h', 'blue', 'red', now), { red: 'Friend', blue: 'Bob' }); });
+  assert.deepEqual(his(now), { red: 3, blue: 2 });
+  // she had already won a game under the new name on Bob's phone before the old game brought the news
+  on(bob, () => { Msg.save(copy('i', 'blue', 'red', { red: 'Ann B', blue: 'Bob' })); Msg.renamed(copy('j', 'blue', null, { red: 'Ann B', blue: 'Bob' }), now); });
+  assert.deepEqual(his({ red: 'Ann B', blue: 'Bob' }), { red: 3, blue: 2 });
 });
 
 test('every Quidditch show has both riders and the snitch, and opens differently from the last', () => {
