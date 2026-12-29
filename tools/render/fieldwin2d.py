@@ -2,8 +2,8 @@
 trenches2d-w-<name>-<r|b>.webp  the plane from behind, from the front and rolling (a sheet of 6 x 4 pictures), the crate on
                                 its parachute, the fallen castle, and the far and near castle cut out of the boards.
 trenches2d-w-{crate,open,bare-far,bare-near,deck,puffs,shade}.webp  the crate, burst open; the sand without a castle; the
-                                platform in front of the far castle; smoke (red, blue, sand); the plane's shadow."""
-import cv2, numpy as np
+                                platform in front of the far castle; smoke (red, blue, sand; puffs2: green, purple, gold, brown); the plane's shadow."""
+import sys, cv2, numpy as np
 OUT = 'assets/boards/trenches2d-w-'; rng = np.random.default_rng(4)
 def load(n): i = cv2.imread(f'tools/render/fieldwin/{n}.webp', -1).astype(np.float32); a = np.clip((i[..., 3:] - 70) / 170, 0, 1); return np.dstack([i[..., :3] * a, a * 255])
 def save(n, p, q=88): a = p[..., 3:]; cv2.imwrite(OUT + n + '.webp', np.dstack([p[..., :3] * 255 / np.maximum(a, 1), a]).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, q])
@@ -18,6 +18,23 @@ def blue(p, seat=None):  # seat: centre and radii of the leather cockpit
 def poly(shape, pts, soft=.8): m = np.zeros(shape[:2], np.uint8); cv2.fillPoly(m, [np.int32(pts)], 255, cv2.LINE_AA); return cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), soft)[..., None]
 def over(o, p): return o * (1 - p[..., 3:] / 255) + p
 def both(n, p, w, seat=None): save(n + '-r', fit(p, w)); save(n + '-b', fit(blue(p, seat), w))
+MORE = (((26, 78, 14), (62, 178, 52), (168, 246, 176)), ((122, 24, 62), (228, 72, 146), (255, 192, 220)), ((4, 62, 116), (22, 158, 228), (128, 222, 255)), ((18, 38, 74), (48, 98, 160), (138, 186, 230)))  # green, purple, gold, brown
+def smoke(name, colours):
+    """balls lit from the upper left, 4 shapes in each colour (dark, middle, light, as blue green red)"""
+    rng_ = np.random.default_rng(4); rows = []; G = 220; yy, xx = np.mgrid[0:G, 0:G].astype(np.float32); shapes = []
+    for i in range(4):
+        z = np.full((G, G), -1e3, np.float32)
+        for j in range(26):
+            a, d = rng_.random() * 6.28, rng_.random() ** .55 * 66; r = 46 - d * .42 + rng_.random() * 9; cx, cy = 110 + np.cos(a) * d, 112 + np.sin(a) * d * .86; q = r * r - (xx - cx) ** 2 - (yy - cy) ** 2; z = np.maximum(z, np.where(q > 0, np.sqrt(np.maximum(q, 0)) + (52 - d) * .35, -1e3))
+        z = z.astype(np.float32); m = cv2.GaussianBlur((z > -500).astype(np.float32), (0, 0), 3.2); z = cv2.GaussianBlur(np.where(z > -500, z, 0).astype(np.float32), (0, 0), 4); gx, gy = cv2.Sobel(z, cv2.CV_32F, 1, 0, scale=.125), cv2.Sobel(z, cv2.CV_32F, 0, 1, scale=.125); n = np.sqrt(gx * gx + gy * gy + 1)
+        shapes.append((np.clip((gx * .5 + gy * .72 + .55) / n, -.35, 1), np.clip((m - .25) / .6, 0, 1)))
+    for dark, mid, light in colours:
+        row = []
+        for l, m in shapes:
+            l = cv2.GaussianBlur(l, (0, 0), 1.6)[..., None]; c = np.where(l < .35, np.float32(dark) + (np.float32(mid) - dark) * np.clip((l + .35) / .7, 0, 1), np.float32(mid) + (np.float32(light) - mid) * np.clip((l - .35) / .6, 0, 1)); row.append(np.dstack([c * m[..., None], m * 255]))
+        rows.append(np.hstack(row))
+    save(name, np.vstack(rows))
+if sys.argv[1:] == ['smoke']: smoke('puffs2', MORE); sys.exit()  # only the smoke in the other armies' colours
 if __name__ == '__main__':
     back, front, crate, opened, heap = (load(n) for n in ('plane-back', 'plane-front', 'crate', 'crate-open', 'heap'))
     both('back', back[100:964, 32:992], 640, (480, 332, 98, 76)); both('front', front[70:890, 32:992], 640, (480, 366, 96, 80))
@@ -61,20 +78,8 @@ if __name__ == '__main__':
       return [im] + [roll(2 * np.pi * i / 24) for i in range(1, 24)]
     N = 24; box = lambda c: cv2.resize(c, (360, 360), interpolation=cv2.INTER_AREA)
     for k, i in (('r', im), ('b', cv2.resize(blue(side_, (556, 432, 136, 74)), (H, H), interpolation=cv2.INTER_AREA))): cells = film(i); save(f'roll-{k}', np.vstack([np.hstack([box(c) for c in cells[r:r + 6]]) for r in range(0, N, 6)]), 84)
-    # --- smoke: balls lit from the upper left, 4 shapes in red, blue and sand
-    rows = []; G = 220; yy, xx = np.mgrid[0:G, 0:G].astype(np.float32); shapes = []
-    for i in range(4):
-        z = np.full((G, G), -1e3, np.float32)
-        for j in range(26):
-            a, d = rng.random() * 6.28, rng.random() ** .55 * 66; r = 46 - d * .42 + rng.random() * 9; cx, cy = 110 + np.cos(a) * d, 112 + np.sin(a) * d * .86; q = r * r - (xx - cx) ** 2 - (yy - cy) ** 2; z = np.maximum(z, np.where(q > 0, np.sqrt(np.maximum(q, 0)) + (52 - d) * .35, -1e3))
-        z = z.astype(np.float32); m = cv2.GaussianBlur((z > -500).astype(np.float32), (0, 0), 3.2); z = cv2.GaussianBlur(np.where(z > -500, z, 0).astype(np.float32), (0, 0), 4); gx, gy = cv2.Sobel(z, cv2.CV_32F, 1, 0, scale=.125), cv2.Sobel(z, cv2.CV_32F, 0, 1, scale=.125); n = np.sqrt(gx * gx + gy * gy + 1)
-        shapes.append((np.clip((gx * .5 + gy * .72 + .55) / n, -.35, 1), np.clip((m - .25) / .6, 0, 1)))
-    for dark, mid, light in (((42, 20, 132), (70, 58, 226), (176, 176, 255)), ((128, 52, 16), (232, 122, 42), (255, 214, 160)), ((62, 112, 168), (112, 172, 226), (186, 226, 252))):
-        row = []
-        for l, m in shapes:
-            l = cv2.GaussianBlur(l, (0, 0), 1.6)[..., None]; c = np.where(l < .35, np.float32(dark) + (np.float32(mid) - dark) * np.clip((l + .35) / .7, 0, 1), np.float32(mid) + (np.float32(light) - mid) * np.clip((l - .35) / .6, 0, 1)); row.append(np.dstack([c * m[..., None], m * 255]))
-        rows.append(np.hstack(row))
-    save('puffs', np.vstack(rows))
+    smoke('puffs', (((42, 20, 132), (70, 58, 226), (176, 176, 255)), ((128, 52, 16), (232, 122, 42), (255, 214, 160)), ((62, 112, 168), (112, 172, 226), (186, 226, 252))))  # red, blue and sand
+    smoke('puffs2', MORE)
     # --- the castles, out of the boards
     def full(v):
         f = np.zeros((2200, 1600, 3), np.float32); B = 'assets/boards/trenches2d-' + v; f[500:2100] = cv2.imread(B + '.webp')

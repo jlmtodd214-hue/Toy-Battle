@@ -15,7 +15,7 @@ const ART = { clouds2d: ['clouds2d-bits', 'clouds2d-bow-r', 'clouds2d-bow-b'], f
   winter2d: ['sleigh-away', 'sleigh-toward', 'present-red', 'present-blue', 'gifts', 'smoke', 'cabin-rf2', 'cabin-rn2', 'cabin-bf2', 'cabin-bn2'].map((n) => `winter2d-${n}`).concat('clouds2d-bits'),
   bay2d: ['arm-reach', 'arm-whip', 'arm-back', 'arm-coil', 'gun-near', 'gun-far', 'r-turned', 'b-turned', 'splash', 'foam'].map((n) => `bay2d-${n}`).concat('fort2d-fire'),
   pool2d: ['pool2d-w-outer', 'pool2d-w-mid', 'pool2d-w-core', 'pool2d-w-foam', 'pool2d-w-splash', 'pool2d-w-ring', 'pool2d-w-bare', 'pool2d-w-rafts', 'pool2d-w-submarine', 'pool2d-w-torpedo'],
-  trenches2d: ['back', 'front', 'roll', 'chute', 'heap', 'far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`]).concat('open', 'bare-far', 'bare-near', 'deck', 'puffs', 'shade').map((n) => `trenches2d-w-${n}`).concat('trenches2d-flags'),
+  trenches2d: ['back', 'front', 'roll', 'chute', 'heap', 'far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`]).concat('open', 'bare-far', 'bare-near', 'deck', 'puffs', 'puffs2', 'shade').map((n) => `trenches2d-w-${n}`).concat('trenches2d-flags'),
   lava2d: ['far', 'near'].flatMap((n) => [`${n}-r`, `${n}-b`, `bare-${n}`]).concat(['r', 'b'].flatMap((v) => [`fall1-${v}`, `fall2-${v}`, `fall3-${v}`, `bits-${v}`]), 'erupt', 'rim', 'drops', 'boulders', 'splash', 'smoke', 'pool', 'lip').map((n) => `lava2d-w-${n}`).concat('clouds2d-bits'),
   hills2d: ['dab', 'cart', 'wheel', 'rockets', 'dragon-r', 'dragon-b', 'doors', 'hide-far', 'hide-near'].map((n) => `hills2d-w-${n}`),
   rocket2d: ['beam', 'flash', 'ball', 'burnout', 'flames', 'smoke', 'turn', 'glow-near', 'glow-far'].concat(...['r', 'b'].map((v) => ['bits', 'ship-near', 'ship-far', 'clean-near', 'clean-far', 'hole-near', 'hole-far'].map((n) => `${n}-${v}`))).map((n) => `rocket2d-w-${n}`) };
@@ -436,8 +436,9 @@ const SHOWS = {
     if (far) during(img(put(ground, 'pict', ...box), 'deck'), FALL, BACK + 60);
 
     // smoke: one of four shapes, in the winner's colour or that of the sand. It swells up, drifts and thins out
+    const worn = tone(color, {}).name || (v === 'r' ? 'Red' : 'Blue'), first = ['Red', 'Blue'].indexOf(worn), more = ['Green', 'Purple', 'Gold', 'Brown'].indexOf(worn);
     const smog = (host, x, y, size, at, ms, { sand, dx = 0, dy = -40, top = .95, from = .25, to = 1.3, hold = .5 } = {}) => {
-      const el = put(host, 'smog', x, y, size, size), r = rnd(-40, 40); el.style.backgroundPosition = `${Math.floor(rnd(0, 4)) * 33.3333}% ${sand ? 100 : v === 'r' ? 0 : 50}%`;
+      const el = put(host, 'smog', x, y, size, size), r = rnd(-40, 40); el.style.backgroundPosition = `${Math.floor(rnd(0, 4)) * 33.3333}% ${sand ? 100 : more < 0 ? first * 50 : more * 33.3333}%`; if (!sand && more >= 0) { img(el, 'puffs2'); el.style.backgroundSize = '400% 400%'; }
       const a = run(el, [{ transform: `scale(${from}) rotate(${r}deg)`, opacity: 0 }, { transform: `${by(dx * .45, dy * .3, size, size)} scale(${to * .72}) rotate(${r * .8}deg)`, opacity: top, offset: .16, easing: 'linear' }, { transform: `${by(dx * .8, dy * .7, size, size)} scale(${to * .9}) rotate(${r * .3}deg)`, opacity: top, offset: hold, easing: 'ease-in' }, { transform: `${by(dx, dy, size, size)} scale(${to}) rotate(${-r * .2}deg)`, opacity: 0 }], at, ms); a.onfinish = () => el.remove(); return el;
     };
 
