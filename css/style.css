@@ -124,9 +124,12 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .hm-die:active { transform: scale(.88); } .rolling .hm-stage { pointer-events: none; }
 /* trophies */
 .cups { display: inline-flex; align-items: center; gap: 5px; flex: none; font: 800 15px/1 Nunito, sans-serif; color: #fff; text-shadow: 0 1px 2px #000a; } .cups img { width: auto; height: 20px; filter: drop-shadow(0 1px 1px #0007); }
-.hm-cups { position: absolute; z-index: 3; left: 9px; top: 1px; gap: 7px; height: 36px; padding: 0 13px 0 8px; border: 0; border-radius: 18px; cursor: pointer; font-size: 19px;
-  background: radial-gradient(80% 55% at 50% 104%, #ffffff47, #fff0), linear-gradient(#ffffff33, #ffffff14), #1b1c5c33; -webkit-backdrop-filter: blur(6px) saturate(1.4); backdrop-filter: blur(6px) saturate(1.4);
-  box-shadow: inset 0 0 0 1px #ffffff66, inset 0 1.5px 1.5px #ffffffb8, inset 0 -1.5px 2px #ffffff47, 0 3px 8px #0005; } .hm-cups img { height: 26px; }
+.hm-cups { position: absolute; z-index: 3; left: 16px; top: 4px; display: flex; align-items: center; gap: 11px; max-width: calc(100% - 172px); height: 50px; padding: 0 7px 0 48px; border: 0; border-radius: 27px 15px 15px 27px; cursor: pointer; font: 400 16px/1 'Lilita One', sans-serif; color: #fff; text-align: left;
+  background: linear-gradient(#8f1c22, #5a0d12); box-shadow: 0 0 0 2px #f0ae2e, 0 0 0 3.5px #2a0f02, inset 0 1.5px 0 #ffffff30, 0 5px 9px 2px #0007; }
+.hm-cups > span:not(.face) { min-width: 0; white-space: nowrap; } .hm-cups b, .hm-cups em { display: block; line-height: 21px; overflow: hidden; text-overflow: ellipsis; } .hm-cups b { font-weight: 400; } .hm-cups em { font-style: normal; font-size: 17px; color: #ffd968; }
+.hm-cups > i { --lip: 5px; flex: none; display: grid; place-items: center; width: 40px; height: 34px; margin-bottom: 5px; border-radius: 12px; transition: transform .08s, box-shadow .08s; background: linear-gradient(#ffffff70, #fff0 46%, #fff0), linear-gradient(#86e35f, #46b93a 60%, #37a530);
+  box-shadow: inset 0 0 0 1.5px #b9f58f99, inset 0 2px 0 #eaffd8, 0 var(--lip) 0 #1d7421, 0 0 0 2px #0f3310, 0 var(--lip) 0 2px #0f3310, 0 calc(var(--lip) + 5px) 7px 1px #000b; }
+.hm-cups:active > i { --lip: 1px; transform: translateY(4px); } .hm-cups > i img { height: 27px; filter: drop-shadow(0 2px 1px #0007); }
 /* leaderboard: the champion on gold, everyone else on the velvet */
 .lb { padding: 14px 12px; border-radius: 22px; background: radial-gradient(130% 70% at 50% 0, #ff5a4a3d, #0000 60%), linear-gradient(#0002, #0005), url(../assets/ui/menu-velvet.webp) 0 0 / 220px; box-shadow: 0 0 0 2px #e0a23c, 0 0 0 4px #3a1604, inset 0 6px 16px #0009; margin: 10px 0 8px; }
 .lb-wait { min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; font-weight: 800; } .lb-wait p { margin: 0; }
@@ -152,7 +155,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .me-line { display: flex; flex-direction: column; gap: 8px; } .me-line b { font-weight: 800; } .dots { display: grid; grid-template-columns: repeat(8, 1fr); gap: 7px; } .dots i { display: block; aspect-ratio: 1; margin: 2px; border-radius: 50%; box-shadow: inset 0 2px 1px #fff6, inset 0 -3px 3px #0004, 0 0 0 1.5px #2a0f02; } .dots input:checked + i { box-shadow: inset 0 2px 1px #fff6, inset 0 -3px 3px #0004, 0 0 0 2px #2a0f02, 0 0 0 4.5px #ffe169, 0 0 10px 4px #ffd34d77; }
 .me.plain [name=tone]:not(:checked) + i { opacity: .3; } .form .me .toggle { font-size: 16px; } .me .toggle span { flex: 1; } .me .toggle small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 600; color: #f0dcbc; }
 .from { display: flex; align-items: center; gap: 12px; } .from .face { width: 46px; height: 46px; } .btn .face { width: 30px; height: 30px; margin: -4px 8px -4px 0; } .gi-title { display: flex; align-items: center; gap: 9px; } .gi-title .face { width: 28px; height: 28px; margin: 3px 0 3px 3px; } .gi-title span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.hm-cups .face { width: 28px; height: 28px; box-shadow: 0 0 0 1.5px #f0ae2e, 0 0 0 2.5px #2a0f02; margin-left: -2px; } .hm-cups .face img { height: auto; filter: none; }
+.hm-cups .face { position: absolute; left: -5px; top: 2px; width: 46px; height: 46px; } .hm-cups .face img { height: auto; filter: none; } .hm-cups .face.blank { filter: grayscale(1) brightness(.75); }
 .versus .face { width: 58px; height: 58px; margin: 2px auto 8px; } .versus span:not(.face, .cups) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .versus .face.blank { filter: grayscale(1) brightness(.75); }
 .panel .score small .face { width: 22px; height: 22px; box-shadow: 0 0 0 1.5px #f0ae2e; } .panel .score small { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 2px; } .panel .score small > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .game .turn-sign:has(.face) { display: flex; align-items: center; justify-content: center; overflow: visible; } .turn-sign .face + span { min-width: 0; margin: -4px -8px; padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; }
@@ -167,16 +170,16 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .gain.run img { animation: cupPop .5s .6s cubic-bezier(.3, 1.6, .5, 1) both; } .gain.run em { animation: cupUp .45s .5s cubic-bezier(.3, 1.4, .5, 1) both; }
 @keyframes cupPop { from { transform: none; } 45% { transform: scale(1.28) rotate(-7deg); } to { transform: none; } } @keyframes cupUp { from { transform: translateY(12px) scale(.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .gain.run * { animation: none; } }
-.hm-new { position: absolute; z-index: 3; left: 0; right: 0; top: 1px; width: max-content; margin: 0 auto; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 11px; border-radius: 18px; pointer-events: none; animation: fade .3s both; font: 800 16px/1 Nunito, sans-serif; color: #fff; text-shadow: 0 1px 2px #000a;
+.hm-new { position: absolute; z-index: 3; right: 14px; top: 11px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 11px; border-radius: 18px; pointer-events: none; animation: fade .3s both; font: 800 16px/1 Nunito, sans-serif; color: #fff; text-shadow: 0 1px 2px #000a;
   background: radial-gradient(80% 55% at 50% 104%, #ffffff47, #fff0), linear-gradient(#ffffff33, #ffffff14), #1b1c5c33; -webkit-backdrop-filter: blur(6px) saturate(1.4); backdrop-filter: blur(6px) saturate(1.4);
   box-shadow: inset 0 0 0 1px #ffffff66, inset 0 1.5px 1.5px #ffffffb8, inset 0 -1.5px 2px #ffffff47, 0 3px 8px #0005; }
 .hm-new.done { animation: fade .3s both, fadeOut .4s 2.3s forwards; } .hm-new svg, .ver svg { flex: none; width: 20px; height: 20px; }
 .spin { flex: none; width: 17px; height: 17px; border-radius: 50%; border: 3px solid #ffffff4d; border-top-color: #ffd66b; animation: spin .9s linear infinite; }
 .ver { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; font: 800 16px/1.2 Nunito, sans-serif; color: #fff2d8; } .ver[hidden] { display: none; } .ver b { display: flex; align-items: center; gap: 7px; font-size: 14.5px; color: #b9f5a8; }
-@media (max-width: 400px) { .hm-new { gap: 0; padding: 0 9px; font-size: 0; } } /* no room beside the trophies: only the ring or the tick */
+@media (max-width: 400px) { .hm-cups { max-width: calc(100% - 76px); } .hm-new { gap: 0; padding: 0 9px; font-size: 0; } } /* no room beside the trophies: only the ring or the tick */
 .hm-play { padding: 6px 24px 18px; }
 .hm-opt { display: flex; align-items: center; justify-content: center; min-height: 40px; margin-bottom: 10px; font-weight: 800; font-size: 14.5px; color: #fff; text-shadow: 0 1px 2px #000, 0 1px 5px #000c; }
-.hm-play:has(.level-pick) { padding-bottom: 13px; } .home:has(.level-pick) > .hm-stage { flex-basis: 196px; }
+.hm-play:has(.level-pick) { padding-bottom: 13px; } .home:has(.level-pick) > .hm-stage { flex-basis: 196px; } .hm-strip, .hm-arrow { transition: translate .25s; } .home:has(.level-pick) :is(.hm-strip, .hm-arrow) { translate: 0 14px; }
 .hm-opt .level-pick { margin: 18px -16px 0; width: calc(100% + 32px); }
 .hm-play .go.big { min-height: 66px; font-size: 27px; border-radius: 18px; }
 .pair { display: flex; gap: 12px; }

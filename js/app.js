@@ -139,7 +139,7 @@ function home() {
     <div class="hm-stage">
       <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${ART[id] || id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${ART[id] || id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
       <button class="icon-btn hm-arrow prev" data-step="-1" aria-label="Previous map">${icon('back')}</button><button class="icon-btn hm-arrow next" data-step="1" aria-label="Next map">${icon('back')}</button>
-      <button class="hm-cups cups" data-nav="leaders" aria-label="${Trophies.total()} trophies. See the leaderboard">${Leaders.player() ? face(Leaders.player().pic) : ''}${CUP}${Trophies.show(Trophies.total())}</button>
+      <button class="hm-cups" data-nav="leaders" aria-label="${Trophies.total()} trophies. See the leaderboard">${face(Leaders.player()?.pic ?? Avatar.FIRST, Leaders.player() ? '' : 'blank')}<span><b>${esc(Leaders.player()?.name || 'Trophies')}</b><em>${Trophies.show(Trophies.total())}</em></span><i>${CUP}</i></button>
       <button class="hm-hint" aria-label="See the full list of maps"><span>Swipe or tap to see all maps</span><span>Tap to see all maps</span><span>Swipe between maps</span><i class="hm-dots">${choices.map(() => '<b></b>').join('')}</i></button>
     </div>
     <div class="hm-name"><h2 aria-live="polite"></h2><button class="hm-die" aria-label="Roll the die for a map"><i><img src="assets/ui/die.webp" alt="" draggable="false"></i></button></div>
