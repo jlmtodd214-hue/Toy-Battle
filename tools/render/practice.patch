@@ -1,0 +1,173 @@
+diff --git a/css/style.css b/css/style.css
+index 8d01a02..e12d247 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -186,6 +186,25 @@ h1, h2, h3, h4 { text-wrap: balance; }
+ .pair > .big { flex: 1; width: auto; min-width: 0; }
+ .pair > .resume { flex: none; flex-direction: column; gap: 3px; padding: 6px 16px; font-size: 16px; border-radius: 18px; }
+ .resume .ico { width: 21px; height: 21px; }
++/* Battle: gold rim like the bars above and below, a sheen on top, and two swords that strike each other now and then. Practice: the same in night blue */
++.btn.war, .btn.drill { position: relative; isolation: isolate; border-radius: 20px; font-family: 'Lilita One', sans-serif; font-weight: 400; letter-spacing: .3px; color: #fff; text-shadow: 0 2px 0 var(--ink), 0 0 6px var(--ink); background: radial-gradient(90% 90% at 50% 112%, var(--glow), #0000 70%), linear-gradient(var(--a), var(--b) 58%, var(--c)); box-shadow: 0 0 0 2px #f2bd52, 0 0 0 3.5px #2a0f02, inset 0 2px 1px #ffffffa0, inset 0 -5px 0 var(--foot), 0 8px 14px -2px #000a; }
++.btn.war { --a: #6fe06a; --b: #27a84a; --c: #178a3c; --glow: #b9ff8f8c; --foot: #0b5a25; --ink: #0a4a1e; }
++.btn.drill { --a: #4a7fd8; --b: #274f9f; --c: #1c3b80; --glow: #7fc4ff66; --foot: #122a60; --ink: #0c1f4a; }
++.btn.war::before, .btn.drill::before { content: ''; position: absolute; z-index: -1; inset: 4px 6px 52%; border-radius: 15px 15px 40% 40% / 15px 15px 30% 30%; background: linear-gradient(#ffffff6b, #ffffff14); pointer-events: none; }
++.clash { flex: none; width: 60px; height: 60px; margin: -9px 0 -9px -10px; overflow: visible; filter: drop-shadow(0 2px 1.5px #0007); }
++.clash g { transform-box: view-box; transform-origin: 50% 54%; } .clash .l { transform: rotate(-44deg); } .clash .r { transform: rotate(44deg); }
++.clash .hit { transform-box: view-box; transform-origin: 50% 34%; transform: scale(.46); }
++.clash .l { animation: clashL 6s .5s infinite; } .clash .r { animation: clashR 6s .5s infinite; } .clash .hit { animation: clashHit 6s .5s infinite; }
++@keyframes clashL { 0%, 11%, 100% { transform: rotate(-44deg); } 3.500% { transform: translate(-5px, 1px) rotate(-74deg); animation-timing-function: cubic-bezier(.6, 0, 1, .6); } 5.500% { transform: rotate(-38deg); } 7.500% { transform: translate(-1.500px, 0) rotate(-50deg); } }
++@keyframes clashR { 0%, 11%, 100% { transform: rotate(44deg); } 3.500% { transform: translate(5px, 1px) rotate(74deg); animation-timing-function: cubic-bezier(.6, 0, 1, .6); } 5.500% { transform: rotate(38deg); } 7.500% { transform: translate(1.500px, 0) rotate(50deg); } }
++@keyframes clashHit { 0%, 11%, 100% { transform: scale(.46); opacity: 1; } 2%, 5% { transform: scale(.1); opacity: 0; } 6.500% { transform: scale(1.05) rotate(12deg); opacity: 1; } }
++@media (prefers-reduced-motion: reduce) { .clash * { animation: none !important; } }
++.target { flex: none; width: 34px; height: 34px; filter: drop-shadow(0 2px 1.5px #0007); }
++.pair > .drill { flex: none; flex-direction: column; gap: 1px; padding: 5px 13px 8px; font-size: 16px; line-height: 1; border-radius: 20px; } .pair.coached > .drill { display: none; }
++.pair:has(.war) > .resume { border-radius: 20px; box-shadow: 0 0 0 2px #f2bd52, 0 0 0 3.5px #2a0f02, inset 0 2px 1px #fff6cf, inset 0 -5px 0 #a7630f80, 0 8px 14px -2px #000a; }
++@media (max-width: 350px) { .pair:has(.drill):has(.resume):not(.coached) > .war { flex-direction: column; gap: 1px; font-size: 17px !important; } .pair:has(.drill):has(.resume):not(.coached) > .war .clash { margin: -8px 0 -6px !important; } }
++.form .drill { min-height: 58px; font-size: 24px; } .form .war { font-size: 25px; }
++@media (max-width: 420px) { .pair:has(.resume):not(.coached) > .drill { padding-inline: 8px; } .pair:has(.drill):has(.resume):not(.coached) { gap: 9px; } .pair:has(.drill):has(.resume):not(.coached) > .war { font-size: 21px; gap: 4px; padding-inline: 6px; } .pair:has(.drill):has(.resume):not(.coached) > .war .clash { width: 44px; height: 44px; margin-left: -2px; } }
+ /* the kinds of game: a clear glass tray over the scenery, with a piece of glass on the chosen one; the colour is in the pictures */
+ .home > .hm-tabs { position: relative; z-index: 6; display: flex; height: 84px; margin: 0 14px calc(max(var(--safe-b), 10px) + 4px); padding: 7px; border-radius: 28px; touch-action: none; cursor: pointer;
+   background: linear-gradient(#ffffff38, #ffffff0a 45%, #ffffff14), #1d120c80; -webkit-backdrop-filter: blur(9px) saturate(1.5); backdrop-filter: blur(9px) saturate(1.5);
+@@ -1191,7 +1210,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .wet .ripple { left: -18%; top: 46%; width: 136%; height: 74%; }
+ .flow .wet .ripple s { position: absolute; inset: 0; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, #0000 62%, #dffbff00 66%, #e9fdffcc 78%, #dffbff00 90%); animation: ripple 5s linear infinite; }
+ .flow .wet .ripple s + s { animation-delay: -2.5s; }
+-@keyframes ripple { 0% { opacity: 0; transform: scale(.62); } 18% { opacity: .75; } 100% { opacity: 0; transform: scale(1.3); } }
++@keyframes ripple { 0% { opacity: 0; transform: scale(.46); } 18% { opacity: .75; } 100% { opacity: 0; transform: scale(1.3); } }
+ /* the submarine: one way, a rest, and back lower down */
+ .wet .dive { opacity: 0; animation: diveGo 64s linear infinite; }
+ .wet .dive.back { animation-name: diveBack; }
+diff --git a/js/app.js b/js/app.js
+index 57c4c34..543e159 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -19,7 +19,7 @@ import * as Net from './net.js';
+ import * as Msg from './msg.js';
+ import * as Names from './names.js';
+ import * as Abil from './abilities.js';
+-import { icon, modeIcon } from './icons.js';
++import { icon, modeIcon, SWORDS, TARGET } from './icons.js';
+ import { sfx, isMuted, setMuted } from './sfx.js';
+ 
+ const app = document.getElementById('app');
+@@ -239,7 +239,8 @@ function home() {
+     const open = saved[mode] && saved[mode].state.phase !== 'over';
+     el.querySelector('.hm-play').innerHTML = `
+       <div class="hm-opt">${mode === 'bot' ? levelHTML() : mode === 'msg' ? (waiting.length ? `<button class="btn small ${turns ? '' : 'ghosty'}" data-nav="msg">${turns ? `Your move in ${turns} game${turns > 1 ? 's' : ''}` : 'Your games'}</button>` : 'Take turns with a friend over iMessage') : mode === 'local' ? 'Two players on one phone' : 'Play live with a code'}</div>
+-      <div class="pair"><button class="btn go big" data-act="start">${mode === 'msg' ? `${icon('chat')}Send Challenge` : mode === 'online' ? 'Go Online' : 'Battle!'}</button>
++      <div class="pair${mode === 'bot' && botLevel() === 'coach' ? ' coached' : ''}"><button class="btn go big war" data-act="start">${mode === 'msg' ? `${icon('chat')}Send Challenge` : mode === 'online' ? 'Go Online' : `${SWORDS}Battle!`}</button>
++        ${mode === 'bot' ? `<button class="btn big drill" data-act="practice">${TARGET}<span>Practice</span></button>` : ''}
+         ${open ? `<button class="btn big resume" data-nav="${mode}-resume">${icon('play')}<span>Resume</span></button>` : ''}</div>`;
+   };
+   named(); draw(); lay(); go(at, false); settle();
+@@ -253,11 +254,11 @@ function home() {
+     const hit = (sel) => ev.target.closest(sel), tab = hit('.hm-tab'), arrow = hit('.hm-arrow'), slide = hit('.hm-slide') || (hit('.hm-hint') && slides[at]);
+     if (hit('.hm-die')) { roll(); return; } if (rolling && !tab) return;
+     if (tab) { if (!dragged || !ev.detail) choose(tabs.indexOf(tab)); dragged = false; } else if (arrow) { sfx('tap'); go(at + +arrow.dataset.step); } else if (slide && +slide.dataset.i !== at) go(+slide.dataset.i);
+-    else if (slide) { sfx('tap'); store.set('tt.lists', Math.min(3, (store.get('tt.lists') || 0) + 1)); hint(); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('.level-pick button')) setLevel(ev);
+-    else if (hit('[data-act=start]')) {
++    else if (slide) { sfx('tap'); store.set('tt.lists', Math.min(3, (store.get('tt.lists') || 0) + 1)); hint(); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('.level-pick button')) { setLevel(ev); el.querySelector('.pair').classList.toggle('coached', botLevel() === 'coach'); } // (a game with the Coach is practice as it is)
++    else if (hit('[data-act=start], [data-act=practice]')) {
+       sfx('tap'); if (mode === 'online') { lobby(); return; }
+       const id = choices[at] === 'random' ? anyMap() : choices[at];
+-      if (mode === 'bot') setupBot(id); else if (mode === 'local') setupLocal(id); else newMsgGame(id, 'home');
++      if (mode === 'bot') setupBot(id, botLevel(), !!hit('[data-act=practice]')); else if (mode === 'local') setupLocal(id); else newMsgGame(id, 'home');
+     }
+   });
+ }
+@@ -382,20 +383,20 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
+ 
+ // --------------------------------------------------------------- offline games
+ const BOT_FACE = (level) => { const tone = Avatar.TONES.indexOf(ARMY[level]); return Avatar.pack({ toy: BOTS[level][1], tone, ground: { coach: 7, easy: 2, medium: 1, hard: 0, expert: 3, master: 4 }[level] }); };
+-// The bot is chosen; now your own colour, without the bot's.
+-function setupBot(mapId, level = botLevel()) {
+-  callArmy(ARMY[level]); callArmy(colourFor([ARMY[level]]), true); const stake = Trophies.stakes(level), p = Leaders.player();
++// The bot is chosen; now your own colour, without the bot's. `practice`: no trophies are won or lost.
++function setupBot(mapId, level = botLevel(), practice = false) {
++  callArmy(ARMY[level]); callArmy(colourFor([ARMY[level]]), true); const rated = Trophies.stakes(level), stake = practice ? null : rated, p = Leaders.player();
+   const el = screen(`
+     <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[mapId].name)}</h2></header>
+     <form class="form">
+-      ${stake ? `<div class="versus"><button type="button" data-act="player" aria-label="${p ? `${esc(p.name)}: change your player` : 'Make your player'}">${face(p?.pic ?? Avatar.FIRST, p ? '' : 'blank')}<span>${p ? esc(p.name) : 'Make your player'}</span>${cups(Trophies.total())}</button><b>VS</b><div>${face(BOT_FACE(level))}<span>${BOTS[level][0]} Bot</span>${cups(Trophies.BOT_TROPHIES[level])}</div></div>
+-      <div class="stakes"><span class="up">Win +${stake.win}${CUP}</span><span class="down">Lose −${-stake.lose}${CUP}</span></div>` : '<h3>You vs the Coach</h3>'}
++      ${rated ? `<div class="versus"><button type="button" data-act="player" aria-label="${p ? `${esc(p.name)}: change your player` : 'Make your player'}">${face(p?.pic ?? Avatar.FIRST, p ? '' : 'blank')}<span>${p ? esc(p.name) : 'Make your player'}</span>${practice ? '' : cups(Trophies.total())}</button><b>VS</b><div>${face(BOT_FACE(level))}<span>${BOTS[level][0]} Bot</span>${practice ? '' : cups(Trophies.BOT_TROPHIES[level])}</div></div>
++      <div class="stakes">${stake ? `<span class="up">Win +${stake.win}${CUP}</span><span class="down">Lose −${-stake.lose}${CUP}</span>` : '<span>Practice: no trophies won or lost</span>'}</div>` : '<h3>You vs the Coach</h3>'}
+       <div class="mine"><b>Your army</b>${colourHTML([ARMY[level]])}</div>
+-      <button class="btn go big" data-act="fight">Battle!</button>
++      ${practice && rated ? `<button class="btn big drill" data-act="fight">${TARGET}Practice</button>` : `<button class="btn go big war" data-act="fight">${SWORDS}Battle!</button>`}
+     </form>`);
+-  el.addEventListener('click', (ev) => { if (ev.target.closest('[data-act=player]')) { sfx('tap'); playerScreen(() => setupBot(mapId, level)); } else setColour(ev); });
++  el.addEventListener('click', (ev) => { if (ev.target.closest('[data-act=player]')) { sfx('tap'); playerScreen(() => setupBot(mapId, level, practice)); } else setColour(ev); });
+   el.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); sfx('tap');
+-    const old = store.get('tt.bot'), go = () => startBot(mapId, level);
++    const old = store.get('tt.bot'), go = () => startBot(mapId, level, practice);
+     if (!old?.stake || old.gain || old.state.phase === 'over' || !old.moved) return go();
+     ask({ title: 'Give up your other game?', text: `You have a game going against ${esc(old.names[E.other(old.human)])}. Starting a new one counts as a loss: −${-old.stake.lose}\u00a0trophies.`, yes: 'Give it up', no: 'Go back', danger: true })
+       .then((yes) => { if (yes) { old.state = forfeit(old.state, old.human); saveBot(old); go(); } });
+@@ -404,11 +405,11 @@ function setupBot(mapId, level = botLevel()) {
+ 
+ const saveBot = (g) => { if (g.stake && !g.gain && g.state.phase === 'over') g.gain = Trophies.settleBot(g.id, g.stake, g.state.winner === g.human); store.set('tt.bot', g); };
+ 
+-function startBot(mapId, level = botLevel()) {
++function startBot(mapId, level = botLevel(), practice = false) {
+   const mine = colourFor([ARMY[level]]), human = sideOf(mine, ARMY[level]);
+   const state = E.newGame({ mapId });
+   const names = { [human]: 'You', [E.other(human)]: level === 'coach' ? 'Coach' : `${BOTS[level][0]} Bot` };
+-  const g = { state, names, human, level, colours: { [human]: mine, [E.other(human)]: ARMY[level] }, start: state, acts: [], id: Msg.newId(), stake: Trophies.stakes(level) }; // (the first deal and every move: enough to play it all again, see js/review.js)
++  const g = { state, names, human, level, colours: { [human]: mine, [E.other(human)]: ARMY[level] }, start: state, acts: [], id: Msg.newId(), stake: practice ? null : Trophies.stakes(level), practice }; // (the first deal and every move: enough to play it all again, see js/review.js)
+   callArmy(ARMY[level]); callArmy(mine, true);
+   if (level === 'coach') g.strength = STRENGTHS.includes(store.get('tt.coach')) ? store.get('tt.coach') : 'easy'; // (it plays harder after you win, easier after you lose)
+   saveBot(g);
+@@ -421,7 +422,7 @@ function playBot(g) {
+   app.innerHTML = '<div class="screen game-screen"></div>';
+   let turn = []; // what you have done this turn; kept with the game once the turn is over
+   view = new GameView(app.firstElementChild, {
+-    state: g.state, names: g.names, mode: 'bot', avatars: { [g.human]: mine?.pic, [E.other(g.human)]: BOT_FACE(levelOf(g.level)) }, gain: () => g.gain, coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
++    state: g.state, names: g.names, mode: 'bot', avatars: { [g.human]: mine?.pic, [E.other(g.human)]: BOT_FACE(levelOf(g.level)) }, gain: () => g.gain, practice: g.practice, coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
+     get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save, close: () => playBot(g) }); } : null; }, // (asked at the end: a new game has no moves yet)
+     onCommit: (s, v) => {
+       const was = g.state, mine = turn; g.state = s; g.moved = true; g.acts?.push(...turn); turn = []; save();
+@@ -429,7 +430,7 @@ function playBot(g) {
+     },
+     onExit: leaveGame,
+     onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, g.human); saveBot(g); v.setState(g.state); } }),
+-    onRematch: () => mapPicker('Rematch: choose a map', (id) => setupBot(id), { levelPick: true }),
++    onRematch: () => mapPicker('Rematch: choose a map', (id) => setupBot(id, botLevel(), !!g.practice), { levelPick: true }),
+   });
+   view.coach = coach;
+   if (coach && g.acts.length === 0) { coach.hello(view); setTimeout(() => { if (view?.coach === coach) runBot(view, g); }, g.state.current === g.human ? 0 : 4600); return; }
+@@ -1218,7 +1219,7 @@ function rulesHTML(map = null) {
+     <h3>Goal</h3>
+     <p>Win instantly by <b>placing a Troop on the enemy H.Q.</b> or by <b>reaching the map's medal objective</b>. If a player can neither draw nor place on their turn, the game ends: most medals wins, and a tie goes against the player who couldn't act.</p>
+     <h3>Trophies</h3>
+-    <p>Everyone starts with 1,000. Win to earn more, lose and some go. Beating someone with more trophies than you earns more. Games against bots count for half, your first 10 games count double, and games with the Coach or on one phone don't count.</p>
++    <p>Everyone starts with 1,000. Win to earn more, lose and some go. Beating someone with more trophies than you earns more. Games against bots count for half, your first 10 games count double, and practice games, games with the Coach and games on one phone don't count.</p>
+     <p>Tap your trophies on the main menu to see the leaderboard. Your name and character there are the same in every game; change them in Settings.</p>
+     <h3>Setup</h3>
+     <p>Each player has 24 Troops (3 copies of strengths 1–7 and the ★ joker). 4 random Troops are removed unseen. The first player starts with 3 Troops on their rack, the other with 4.</p>
+diff --git a/js/game.js b/js/game.js
+index 34a3231..7301f58 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -591,7 +591,7 @@ export class GameView {
+       layer.innerHTML = `<div class="overlay over"><div class="panel ${s.winner}">
+         <div class="trophy">${this.o.avatars?.[s.winner] != null ? `<img src="${avatarArt(this.o.avatars[s.winner])}" alt="">` : ((t) => (cardArtSrc(t, s.winner) ? `<img src="${cardArtSrc(t, s.winner)}" alt="">` : troopArt(t, s.winner)))(won === false ? this.o.face ?? 7 : 7)}</div>
+         <h2>${won === null ? `${esc(this.o.names[s.winner])} wins!` : won ? 'Victory!' : 'Defeat'}</h2>
+-        <p>${reason}</p>${this.o.note ? `<div class="coach-note"><img src="${cardArtSrc(this.o.face, E.other(this.viewer))}" alt=""><p>${esc(this.o.note())}</p></div>` : ''}${gain ? `<div class="gain" role="img" aria-label="${gain.n} trophies, ${gain.d < 0 ? 'down' : 'up'} ${Math.abs(gain.d)}"><img src="assets/ui/trophy.webp" alt=""><b>${cupCount(gain.n)}</b><em class="${gain.d < 0 ? 'down' : 'up'}">${gain.d < 0 ? '−' : '+'}${Math.abs(gain.d)}</em></div>` : ''}<div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${this.o.avatars?.[c] != null ? avatar(this.o.avatars[c]) : ''}<span>${esc(this.o.names[c])}</span></small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
++        <p>${reason}${this.o.practice ? '<br><small>Practice game: your trophies stay the same.</small>' : ''}</p>${this.o.note ? `<div class="coach-note"><img src="${cardArtSrc(this.o.face, E.other(this.viewer))}" alt=""><p>${esc(this.o.note())}</p></div>` : ''}${gain ? `<div class="gain" role="img" aria-label="${gain.n} trophies, ${gain.d < 0 ? 'down' : 'up'} ${Math.abs(gain.d)}"><img src="assets/ui/trophy.webp" alt=""><b>${cupCount(gain.n)}</b><em class="${gain.d < 0 ? 'down' : 'up'}">${gain.d < 0 ? '−' : '+'}${Math.abs(gain.d)}</em></div>` : ''}<div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${this.o.avatars?.[c] != null ? avatar(this.o.avatars[c]) : ''}<span>${esc(this.o.names[c])}</span></small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
+         ${tally ? `<div class="tally"><small>Games won</small>${['red', 'blue'].map((c) => `<b class="${c}${c === s.winner ? ' up' : ''}">${tally[c]}</b>`).join('')}</div>` : ''}
+         ${this.o.onReview ? '<button class="btn review-btn" data-act="review">Game review</button>' : ''}
+         <div class="row"><button class="btn ghosty" data-act="see-board">See board</button>
+diff --git a/js/icons.js b/js/icons.js
+index cc66172..87318cb 100644
+--- a/js/icons.js
++++ b/js/icons.js
+@@ -30,3 +30,8 @@ const MODE = {
+     <circle cx="24" cy="24" r="19" fill="url(#hmo1)" stroke="#0b2c6b" stroke-width="2.200"/><path d="M12 13c4-3.500 9-4 12-3 1 3-3 4-3 7s-5 3-6 6-6 1-8-1c.5-3.500 2.500-7 5-9zM28 21c4-2 9-1 12 2 0 7-4 12-8 14-3-2-2-6-4-8s-3-6 0-8zM16 31c3 0 5 3 4 8-3-1-6-3-7-5 0-2 1-3 3-3z" fill="url(#hmo2)" stroke="#0f5a24" stroke-width="1.200"/><path d="M10 17C13 10 19 7.500 25 8" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" opacity=".7"/>`,
+ };
+ export const modeIcon = (mode) => (MODE[mode] ? `<svg class="ico" viewBox="0 0 48 46" aria-hidden="true">${MODE[mode]}</svg>` : `<img class="ico" src="assets/ui/mode-${mode}.webp" alt="" draggable="false">`);
++
++// Two toy swords that strike each other, for the battle button: each turns about the place where they cross (.clash in style.css).
++const SWORD = '<path d="M32 1.500L37.600 9V41H26.400V9z" fill="#f7fbff" stroke="#22304a" stroke-width="2.600" stroke-linejoin="round"/><path d="M32 3.500L36.300 9.500V40H32z" fill="#a9bcd6"/><path d="M32 9V38" stroke="#7d93b5" stroke-width="1.300" stroke-linecap="round"/><rect x="29" y="44" width="6" height="12" rx="2" fill="#a3262c" stroke="#3a0d08" stroke-width="2.200"/><path d="M29.800 48.500h4.400M29.800 52h4.400" stroke="#ffb0a0" stroke-width="1.200"/><rect x="19.500" y="39.500" width="25" height="6.200" rx="3.100" fill="#ffc83d" stroke="#5a2d05" stroke-width="2.200"/><path d="M22.500 41.300h19" stroke="#fff3bd" stroke-width="1.500" stroke-linecap="round"/><circle cx="32" cy="58.500" r="3.700" fill="#ffc83d" stroke="#5a2d05" stroke-width="2.200"/>';
++export const SWORDS = `<svg class="clash" viewBox="0 0 64 64" aria-hidden="true"><g class="l">${SWORD}</g><g class="r">${SWORD}</g><path class="hit" d="M32 6L34.400 16.200 42.200 9.600 38 19 48 19.600 39.200 24.400 45.500 32 36 28.600 32 38 28 28.600 18.500 32 24.800 24.400 16 19.600 26 19 21.800 9.600 29.600 16.200z" fill="#fff6b8" stroke="#ff9d1c" stroke-width="1.600" stroke-linejoin="round"/></svg>`;
++export const TARGET = '<svg class="target" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 38l-4 7M33 38l4 7" stroke="#3a1702" stroke-width="6.500" stroke-linecap="round"/><path d="M15 38l-4 7M33 38l4 7" stroke="#c9823c" stroke-width="3.200" stroke-linecap="round"/><circle cx="24" cy="23" r="19.500" fill="#e8363d" stroke="#3a1702" stroke-width="2.400"/><circle cx="24" cy="23" r="14" fill="#fff8ec"/><circle cx="24" cy="23" r="9" fill="#e8363d"/><circle cx="24" cy="23" r="4" fill="#fff8ec"/><path d="M8.500 17a17 17 0 0 1 12-10.600" fill="none" stroke="#ffffffb0" stroke-width="2.600" stroke-linecap="round"/><path d="M24 23L40 7" stroke="#3a1702" stroke-width="5" stroke-linecap="round"/><path d="M24 23L40 7" stroke="#ffc83d" stroke-width="2.400" stroke-linecap="round"/><path d="M37.500 9.500L38 3.500 43 1.500 42.800 5.200 46.500 5 44.500 10z" fill="#4aa3ff" stroke="#3a1702" stroke-width="1.800" stroke-linejoin="round"/></svg>';
