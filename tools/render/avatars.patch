@@ -1,5 +1,5 @@
 diff --git a/css/style.css b/css/style.css
-index 1a4c389..59a6613 100644
+index 1a4c389..2136106 100644
 --- a/css/style.css
 +++ b/css/style.css
 @@ -145,10 +145,24 @@ h1, h2, h3, h4 { text-wrap: balance; }
@@ -18,7 +18,7 @@ index 1a4c389..59a6613 100644
 +.me-line { display: flex; flex-direction: column; gap: 8px; } .me-line b { font-weight: 800; } .dots { display: grid; grid-template-columns: repeat(8, 1fr); gap: 7px; } .dots i { display: block; aspect-ratio: 1; margin: 2px; border-radius: 50%; box-shadow: inset 0 2px 1px #fff6, inset 0 -3px 3px #0004, 0 0 0 1.5px #2a0f02; } .dots input:checked + i { box-shadow: inset 0 2px 1px #fff6, inset 0 -3px 3px #0004, 0 0 0 2px #2a0f02, 0 0 0 4.5px #ffe169, 0 0 10px 4px #ffd34d77; }
 +.me.plain [name=tone]:not(:checked) + i { opacity: .3; } .form .me .toggle { font-size: 16px; } .me .toggle span { flex: 1; } .me .toggle small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 600; color: #f0dcbc; }
 +.from { display: flex; align-items: center; gap: 12px; } .from .face { width: 46px; height: 46px; } .btn .face { width: 30px; height: 30px; margin: -4px 8px -4px 0; } .gi-title { display: flex; align-items: center; gap: 9px; } .gi-title .face { width: 28px; height: 28px; margin: 3px 0 3px 3px; } .gi-title span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-+.hm-cups .face { width: 28px; height: 28px; box-shadow: 0 0 0 1.5px #f0ae2e, 0 0 0 2.5px #2a0f02; margin-left: -2px; }
++.hm-cups .face { width: 28px; height: 28px; box-shadow: 0 0 0 1.5px #f0ae2e, 0 0 0 2.5px #2a0f02; margin-left: -2px; } .hm-cups .face img { height: auto; filter: none; }
 +.versus .face { width: 58px; height: 58px; margin: 2px auto 8px; } .versus span:not(.face, .cups) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .versus .face.blank { filter: grayscale(1) brightness(.75); }
 +.panel .score small .face { width: 22px; height: 22px; box-shadow: 0 0 0 1.5px #f0ae2e; } .panel .score small { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 2px; } .panel .score small > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 +.game .turn-sign:has(.face) { display: flex; align-items: center; justify-content: center; overflow: visible; } .turn-sign .face + span { min-width: 0; margin: -4px -8px; padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; }
