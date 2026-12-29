@@ -6,7 +6,7 @@ import { PICTURES } from './armies.js';
 export const COLOURS = {
   green: { name: 'Green', main: '#2fa53a', dark: '#12551b', light: '#9be69b', rgb: '62, 200, 74', pale: '205, 255, 205' },
   purple: { name: 'Purple', main: '#8a3fe0', dark: '#43157c', light: '#cfa8ff', rgb: '164, 84, 255', pale: '232, 208, 255' },
-  gold: { name: 'Gold', main: '#e9a512', dark: '#7a4a04', light: '#ffdc7a', rgb: '255, 190, 40', pale: '255, 240, 190' },
+  gold: { name: 'Gold', pics: 'gold3', main: '#dca022', dark: '#6e4303', light: '#ffdc7a', rgb: '255, 190, 40', pale: '255, 240, 190' },
   brown: { name: 'Brown', main: '#a2602b', dark: '#4f2a0f', light: '#e6b88d', rgb: '205, 125, 62', pale: '248, 222, 196' },
 };
 // the bots' colours; one that is red or blue simply plays that side
@@ -15,7 +15,8 @@ export const ARMY = { coach: 'brown', easy: 'green', medium: 'blue', hard: 'red'
 let side = null, colour = null;
 export function setArmy(s = null, c = null) { [side, colour] = COLOURS[c] ? [s, c] : [null, null]; }
 export const tone = (s, own) => (s === side ? { ...own, ...COLOURS[colour] } : own);
-const file = (name) => `assets/armies/${colour}/${name}.webp`;
+// (its cards and its pictures may be in different folders: gold cards are lighter than gold toys)
+const at = (c, name) => `assets/armies/${/^(cards|wear)$/.test(name) ? c : COLOURS[c].pics || c}/${name}.webp`, file = (name) => at(colour, name);
 // The picture to show in place of this one (assets/….webp).
 export function dressed(path) {
   const name = side && path && PICTURES[side[0]][path.slice(7, -5)];
@@ -37,6 +38,6 @@ export async function callArmy(c) {
   calling = c; if (!COLOURS[c]) return;
   for (const n of ['cards', 'wear', 'ring-b', 'badge-b', ...TOYS]) {
     if (calling !== c) return;
-    try { await (await fetch(`assets/armies/${c}/${n}.webp`)).blob(); } catch { return; }
+    try { await (await fetch(at(c, n))).blob(); } catch { return; }
   }
 }
