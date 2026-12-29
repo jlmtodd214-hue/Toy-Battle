@@ -18,6 +18,15 @@ def metal(im, m):
     soft = cv2.GaussianBlur(L * w, (0, 0), r) / cv2.GaussianBlur(w, (0, 0), r); L = np.clip(L + .7 * (L - soft), 0, 1)          # (more shine and shade than cloth or plastic has)
     new = np.dstack([np.interp(L, GOLD[:, 0], GOLD[:, i]) for i in (3, 2, 1)]); out = im.astype(np.float32).copy()
     out[..., :3] = out[..., :3] * (1 - m[..., None]) + new * m[..., None]; return out.clip(0, 255).astype(np.uint8)
+def crown(im, m):
+    """the crown on a gold banner in dark bronze, or it would hardly be seen: what lies inside the banner and was not painted"""
+    on = (m > .5).astype(np.uint8); cs, _ = cv2.findContours(on, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); full = cv2.drawContours(np.zeros_like(on), [q for q in cs if cv2.contourArea(q) > 2500], -1, 1, -1)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(full & (1 - on), cv2.MORPH_CLOSE, np.ones((3, 3))), connectivity=8); k = np.zeros(m.shape, np.float32)
+    for i in range(1, n):
+        x, y, w, h, a = st[i]
+        if a > 350 and w > 24 and .4 < h / w < 1.4: k[lab == i] = 1
+    k = np.maximum(k, cv2.dilate(k, np.ones((3, 3))) * full); k = cv2.GaussianBlur(k, (0, 0), .8)[..., None]; Y = (im[..., :3].astype(np.float32) @ np.float32((.114, .587, .299)) / 255)
+    dark = np.dstack([np.interp(Y, (0, .45, .75, 1), v) for v in ((3, 8, 18, 60), (14, 34, 62, 120), (34, 74, 118, 186))]); out = im.copy(); out[..., :3] = (im[..., :3] * (1 - k) + dark * k).clip(0, 255); return out
 def paint(im, colour, m, side):
     """im with what m (0..1) marks in the new colour; light stays light and shade stays shade"""
     if PAINT[colour] == 'metal': return metal(im, m)
@@ -95,6 +104,7 @@ def make(q):
             if k.get('full'): m = np.ones(im.shape[:2], np.float32)
         else: m = hue(im, side, **{**(dict(cool=80) if 'toy' in k else {}), **TOY.get(k.get('toy'), {}), **opt})
         m = boxes(m, k.get('at')); new = paint(im, colour, m, side)
+        if PAINT[colour] == 'metal' and re.search('fort2d-(r|b|banners)$', k['src']): new = crown(new, m)
         if k.get('over'):
             o = read(k['over']); a = (o[..., 3] > 200).astype(np.float32) * boxes(np.ones(o.shape[:2], np.float32), k['at']); new = np.where((a * m > 0)[..., None], new, im)
         if k.get('onto'): im = read(k['onto']); m = differ(im, read(k['src'])); m = boxes(m, k.get('at')); a = m[..., None]; keep = im.copy(); im[..., :3] = (im[..., :3] * (1 - a) + new[..., :3] * a).clip(0, 255)

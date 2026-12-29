@@ -16,7 +16,7 @@ let side = null, colour = null;
 export function setArmy(s = null, c = null) { [side, colour] = COLOURS[c] ? [s, c] : [null, null]; }
 export const tone = (s, own) => (s === side ? { ...own, ...COLOURS[colour] } : own);
 // (its cards and its pictures may be in different folders: gold cards are lighter than gold toys)
-const at = (c, name) => `assets/armies/${/^(cards|wear)$/.test(name) ? c : COLOURS[c].pics || c}/${name}.webp`, file = (name) => at(colour, name);
+const at = (c, name) => `assets/armies/${/^(cards|wear)$/.test(name) ? c : c === 'gold' && /fort2d-(r|b|banners)/.test(name) ? 'gold4' : COLOURS[c].pics || c}/${name}.webp`, file = (name) => at(colour, name);
 // The picture to show in place of this one (assets/….webp).
 export function dressed(path) {
   const name = side && path && PICTURES[side[0]][path.slice(7, -5)];
