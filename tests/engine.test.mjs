@@ -8,6 +8,7 @@ import { lay } from '../js/board.js';
 import * as Msg from '../js/msg.js';
 import { pack, unpack } from '../js/link.js';
 import * as T from '../js/trophies.js';
+import * as Avatar from '../js/avatar.js';
 import { lastTurn } from '../js/replay.js';
 import { makeRound, flight, PATHS } from '../js/show.js';
 import { botTurnActions, expertAction } from '../js/bot.js';
@@ -440,6 +441,9 @@ test('trophies go with the link and are won and lost by the same two counts', ()
   const env = { v: 1, id: 'abc', n: { red: 'A', blue: 'B' }, f: 'red', s: E.newGame({ mapId: 'fort2d' }), c: { red: 'red', blue: null } };
   for (const t of [{ red: [1016, 3], blue: null }, { red: [100, 0], blue: [2430, 10] }]) assert.deepEqual(unpack(pack({ ...env, t })).t, t);
   assert.equal(unpack(pack(env)).t, undefined);
+  for (const a of [{ red: 0, blue: null }, { red: 399, blue: 16 }]) assert.deepEqual(unpack(pack({ ...env, t: { red: null, blue: null }, a })).a, a);
+  for (let p = 0; p <= Avatar.LAST; p++) assert.equal(Avatar.pack(Avatar.unpack(p)), p < 16 ? 16 + (p % 8) + 56 * (p >> 3) : p);
+  assert.equal(Avatar.LAST, 399);
   for (const [a, b, up, down] of [[1000, 1000, 16, 16], [1000, 1200, 24, 8], [1000, 800, 8, 24]]) {
     set(a); assert.deepEqual(T.settleFriend('w', [a, 10], [b, 10], true), { n: a + up, d: up }); assert.equal(T.settleFriend('w', [a, 10], [b, 10], true).n, a + up); assert.equal(T.total(), a + up);
     set(a); assert.equal(T.settleFriend('l', [a, 10], [b, 10], false).d, -down);

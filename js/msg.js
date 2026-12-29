@@ -43,7 +43,7 @@ function slim(state) {
 // The data is packed small (js/link.js). A game that does not fit that is sent in full, letters and digits only:
 // "9", its length (three base-36 digits), then the data with - _ Q written as Q0 Q1 Q2.
 export async function linkFor(game, fromColor, page = 'turn.html') {
-  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: game.state, w: linkTally(game), ...(game.colours ? { c: { red: null, blue: null, ...game.colours }, ...(game.tr ? { t: { red: null, blue: null, ...game.tr } } : {}) } : {}) };
+  const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: game.state, w: linkTally(game), ...(game.colours ? { c: { red: null, blue: null, ...game.colours }, ...(game.tr || game.av ? { t: { red: null, blue: null, ...game.tr } } : {}), ...(game.av ? { a: { red: null, blue: null, ...game.av } } : {}) } : {}) };
   const to = new URL(`./${page}`, location.href.split(/[?#]/)[0]), small = pack(env);
   if (small) return `${to}#${small}`;
   const data = (await encode({ ...env, s: slim(game.state) })).replace(/[-_Q]/g, (c) => `Q${'-_Q'.indexOf(c)}`);
@@ -138,6 +138,14 @@ export function catchUp(g, w) {
     if (w.last) add(r, w.last[0], w.last[1] === g.myColor ? 'me' : 'them');
     r.me = Math.max(r.me, w[g.myColor] || 0); r.them = Math.max(r.them, w[op] || 0);
   });
+}
+
+// The names and avatars in a game: `mine` { name, pic } as they are now, and the friend's from the link just opened
+export function wear(g, mine, sent) {
+  const op = g.myColor === 'red' ? 'blue' : 'red', av = { ...g.av };
+  if (Number.isInteger(sent?.[op])) av[op] = sent[op];
+  if (mine) { g.names[g.myColor] = mine.name; av[g.myColor] = mine.pic; }
+  if (av.red != null || av.blue != null) g.av = av;
 }
 
 export const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);

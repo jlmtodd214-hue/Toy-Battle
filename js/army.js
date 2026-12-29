@@ -36,6 +36,12 @@ export function dressed(path, side = null) {
   const s = side || SIDES.find((x) => PICTURES[x[0]][name]), f = s && worn[s] && PICTURES[s[0]][name];
   return f && (side || !PICTURES[other(s)[0]][name]) ? at(worn[s], f) : path;
 }
+// a picture in any colour, whatever the two sides are wearing (`red` and `blue`: the same picture for each of them)
+export function inColour(red, blue, c) {
+  if (c === 'red' || !COLOURS[c]) return red;
+  const f = c !== 'blue' && PICTURES.b[blue.slice(7, -5)];
+  return f ? at(c, f) : blue;
+}
 // the same for every picture named in a piece of html
 export const dressAll = (html) => (worn.red || worn.blue ? html.replace(/assets\/[\w/-]+\.webp/g, (p) => dressed(p)) : html);
 // The near base on a board (its picture has the name of the side whose end it is seen from) in its colour, to lay over it:

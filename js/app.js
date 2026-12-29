@@ -3,7 +3,7 @@ import { MAP_LIST, MAPS, SPECIALS } from './maps.js';
 import { MODELS, ART } from './models.js';
 import { groundReady, renderPreview } from './board.js';
 import { hasWin, winReady } from './win.js';
-import { TROOPS, cardHTML, cardArtSrc, cardArtImg, piece, effectIcon, lookSrc, effectText, badgeHTML } from './troops.js';
+import { TROOPS, cardHTML, cardArtImg, piece, effectIcon, lookSrc, effectText, badgeHTML } from './troops.js';
 import * as Looks from './looks.js';
 import { GameView } from './game.js';
 import { botAction, together } from './bot.js';
@@ -13,6 +13,7 @@ import { makeCoach, FACE, STRENGTHS } from './coach.js';
 import { BLAST, calm } from './moves.js';
 import * as Trophies from './trophies.js';
 import * as Leaders from './leaders.js';
+import * as Avatar from './avatar.js';
 import * as Net from './net.js';
 import * as Msg from './msg.js';
 import * as Names from './names.js';
@@ -132,7 +133,7 @@ function home() {
     <div class="hm-stage">
       <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${ART[id] || id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${ART[id] || id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
       <button class="icon-btn hm-arrow prev" data-step="-1" aria-label="Previous map">${icon('back')}</button><button class="icon-btn hm-arrow next" data-step="1" aria-label="Next map">${icon('back')}</button>
-      <button class="hm-cups cups" data-nav="leaders" aria-label="${Trophies.total()} trophies. See the leaderboard">${CUP}${Trophies.show(Trophies.total())}</button>
+      <button class="hm-cups cups" data-nav="leaders" aria-label="${Trophies.total()} trophies. See the leaderboard">${Leaders.player() ? face(Leaders.player().pic) : ''}${CUP}${Trophies.show(Trophies.total())}</button>
       <div class="hm-goal" role="img"><i class="medal-ico"></i><b></b></div>
       <button class="hm-hint" aria-label="See the full list of maps"><span>Swipe or tap to see all maps</span><span>Tap to see all maps</span><span>Swipe between maps</span><i class="hm-dots">${choices.map(() => '<b></b>').join('')}</i></button>
     </div>
@@ -376,18 +377,19 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
 }
 
 // --------------------------------------------------------------- offline games
+const BOT_FACE = (level) => { const tone = Avatar.TONES.indexOf(ARMY[level]); return Avatar.pack({ toy: BOTS[level][1], tone, ground: { coach: 7, easy: 2, medium: 1, hard: 0, expert: 3, master: 4 }[level] }); };
 // The bot is chosen; now your own colour, without the bot's.
 function setupBot(mapId, level = botLevel()) {
-  callArmy(ARMY[level]); callArmy(colourFor([ARMY[level]]), true); const stake = Trophies.stakes(level);
+  callArmy(ARMY[level]); callArmy(colourFor([ARMY[level]]), true); const stake = Trophies.stakes(level), p = Leaders.player();
   const el = screen(`
     <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[mapId].name)}</h2></header>
     <form class="form">
-      ${stake ? `<div class="versus"><div>You${cups(Trophies.total())}</div><b>VS</b><div>${BOTS[level][0]} Bot${cups(Trophies.BOT_TROPHIES[level])}</div></div>
+      ${stake ? `<div class="versus"><button type="button" data-act="player" aria-label="${p ? `${esc(p.name)}: change your player` : 'Make your player'}">${face(p?.pic ?? Avatar.FIRST, p ? '' : 'blank')}<span>${p ? esc(p.name) : 'Make your player'}</span>${cups(Trophies.total())}</button><b>VS</b><div>${face(BOT_FACE(level))}<span>${BOTS[level][0]} Bot</span>${cups(Trophies.BOT_TROPHIES[level])}</div></div>
       <div class="stakes"><span class="up">Win +${stake.win}${CUP}</span><span class="down">Lose −${-stake.lose}${CUP}</span></div>` : '<h3>You vs the Coach</h3>'}
-      <div class="mine"><b>Your color</b>${colourHTML([ARMY[level]])}</div>
+      <div class="mine"><b>Your army</b>${colourHTML([ARMY[level]])}</div>
       <button class="btn go big" data-act="fight">Battle!</button>
     </form>`);
-  el.addEventListener('click', setColour);
+  el.addEventListener('click', (ev) => { if (ev.target.closest('[data-act=player]')) { sfx('tap'); playerScreen(() => setupBot(mapId, level)); } else setColour(ev); });
   el.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); sfx('tap');
     const old = store.get('tt.bot'), go = () => startBot(mapId, level);
     if (!old?.stake || old.gain || old.state.phase === 'over' || !old.moved) return go();
@@ -410,11 +412,12 @@ function startBot(mapId, level = botLevel()) {
 }
 
 function playBot(g) {
+  const mine = Leaders.player(); g.names[g.human] = mine?.name || 'You';
   cleanup(); const save = () => saveBot(g), coach = g.level === 'coach' ? makeCoach(g, { ask: (i, msg) => askCrew(i, msg), save }) : null;
   app.innerHTML = '<div class="screen game-screen"></div>';
   let turn = []; // what you have done this turn; kept with the game once the turn is over
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, mode: 'bot', gain: () => g.gain, coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
+    state: g.state, names: g.names, mode: 'bot', avatars: { [g.human]: mine?.pic, [E.other(g.human)]: BOT_FACE(levelOf(g.level)) }, gain: () => g.gain, coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
     get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save, close: () => playBot(g) }); } : null; }, // (asked at the end: a new game has no moves yet)
     onCommit: (s, v) => {
       const was = g.state, mine = turn; g.state = s; g.moved = true; g.acts?.push(...turn); turn = []; save();
@@ -509,7 +512,7 @@ function forfeit(s, loser) {
 }
 
 function setupLocal(mapId) {
-  const last = store.get('tt.pair') || { names: ['Player 1', 'Player 2'], colours: [colourFor(), colourFor([colourFor()], 'blue')] };
+  const last = store.get('tt.pair') || { names: [Leaders.player()?.name || 'Player 1', 'Player 2'], colours: [colourFor(), colourFor([colourFor()], 'blue')] };
   const el = screen(`
     <header class="topbar">${backBtn('home')}<h2>Pass &amp; Play</h2></header>
     <form class="form">
@@ -583,7 +586,7 @@ function msgHome() {
         : s.current === me ? '<b>Your turn!</b>' : `Waiting for ${esc(g.names[op])}`;
       const hot = s.phase !== 'over' && s.current === me;
       return `<div class="game-item ${hot ? 'hot' : ''}"><div class="gi-map">${renderPreview(map)}</div>
-        <div class="gi-main"><div class="gi-title">vs ${esc(g.names[op])}</div><div class="gi-sub">${esc(map.name)} · ${status}</div></div>
+        <div class="gi-main"><div class="gi-title">${g.av?.[op] != null ? face(g.av[op]) : ''}<span>vs ${esc(g.names[op])}</span></div><div class="gi-sub">${esc(map.name)} · ${status}</div></div>
         <div class="gi-btns"><button class="btn small ${hot ? 'go' : ''}" data-act="open" data-id="${g.id}">${hot ? 'Play' : 'View'}</button>
         <button class="btn small ghosty" data-act="del" data-id="${g.id}">Remove</button></div></div>`;
     }).join('') : '<p class="note">No message games yet. Start one and send it to a friend.</p>'}</div>`, 'lobby');
@@ -600,16 +603,15 @@ function newMsgGame(mapId, back = 'msg') {
   const el = screen(`
     <header class="topbar">${backBtn(back)}<h2>${esc(MAPS[mapId].name)}</h2></header>
     <form class="form">
-      <label>Your name<input name="name" maxlength="16" autocomplete="nickname" value="${esc(myName())}" required></label>
-      <div class="mine"><b>Your color</b>${colourHTML()}</div>
+      ${playerHTML()}
+      <div class="mine"><b>Your army</b>${colourHTML()}</div>
       <p class="note">Who goes first is picked at random. If your friend goes first, you'll send the invite right away.</p>
       <button class="btn go big">Start game</button>
-    </form>`);
+    </form>`), read = playerForm(el);
   el.querySelector('form').addEventListener('submit', (ev) => {
     ev.preventDefault();
-    const name = new FormData(ev.target).get('name').trim() || 'Player';
-    store.set('tt.myname', name);
-    createMsgGame(mapId, name);
+    const p = read(); savePlayer(p);
+    createMsgGame(mapId, p.name);
   });
   el.addEventListener('click', setColour);
 }
@@ -622,10 +624,10 @@ function createMsgGame(mapId, name) {
 }
 
 function playMsg(g, { invite = false, send = invite, celebrate = false, arrive = false } = {}) {
-  cleanup();
+  cleanup(); Msg.wear(g, Leaders.player()); Msg.save(g);
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, colours: g.colours, mode: 'msg', myColor: g.myColor, celebrate, arrive, tally: () => Msg.tally(g), trophies: () => g.tr?.[E.other(g.myColor)]?.[0], gain: () => g.gain,
+    state: g.state, names: g.names, colours: g.colours, avatars: g.av, mode: 'msg', myColor: g.myColor, celebrate, arrive, tally: () => Msg.tally(g), trophies: () => g.tr?.[E.other(g.myColor)]?.[0], gain: () => g.gain,
     onCommit: (s, v) => {
       // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
       const before = [...g.state.players[g.myColor].rack];
@@ -699,7 +701,7 @@ async function openFromLink(code) {
     local.state = s;
     local.names = { ...env.n, [local.myColor]: local.names[local.myColor] };
     if (env.c) local.colours = { ...env.c, [local.myColor]: local.colours?.[local.myColor] ?? env.c[local.myColor] };
-    Trophies.join(local, env.t); Msg.save(local); Msg.catchUp(local, env.w);
+    Msg.wear(local, null, env.a); Trophies.join(local, env.t); Msg.save(local); Msg.catchUp(local, env.w);
     return playMsg(local, { celebrate, arrive });
   }
   // First time this phone sees the game: ask who is playing here.
@@ -711,39 +713,78 @@ async function openFromLink(code) {
   const el = screen(`
     <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[s.mapId].name)}</h2></header>
     <form class="form">
-      <h3>${esc(env.n[env.f])} sent you a game!</h3>
+      <h3 class="from">${env.a?.[env.f] != null ? face(env.a[env.f]) : ''}<span>${esc(env.n[env.f])} sent you a game!</span></h3>
       <p>${s.phase === 'over' ? 'This game is over.' : `It's ${needName ? 'your' : esc(env.n[mover]) + "'s"} move.`}</p>
-      ${needName ? `<label>Your name<input name="name" maxlength="16" value="${esc(myName())}" required></label>` : ''}
-      ${choose ? `<div class="mine"><b>Your color</b>${colourHTML([theirs])}</div>` : ''}
+      ${needName ? playerHTML() : ''}
+      ${choose ? `<div class="mine"><b>Your army</b>${colourHTML([theirs])}</div>` : ''}
       <button class="btn go big" name="who" value="play">${s.phase === 'over' ? 'See the result' : needName ? 'Play my move' : `Play as ${esc(env.n[mover])}`}</button>
       <button class="btn ghosty" name="who" value="watch" formnovalidate>I sent this, just show me the board</button>
-    </form>`);
+    </form>`), read = needName && playerForm(el);
   el.querySelector('form').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const watch = ev.submitter?.value === 'watch';
     const myColor = watch ? env.f : mover;
     const names = { ...env.n };
     if (!watch && needName) {
-      const name = (new FormData(ev.target).get('name') || '').trim() || 'Player';
-      names[mover] = name; store.set('tt.myname', name);
+      const p = read(); names[mover] = p.name; savePlayer(p);
     }
     const colours = env.c && { ...env.c }; // (a link from an older version of the game has none)
     const g = { id: env.id, myColor, names, state: s, colours: choose && !watch ? { [env.f]: env.f, ...colours, [mover]: colourFor([theirs]) } : colours };
-    Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
+    Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
     playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch });
   });
   if (choose) el.addEventListener('click', setColour);
 }
 
+// --------------------------------------------------------------- your player: a name and an avatar, the same everywhere
+// `open`: with the choices for the avatar in view; otherwise they are behind the avatar itself. To go inside a form.
+function playerHTML(open = !Leaders.player(), join = false) {
+  const p = Leaders.player(), pic = p?.pic ?? Avatar.pack({ toy: 6, tone: 1, ground: 4 }), a = Avatar.unpack(pic);
+  const dots = (name, what, list, on) => `<div class="me-line"><b>${what}</b><div class="dots" role="radiogroup" aria-label="${what}">${list.map(([n, bg], i) => `<label><input type="radio" name="${name}" value="${i}" ${i === on ? 'checked' : ''} aria-label="${n}"><i style="background:${bg}"></i></label>`).join('')}</div></div>`;
+  return `<div class="me ${open ? 'open' : ''}"><div class="me-top"><button type="button" class="me-pic" aria-label="Change your character" aria-expanded="${open}">${face(pic)}<i>${icon('pencil')}</i></button>
+      <label>Your name<input name="name" maxlength="16" autocomplete="nickname" value="${esc(p?.name || myName())}" required></label></div>
+    <div class="me-more"><div><div class="faces" role="radiogroup" aria-label="Your character">${[0, 1, 2, 3, 4, 5, 6, 7].map((t) => `<label><input type="radio" name="toy" value="${t}" ${t === a.toy ? 'checked' : ''} aria-label="${esc(TROOPS[t].name)}">${face(Avatar.pack({ ...a, toy: t }))}</label>`).join('')}</div>
+      ${dots('tone', 'Character color', Avatar.TONES.map((c) => [COLOURS[c].name, COLOURS[c].main]), a.tone)}
+      ${dots('ground', 'Background', Avatar.GROUNDS.map(([n], i) => [n, Avatar.paint(i)]), a.ground)}
+      <label class="toggle"><span>Show me on the leaderboard<small>Everyone who plays can see your name there</small></span><input type="checkbox" role="switch" name="on" ${p?.on === false && !join ? '' : 'checked'}></label></div></div></div>`;
+}
+// brings it to life in a form, and gives back a way to read it: { name, pic, on }
+function playerForm(form) {
+  const el = form.querySelector('.me'), pick = (n) => +el.querySelector(`[name=${n}]:checked`).value;
+  const pic = (toy = pick('toy')) => Avatar.pack({ toy, tone: pick('tone'), ground: pick('ground') });
+  const show = () => {
+    el.querySelector('.me-pic .face').outerHTML = face(pic());
+    el.querySelectorAll('.faces label').forEach((l, t) => { const f = l.lastElementChild; f.style.background = Avatar.paint(pick('ground')); const src = Avatar.art(pic(t)); if (f.firstChild.getAttribute('src') !== src) f.firstChild.src = src; });
+    el.classList.toggle('plain', pick('toy') === 7); // (Roxy only comes in green)
+  };
+  el.addEventListener('change', (ev) => { if (ev.target.type === 'radio') { sfx('pick'); show(); } });
+  el.querySelector('.me-pic').addEventListener('click', (ev) => { sfx('tap'); ev.currentTarget.setAttribute('aria-expanded', el.classList.toggle('open')); });
+  show();
+  return () => ({ name: el.querySelector('[name=name]').value.trim().replace(/\s+/g, ' ') || 'Player', pic: pic(), on: el.querySelector('[name=on]').checked });
+}
+// keep it, and tell the leaderboard in the background
+function savePlayer(p) { store.set('tt.myname', p.name); return Leaders.save(p).catch(() => {}); }
+
+function playerScreen(back = home, title = Leaders.player() ? 'Your player' : 'Make your player') {
+  const el = screen(`<header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${icon('back')}</button><h2>${title}</h2></header>
+    <form class="form">${playerHTML(true, back === leaders)}<button class="btn go big">Save</button></form>`), read = playerForm(el);
+  el.querySelector('[data-act=back]').addEventListener('click', () => { sfx('tap'); back(); });
+  el.querySelector('form').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); sfx('tap');
+    const btn = el.querySelector('.go'); btn.disabled = true; btn.innerHTML = '<i class="spin"></i>';
+    await Promise.race([savePlayer(read()), new Promise((r) => setTimeout(r, back === leaders ? 8000 : 0))]);
+    if (el.isConnected) back();
+  });
+}
+
 // --------------------------------------------------------------- leaderboard
-const PICS = [...Array(8)].flatMap((_, t) => [t, t + 8]); // each character in red, then in blue
-const face = (pic) => `<span class="face ${pic > 7 ? 'blue' : ''} ${pic % 8 === 7 ? 'roxy' : ''}"><img src="${cardArtSrc(pic % 8, pic > 7 ? 'blue' : 'red')}" alt="" draggable="false"></span>`;
+const { face } = Avatar;
 async function leaders() {
   const el = screen(`<header class="topbar">${backBtn('home')}<h2>Leaderboard</h2></header><div class="lb"><div class="lb-wait"><div class="spinner"></div></div></div>`, 'leaders'), box = el.querySelector('.lb');
   el.addEventListener('click', (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
     if (a) sfx('tap');
-    if (a === 'join') joinLeaders(); else if (a === 'again') leaders();
+    if (a === 'join') playerScreen(leaders, Leaders.me() ? 'Your player' : 'Join the leaderboard'); else if (a === 'again') leaders();
   });
   let got;
   try { got = await Leaders.load(); } catch (e) { console.warn('leaderboard', e); }
@@ -751,36 +792,9 @@ async function leaders() {
   const who = (r) => (r.me ? 'You' : esc(r.name)), mine = (r) => (r.me ? 'role="button" tabindex="0" data-act="join" aria-label="You: change your name or character"' : '');
   const line = (r) => `<div class="lb-row ${r.me ? 'me' : ''}" ${mine(r)}><b class="lb-rank">${r.rank}</b>${face(r.pic)}<span class="lb-name">${who(r)}</span>${cups(r.n)}</div>`;
   if (!got) { box.innerHTML = '<div class="lb-wait"><p>The leaderboard didn\'t load. Check your connection.</p><button class="btn" data-act="again">Try again</button></div>'; return; }
-  const medal = (r) => `<div class="lb-top ${['gold', 'silver', 'bronze'][r.rank - 1]} ${r.me ? 'me' : ''}" ${mine(r)}><img src="${cardArtSrc(r.pic % 8, r.pic > 7 ? 'blue' : 'red')}" alt="" draggable="false"><div><small>${['1st', '2nd', '3rd'][r.rank - 1]} place</small><span class="lb-name">${who(r)}</span></div>${cups(r.n)}</div>`;
+  const medal = (r) => `<div class="lb-top ${['gold', 'silver', 'bronze'][r.rank - 1]} ${r.me ? 'me' : ''}" ${mine(r)}><img src="${Avatar.art(r.pic)}" alt="" draggable="false"><div><small>${['1st', '2nd', '3rd'][r.rank - 1]} place</small><span class="lb-name">${who(r)}</span></div>${cups(r.n)}</div>`;
   box.innerHTML = `${got.rows.map((r, i) => (i < 3 ? medal(r) : line(r))).join('') || '<div class="lb-wait"><p>No one is here yet. Be the first!</p></div>'}
     ${Leaders.me() ? (got.mine ? `<div class="lb-foot">${line(got.mine)}</div>` : '') : '<div class="lb-foot"><button class="btn go big" data-act="join">Join the leaderboard</button></div>'}`;
-}
-
-function joinLeaders() {
-  const was = Leaders.me(), pick = was?.pic ?? 7;
-  const el = screen(`
-    <header class="topbar">${backBtn('leaders')}<h2>${was ? 'Your player' : 'Join the leaderboard'}</h2></header>
-    <form class="form"><label>Player name<input name="name" maxlength="16" autocomplete="off" value="${esc(was?.name || '')}" required></label>
-      ${was ? '' : '<p class="note">Everyone who plays can see this name, so a nickname is best.</p>'}
-      <div class="faces" role="radiogroup" aria-label="Your character">${PICS.map((p) => `<label><input type="radio" name="pic" value="${p}" ${p === pick ? 'checked' : ''} aria-label="${esc(TROOPS[p % 8].name)}, ${p > 7 ? 'blue' : 'red'}">${face(p)}</label>`).join('')}</div>
-      <div class="err" role="alert"></div><button class="btn go big">${was ? 'Save' : 'Join'}</button>
-      ${was ? '<button type="button" class="btn ghosty" data-act="leave">Leave the leaderboard</button>' : ''}</form>`);
-  const go = async (btn, what) => {
-    const err = el.querySelector('.err'), say = btn.textContent;
-    btn.disabled = true; btn.innerHTML = '<i class="spin"></i>'; err.textContent = '';
-    try { await what(); if (el.isConnected) leaders(); } catch (e) { console.warn('leaderboard', e); btn.disabled = false; btn.textContent = say; err.textContent = 'That didn\'t go through. Check your connection and try again.'; }
-  };
-  el.querySelector('form').addEventListener('submit', (ev) => {
-    ev.preventDefault(); sfx('tap');
-    const f = new FormData(ev.target), name = f.get('name').trim().replace(/\s+/g, ' ');
-    if (!name) { el.querySelector('.err').textContent = 'Type a name first.'; return; }
-    go(el.querySelector('.go'), () => Leaders.join(name, +f.get('pic')));
-  });
-  el.querySelector('.faces').addEventListener('change', () => sfx('tap'));
-  el.querySelector('[data-act=leave]')?.addEventListener('click', async (ev) => {
-    const btn = ev.currentTarget; sfx('tap');
-    if (await ask({ title: 'Leave the leaderboard?', text: 'Your name comes off the list. You keep your trophies, and you can join again.', yes: 'Leave', danger: true })) go(btn, () => Leaders.leave());
-  });
 }
 
 // --------------------------------------------------------------- online
@@ -968,6 +982,7 @@ function settings(fromOnline = false) {
   const el = screen(`
     <header class="topbar">${backBtn('home')}<h2>Settings</h2></header>
     <div class="form">
+      <button class="btn" data-act="player">${Leaders.player() ? face(Leaders.player().pic) : icon('person')}${Leaders.player() ? 'Edit your player' : 'Make your player'}</button>
       <button class="btn" data-act="cast">${icon('bear')}Edit characters</button>
       <button class="btn" data-act="abilities">${icon('spark')}Name tower abilities</button>
       <label class="toggle">${icon('sound')}<span>Sound effects</span><input type="checkbox" role="switch" name="mute" ${isMuted() ? '' : 'checked'}></label>
@@ -1008,6 +1023,7 @@ function settings(fromOnline = false) {
   el.querySelector('[name=mute]').onchange = (e) => setMuted(!e.target.checked);
   el.addEventListener('click', (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
+    if (a === 'player') { sfx('tap'); playerScreen(() => settings(fromOnline)); return; }
     if (a === 'cast') { sfx('tap'); castEditor(() => settings(fromOnline)); return; }
     if (a === 'abilities') { sfx('tap'); abilityEditor(() => settings(fromOnline)); return; }
     if (a === 'save') {
@@ -1132,7 +1148,7 @@ function rulesHTML(map = null) {
     <p>Win instantly by <b>placing a Troop on the enemy H.Q.</b> or by <b>reaching the map's medal objective</b>. If a player can neither draw nor place on their turn, the game ends: most medals wins, and a tie goes against the player who couldn't act.</p>
     <h3>Trophies</h3>
     <p>Everyone starts with 1,000. Win to earn more, lose and some go. Beating someone with more trophies than you earns more. Games against bots count for half, your first 10 games count double, and games with the Coach or on one phone don't count.</p>
-    <p>Tap your trophies on the main menu to see the leaderboard.</p>
+    <p>Tap your trophies on the main menu to see the leaderboard. Your name and character there are the same in every game; change them in Settings.</p>
     <h3>Setup</h3>
     <p>Each player has 24 Troops (3 copies of strengths 1–7 and the ★ joker). 4 random Troops are removed unseen. The first player starts with 3 Troops on their rack, the other with 4.</p>
     <h3>Your turn: do ONE</h3>

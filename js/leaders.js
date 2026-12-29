@@ -1,6 +1,7 @@
 // The live leaderboard: one row per player who joined, kept in the game's free Firebase database (rules in firestore.rules).
 // Talks to it directly, without Google's library. Nobody signs in: a phone gets its own nameless account when its player joins.
 import * as Trophies from './trophies.js';
+import { LAST } from './avatar.js';
 
 const KEY = 'AIzaSyCoROS2vOZjJ3fG3TPa5uOV4ptjVjQM8E4'; // public by design; what may be written is decided by the rules
 const ROOT = 'projects/toybox-tactics/databases/(default)/documents', DB = `https://firestore.googleapis.com/v1/${ROOT}`;
@@ -8,7 +9,8 @@ export const SHOWN = 50;
 
 const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const set = (k, v) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch { /* storage full or blocked */ } };
-export const me = () => get('tt.player'); // { name, pic, sent }, once joined
+export const player = () => get('tt.player'); // { name, pic, on, sent }: this phone's player, once made. on: false = not on the leaderboard; sent: their row there, as last sent
+export const me = () => { const p = player(); return p && p.on !== false ? p : null; };
 export const myId = () => get('tt.account')?.id;
 
 async function call(url, body, { method = 'POST', auth, form } = {}) {
@@ -34,7 +36,7 @@ async function token() {
   return a;
 }
 
-const row = (d) => { const f = d.fields || {}; return { id: d.name.split('/').pop(), name: String(f.name?.stringValue || '?'), pic: Math.min(15, Math.max(0, +f.pic?.integerValue || 0)), n: +f.n?.integerValue || 0, g: +f.g?.integerValue || 0 }; };
+const row = (d) => { const f = d.fields || {}; return { id: d.name.split('/').pop(), name: String(f.name?.stringValue || '?'), pic: Math.min(LAST, Math.max(0, +f.pic?.integerValue || 0)), n: +f.n?.integerValue || 0, g: +f.g?.integerValue || 0 }; };
 const write = (a, { name, pic, n, g }) => call(`${DB}:commit`, { writes: [{ update: { name: `${ROOT}/players/${a.id}`, fields: { name: { stringValue: name }, pic: { integerValue: `${pic}` }, n: { integerValue: `${n}` }, g: { integerValue: `${g}` } } },
   updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }] }, { auth: a.token });
 
@@ -46,8 +48,16 @@ export function sync() {
   return busy;
 }
 async function send() {
-  const p = me();
+  const p = player();
   if (!p) return;
+  if (p.on === false) { // taken off the leaderboard: take their row away
+    if (!p.sent) return;
+    const a = await token();
+    await call(`${DB}/players/${a.id}`, null, { method: 'DELETE', auth: a.token });
+    top = null;
+    set('tt.player', { ...player(), sent: undefined });
+    return;
+  }
   let c = Trophies.count();
   const what = () => JSON.stringify([p.name, p.pic, c.n, c.g]);
   if (p.sent === what()) return;
@@ -59,23 +69,18 @@ async function send() {
     if (had && had.g > c.g) { Trophies.restore(had); c = Trophies.count(); } else if (had) c = { g: Math.min(c.g, had.g + 100), n: Math.min(c.n, had.n + 64 * Math.min(100, c.g - had.g)) }; else c = { g: c.g, n: Math.min(c.n, 1000 + 64 * c.g) };
     await write(a, { ...p, ...c });
   }
-  const now = me();
+  const now = player();
   if (now) set('tt.player', { ...now, sent: what() }); // (a name changed meanwhile does not match this, so it is sent too)
   top = null;
 }
 Trophies.onChange(() => sync().catch(() => {}));
 addEventListener('online', () => sync().catch(() => {}));
 
-// Join, or change the name or picture. Throws when it could not be sent.
-export async function join(name, pic) {
-  const was = me();
-  set('tt.player', { name, pic });
-  try { while (busy) await busy.catch(() => {}); await sync(); } catch (e) { set('tt.player', was); throw e; }
-}
-export async function leave() {
-  const a = await token();
-  await call(`${DB}/players/${a.id}`, null, { method: 'DELETE', auth: a.token });
-  set('tt.player', null); top = null;
+// Make this phone's player, or change them. The leaderboard hears of it when it can.
+export async function save({ name, pic, on }) {
+  set('tt.player', { name, pic, on, sent: player()?.sent });
+  while (busy) await busy.catch(() => {});
+  await sync();
 }
 
 // The best players, and where this phone's player stands if that is further down

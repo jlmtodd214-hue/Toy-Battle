@@ -1,5 +1,5 @@
 import { LOOKS, slot, fileFor } from './looks.js';
-import { dressed } from './army.js';
+import { dressed, inColour } from './army.js';
 
 // Original toy characters. All art is inline SVG (viewBox 0 0 100 100), tinted by team.
 export const TEAM = {
@@ -66,6 +66,7 @@ const CARD_ART = {
 // Path of a look's still card picture for this team, or null when it has none.
 const artSrc = (type, color) => CARD_ART[slot(type).look]?.[color] || null;
 export const cardArtSrc = (type, color = 'red') => dressed(artSrc(type, color));
+export const avatarSrc = (type, c) => inColour(artSrc(type, 'red'), artSrc(type, 'blue'), c);
 
 // The same picture painted on the card's board (tools/render/painted.py, then toon.py 1): hand cards and discards
 export const paintedSrc = (type, color = 'red') => dressed(artSrc(type, color)?.replace('.webp', '-toon2.webp') || null);
