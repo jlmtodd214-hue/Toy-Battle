@@ -1,0 +1,588 @@
+diff --git a/css/style.css b/css/style.css
+index 7d4b534..8a7e76c 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -196,7 +196,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
+ .mode-toggle b.on { color: #552a02; background: linear-gradient(#ffe489, #f0ae2e 60%, #d98f1f); box-shadow: inset 0 1.5px 0 #fff6cf, 0 1px 3px #000a; }
+ .level-pick { display: flex; justify-content: center; gap: 4px; width: 100%; max-width: 390px; margin: 0 auto 14px; }
+ .level-pick button { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; }
+-.level-pick i { display: block; position: relative; width: 47px; height: 47px; margin: 0 auto 3px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 30%, #4a78b8, #14305c); box-shadow: 0 0 0 2px #d9b688, 0 2px 5px #0009; opacity: .88; transition: transform .16s, opacity .16s; }
++.level-pick i { display: block; position: relative; width: 46px; height: 46px; margin: 0 auto 3px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 30%, #4a78b8, #14305c); box-shadow: 0 0 0 2px #d9b688, 0 2px 5px #0009; opacity: .88; transition: transform .16s, opacity .16s; }
+ .level-pick img { position: absolute; left: 7%; top: 9%; width: 86%; height: 100%; object-fit: contain; object-position: 50% 0; }
+ .level-pick b { display: block; font: 400 14px/1.1 'Lilita One', sans-serif; color: #f3dfc0; text-shadow: 0 1.5px 2px #000; }
+ .level-pick [aria-checked=true] i { opacity: 1; transform: scale(1.07); box-shadow: 0 0 0 3px #ffd34d, 0 0 12px 2px #ffc93599, 0 3px 6px #000a; } .level-pick [aria-checked=true] b { color: #ffd34d; }
+@@ -1549,3 +1549,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .rv-graph { display: block; width: 100%; margin-top: 3px; } .rv-graph rect { fill: #210c02; } .rv-graph .area { fill: #35a84a88; } .rv-graph .line { fill: none; stroke: #9cf08a; stroke-width: 2; stroke-linejoin: round; } .rv-graph .half { stroke: #fff5; stroke-dasharray: 3 4; } .rv-graph circle { fill: var(--c); stroke: #fff; stroke-width: 1.5; }
+ .rv-table { width: 100%; border-collapse: collapse; } .rv-table td { width: 22%; font: 400 18px 'Lilita One', sans-serif; color: #ffd66b; } .rv-table th { padding: 1px 0; font: 800 14px Nunito, sans-serif; text-align: left; } .rv-table .rv-mark { width: 21px; height: 21px; font-size: 12px; margin: 1px 9px 1px 22px; vertical-align: middle; }
+ .rv-load { height: 14px; border-radius: 7px; overflow: hidden; background: #210c02; box-shadow: inset 0 2px 4px #000c; } .rv-load i { display: block; height: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(#ffe08a, #e79a16); transition: transform .3s; }
++
++/* ---- the coach (js/coach.js) */
++.prompt .msg.says.mistake h4, .prompt .msg.says.blunder h4 { color: #ffb27a; } .prompt .msg.says.great h4 { color: #9fd0ff; } .prompt .msg.says.best h4, .prompt .msg.says.good h4 { color: #a9e88f; }
++.coach-note { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 14px; text-align: left; background: #210c02; box-shadow: inset 0 3px 5px #000c, 0 1px 0 #ffbf7a66; } .coach-note img { flex: none; width: 50px; height: 58px; object-fit: contain; } .coach-note p { font-size: 14px; line-height: 1.3; }
+diff --git a/js/app.js b/js/app.js
+index 1725037..b3e7d34 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -8,6 +8,7 @@ import * as Looks from './looks.js';
+ import { GameView } from './game.js';
+ import { botAction, together } from './bot.js';
+ import { openReview } from './review.js';
++import { makeCoach, FACE, STRENGTHS } from './coach.js';
+ import { BLAST, calm } from './moves.js';
+ import * as Net from './net.js';
+ import * as Msg from './msg.js';
+@@ -282,7 +283,7 @@ function boardNames(back) {
+ 
+ // --------------------------------------------------------------- map picker
+ // Bot strength, remembered on this device; each has a character of the game for its face (the number is the troop's).
+-const BOTS = { easy: ['Easy', 0], medium: ['Medium', 1], hard: ['Hard', 3], expert: ['Expert', 5], master: ['Master', 7] };
++const BOTS = { coach: ['Coach', FACE], easy: ['Easy', 0], medium: ['Medium', 1], hard: ['Hard', 3], expert: ['Expert', 5], master: ['Master', 7] };
+ const levelOf = (l) => (l === 'normal' ? 'hard' : BOTS[l] ? l : 'expert'); // (Hard was called Normal once)
+ const botLevel = () => { try { return levelOf(localStorage.getItem('tt.botlevel')); } catch { return 'expert'; } };
+ 
+@@ -323,37 +324,50 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
+ function startBot(mapId, level = botLevel()) {
+   const human = Math.random() < 0.5 ? 'red' : 'blue';
+   const state = E.newGame({ mapId });
+-  const names = { [human]: 'You', [E.other(human)]: `${BOTS[level][0]} Bot` };
++  const names = { [human]: 'You', [E.other(human)]: level === 'coach' ? 'Coach' : `${BOTS[level][0]} Bot` };
+   const g = { state, names, human, level, start: state, acts: [] }; // (the first deal and every move: enough to play it all again, see js/review.js)
++  if (level === 'coach') g.strength = STRENGTHS.includes(store.get('tt.coach')) ? store.get('tt.coach') : 'easy'; // (it plays harder after you win, easier after you lose)
+   store.set('tt.bot', g);
+   playBot(g);
+ }
+ 
+ function playBot(g) {
+-  cleanup();
++  cleanup(); const save = () => store.set('tt.bot', g), coach = g.level === 'coach' ? makeCoach(g, { ask: (i, msg) => askCrew(i, msg), save }) : null;
+   app.innerHTML = '<div class="screen game-screen"></div>';
+   let turn = []; // what you have done this turn; kept with the game once the turn is over
+   view = new GameView(app.firstElementChild, {
+-    state: g.state, names: g.names, mode: 'bot', face: g.face = BOTS[levelOf(g.level)][1], myColor: g.human, onMove: (a) => turn.push(a),
++    state: g.state, names: g.names, mode: 'bot', coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], myColor: g.human, onMove: (a) => turn.push(a),
+     get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save: () => store.set('tt.bot', g), close: () => playBot(g) }); } : null; }, // (asked at the end: a new game has no moves yet)
+-    onCommit: (s, v) => { g.state = s; g.acts?.push(...turn); turn = []; store.set('tt.bot', g); runBot(v, g); },
++    onCommit: (s, v) => {
++      const was = g.state, mine = turn; g.state = s; g.acts?.push(...turn); turn = []; save();
++      if (coach && s.phase !== 'over') coach.after(v, was, mine).then((on) => { if (on && v === view) runBot(v, g); }); else runBot(v, g);
++    },
+     onExit: () => home(),
+     onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, g.human); store.set('tt.bot', g); v.setState(g.state); } }),
+     onRematch: () => mapPicker('Rematch: choose a map', (id) => startBot(id, botLevel()), { levelPick: true }),
+   });
++  view.coach = coach;
++  if (coach && g.acts.length === 0) { coach.hello(view); setTimeout(() => { if (view?.coach === coach) runBot(view, g); }, g.state.current === g.human ? 0 : 2800); return; }
++  if (coach && g.state.phase !== 'over' && g.state.current === g.human) coach.before(view);
+   runBot(view, g);
+ }
+ 
+ // Master thinks in up to three workers at once, and they put together what they found.
+ let crew = null;
+-function thinkHard(s) {
+-  try { crew ||= Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 3) - 1)) }, () => new Worker(new URL('./bot-worker.js', import.meta.url), { type: 'module' })); } catch { return Promise.resolve(null); }
+-  const id = ++botAsk;
+-  return Promise.all(crew.map((w) => new Promise((done) => {
++const hire = () => {
++  try { crew ||= Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 3) - 1)) }, () => new Worker(new URL('./bot-worker.js', import.meta.url), { type: 'module' })); } catch { crew = []; }
++  return crew;
++};
++function askCrew(i, msg) {
++  const l = hire(), w = l[i % l.length], id = ++botAsk; if (!w) return Promise.resolve(null);
++  return new Promise((done) => {
+     const end = (l) => { clearTimeout(late); w.removeEventListener('message', got); w.removeEventListener('error', fail); done(l); };
+     const got = ({ data }) => { if (data.id === id) end(data.look); }, fail = () => end(null), late = setTimeout(fail, 6000);
+-    w.addEventListener('message', got); w.addEventListener('error', fail); w.postMessage({ id, state: s, level: 'master' });
+-  }))).then((looks) => { const l = looks.filter(Boolean); return l.length ? together(s, l) : null; });
++    w.addEventListener('message', got); w.addEventListener('error', fail); w.postMessage({ ...msg, id });
++  });
++}
++function thinkHard(s) {
++  return Promise.all(hire().map((_, i) => askCrew(i, { state: s, level: 'master' }))).then((looks) => { const l = looks.filter(Boolean); return l.length ? together(s, l) : null; });
+ }
+ 
+ // Ask the bot for a move. It thinks in a worker so the screen keeps moving; without one it thinks here.
+@@ -382,7 +396,7 @@ const blastedIn = (s, turn) => !calm() && s.log.some((e) => ['steal', 'pick'].in
+ function runBot(v, g) {
+   // the bot starts thinking right away; the pause only keeps its moves easy to follow
+   const later = (ms) => {
+-    const s = v.s, move = think(s, g.level);
++    const s = v.s, move = think(s, g.strength || g.level);
+     v.botTimer = setTimeout(async () => { const a = await move; if (v.s === s) step(a); }, ms);
+   };
+   const step = (action, flown) => { // flown: its card has come to the base
+@@ -397,7 +411,7 @@ function runBot(v, g) {
+     if (next.phase === 'over' || next.current === g.human) {
+       if (next.phase === 'over') v.endSound();
+       // told once it has been seen, and not over a card you have already picked up
+-      const tell = () => { if (v !== view || v.s !== next) return; v.hush = false; if (!v.sel && !v.asks && !v.shown) v.showRecapFor(next); v.render(); };
++      const tell = () => { if (v !== view || v.s !== next) return; v.hush = false; if (!v.sel && !v.asks && !v.shown) v.showRecapFor(next); if (v.coach) v.coach.before(v); v.render(); };
+       if (calm() || next.phase === 'over') return tell();
+       setTimeout(tell, blastedIn(next, next.turn - 1) ? BLAST : 850);
+       return;
+diff --git a/js/bot-master.js b/js/bot-master.js
+index d0c2e2b..6d9fc64 100644
+--- a/js/bot-master.js
++++ b/js/bot-master.js
+@@ -5,4 +5,4 @@ import { load, judge2 } from './bot-eye.js';
+ import { NET } from './bot-net.js';
+ 
+ load({ h: NET.h, a: Float32Array.from(NET.a), b: Float32Array.from(NET.b) });
+-export const look = (s) => search(s, { budgetMs: toSim(s).moves().length < 2 ? 60 : s.pending ? 1400 : 2200, maxSims: 120000, plies: 1, eye: judge2 }).map(({ a, n, q }) => ({ a, n, q }));
++export const look = (s, ms = s.pending ? 1400 : 2200) => search(s, { budgetMs: toSim(s).moves().length < 2 ? 60 : ms, maxSims: 120000, plies: 1, eye: judge2 }).map(({ a, n, q }) => ({ a, n, q }));
+diff --git a/js/bot-worker.js b/js/bot-worker.js
+index 47964ea..8102f0f 100644
+--- a/js/bot-worker.js
++++ b/js/bot-worker.js
+@@ -1,8 +1,11 @@
+-// The bot thinks here, off the main thread, so the game never freezes while it does.
++// The bot thinks here, off the main thread, so the game never freezes while it does. Master and the coach load what they need when they need it.
+ import { botAction } from './bot.js';
+-self.onmessage = async ({ data: { id, state, level } }) => {
+-  if (level === 'master') { let look = null; try { look = (await import('./bot-master.js')).look(state); } catch { /* the others know enough */ } self.postMessage({ id, look }); return; }
+-  let action = null;
+-  try { action = botAction(state, level); } catch { /* the page works it out itself */ }
+-  self.postMessage({ id, action });
++self.onmessage = async ({ data: { id, state, level, action, ms } }) => {
++  const out = { id };
++  try {
++    if (level === 'master') out.look = (await import('./bot-master.js')).look(state, ms);
++    else if (level === 'weigh') out.look = (await import('./weigh.js')).weigh(state, action, { first: 260, then: 300 });
++    else out.action = botAction(state, level);
++  } catch { /* the page works it out itself */ }
++  self.postMessage(out);
+ };
+diff --git a/js/coach-tips.js b/js/coach-tips.js
+new file mode 100644
+index 0000000..b1a076e
+--- /dev/null
++++ b/js/coach-tips.js
+@@ -0,0 +1,14 @@
++// What decides each map, counted over 14,680 games Master's eye played against itself (tools/bot/maps.mjs). {4} is that character's name.
++export const TIPS = {
++  bay2d: 'Three in four games here end at an H.Q., so guard your path from the start.',
++  hills2d: 'Two in three games here end at an H.Q., and they end fast. Guard your path.',
++  fort2d: 'Most games here end at an H.Q. Opening with {4} loses more often than it wins.',
++  pool2d: 'Half the games here end at an H.Q. Watch your path, then the coins.',
++  stadium2d: 'The H.Q. and the coins matter about equally here. Keep an eye on both.',
++  trenches2d: 'Mind your cards here: one in three games ends when somebody runs out of moves.',
++  lava2d: 'All three endings are common here. Opening with {4} loses more often than it wins.',
++  clouds2d: 'Hardly anyone takes an H.Q. here. Go for the coins, and spend your cards with care.',
++  winter2d: 'Coins decide most games here. Finish an area before you race for my H.Q.',
++  attic2d: 'Coins decide most games here. Finish an area before you race for my H.Q.',
++  rocket2d: "It's coins here, and patience: one in three games ends when somebody runs out of moves.",
++};
+diff --git a/js/coach.js b/js/coach.js
+new file mode 100644
+index 0000000..512ba68
+--- /dev/null
++++ b/js/coach.js
+@@ -0,0 +1,114 @@
++// The coach: an opponent who teaches. It says why it moves, warns of what it threatens, weighs every turn of yours and lets
++// you take a bad one back, and gives a hint when asked. Everything it says is read off the board (js/review-words.js).
++import * as E from './engine.js';
++import { TROOPS } from './troops.js';
++import { toSim, pop } from './bot-sim.js';
++import { together } from './bot.js';
++import { turnsOf, measure, unpack, pack } from './review-mind.js';
++import { CLASSES, COACH, classOf, explain, reasons, leaves, told } from './review-words.js';
++import { TIPS } from './coach-tips.js';
++import { sfx } from './sfx.js';
++
++export const FACE = 2; // its character: the captain
++export const STRENGTHS = ['easy', 'medium', 'hard', 'expert', 'master'];
++const name = (t) => TROOPS[t].name, coins = (n) => `${n} coin${n > 1 ? 's' : ''}`, cap = (s) => s[0].toUpperCase() + s.slice(1), any = (l) => l[Math.floor(Math.random() * l.length)];
++const sure = (e) => e.text.split(/(?<=[^Q][.!?]|H\.Q\.) (?=[A-Z])/).slice(0, 2).join(' ');
++
++// The grade of a move, on the board beside its toy.
++export function pin(view, node, cls) {
++  view.$('.bl-fx .rv-pin')?.remove(); const hit = node && view.$(`.bl-dyn .hit[data-node="${node}"]`); if (!hit) return;
++  const a = hit.getBoundingClientRect(), box = view.$('.board-holder').getBoundingClientRect(), el = document.createElement('div');
++  el.className = 'rv-pin'; el.innerHTML = `<i class="rv-mark ${cls}">${CLASSES[cls][1]}</i>`; el.style.left = `${a.right - box.x - 4}px`; el.style.top = `${a.bottom - box.y - a.height * .34}px`; view.$('.bl-fx').append(el);
++}
++
++// What matters most as your turn begins: [what it is about, words].
++export function alert(s, me) {
++  const x = toSim(s), c = me === 'red' ? 0 : 1, o = 1 - c, M = x.M;
++  if (x.moves().some((a) => a >= 100 && x.copy().play(a).win === c)) return ['win', 'You can win this turn. Can you see how?'];
++  if (x.conn(o) & M.hq[c]) return ['hq', 'Careful: I have an open path to your H.Q.'];
++  let mine = 0, yours = 0; const na = x.conn(c), nb = x.conn(o);
++  M.regions.forEach((r, i) => { if (x.taken >> i & 1) return; const a = r.mask & ~x.own(c), b = r.mask & ~x.own(o); if (pop(a) === 1 && na & a) yours = Math.max(yours, r.medals); if (pop(b) === 1 && nb & b) mine = Math.max(mine, r.medals); });
++  if (mine && mine >= M.objective - x.medals(o)) return ['last', `Careful: I'm one base away from my last ${mine > 1 ? 'coins' : 'coin'}.`];
++  if (yours > mine) return ['take', `There ${yours > 1 ? 'are' : 'is'} ${coins(yours)} within your reach.`];
++  if (mine) return ['stop', `I'm one base away from ${coins(mine)}.`];
++  if (x.rn(c) <= 1 && x.drawable(c, 1)) return ['draw', 'Your hand is nearly empty, so think about drawing.'];
++  return null;
++}
++
++// g: the game as app.js keeps it. ask(worker number, message): an answer from a worker. save(): the game is stored.
++export function makeCoach(g, { ask, save }) {
++  const human = g.human, log = (g.lessons ||= {}); let hintFor = null, best = null;
++  const say = (v, title, text, btns = [], more = {}) => { text = text.replace(/H\.Q\.\./g, 'H.Q.').trim(); v.say = { title, text, btns, ms: 2600 + 55 * (title.length + text.length), ...more }; v.render(); };
++  const note = (k) => { log[k] = (log[k] || 0) + 1; };
++  const HINT = ['coach-hint', 'Hint'];
++
++  return {
++    face: FACE,
++    hello(v) {
++      const t = (TIPS[g.state.mapId] || '').replace('{4}', name(4));
++      say(v, any(['Ready when you are!', "Let's play!", 'Good to see you!']), `${t} Ask for a hint any time.`, [], { ms: 9000 });
++    },
++    // After your turn: true when the game goes on, false when it was taken back.
++    async after(v, before, mine) {
++      hintFor = null; const s = v.s, [t] = turnsOf(before, mine); if (!t) return true;
++      const answers = await Promise.all(t.steps.map((x, i) => ask(i, { state: x.s, action: x.action, level: 'weigh' })));
++      if (!v.root.isConnected || v.s !== s) return false;
++      t.steps.forEach((x, i) => { x.answer = answers[i]; }); measure(t); if (t.blank) return true;
++      t.cls = classOf(t); t.next = 0; g.last = t.cls;
++      const e = explain(t, human, name, COACH), spot = t.steps.map((x) => x.did?.node).find(Boolean); pin(v, spot, t.cls);
++      if (t.cls !== 'mistake' && t.cls !== 'blunder') {
++        const head = { great: ['Brilliant!', 'What a move!'], best: ['Exactly right.', 'Good one!', "That's the move."], good: ['Solid.', 'Not bad.'], inaccuracy: ['Slightly off.'] }[t.cls];
++        note('fine'); say(v, any(head), t.steps[0].did.draw && t.cls !== 'inaccuracy' ? 'Nothing on the board was worth more than new cards.' : sure(e).replace(/ It also .*$/, ''), [], { cls: t.cls }); return true;
++      }
++      // a bad one: what is wrong with it, not yet what was better
++      const cured = new Set(leaves(t.worst.alt, human, true, COACH).map((r) => r[0])), fault = leaves(t.after, human, true, COACH).find((l) => !cured.has(l[0]));
++      const had = new Set(reasons(t.worst.s, t.after, human, true, COACH).map((r) => r[1])), miss = reasons(t.worst.s, t.worst.alt, human, true, COACH).map((r) => r[1]).find((r) => !had.has(r));
++      note(fault ? (fault[0] === 'hq' ? 'hq' : 'coins') : t.worst.best.draw ? 'draw' : t.worst.did.t === 4 && t.worst.did.node ? 'hook' : 'other');
++      const why = fault ? `This ${fault[1]}.` : t.worst.best.draw ? 'Drawing cards was stronger here.' : miss ? `You had a move that ${miss}.` : 'You had a stronger move.';
++      sfx('spot');
++      const again = await new Promise((done) => { v.onSay = (act) => { if (act === 'coach-back') done(true); else if (act === 'coach-on') done(false); }; say(v, t.cls === 'blunder' ? 'Wait! That one hurts.' : 'Hold on a second.', `${why} Want to try again?`, [['coach-back', 'Take back'], ['coach-on', 'Play on', 'quiet']], { cls: t.cls, ms: 0, keep: true }); });
++      v.onSay = null; if (!v.root.isConnected || v.s !== s) return false;
++      v.$('.bl-fx .rv-pin')?.remove();
++      if (!again) { v.say = null; v.render(); return true; }
++      note('back'); g.state = before; g.acts.length -= mine.length; save(); v.say = null; v.setState(before, { animate: false });
++      const idea = t.worst.best.draw && t.worst.s === t.steps[0].s ? 'Think about your hand.' : miss ? `Look for a move that ${miss}.` : fault ? `Look for a move that doesn't ${fault[1].replace(/^leaves/, 'leave')}.` : 'Look around the whole board once more.';
++      say(v, 'Try again', idea, [HINT]); return false;
++    },
++    // After its own turn, in place of the usual message: what it did, why, and what to look out for.
++    before(v) {
++      const s = v.s; v.recap = null; v.$('.bl-fx .rv-pin')?.remove(); if (s.phase === 'over') return;
++      const t = turnsOf(g.start, g.acts).filter((x) => x.color !== human).pop(); if (!t) return; const steps = t.steps; // (from the record, so a game opened again works too)
++      steps.forEach((x) => { x.did = unpack(x.s, pack(x.s, x.action)); });
++      const e = explain({ ...t, cls: 'best', loss: 0, next: 0, worst: null }, human, name, COACH);
++      const w = alert(s, human), own = w && reasons(t.before, t.after, t.color, false, COACH).map((r) => r[1]).filter((r) => !(w[0] === 'hq' ? /path right up/ : ['stop', 'last'].includes(w[0]) ? /sets up/ : /^$/).test(r))[0];
++      const why = steps[0].did.draw ? (t.before.players[E.other(human)].rack.length <= 2 ? 'I was running out of cards.' : 'I wanted more to choose from.') : w ? (own ? `It ${own}.` : '') : e.text.split(/(?<=[^Q][.!?]|H\.Q\.) (?=[A-Z])/)[0];
++      say(v, e.title, w ? `${why} ${w[1]}` : why, [HINT, ['replay', 'Replay', 'quiet']], { ms: 8500 });
++    },
++    async hint(v) {
++      const s = v.s; if (!v.myTurn) return; sfx('tap'); v.sel = null; v.ghost = null; v.asks = false; v.recap = null;
++      if (hintFor !== s) {
++        say(v, 'Let me think…', '', [], { ms: 0, keep: true }); note('hint');
++        const looks = (await Promise.all([0, 1, 2].map((i) => ask(i, { state: s, level: 'master', ms: 700 })))).filter(Boolean);
++        if (!v.root.isConnected || v.s !== s) return; const a = looks.length && together(s, looks); if (!a) { v.say = null; return v.render(); }
++        best = a; hintFor = s;
++      }
++      const did = unpack(s, pack(s, best)), then = E.apply(s, best), why = reasons(s, then, human, true, COACH).map((r) => r[1]);
++      const idea = did.draw ? 'Nothing on the board is urgent. More cards would give you more choices.' : did.skip ? "This ability doesn't help you right now." : why.length ? `Look for a move that ${why[0]}.` : `Think about ${did.t !== undefined ? name(did.t) : 'the middle of the board'}.`;
++      say(v, 'Hint', idea, [['coach-show', 'Show me'], ['coach-ok', 'OK', 'quiet']], { ms: 0 });
++    },
++    show(v) {
++      if (hintFor !== v.s || !best) return; const s = v.s, did = unpack(s, pack(s, best)); v.say = null; sfx('spot');
++      if (did.draw) v.asks = true; else if (best.id && best.node) { v.sel = best.id; v.ghost = { id: best.id, node: best.node }; }
++      else { v.recent = new Set([did.node, did.dest].filter(Boolean)); v.toast(`${cap(told(s, did, name))}.`); }
++      v.render();
++    },
++    // The result, and how the next lesson will be.
++    end() {
++      if (g.told) return g.told; const won = g.state.winner === human, at = STRENGTHS.indexOf(g.strength), next = STRENGTHS[Math.max(0, Math.min(4, at + (won ? 1 : -1)))];
++      const worst = ['hq', 'coins', 'draw', 'hook'].filter((k) => log[k]).sort((a, b) => log[b] - log[a])[0], times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
++      const word = worst ? { hq: `You left the path to your H.Q. open ${times(log.hq)}. Check it before every move.`, coins: `You left me one base from coins ${times(log.coins)}. Watch my almost-finished areas.`, draw: `You ran short of cards ${times(log.draw)}. Draw a little sooner.`, hook: `${name(4)} went out too early ${times(log.hook)}. Save ${name(4)} for a base nothing else can reach.` }[worst]
++        : log.other ? `There was a clearly stronger move ${times(log.other)}. The game review shows where.` : won ? 'You played that really well.' : "I didn't see any big mistakes. The cards can be cruel.";
++      g.told = `${word}${next !== g.strength ? ` Next time I'll play a bit ${won ? 'harder' : 'easier'}.` : ''}`; g.next = next; save(); return g.told;
++    },
++  };
++}
+diff --git a/js/game.js b/js/game.js
+index d17269f..d7af1bc 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -13,6 +13,7 @@ import { abilityName, mysteryText } from './abilities.js';
+ const HAND_SHOWN = 4, CARD_STEP = 203; // cards shown in full; card spacing in chest units (see layoutHand)
+ const ICON_BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21M9 5V3H15V5M5 6L6.5 21H17.5L19 6M10 10V17M14 10V17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const ICON_MENU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H20M4 12H20M4 18H20" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
++const ICON_HINT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5a7.500 7.500 0 0 0-4.500 13.500c.8.7 1.200 1.500 1.300 2.500h6.400c.1-1 .5-1.800 1.300-2.500A7.500 7.500 0 0 0 12 1.500zM8.800 19h6.400v1.500a2 2 0 0 1-2 2h-2.400a2 2 0 0 1-2-2z" fill="currentColor"/></svg>';
+ const ICON_REPLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 9.2A7.6 7.6 0 1 1 4.6 14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M3.2 3.6L4.4 10.6L11 8.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+ // each ability in two or three words, for choosing which goes first
+ const DOES = { 1: 'Draw 2', 2: 'Place 1 more', 3: 'Smash 1', 5: 'Blast 1', 6: 'Draw 1', retreat: 'Bring 1 back', draw: 'Draw 1', push: 'Push 1 away', revive: 'Revive 1', snipe: 'Pin a card', mystery: 'Random ability' };
+@@ -332,7 +333,7 @@ export class GameView {
+     patch(this.$('.hud-me'), `
+       <div class="lid-coins" role="img" aria-label="${got} of ${m.objective} medals"><div>${sockets(0, half)}</div><div>${sockets(half, m.objective)}<span class="coin-count" aria-hidden="true">${got}<small>/${m.objective}</small></span></div></div>
+       <div class="lid-row">
+-        <div>${this.o.mode === 'bot' && this.myTurn && !s.pending && !this.shown && !this.recap && !this.hush && lastTurn(s) ? `<button class="lid-replay" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : ''}</div>
++        <div>${this.o.mode === 'bot' && this.myTurn && !this.shown && !this.recap && !this.say && !this.hush && this.o.coach ? `<button class="lid-replay" data-act="coach-hint">${ICON_HINT}Hint</button>` : this.o.mode === 'bot' && this.myTurn && !s.pending && !this.shown && !this.recap && !this.hush && !this.o.coach && lastTurn(s) ? `<button class="lid-replay" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : ''}</div>
+         <div class="turn-sign ${active ? 'lit' : ''}">${P[me].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : turnText}</div>
+         <div><button class="brass discard-btn" data-act="discard" aria-label="Discard pile, ${s.discard.length} cards">${ICON_BIN}<b>${s.discard.length}</b></button></div>
+       </div>`);
+@@ -504,6 +505,7 @@ export class GameView {
+     const btn = (act, label, cls = '') => `<button class="msg-btn ${cls}" data-act="${act}">${label}</button>`;
+     const panel = (kind, pic, tag, title, text, btns = '', close = '') => `<div class="msg ${kind}">${pic}<div class="msg-txt">${tag ? `<small>${tag}</small>` : ''}<h4>${title}</h4>${text ? `<p>${text}</p>` : ''}</div>${btns ? `<div class="msg-btns">${btns}</div>` : ''}${close ? `<button class="msg-x" data-act="${close}" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>` : ''}</div>`;
+     const bare = (t) => { const src = cardArtSrc(t, this.viewer); return src ? `<img src="${src}" alt="" decoding="sync">` : troopArt(t, this.viewer); };
++    if (this.say && !this.say.keep && (this.sel || this.ghost || this.asks)) this.say = null;
+     let html = '', lid = null; // a question with one button goes on the chest's lid with a jewel; anything that needs the board keeps to the low plate
+     const bot = this.o.mode === 'bot', told = this.recap;
+     if (bot && told && !this.shown && !told.timer) told.timer = setTimeout(() => { // read by now: it makes way, and Replay stays on the chest
+@@ -512,6 +514,11 @@ export class GameView {
+       msg.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(10px) scale(.96)', opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).onfinish = away;
+     }, 3200);
+     if (this.shown) html = '';
++    else if (this.say && !this.sel && !this.ghost && !this.asks) { // the coach speaks (js/coach.js)
++      const w = this.say; html = panel(`recap says ${w.cls || ''}`, face(this.o.face, E.other(this.viewer)), '', w.title, esc(w.text), w.btns.map(([a, l, c = '']) => btn(a, l, c)).join(''));
++      if (!w.keep) html = html.replace('<div ', '<div data-act="coach-ok" '); // a tap on it puts it away
++      if (w.ms && !w.timer) w.timer = setTimeout(() => { if (this.say === w && this.root.isConnected && !this.shown) { this.say = null; this.render(); } }, w.ms);
++    }
+     else if (this.recap && !this.ghost) {
+       const { color, lines, id } = this.recap;
+       html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), (this.recap.again ? `<button class="msg-btn quiet again" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : '') + btn('dismiss-recap', 'OK'));
+@@ -579,7 +586,7 @@ export class GameView {
+       layer.innerHTML = `<div class="overlay over"><div class="panel ${s.winner}">
+         <div class="trophy">${((t) => (cardArtSrc(t, s.winner) ? `<img src="${cardArtSrc(t, s.winner)}" alt="">` : troopArt(t, s.winner)))(won === false ? this.o.face ?? 7 : 7)}</div>
+         <h2>${won === null ? `${esc(this.o.names[s.winner])} wins!` : won ? 'Victory!' : 'Defeat'}</h2>
+-        <p>${reason}</p><div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${esc(this.o.names[c])}</small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
++        <p>${reason}</p>${this.o.note ? `<div class="coach-note"><img src="${cardArtSrc(this.o.face, E.other(this.viewer))}" alt=""><p>${esc(this.o.note())}</p></div>` : ''}<div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${esc(this.o.names[c])}</small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
+         ${tally ? `<div class="tally"><small>Games won</small>${['red', 'blue'].map((c) => `<b class="${c}${c === s.winner ? ' up' : ''}">${tally[c]}</b>`).join('')}</div>` : ''}
+         ${this.o.onReview ? '<button class="btn review-btn" data-act="review">Game review</button>' : ''}
+         <div class="row"><button class="btn ghosty" data-act="see-board">See board</button>
+@@ -624,7 +631,7 @@ export class GameView {
+   act(action) {
+     let next;
+     try { next = E.apply(this.s, action); } catch (e) { this.toast(e.message); return; }
+-    this.o.onMove?.(action);
++    this.o.onMove?.(action); this.say = null;
+     const prev = this.s;
+     this.sel = null; this.ghost = null; this.asks = false; this.pushFrom = null; this.recap = null; this.recent = new Set();
+     const newRegions = next.log.slice(prev.log.length).filter((e) => e.kind === 'region' && e.color === this.viewer);
+@@ -896,6 +903,10 @@ export class GameView {
+       case 'ready': this.passScreen = false; this.showRecapFor(this.s); return this.render();
+       case 'see-board': this.dismissedOver = true; return this.render();
+       case 'exit': return this.o.onExit?.();
++      case 'coach-hint': return this.o.coach?.hint(this);
++      case 'coach-show': return this.o.coach?.show(this);
++      case 'coach-ok': this.say = null; return this.render();
++      case 'coach-back': case 'coach-on': sfx('tap'); return this.onSay?.(act);
+       case 'review': sfx('tap'); return this.o.onReview?.();
+       case 'rematch': return this.o.onRematch?.();
+       case 'revive': {
+diff --git a/js/review-mind.js b/js/review-mind.js
+index 9859fce..98f1bf0 100644
+--- a/js/review-mind.js
++++ b/js/review-mind.js
+@@ -1,8 +1,8 @@
+ // The thinking behind a game review: the game played again from its first deal, and every choice weighed as the bot weighs its
+ // own - by practice games that know only what that player could know then. Luck in the draw is never held against a move.
+ import * as E from './engine.js';
+-import { search, glance } from './bot-mind.js';
+-import { toSim, mapInfo, pop, DRAW, SKIP, USE, TROOP1ST, BASE1ST, PLACE, NODE, REVIVE, PICK, SNIPE, PUSH } from './bot-sim.js';
++import { toAction } from './bot-mind.js';
++import { mapInfo, DRAW, SKIP, USE, TROOP1ST, BASE1ST, PLACE, NODE, REVIVE, PICK, SNIPE, PUSH } from './bot-sim.js';
+ 
+ // The turns of a game: { color, before, after, steps: [{ s, action, after, events }] }
+ export function turnsOf(start, acts) {
+@@ -38,15 +38,11 @@ export function unpack(s, a) {
+   return { t: (a - PLACE) >> 5, node: ids[(a - PLACE) & 31] };
+ }
+ 
+-// How good was this one choice? { best, played, second: packed moves; qBest, qPlayed, qSecond: chances to win; sims }
+-export function weigh(s, action, { first = 380, then = 420, simsFirst = 25000, simsThen = 25000 } = {}) {
+-  const played = pack(s, action), legal = toSim(s).moves();
+-  const look = search(s, { budgetMs: first, maxSims: simsFirst });
+-  if (legal.length < 2) return { played, best: played, qPlayed: look[0]?.q ?? .5, qBest: look[0]?.q ?? .5, sims: look.sims, only: true };
+-  const top = look[0].a === SKIP && look[1]?.n > look[0].n * .6 ? look[1].a : look[0].a, rival = played !== top ? played : look.find((e) => e.a !== top).a; // the best one against yours (or, when they are the same, against the next best)
+-  const duel = search(s, { budgetMs: then, maxSims: simsThen, only: [top, rival] }), q = (a) => duel.find((e) => e.a === a).q;
+-  const out = { played, best: top, qPlayed: q(played), qBest: q(top), sims: look.sims + duel.sims, legal: legal.length };
+-  if (played === top) { out.second = rival; out.qSecond = q(rival); if (out.qSecond > out.qBest) out.qBest = out.qSecond; }
+-  else if (out.qPlayed >= out.qBest) { out.second = top; out.qSecond = out.qBest; out.best = played; out.qBest = out.qPlayed; }
+-  return out;
++// Puts the answers of weigh (js/weigh.js) into a turn: what it gave away, and its worst choice next to the better one.
++export function measure(t) {
++  for (const x of t.steps) { x.blank = !x.answer; Object.assign(x, x.answer || { qBest: .5, qPlayed: .5, best: null }); x.did = x.answer ? unpack(x.s, x.played) : null; }
++  const known = t.steps.filter((x) => !x.blank), loss = (x) => Math.max(0, x.qBest - x.qPlayed); if (!known.length) { t.steps[0].did = {}; t.blank = true; }
++  t.loss = known.reduce((a, x) => a + loss(x), 0); const w = known.reduce((a, x) => (!a || loss(x) > loss(a) ? x : a), null);
++  if (w) t.worst = { s: w.s, did: w.did, best: unpack(w.s, w.best), alt: E.apply(w.s, toAction(w.s, w.best)) };
++  return t;
+ }
+diff --git a/js/review-words.js b/js/review-words.js
+index 0124692..5632911 100644
+--- a/js/review-words.js
++++ b/js/review-words.js
+@@ -16,9 +16,11 @@ export const accuracy = (turns) => (turns.length ? Math.round(turns.reduce((a, t
+ 
+ const coins = (n) => `${n} coin${n > 1 ? 's' : ''}`;
+ // What changed on the board from a to b, for the player who moved: [weight, words], the most telling first. me: 'You' speaks.
+-function reasons(a, b, color, me) {
++const BOT = { who: 'The bot', foe: 'the bot', foes: "the bot's", its: 'its' };
++export const COACH = { who: 'I', foe: 'me', foes: 'my', its: 'my' }; // the coach speaks for itself
++export function reasons(a, b, color, me, V = BOT) {
+   const x = toSim(a), y = toSim(b), c = color === 'red' ? 0 : 1, o = 1 - c, M = x.M, out = [];
+-  const foe = me ? 'the bot' : 'you', foes = me ? "the bot's" : 'your', my = me ? 'your' : 'its';
++  const foe = me ? V.foe : 'you', foes = me ? V.foes : 'your', my = me ? 'your' : V.its;
+   if (b.phase === 'over' && b.winner === color) return [[99, b.reason === 'hq' ? `takes ${foes} H.Q. and wins the game` : b.reason === 'medals' ? 'brings in the last coins and wins the game' : `leaves ${foe} without a move and wins the game`]];
+   const got = y.medals(c) - x.medals(c); if (got) out.push([10 + got, `wins ${coins(got)}`]);
+   const open = (s, k) => (s.conn(k) & M.hq[1 - k]) !== 0;
+@@ -40,10 +42,10 @@ function reasons(a, b, color, me) {
+   return out.sort((p, q) => q[0] - p[0]);
+ }
+ // What b leaves the other player able to do at once.
+-function leaves(b, color, me) {
++export function leaves(b, color, me, V = BOT) {
+   if (b.phase === 'over') return [];
+-  const y = toSim(b), c = color === 'red' ? 0 : 1, o = 1 - c, M = y.M, out = [], foe = me ? 'the bot' : 'you';
+-  if (y.conn(o) & M.hq[c]) out.push(['hq', `leaves the path to ${me ? 'your' : 'its'} H.Q. open`]);
++  const y = toSim(b), c = color === 'red' ? 0 : 1, o = 1 - c, M = y.M, out = [], foe = me ? V.foe : 'you';
++  if (y.conn(o) & M.hq[c]) out.push(['hq', `leaves the path to ${me ? 'your' : V.its} H.Q. open`]);
+   let n = 0; M.regions.forEach((r, i) => { const miss = r.mask & ~y.own(o); if (!(y.taken >> i & 1) && pop(miss) === 1 && y.conn(o) & miss) n += r.medals; });
+   if (n) out.push([`c${n}`, `leaves ${foe} one base away from ${coins(n)}`]);
+   return out;
+@@ -64,15 +66,15 @@ const PAST = { play: 'played', draw: 'drew', leave: 'left', use: 'used', pin: 'p
+ export const past = (t) => t.replace(/^\w+/, (w) => PAST[w] || w);
+ 
+ // { title, text } for a turn. t: { color, before, after, loss, worst: { s, did, best, alt } (alt: the board after the better choice), next }
+-export function explain(t, human, name) {
+-  const me = t.color === human, who = me ? 'You' : 'The bot', bad = ['inaccuracy', 'mistake', 'blunder'].includes(t.cls), first = t.steps[0], w = t.worst;
++export function explain(t, human, name, V = BOT) {
++  const me = t.color === human, who = me ? 'You' : V.who, bad = ['inaccuracy', 'mistake', 'blunder'].includes(t.cls), first = t.steps[0], w = t.worst;
+   const acts = t.steps.filter((x, i) => !i || x.did.node || x.did.t !== undefined).map((x) => past(told(x.s, x.did, name)));
+   const verbs = acts.slice(0, 3).map((a, i, l) => (i && a.startsWith('played ') && l[i - 1].startsWith('played ') ? a.slice(7) : a)); // (played Cap'n and Star)
+   const title = `${who} ${join(verbs)}`;
+-  const why = reasons(t.before, t.after, t.color, me).slice(0, 2).map((r) => r[1]), left = leaves(t.after, t.color, me);
++  const why = reasons(t.before, t.after, t.color, me, V).slice(0, 2).map((r) => r[1]), left = leaves(t.after, t.color, me, V);
+   let text = ''; const same = w && w.best.node && w.best.t !== undefined && w.best.t === w.did.t ? ' on another base' : '', over = t.after.phase === 'over';
+   if (bad) {
+-    const alt = reasons(w.s, w.alt, t.color, me).map((r) => r[1]), had = new Set(reasons(w.s, t.after, t.color, me).map((r) => r[1])), cured = new Set(leaves(w.alt, t.color, me).map((r) => r[0]));
++    const alt = reasons(w.s, w.alt, t.color, me, V).map((r) => r[1]), had = new Set(reasons(w.s, t.after, t.color, me, V).map((r) => r[1])), cured = new Set(leaves(w.alt, t.color, me, V).map((r) => r[0]));
+     const better = alt.filter((r) => !had.has(r)).slice(0, 2), fault = left.find((l) => !cured.has(l[0]));
+     const n = w.s.players[t.color].rack.length;
+     const late = w.s !== first.s ? 'After that first part, better' : 'Better';
+diff --git a/js/review-worker.js b/js/review-worker.js
+index 306f7e9..1f6fb39 100644
+--- a/js/review-worker.js
++++ b/js/review-worker.js
+@@ -1,3 +1,3 @@
+ // Weighs the choices of a finished game here, off the main thread (js/review.js keeps a few of these busy).
+-import { weigh } from './review-mind.js';
++import { weigh } from './weigh.js';
+ self.onmessage = ({ data: { id, s, action } }) => { let out = null; try { out = weigh(s, action); } catch { /* the page goes on without it */ } self.postMessage({ id, out }); };
+diff --git a/js/review.js b/js/review.js
+index 557bd18..78035f4 100644
+--- a/js/review.js
++++ b/js/review.js
+@@ -4,8 +4,8 @@ import { GameView } from './game.js';
+ import { TROOPS, badgeHTML, cardArtSrc, paintedSrc } from './troops.js';
+ import { change, calm } from './moves.js';
+ import { sfx } from './sfx.js';
+-import { turnsOf, weigh, unpack } from './review-mind.js';
+-import { toAction } from './bot-mind.js';
++import { turnsOf, measure } from './review-mind.js';
++import { pin } from './coach.js';
+ import { CLASSES, classOf, accuracy, explain, told } from './review-words.js';
+ 
+ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+@@ -17,7 +17,7 @@ function weighAll(steps, tell) {
+   let halt, next = 0, done = 0, stopped = false; const out = new Array(steps.length), crew = [];
+   const all = new Promise((finish) => {
+     const got = (i, r) => { if (stopped) return; out[i] = r; tell(++done / steps.length); if (done === steps.length) { stop(); finish(out); } };
+-    const alone = async () => { while (next < steps.length && !stopped) { const i = next++; await new Promise((r) => setTimeout(r, 20)); let r = null; try { r = weigh(steps[i].s, steps[i].action, { first: 120, then: 140 }); } catch { /* left out */ } got(i, r); } };
++    const alone = async () => { while (next < steps.length && !stopped) { const i = next++; await new Promise((r) => setTimeout(r, 20)); let r = null; try { r = (await import('./weigh.js')).weigh(steps[i].s, steps[i].action, { first: 120, then: 140 }); } catch { /* left out */ } got(i, r); } };
+     const stop = () => { stopped = true; crew.forEach((w) => w.terminate()); };
+     halt = stop;
+     try {
+@@ -25,7 +25,7 @@ function weighAll(steps, tell) {
+         const w = new Worker(new URL('./review-worker.js', import.meta.url), { type: 'module' }); let now = -1; crew.push(w);
+         const feed = () => { if (next < steps.length && !stopped) { now = next++; w.postMessage({ id: now, s: steps[now].s, action: steps[now].action }); } else now = -1; };
+         w.onmessage = ({ data }) => { got(data.id, data.out); feed(); };
+-        w.onerror = () => { w.terminate(); if (now >= 0) { const i = now; now = -1; let r = null; try { r = weigh(steps[i].s, steps[i].action, { first: 120, then: 140 }); } catch { /* left out */ } got(i, r); } if (!stopped) alone(); };
++        w.onerror = async () => { w.terminate(); if (now >= 0) { const i = now; now = -1; let r = null; try { r = (await import('./weigh.js')).weigh(steps[i].s, steps[i].action, { first: 120, then: 140 }); } catch { /* left out */ } got(i, r); } if (!stopped) alone(); };
+         feed();
+       }
+     } catch { alone(); }
+@@ -45,11 +45,9 @@ export function openReview(root, g, { save, close }) {
+ 
+   // ---- the numbers
+   const judge = (answers) => {
+-    steps.forEach((x, i) => { const r = answers[i]; Object.assign(x, r || { qBest: .5, qPlayed: .5, best: null, blank: true }); x.did = r ? unpack(x.s, r.played) : null; });
++    steps.forEach((x, i) => { x.answer = answers[i]; });
+     turns.forEach((t, i) => {
+-      const known = t.steps.filter((x) => !x.blank), loss = (x) => Math.max(0, x.qBest - x.qPlayed); if (!known.length) { t.steps[0].did = {}; t.loss = 0; t.blank = true; }
+-      t.loss = known.reduce((a, x) => a + loss(x), 0); const w = known.reduce((a, x) => (!a || loss(x) > loss(a) ? x : a), null);
+-      if (w) { const act = toAction(w.s, w.best); t.worst = { s: w.s, did: w.did, best: unpack(w.s, w.best), alt: E.apply(w.s, act) }; }
++      measure(t);
+       t.cls = classOf(t); const n = turns[i + 1]; t.next = !n ? 0 : n.after.reason === 'hq' ? 'hq' : n.after.players[n.color].medals - n.before.players[n.color].medals;
+       const q = t.steps[0].qBest; t.from = t.color === human ? q : 1 - q; t.to = t.after.phase === 'over' ? (t.after.winner === human ? 1 : 0) : null;
+     });
+@@ -61,7 +59,7 @@ export function openReview(root, g, { save, close }) {
+   const near = (d) => (only ? (d > 0 ? bads().find((i) => i > at) : bads().findLast((i) => i < at)) : at + d >= 0 && at + d <= turns.length ? at + d : undefined);
+ 
+   // ---- the first page
+-  const face = (c) => (c === human ? `<b>You</b>` : '<b>Bot</b>');
++  const foe = g.level === 'coach' ? 'Coach' : 'Bot', face = (c) => (c === human ? `<b>You</b>` : `<b>${foe}</b>`);
+   const graph = () => {
+     const W = 300, H = 74, p = [turns[0].from, ...turns.map((t) => t.to)], x = (i) => (i / (p.length - 1)) * W, y = (v) => H - 3 - v * (H - 6), line = p.map((v, i) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('L');
+     return `<svg class="rv-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your chance to win through the game"><rect width="${W}" height="${H}" rx="7"/><path class="area" d="M0 ${H}L${line}L${W} ${H}Z"/><path class="half" d="M0 ${H / 2}H${W}"/><path class="line" d="M${line}"/>${turns.map((t, i) => (['mistake', 'blunder', 'great'].includes(t.cls) && !t.blank ? `<circle class="${t.cls}" cx="${x(i + 1).toFixed(1)}" cy="${y(t.to).toFixed(1)}" r="4.500"/>` : '')).join('')}</svg>`;
+@@ -78,21 +76,18 @@ export function openReview(root, g, { save, close }) {
+   const waiting = (p) => { cover.innerHTML ||= `<div class="overlay rv-first"><div class="panel ${human}"><h2>Game review</h2><p>The bot is thinking over every move…</p><div class="rv-load"><i></i></div><div class="row"><button class="btn ghosty" data-rv="close">Cancel</button></div></div></div>`; const bar = cover.querySelector('.rv-load i'); if (bar) bar.style.transform = `scaleX(${p})`; };
+ 
+   // ---- a turn
++  const said = (t) => { const e = explain(t, human, name); return g.level === 'coach' ? { title: e.title.replace(/The bot/g, 'The coach'), text: e.text.replace(/the bot/g, 'the coach').replace(/The bot/g, 'The coach') } : e; };
+   const spot = (t) => t.steps.map((x) => x.did?.node).find(Boolean);
+-  const badge = (node, cls) => {
+-    view.$('.bl-fx .rv-pin')?.remove(); const hit = node && view.$(`.bl-dyn .hit[data-node="${node}"]`); if (!hit) return;
+-    const a = hit.getBoundingClientRect(), box = view.$('.board-holder').getBoundingClientRect(), pin = document.createElement('div');
+-    pin.className = 'rv-pin'; pin.innerHTML = mark(cls); pin.style.left = `${a.right - box.x - 4}px`; pin.style.top = `${a.bottom - box.y - a.height * .34}px`; view.$('.bl-fx').append(pin);
+-  };
++  const badge = (node, cls) => pin(view, node, cls);
+   const hand = (t) => {
+     const s = better && t.worst ? t.worst.s : t.before, did = new Set(better ? [] : t.steps.filter((x) => x.action.id && x.did?.t !== undefined && x.did.node).map((x) => x.action.id)); let want = better && t.worst.best.node && t.worst.best.t !== undefined ? t.worst.best.t : -1;
+     return `<div class="rv-hand" aria-label="${t.color === human ? 'Your' : "The bot's"} hand">${s.players[t.color].rack.map((id) => { const k = E.typeOf(id), lit = did.has(id) || k === want; if (k === want) want = -1; return `<div class="rv-card ${t.color}${lit ? (better ? ' want' : ' did') : ''}"><b>${badgeHTML(k)}</b><img src="${paintedSrc(k, t.color) || cardArtSrc(k, t.color)}" alt="${esc(name(k))}"></div>`; }).join('') || '<small>No cards in hand</small>'}${(better ? t.worst.best.draw : t.steps[0].did?.draw) ? `<div class="rv-card plus ${t.color} ${better ? 'want' : 'did'}">+${Math.min(2, 8 - s.players[t.color].rack.length)}</div>` : ''}</div>`;
+   };
+   const tell = () => {
+     const t = turns[at - 1], q = t ? (better ? (t.color === human ? t.from : 1 - t.steps[0].qBest) : t.to) : turns[0].from, pct = Math.round(q * 100);
+-    const e = !t ? { title: 'The game begins', text: `${g.start.current === human ? 'You go' : 'The bot goes'} first. Tap the arrow to go through it move by move.` } : t.blank ? { title: 'This move', text: 'This one could not be worked out.' } : better ? { title: `Better: ${told(t.worst.s, t.worst.best, name)}`, text: explain(t, human, name).text } : explain(t, human, name);
++    const e = !t ? { title: 'The game begins', text: `${g.start.current === human ? 'You go' : 'The bot goes'} first. Tap the arrow to go through it move by move.` } : t.blank ? { title: 'This move', text: 'This one could not be worked out.' } : better ? { title: `Better: ${told(t.worst.s, t.worst.best, name)}`, text: said(t).text } : said(t);
+     const can = t && !t.blank && t.loss >= .02;
+-    panel.innerHTML = `<div class="rv-bar" role="img" aria-label="Your chance to win: ${pct}%"><i style="transform:scaleX(${q.toFixed(3)})"></i><b>You ${pct}%</b><b>Bot ${100 - pct}%</b></div>
++    panel.innerHTML = `<div class="rv-bar" role="img" aria-label="Your chance to win: ${pct}%"><i style="transform:scaleX(${q.toFixed(3)})"></i><b>You ${pct}%</b><b>${foe} ${100 - pct}%</b></div>
+       <div class="rv-say">${t && !t.blank ? mark(better ? 'best' : t.cls) : ''}<div><h3>${t && !better && !t.blank ? `<em class="${t.cls}">${CLASSES[t.cls][0]}${only ? ` · ${bads().indexOf(at) + 1} of ${bads().length}` : ''}</em>` : ''}${esc(e.title)}</h3><p>${esc(e.text)}</p></div></div>
+       ${t ? hand(t) : ''}
+       <div class="rv-ticks">${turns.map((x, i) => `<button data-at="${i + 1}" class="${x.cls}${x.color === human ? '' : ' foe'}${i + 1 === at ? ' now' : ''}" aria-label="Move ${i + 1}"></button>`).join('')}</div>
+diff --git a/js/weigh.js b/js/weigh.js
+new file mode 100644
+index 0000000..5ad6810
+--- /dev/null
++++ b/js/weigh.js
+@@ -0,0 +1,20 @@
++// How good a choice was, for the game review and the coach: weighed with Master's eye (js/bot-eye.js), so only loaded where that is needed.
++import { search } from './bot-mind.js';
++import { toSim, SKIP } from './bot-sim.js';
++import { judge2 } from './bot-eye.js';
++import { pack } from './review-mind.js';
++import './bot-master.js'; // (gives the eye what it learned)
++
++const KEEN = { plies: 1, eye: judge2 };
++// How good was this one choice? { best, played, second: packed moves; qBest, qPlayed, qSecond: chances to win; sims }
++export function weigh(s, action, { first = 380, then = 420, simsFirst = 25000, simsThen = 25000 } = {}) {
++  const played = pack(s, action), legal = toSim(s).moves();
++  const look = search(s, { budgetMs: first, maxSims: simsFirst, ...KEEN });
++  if (legal.length < 2) return { played, best: played, qPlayed: look[0]?.q ?? .5, qBest: look[0]?.q ?? .5, sims: look.sims, only: true };
++  const top = look[0].a === SKIP && look[1]?.n > look[0].n * .6 ? look[1].a : look[0].a, rival = played !== top ? played : look.find((e) => e.a !== top).a; // the best one against yours (or, when they are the same, against the next best)
++  const duel = search(s, { budgetMs: then, maxSims: simsThen, only: [top, rival], ...KEEN }), q = (a) => duel.find((e) => e.a === a).q;
++  const out = { played, best: top, qPlayed: q(played), qBest: q(top), sims: look.sims + duel.sims, legal: legal.length };
++  if (played === top) { out.second = rival; out.qSecond = q(rival); if (out.qSecond > out.qBest) out.qBest = out.qSecond; }
++  else if (out.qPlayed >= out.qBest) { out.second = top; out.qSecond = out.qBest; out.best = played; out.qBest = out.qPlayed; }
++  return out;
++}
+diff --git a/sw.js b/sw.js
+index 751d853..5c6f966 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,11 +1,11 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v402';
++const VERSION = 'tt-v403';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+   'js/app.js', 'js/models.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/game.js', 'js/net.js', 'js/config.js',
+-  'js/msg.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js',
++  'js/msg.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+   'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/slim-mid.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
