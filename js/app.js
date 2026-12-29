@@ -95,7 +95,12 @@ const backBtn = (to = 'home') => `<button class="icon-btn" data-nav="${to}" aria
 // --------------------------------------------------------------- home
 let updateReady = false, updateBusy = false; // a new version is waiting; one is being fetched
 const reloadNew = () => { sessionStorage.setItem('tt.updated', '1'); location.reload(); };
-const useUpdate = () => { noteUpdate(); if (updateReady && app.querySelector('.title-art')) reloadNew(); };
+const useUpdate = () => {
+  noteUpdate(); if (!updateReady) return;
+  if (app.querySelector('.title-art')) return reloadNew();
+  const invited = app.querySelector('form[data-link]'); // a friend's game was opened, and nothing filled in yet: open it again in the new version
+  if (invited) { history.replaceState(null, '', `./${location.search}#g=${invited.dataset.link}`); reloadNew(); }
+};
 const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#35b14a" stroke="#d6ffc9" stroke-width="1.5"/><path d="M7 12.5l3.4 3.4L17 9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // "Updating…" on the home screen while a new version is fetched, "Updated!" for a moment once it is in use; and the line in Settings
 function noteUpdate() {
@@ -703,7 +708,10 @@ async function openFromLink(code) {
     if (arrive) Msg.renamed(local, before); // (a link opened again may still have an older name)
     if (env.c) local.colours = { ...env.c, [local.myColor]: local.colours?.[local.myColor] ?? env.c[local.myColor] };
     Msg.wear(local, null, env.a); Trophies.join(local, env.t); Msg.save(local); Msg.catchUp(local, env.w);
-    return playMsg(local, { celebrate, arrive });
+    const play = () => playMsg(local, { celebrate, arrive });
+    if (!arrive || s.phase === 'over' || local.asked || Leaders.player()) return play();
+    local.asked = true; Msg.save(local); // no player yet (from before there were any): make one now, asked once in each game
+    return firstPlayer(`${local.names[E.other(local.myColor)]} played their move!`, env.a?.[env.f], play);
   }
   // First time this phone sees the game: ask who is playing here.
   const mover = s.phase === 'over' ? E.other(env.f) : s.current;
@@ -735,6 +743,17 @@ async function openFromLink(code) {
     playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch });
   });
   if (choose) el.addEventListener('click', setColour);
+  const form = el.querySelector('form'), used = () => { delete form.dataset.link; };
+  form.dataset.link = code; for (const kind of ['input', 'click', 'focusin']) form.addEventListener(kind, used);
+  useUpdate();
+}
+
+function firstPlayer(news, pic, next) {
+  const el = screen(`<header class="topbar">${backBtn('home')}<h2>Make your player</h2></header>
+    <form class="form"><h3 class="from">${pic != null ? face(pic) : ''}<span>${esc(news)}</span></h3><p>First, make your player. It's the same one in all your games.</p>
+      ${playerHTML(true)}<button class="btn go big">Play my move</button><button type="button" class="btn ghosty" data-act="later">Not now</button></form>`), read = playerForm(el);
+  el.querySelector('[data-act=later]').addEventListener('click', () => { sfx('tap'); next(); });
+  el.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); sfx('tap'); savePlayer(read()); next(); });
 }
 
 // --------------------------------------------------------------- your player: a name and an avatar, the same everywhere

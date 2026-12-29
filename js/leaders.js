@@ -84,7 +84,7 @@ export async function save({ name, pic, on }) {
 }
 
 // The best players, and where this phone's player stands if that is further down
-export async function load() {
+export async function load(once) {
   await sync().catch(() => {}); // the list still shows without it
   if (!top || Date.now() - top.at > 30000) {
     const out = await call(`${DB}:runQuery`, { structuredQuery: { from: [{ collectionId: 'players' }], orderBy: [{ field: { fieldPath: 'n' }, direction: 'DESCENDING' }], limit: SHOWN } });
@@ -92,6 +92,10 @@ export async function load() {
   }
   const id = me() && myId(), rows = top.rows.map((r) => ({ ...r, me: r.id === id }));
   rows.forEach((r, i) => { r.rank = i && rows[i - 1].n === r.n ? rows[i - 1].rank : i + 1; }); // the same trophies, the same place
+  if (!once && me()?.sent && rows.length < SHOWN && !rows.some((r) => r.me)) { // their row was deleted from the database: put it back
+    set('tt.player', { ...player(), sent: undefined }); top = null;
+    return load(true);
+  }
   let mine = null;
   if (me()?.sent && !rows.some((r) => r.me)) {
     const n = Trophies.total();
