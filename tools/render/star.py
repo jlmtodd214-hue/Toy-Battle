@@ -4,7 +4,7 @@ import sys, os, cv2, numpy as np
 sys.path.insert(0, os.path.dirname(__file__)); A = sys.argv[1:]; import armies
 from armies import ramp
 # hue (0-360), saturation and brightness against the red's
-TRIM = dict(green=(272, .88, .92), gold3=(240, .18, .34), brown=(214, .95, 1.))
+TRIM = dict(green=(272, .88, .92), gold3=(240, .18, .34), brown=(214, .95, 1.), purple=(122, .92, .82))
 def reds(ref, ear):
     """the horn and harness in Blue's own picture, their shine and soft edges too; not the inside of the ear, which is within 'ear' (up to y, from x)"""
     big = ref.shape[0] > 300; q = cv2.cvtColor(ref[..., :3].astype(np.float32) / 255, cv2.COLOR_BGR2HSV); h = (q[..., 0] + 180) % 360 - 180; s = q[..., 1]
