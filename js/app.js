@@ -114,7 +114,8 @@ const running = navigator.serviceWorker && location.protocol !== 'file:' ? new P
   const ask = (w) => { const ch = new MessageChannel(); ch.port1.onmessage = (e) => done(e.data); w.postMessage('version', [ch.port2]); };
   if (navigator.serviceWorker.controller) ask(navigator.serviceWorker.controller); else navigator.serviceWorker.ready.then((reg) => ask(reg.active));
 }) : null;
-let lastMode = 'bot'; // the kind of game chosen on the home screen: vs Bot whenever the app is opened
+let lastMode = 'bot'; // the kind of game chosen on the home screen: vs Bot whenever the app is opened or a game is left
+const leaveGame = () => { lastMode = 'bot'; home(); };
 function home() {
   if (updateReady) return reloadNew();
   const online = !!Net.getConfig(), saved = { bot: store.get('tt.bot'), local: store.get('tt.local') }, choices = ['random', ...MAP_LIST.map((m) => m.id)];
@@ -406,7 +407,7 @@ function playBot(g) {
       const was = g.state, mine = turn; g.state = s; g.acts?.push(...turn); turn = []; save();
       if (coach && s.phase !== 'over') coach.after(v, was, mine).then((on) => { if (on && v === view) runBot(v, g); }); else runBot(v, g);
     },
-    onExit: () => home(),
+    onExit: leaveGame,
     onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, g.human); store.set('tt.bot', g); v.setState(g.state); } }),
     onRematch: () => mapPicker('Rematch: choose a map', (id) => setupBot(id), { levelPick: true }),
   });
@@ -523,7 +524,7 @@ function playLocal(g, fresh = false) {
   view = new GameView(app.firstElementChild, {
     state: g.state, names: g.names, colours: g.colours, mode: 'local',
     onCommit: (s) => { g.state = s; store.set('tt.local', g); },
-    onExit: () => home(),
+    onExit: leaveGame,
     onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, v.s.current); store.set('tt.local', g); v.setState(g.state); } }),
     onRematch: () => mapPicker('Rematch: choose a map', (id) => { const n = { state: E.newGame({ mapId: id }), names: g.names, colours: g.colours }; store.set('tt.local', n); playLocal(n, true); }),
   });
@@ -624,7 +625,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
       clearTimeout(v.sendTimer);
       v.sendTimer = setTimeout(() => { if (v === view) sendSheet(v, g); }, showDrawn ? 2000 : blastedIn(s, s.turn - 1) ? BLAST + 250 : s.log.some((e) => e.kind === 'region' && e.turn === s.turn - 1) ? 1400 : 600); // otherwise just long enough to see the toy land (or the coins, or a card blasted)
     },
-    onExit: () => { lastMode = 'msg'; home(); },
+    onExit: leaveGame,
     onMenu: (v) => gameMenu(v, {
       resign: () => { g.state = forfeit(v.s, g.myColor); Msg.save(g); v.setState(g.state); sendSheet(v, g); },
       send: g.state.current !== g.myColor || g.state.phase === 'over' ? () => sendSheet(v, g) : null,
@@ -888,7 +889,7 @@ async function openOnline(id) {
         onCommit: async (s, v) => {
           try { await Net.submitTurn(game, s); } catch (e) { toast(e.message); v.setState(JSON.parse(game.stateJson), { animate: false }); }
         },
-        onExit: () => home(),
+        onExit: leaveGame,
         onMenu: (v) => gameMenu(v, { resign: () => Net.resign(game).catch((e) => toast(e.message)) }),
       });
     } else {
