@@ -12,6 +12,7 @@ import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
 import { makeCoach, FACE, STRENGTHS } from './coach.js';
 import { BLAST, calm } from './moves.js';
 import * as Trophies from './trophies.js';
+import * as Leaders from './leaders.js';
 import * as Net from './net.js';
 import * as Msg from './msg.js';
 import * as Names from './names.js';
@@ -131,7 +132,7 @@ function home() {
     <div class="hm-stage">
       <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${ART[id] || id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${ART[id] || id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
       <button class="icon-btn hm-arrow prev" data-step="-1" aria-label="Previous map">${icon('back')}</button><button class="icon-btn hm-arrow next" data-step="1" aria-label="Next map">${icon('back')}</button>
-      ${cups(Trophies.total(), 'hm-cups')}
+      <button class="hm-cups cups" data-nav="leaders" aria-label="${Trophies.total()} trophies. See the leaderboard">${CUP}${Trophies.show(Trophies.total())}</button>
       <div class="hm-goal" role="img"><i class="medal-ico"></i><b></b></div>
       <button class="hm-hint" aria-label="See the full list of maps"><span>Swipe or tap to see all maps</span><span>Tap to see all maps</span><span>Swipe between maps</span><i class="hm-dots">${choices.map(() => '<b></b>').join('')}</i></button>
     </div>
@@ -734,6 +735,54 @@ async function openFromLink(code) {
   if (choose) el.addEventListener('click', setColour);
 }
 
+// --------------------------------------------------------------- leaderboard
+const PICS = [...Array(8)].flatMap((_, t) => [t, t + 8]); // each character in red, then in blue
+const face = (pic) => `<span class="face ${pic > 7 ? 'blue' : ''} ${pic % 8 === 7 ? 'roxy' : ''}"><img src="${cardArtSrc(pic % 8, pic > 7 ? 'blue' : 'red')}" alt="" draggable="false"></span>`;
+async function leaders() {
+  const el = screen(`<header class="topbar">${backBtn('home')}<h2>Leaderboard</h2></header><div class="lb"><div class="lb-wait"><div class="spinner"></div></div></div>`, 'leaders'), box = el.querySelector('.lb');
+  el.addEventListener('click', (ev) => {
+    const a = ev.target.closest('[data-act]')?.dataset.act;
+    if (a) sfx('tap');
+    if (a === 'join') joinLeaders(); else if (a === 'again') leaders();
+  });
+  let got;
+  try { got = await Leaders.load(); } catch (e) { console.warn('leaderboard', e); }
+  if (!el.isConnected) return;
+  const who = (r) => (r.me ? 'You' : esc(r.name)), mine = (r) => (r.me ? 'role="button" tabindex="0" data-act="join" aria-label="You: change your name or character"' : '');
+  const line = (r) => `<div class="lb-row ${r.me ? 'me' : ''}" ${mine(r)}><b class="lb-rank">${r.rank}</b>${face(r.pic)}<span class="lb-name">${who(r)}</span>${cups(r.n)}</div>`;
+  if (!got) { box.innerHTML = '<div class="lb-wait"><p>The leaderboard didn\'t load. Check your connection.</p><button class="btn" data-act="again">Try again</button></div>'; return; }
+  const medal = (r) => `<div class="lb-top ${['gold', 'silver', 'bronze'][r.rank - 1]} ${r.me ? 'me' : ''}" ${mine(r)}><img src="${cardArtSrc(r.pic % 8, r.pic > 7 ? 'blue' : 'red')}" alt="" draggable="false"><div><small>${['1st', '2nd', '3rd'][r.rank - 1]} place</small><span class="lb-name">${who(r)}</span></div>${cups(r.n)}</div>`;
+  box.innerHTML = `${got.rows.map((r, i) => (i < 3 ? medal(r) : line(r))).join('') || '<div class="lb-wait"><p>No one is here yet. Be the first!</p></div>'}
+    ${Leaders.me() ? (got.mine ? `<div class="lb-foot">${line(got.mine)}</div>` : '') : '<div class="lb-foot"><button class="btn go big" data-act="join">Join the leaderboard</button></div>'}`;
+}
+
+function joinLeaders() {
+  const was = Leaders.me(), pick = was?.pic ?? 7;
+  const el = screen(`
+    <header class="topbar">${backBtn('leaders')}<h2>${was ? 'Your player' : 'Join the leaderboard'}</h2></header>
+    <form class="form"><label>Player name<input name="name" maxlength="16" autocomplete="off" value="${esc(was?.name || '')}" required></label>
+      ${was ? '' : '<p class="note">Everyone who plays can see this name, so a nickname is best.</p>'}
+      <div class="faces" role="radiogroup" aria-label="Your character">${PICS.map((p) => `<label><input type="radio" name="pic" value="${p}" ${p === pick ? 'checked' : ''} aria-label="${esc(TROOPS[p % 8].name)}, ${p > 7 ? 'blue' : 'red'}">${face(p)}</label>`).join('')}</div>
+      <div class="err" role="alert"></div><button class="btn go big">${was ? 'Save' : 'Join'}</button>
+      ${was ? '<button type="button" class="btn ghosty" data-act="leave">Leave the leaderboard</button>' : ''}</form>`);
+  const go = async (btn, what) => {
+    const err = el.querySelector('.err'), say = btn.textContent;
+    btn.disabled = true; btn.innerHTML = '<i class="spin"></i>'; err.textContent = '';
+    try { await what(); if (el.isConnected) leaders(); } catch (e) { console.warn('leaderboard', e); btn.disabled = false; btn.textContent = say; err.textContent = 'That didn\'t go through. Check your connection and try again.'; }
+  };
+  el.querySelector('form').addEventListener('submit', (ev) => {
+    ev.preventDefault(); sfx('tap');
+    const f = new FormData(ev.target), name = f.get('name').trim().replace(/\s+/g, ' ');
+    if (!name) { el.querySelector('.err').textContent = 'Type a name first.'; return; }
+    go(el.querySelector('.go'), () => Leaders.join(name, +f.get('pic')));
+  });
+  el.querySelector('.faces').addEventListener('change', () => sfx('tap'));
+  el.querySelector('[data-act=leave]')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget; sfx('tap');
+    if (await ask({ title: 'Leave the leaderboard?', text: 'Your name comes off the list. You keep your trophies, and you can join again.', yes: 'Leave', danger: true })) go(btn, () => Leaders.leave());
+  });
+}
+
 // --------------------------------------------------------------- online
 async function ensureOnline() {
   if (!Net.getConfig()) { settings(true); return false; }
@@ -1083,6 +1132,7 @@ function rulesHTML(map = null) {
     <p>Win instantly by <b>placing a Troop on the enemy H.Q.</b> or by <b>reaching the map's medal objective</b>. If a player can neither draw nor place on their turn, the game ends: most medals wins, and a tie goes against the player who couldn't act.</p>
     <h3>Trophies</h3>
     <p>Everyone starts with 1,000. Win to earn more, lose and some go. Beating someone with more trophies than you earns more. Games against bots count for half, your first 10 games count double, and games with the Coach or on one phone don't count.</p>
+    <p>Tap your trophies on the main menu to see the leaderboard.</p>
     <h3>Setup</h3>
     <p>Each player has 24 Troops (3 copies of strengths 1–7 and the ★ joker). 4 random Troops are removed unseen. The first player starts with 3 Troops on their rack, the other with 4.</p>
     <h3>Your turn: do ONE</h3>
@@ -1121,10 +1171,12 @@ app.addEventListener('click', (ev) => {
   else if (to === 'msg') msgHome();
   else if (to === 'bot-resume') playBot(store.get('tt.bot'));
   else if (to === 'local-resume') playLocal(store.get('tt.local'));
+  else if (to === 'leaders') leaders();
   else if (to === 'rules') rules();
   else if (to === 'settings') settings();
 });
 
+Leaders.sync().catch(() => {}); // anything that could not be sent before
 // Game links: #g=... (play by message) and ?join=CODE (online invites)
 await Promise.race([Promise.all([Names.loadNames(), Looks.loadCast(), Abil.loadAbilities()]), new Promise((r) => setTimeout(r, 2500))]);
 const params = new URLSearchParams(location.search);

@@ -9,6 +9,10 @@ const load = () => { try { const t = JSON.parse(localStorage.getItem(KEY)); if (
 const put = (t) => { try { localStorage.setItem(KEY, JSON.stringify(t)); } catch { /* storage full or blocked */ } };
 export const total = () => load()?.n ?? START;
 export const stamp = () => { const t = load(); return [t?.n ?? START, Math.min(NEW, t?.g ?? 0)]; }; // what a link carries: trophies, and games played up to 10
+export const count = () => { const t = load(); return { n: t?.n ?? START, g: t?.g ?? 0 }; };
+export const restore = ({ n, g }) => put({ n, g, done: load()?.done || [] }); // the leaderboard knew of more games than this phone
+let changed = () => {};
+export const onChange = (fn) => { changed = fn; };
 export const show = (n) => n.toLocaleString('en-US');
 
 const change = (mine, theirs, won, k) => Math.round(k * ((load()?.g ?? 0) < NEW ? 2 : 1) * ((won ? 1 : 0) - 1 / (1 + 10 ** ((theirs - mine) / 400)))) || 0;
@@ -20,7 +24,7 @@ function settle(id, d) {
   const t = load() || { n: START, g: 0, done: [] }, was = t.done.find(([x]) => x === id);
   if (was) return { n: was[1], d: was[2] };
   const n = Math.max(FLOOR, t.n + d);
-  d = n - t.n; t.n = n; t.g++; t.done = [...t.done, [id, n, d]].slice(-300); put(t);
+  d = n - t.n; t.n = n; t.g++; t.done = [...t.done, [id, n, d]].slice(-300); put(t); changed();
   return { n, d };
 }
 export const settleBot = (id, stake, won) => settle(id, won ? stake.win : stake.lose);
