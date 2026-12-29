@@ -93,13 +93,13 @@ const snow = () => Array.from({ length: 40 }, (_, i) => {
   const near = ((i * 11) % 40) / 39, r = Math.random, size = 4 + 7 * near ** 1.6, fall = 17 - 8 * near + 2 * r();
   return `<b style="left:${((i + r()) / 40 * 100).toFixed(1)}%;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;--o:${(.62 + .33 * near).toFixed(2)};animation-duration:${fall.toFixed(1)}s;animation-delay:-${(r() * fall).toFixed(1)}s"><i style="animation-duration:${(2.8 + 2.4 * r()).toFixed(1)}s;animation-delay:-${(r() * 5).toFixed(1)}s"></i></b>`;
 }).join('');
-let lastMode = 'msg'; // the kind of game chosen on the home screen: Message whenever the app is opened
+let lastMode = 'bot'; // the kind of game chosen on the home screen: vs Bot whenever the app is opened
 function home() {
   if (updateReady) return location.reload();
   const online = !!Net.getConfig(), saved = { bot: store.get('tt.bot'), local: store.get('tt.local') }, choices = ['random', ...MAP_LIST.map((m) => m.id)];
   const modes = [['msg', 'Message'], ['bot', 'vs Bot'], ...(online ? [['online', 'Online']] : []), ['local', 'Pass &amp; Play']];
   const waiting = Object.values(Msg.all()), turns = waiting.filter((g) => g.state.phase !== 'over' && g.state.current === g.myColor).length;
-  let mode = modes.some(([m]) => m === lastMode) ? lastMode : 'msg', at = Math.max(0, choices.indexOf(store.get('tt.map') || 'fort2d'));
+  let mode = modes.some(([m]) => m === lastMode) ? lastMode : 'bot', at = Math.max(0, choices.indexOf(store.get('tt.map') || 'fort2d'));
   const el = screen(`
     <div class="hm-bg" aria-hidden="true">${snow()}</div>
     <header class="topbar"><button class="icon-btn" data-nav="rules" aria-label="How to play">${icon('book')}</button><h1 class="logo title-art">Toybox <span>Tactics</span></h1><button class="icon-btn gear" data-nav="settings" aria-label="Settings">${icon('gear')}</button></header>
