@@ -90,20 +90,20 @@ export function glance(x, mv) {
 }
 
 // Plays on with sensible moves for a while, then judges the position.
-function playOn(x, me, plies, heat, w) {
+function playOn(x, me, plies, heat, w, eye) {
   for (let i = 0; i < plies && x.win < 0; i++) {
     const mv = x.moves(); if (!mv.length) break;
     let b = 0; if (mv.length > 1) { const g = glance(x, mv); let bv = -1e9; for (let j = 0; j < g.length; j++) { const v = g[j] - heat * Math.log(-Math.log(Math.random() + 1e-12) + 1e-12); if (v > bv) { bv = v; b = j; } } }
     x.play(mv[b]);
   }
-  return judge(x, me, w);
+  return eye(x, me, w);
 }
 
 const fresh = () => ({ n: 0, kids: new Map() });
 const kid = (c, p) => ({ n: 0, w: 0, seen: 0, p, c, node: null });
 
 // Returns every move at the table with how often it was tried (n) and how often it won (q), best first.
-export function search(s, { budgetMs = 900, maxSims = 25000, c = 1, heat = .8, plies = 6, trust = 1.3, w = WEIGHTS, only = null } = {}) {
+export function search(s, { budgetMs = 900, maxSims = 25000, c = 1, heat = .8, plies = 6, trust = 1.3, w = WEIGHTS, only = null, eye = judge } = {}) {
   const meName = s.current, me = meName === 'red' ? 0 : 1, deal = dealer(s, meName), root = fresh(), end = Date.now() + budgetMs; let sims = 0;
   while (sims < maxSims && ((sims & 15) || Date.now() < end)) {
     const x = deal(), path = []; let node = root; sims++;
@@ -123,7 +123,7 @@ export function search(s, { budgetMs = 900, maxSims = 25000, c = 1, heat = .8, p
       if (!pick.node) { pick.node = fresh(); break; }
       node = pick.node;
     }
-    const v = playOn(x, me, plies, heat, w);
+    const v = playOn(x, me, plies, heat, w, eye);
     for (let i = 0; i < path.length; i += 2) { const nd = path[i], k = path[i + 1]; nd.n++; nd.v = (nd.v || 0) + v; k.n++; k.w += k.c === me ? v : 1 - v; }
   }
   const list = [...root.kids].map(([a, k]) => ({ a, n: k.n, q: k.n ? k.w / k.n : 0 })).sort((p, q) => q.n - p.n || q.q - p.q);

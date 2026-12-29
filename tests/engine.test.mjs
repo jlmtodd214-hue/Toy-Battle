@@ -424,5 +424,13 @@ test('every coin is drawn inside its own region, from both sides', () => {
   }
 });
 
+test('the bot does not take two Troops back for ever in one turn', () => {
+  const s = bare('fort2d', { red: [], blue: ['b7c'] }), [one, two] = Object.keys(E.mapOf(s).nodes).filter((n) => E.mapOf(s).nodes[n].special === 'retreat');
+  s.stacks[one] = ['r2a']; s.stacks[two] = ['r2b']; s.phase = 'resolving'; s.pending = { kind: 'retreat', src: 'retreat', node: two, targets: [one] };
+  for (let i = 0; i < 3; i++) s.log.push({ turn: s.turn, kind: 'retreat', color: 'red', id: 'r2a', node: one });
+  for (const l of ['easy', 'medium', 'hard', 'expert', 'master']) assert.deepEqual(botAction(s, l), { type: 'choose', skip: true });
+  assert.notEqual(E.apply(s, { type: 'choose', skip: true }).current, 'red');
+});
+
 console.log(`${passed} tests passed`);
 void MAPS;

@@ -308,12 +308,12 @@ export class GameView {
     this.$('.game').dataset.theme = m.theme;
     // The opponent's side is built into a wooden rim that matches your chest: portrait, inlaid name, carved
     // coin sockets with the total, and their cards face down over the number still in their reserve.
-    const held = P[op].rack.length, faceSrc = cardArtSrc(7, op), turnOp = s.current === op && s.phase !== 'over';
+    const held = P[op].rack.length, face = this.o.face ?? 7, faceSrc = cardArtSrc(face, op), turnOp = s.current === op && s.phase !== 'over';
     const sock = (c) => Array.from({ length: m.objective }, (_, i) => `<i class="${i < P[c].medals ? 'won' : ''}"></i>`).join('');
     patch(this.$('.hud-top'), `
       <div class="rim"></div>
       <button class="brass menu-btn" data-act="menu" aria-label="Menu">${ICON_MENU}</button>
-      <div class="msg-pic ${op} ${turnOp ? 'turn' : ''}">${faceSrc ? `<img src="${faceSrc}" alt="">` : troopArt(7, op)}</div>
+      <div class="msg-pic ${op} ${turnOp ? 'turn' : ''}">${faceSrc ? `<img src="${faceSrc}" alt="">` : troopArt(face, op)}</div>
       <div class="rim-info">
         <div class="rim-name"><b>${esc(this.o.names[op])}</b>${P[op].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : ''}</div>
         <div class="rim-coins" role="img" aria-label="${P[op].medals} of ${m.objective} medals">${sock(op)}<span class="coin-count" aria-hidden="true">${P[op].medals}<small>/${m.objective}</small></span></div>
@@ -577,7 +577,7 @@ export class GameView {
       const won = this.o.mode === 'local' ? null : s.winner === this.viewer, tally = this.o.tally?.();
       const reason = { hq: 'H.Q. captured!', medals: 'Medal objective reached!', stuck: 'A player could not draw or place — most medals wins (ties go against the stuck player).', resign: won === null ? `${esc(this.o.names[E.other(s.winner)])} resigned.` : won ? 'Your opponent resigned.' : 'You resigned.' }[s.reason] || '';
       layer.innerHTML = `<div class="overlay over"><div class="panel ${s.winner}">
-        <div class="trophy">${cardArtSrc(7, s.winner) ? `<img src="${cardArtSrc(7, s.winner)}" alt="">` : troopArt(7, s.winner)}</div>
+        <div class="trophy">${((t) => (cardArtSrc(t, s.winner) ? `<img src="${cardArtSrc(t, s.winner)}" alt="">` : troopArt(t, s.winner)))(won === false ? this.o.face ?? 7 : 7)}</div>
         <h2>${won === null ? `${esc(this.o.names[s.winner])} wins!` : won ? 'Victory!' : 'Defeat'}</h2>
         <p>${reason}</p><div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${esc(this.o.names[c])}</small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
         ${tally ? `<div class="tally"><small>Games won</small>${['red', 'blue'].map((c) => `<b class="${c}${c === s.winner ? ' up' : ''}">${tally[c]}</b>`).join('')}</div>` : ''}

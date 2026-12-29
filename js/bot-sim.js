@@ -14,7 +14,7 @@ export function mapInfo(id) {
   const m = MAPS[id], ids = Object.keys(m.nodes), at = Object.fromEntries(ids.map((n, i) => [n, i]));
   const bits = (list) => list.reduce((b, n) => b | (1 << at[n]), 0);
   const M = {
-    ids, at, N: ids.length, objective: m.objective, adj: ids.map((n) => bits(m.adj[n])), all: (1 << ids.length) - 1,
+    id, ids, at, N: ids.length, objective: m.objective, adj: ids.map((n) => bits(m.adj[n])), all: (1 << ids.length) - 1,
     hq: [bits(m.hqs.red), bits(m.hqs.blue)], special: ids.map((n) => m.nodes[n].special || null),
     shield: bits(ids.filter((n) => m.nodes[n].special === 'shield')),
     allow: [0, 1, 2, 3, 4, 5, 6, 7].map((t) => bits(ids.filter((n) => !m.nodes[n].allow || t === 0 || m.nodes[n].allow.includes(t)))),

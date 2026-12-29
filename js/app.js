@@ -6,7 +6,7 @@ import { hasWin, winReady } from './win.js';
 import { TROOPS, cardHTML, cardArtSrc, effectIcon, lookSrc, effectText, badgeHTML } from './troops.js';
 import * as Looks from './looks.js';
 import { GameView } from './game.js';
-import { botAction } from './bot.js';
+import { botAction, together } from './bot.js';
 import { openReview } from './review.js';
 import { BLAST, calm } from './moves.js';
 import * as Net from './net.js';
@@ -220,7 +220,7 @@ function home() {
     const hit = (sel) => ev.target.closest(sel), tab = hit('.hm-tab'), arrow = hit('.hm-arrow'), slide = hit('.hm-slide') || (hit('.hm-hint') && slides[at]);
     if (hit('.hm-die')) { roll(); return; } if (rolling && !tab) return;
     if (tab) { if (!dragged || !ev.detail) choose(tabs.indexOf(tab)); dragged = false; } else if (arrow) { sfx('tap'); go(at + +arrow.dataset.step); } else if (slide && +slide.dataset.i !== at) go(+slide.dataset.i);
-    else if (slide) { sfx('tap'); store.set('tt.lists', Math.min(3, (store.get('tt.lists') || 0) + 1)); hint(); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('[data-act=bot-level] b')) setLevel(ev);
+    else if (slide) { sfx('tap'); store.set('tt.lists', Math.min(3, (store.get('tt.lists') || 0) + 1)); hint(); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('.level-pick button')) setLevel(ev);
     else if (hit('[data-act=start]')) {
       sfx('tap'); if (mode === 'online') { lobby(); return; }
       const id = choices[at] === 'random' ? anyMap() : choices[at];
@@ -281,14 +281,16 @@ function boardNames(back) {
 }
 
 // --------------------------------------------------------------- map picker
-// Bot strength, remembered on this device: 'expert' (default) or 'normal'.
-const botLevel = () => { try { return localStorage.getItem('tt.botlevel') || 'expert'; } catch { return 'expert'; } };
+// Bot strength, remembered on this device; each has a character of the game for its face (the number is the troop's).
+const BOTS = { easy: ['Easy', 0], medium: ['Medium', 1], hard: ['Hard', 3], expert: ['Expert', 5], master: ['Master', 7] };
+const levelOf = (l) => (l === 'normal' ? 'hard' : BOTS[l] ? l : 'expert'); // (Hard was called Normal once)
+const botLevel = () => { try { return levelOf(localStorage.getItem('tt.botlevel')); } catch { return 'expert'; } };
 
-const levelHTML = () => `<div class="level-pick">Bot strength <span class="mode-toggle" data-act="bot-level">${[['normal', 'Normal'], ['expert', 'Expert']].map(([l, n]) => `<b class="${botLevel() === l ? 'on' : ''}" data-l="${l}">${n}</b>`).join('')}</span></div>`;
+const levelHTML = () => `<div class="level-pick" role="radiogroup" aria-label="Bot strength">${Object.entries(BOTS).map(([l, [n, t]]) => `<button type="button" role="radio" aria-checked="${botLevel() === l}" data-l="${l}"><i><img src="${cardArtSrc(t, 'blue')}" alt=""></i><b>${n}</b></button>`).join('')}</div>`;
 const setLevel = (ev) => {
-  const lv = ev.target.closest('[data-act=bot-level] b'); if (!lv) return false;
+  const lv = ev.target.closest('.level-pick button'); if (!lv) return false;
   try { localStorage.setItem('tt.botlevel', lv.dataset.l); } catch { /* storage unavailable */ }
-  lv.parentElement.querySelectorAll('b').forEach((b) => { b.className = b === lv ? 'on' : ''; }); sfx('tap'); return true;
+  lv.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', b === lv)); sfx('tap'); return true;
 };
 const anyMap = () => MAP_LIST[Math.floor(Math.random() * MAP_LIST.length)].id;
 const RANDOM_PIC = `${MAP_LIST.slice(0, 4).map((m) => renderPreview(m)).join('')}<div class="dice"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="13" fill="#d8232c" stroke="#2a0f02" stroke-width="3"/><rect x="10" y="9" width="44" height="42" rx="10" fill="#f0474d"/><g fill="#fff6e0"><circle cx="20" cy="20" r="5"/><circle cx="44" cy="20" r="5"/><circle cx="32" cy="31" r="5"/><circle cx="20" cy="42" r="5"/><circle cx="44" cy="42" r="5"/></g></svg></div>`;
@@ -318,10 +320,10 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
 }
 
 // --------------------------------------------------------------- offline games
-function startBot(mapId, level = 'normal') {
+function startBot(mapId, level = botLevel()) {
   const human = Math.random() < 0.5 ? 'red' : 'blue';
   const state = E.newGame({ mapId });
-  const names = { [human]: 'You', [E.other(human)]: 'Toy Bot' };
+  const names = { [human]: 'You', [E.other(human)]: `${BOTS[level][0]} Bot` };
   const g = { state, names, human, level, start: state, acts: [] }; // (the first deal and every move: enough to play it all again, see js/review.js)
   store.set('tt.bot', g);
   playBot(g);
@@ -332,7 +334,7 @@ function playBot(g) {
   app.innerHTML = '<div class="screen game-screen"></div>';
   let turn = []; // what you have done this turn; kept with the game once the turn is over
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, mode: 'bot', myColor: g.human, onMove: (a) => turn.push(a),
+    state: g.state, names: g.names, mode: 'bot', face: g.face = BOTS[levelOf(g.level)][1], myColor: g.human, onMove: (a) => turn.push(a),
     onReview: g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save: () => store.set('tt.bot', g), close: () => playBot(g) }); } : null,
     onCommit: (s, v) => { g.state = s; g.acts?.push(...turn); turn = []; store.set('tt.bot', g); runBot(v, g); },
     onExit: () => home(),
@@ -342,10 +344,23 @@ function playBot(g) {
   runBot(view, g);
 }
 
+// Master thinks in up to three workers at once, and they put together what they found.
+let crew = null;
+function thinkHard(s) {
+  try { crew ||= Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 3) - 1)) }, () => new Worker(new URL('./bot-worker.js', import.meta.url), { type: 'module' })); } catch { return Promise.resolve(null); }
+  const id = ++botAsk;
+  return Promise.all(crew.map((w) => new Promise((done) => {
+    const end = (l) => { clearTimeout(late); w.removeEventListener('message', got); w.removeEventListener('error', fail); done(l); };
+    const got = ({ data }) => { if (data.id === id) end(data.look); }, fail = () => end(null), late = setTimeout(fail, 6000);
+    w.addEventListener('message', got); w.addEventListener('error', fail); w.postMessage({ id, state: s, level: 'master' });
+  }))).then((looks) => { const l = looks.filter(Boolean); return l.length ? together(s, l) : null; });
+}
+
 // Ask the bot for a move. It thinks in a worker so the screen keeps moving; without one it thinks here.
 let botWorker, botAsk = 0;
 const botWaiting = new Map();
 function think(s, level) {
+  if (level === 'master') return thinkHard(s).then((a) => a || think(s, 'expert'));
   if (botWorker === undefined) {
     try {
       botWorker = new Worker(new URL('./bot-worker.js', import.meta.url), { type: 'module' });
