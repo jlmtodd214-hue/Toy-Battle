@@ -85,7 +85,7 @@ SMALL = [(383, 0, 760, 304), (0, 424, 259, 725)]
 one(f'{B}bay2d-r-afloat', 'b'); one(f'{B}bay2d-r-afloat', 'r', at=[(0, 0, 380, 420)], lo=.5, hi=.65); one(f'{B}bay2d-b-afloat', 'r', at=[(0, 424, 269, 716)], lo=.5, hi=.65); one(f'{B}bay2d-b-afloat', 'b')
 one(f'{B}bay2d-r-turned', 'b'); one(f'{B}bay2d-r-turned', 'r', at=SMALL, lo=.5, hi=.65); one(f'{B}bay2d-b-turned', 'r', at=[(0, 0, 760, 424)], lo=.5, hi=.65); one(f'{B}bay2d-b-turned', 'b')
 # Tropical Pool, Death Star, Battlefield, the Shire
-far(f'{B}pool2d-r', f'{B}pool2d-b', at=[(0, 0, 2000, 800)]); far(f'{B}pool2d-r-land', f'{B}pool2d-b-land', at=[(0, 0, 1700, 900)]); J.append(([('b', f'{B}pool2d-w-rafts')], dict(src=f'{B}pool2d-w-rafts', side='b', at=[(0, 360, 1720, 720)], lo=.3, hi=.45))); one(f'{B}pool2d-w-rafts', 'r', at=[(0, 0, 1720, 360)], lo=.25, hi=.4)
+far(f'{B}pool2d-r', f'{B}pool2d-b', at=[(0, 0, 2000, 800)]); far(f'{B}pool2d-r-land', f'{B}pool2d-b-land', at=[(0, 0, 1700, 900)]); J.extend(([(s, f'{B}pool2d-w-rafts2')], dict(src=f'{B}pool2d-w-rafts2', side='b', rows=s)) for s in 'br')  # (rafts2 is rafts again: under the old name the pale seats had kept their red or blue)
 far(f'{B}rocket2d-r', f'{B}rocket2d-b', at=[(900, 0, 1600, 400)]); W('rocket2d-w', 'bits', 'ship-near', 'ship-far', 'clean-near', 'clean-far', 'hole-near', 'hole-far')
 far(f'{B}trenches2d-r', f'{B}trenches2d-b', at=[(500, 0, 1100, 300)]); far(f'{B}trenches2d-r-over', f'{B}trenches2d-b-over', at=[(500, 0, 1100, 340)]); far(f'{B}trenches2d-r-top', f'{B}trenches2d-b-top'); both(f'{B}trenches2d-flags'); W('trenches2d-w', 'back', 'front', 'roll', 'chute', 'heap', 'far', 'near')
 far(f'{B}hills2d-r', f'{B}hills2d-b', at=[(0, 0, 1600, 420)]); far(f'{B}hills2d-r-top', f'{B}hills2d-b-top'); both(f'{B}hills2d-flags'); both(f'{B}hills2d-w-doors'); pair(f'{B}hills2d-w-dragon-b', f'{B}hills2d-w-dragon-r', full=1)
@@ -140,6 +140,9 @@ def make(q):
         at = json.load(open(os.path.join(os.path.dirname(__file__), 'crowd.json')))
         for x, y, w, h, u, t in (p for c in at for p in c):
             x, y, w, h, u, t = map(int, (x, y, w, h, u, t)); a, b = board[y:y + h, x:x + w], was[y:y + h, x:x + w, :3]; g = im[t:t + h, u:u + w]; hh, ww = min(len(a), len(g)), min(a.shape[1], g.shape[1]); m = np.abs(a[:hh, :ww].astype(int) - b[:hh, :ww]).max(2) > 26; g[:hh, :ww, :3][m] = a[:hh, :ww][m]
+    elif 'rows' in k:                                                                    # the same things in red above and in blue below: painted from the blue ones
+        im = read(k['src']).copy(); h = len(im) // 2; red, blue = im[:h].copy(), im[h:].copy(); new = paint(blue, colour, differ(blue, red), 'b');
+        im[slice(0, h) if k['rows'] == 'r' else slice(h, None)] = new
     else:
         im = read(k['src']); side = k['side']
         m = mask(im, k, opt); new = paint(im, colour, m, side)
