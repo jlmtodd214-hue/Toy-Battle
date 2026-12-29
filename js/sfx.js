@@ -32,3 +32,10 @@ export function sfx(name, { wait = 0, rate = 1, soft = 1 } = {}) {
   };
   try { if (ctx.state === 'running' && all) play(); else Promise.all([ctx.resume(), file]).then(play).catch(() => {}); } catch { /* audio unavailable */ }
 }
+
+// A buzz of so many ms, on phones that let a page do that (Android; an iPhone only ticks when a finger flips a switch: .mount-tick).
+export function buzz(ms, wait = 0) {
+  if (!navigator.vibrate) return;
+  const go = () => { try { navigator.vibrate(ms); } catch { /* not allowed */ } };
+  if (wait) setTimeout(go, wait); else go();
+}

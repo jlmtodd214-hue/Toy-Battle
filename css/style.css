@@ -812,6 +812,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .mount-x::before { content: ''; position: absolute; inset: -13px -4px -9px -14px; }
 .mount-gem { position: absolute; left: calc(883 * var(--u)); top: calc(73 * var(--u)); width: calc(258.6 * var(--u)); height: calc(258.6 * var(--u)); padding: 0; border: 0; background: none; cursor: pointer; }
 .mount-gem::before { content: ''; position: absolute; inset: -6px -14px -8px -3px; }
+.mount-tick { position: absolute; z-index: 3; left: calc(883 * var(--u)); top: calc(73 * var(--u)); width: calc(258.6 * var(--u)); height: calc(258.6 * var(--u)); margin: 0; opacity: 0; pointer-events: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .mount-gem span { position: absolute; inset: 0; display: grid; place-items: center; transform: scale(.6); transition: transform .2s ease-in; pointer-events: none; }
 .mount-gem img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mount-gem b { position: relative; top: calc(-12 * var(--u)); font: 400 calc(61 * var(--u))/1 'Lilita One', sans-serif; color: #fff; -webkit-text-stroke: calc(12.5 * var(--u)) #064a18; paint-order: stroke fill; text-shadow: 0 2px 0 #06360f; }
@@ -831,7 +832,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .mounted .mount { visibility: visible; transition: none; }
 .mounted .mount-lid img { transform: none; transition: transform .3s cubic-bezier(.2, 1.25, .4, 1); }
 .mounted .mount-plate { opacity: 1; transform: none; transition: transform .3s cubic-bezier(.2, 1.25, .4, 1), opacity .12s; }
-.mounted .mount-x, .mounted .mount-gem { pointer-events: auto; }
+.mounted .mount-x, .mounted .mount-gem, .mounted .mount-tick { pointer-events: auto; }
 .mounted .mount-gem span { transform: none; transition: transform .34s cubic-bezier(.3, 1.7, .5, 1) .07s; }
 .mounted .mount-gem.down span { transform: translateY(3px) scale(.89); transition: transform .06s; }
 /* pressed: dark under the finger, then a flash, sparks of its own colour, and the lid stays up until they have been seen */

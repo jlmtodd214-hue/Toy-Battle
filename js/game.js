@@ -17,7 +17,7 @@ const ICON_REPLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 9
 // each ability in two or three words, for choosing which goes first
 const DOES = { 1: 'Draw 2', 2: 'Place 1 more', 3: 'Smash 1', 5: 'Blast 1', 6: 'Draw 1', retreat: 'Bring 1 back', draw: 'Draw 1', push: 'Push 1 away', revive: 'Revive 1', snipe: 'Pin a card', mystery: 'Random ability' };
 const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
-import { sfx } from './sfx.js';
+import { sfx, buzz } from './sfx.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const tName = (id) => `${TROOPS[E.typeOf(id)].name} (${badgeHTML(E.typeOf(id))})`;
@@ -108,7 +108,7 @@ export class GameView {
         <div class="mount" aria-hidden="true"><div class="mount-lid"><img src="assets/ui/deploy-lid.webp" alt=""></div>
           <div class="mount-plate"><img class="mount-bg" src="assets/ui/deploy-plate2.webp" alt="" decoding="sync"><div class="mount-pic"></div><div class="mount-txt"><small></small><h4></h4><p></p></div>
             <button class="mount-x" data-act="cancel" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></svg></button>
-            <button class="mount-gem" data-act="confirm"><span><img src="assets/ui/deploy-gem2.webp" alt="" decoding="sync"><i></i><b>Deploy</b></span></button>
+            <button class="mount-gem" data-act="confirm"><span><img src="assets/ui/deploy-gem2.webp" alt="" decoding="sync"><i></i><b>Deploy</b></span></button>${'switch' in HTMLInputElement.prototype ? '<input type="checkbox" switch class="mount-tick" tabindex="-1" aria-hidden="true">' : ''}
             <button class="mount-skip" data-act="skip">Skip</button></div></div>
         <div class="chest-box">
           <button class="draw-btn" type="button"></button>
@@ -144,7 +144,7 @@ export class GameView {
   // elements themselves, so drawing the board again straight after does not cut it short.
   land(nodes) {
     if (!nodes.size) return;
-    const { thrown } = this; sfx('place', { wait: calm() ? 0 : thrown ? 260 : 225 });
+    const { thrown } = this; sfx('place', { wait: calm() ? 0 : thrown ? 260 : 225 }); buzz(18, calm() ? 0 : thrown ? 260 : 225);
     if (calm()) return;
     const soft = 'ease-in-out';
     for (const n of nodes) {
@@ -706,10 +706,10 @@ export class GameView {
   bind() {
     const root = this.root;
     for (const t of ['pointerdown', 'pointerup', 'pointercancel']) root.addEventListener(t, (ev) => { // the jewel goes in under the finger
-      this.$('.mount-gem')?.classList.toggle('down', t === 'pointerdown' && !!ev.target.closest?.('.mount-gem'));
+      this.$('.mount-gem')?.classList.toggle('down', t === 'pointerdown' && !!ev.target.closest?.('.mount-gem, .mount-tick'));
     }, { passive: true });
     root.addEventListener('click', (ev) => {
-      const a = ev.target.closest('[data-act]');
+      const a = ev.target.closest('.mount-tick') ? this.$('.mount-gem') : ev.target.closest('[data-act]'); // (an iPhone's own switch lies unseen over the jewel: it ticks when a finger flips it, the only way there)
       if (a) return this.onAct(a.dataset.act, a);
       if (this.shown && !this.replay?.sealed && ev.target.closest('.board-wrap')) return this.replay?.end();
       const hit = ev.target.closest('.hit');
@@ -854,7 +854,7 @@ export class GameView {
 
   // The jewel springs back with a flash, and the lid waits for it before it goes down.
   press() {
-    sfx('tap', { rate: 0.82 });
+    sfx('tap', { rate: 0.82 }); buzz(14);
     const chest = this.$('.chest'); chest.classList.remove('hit'); void chest.offsetWidth; chest.classList.add('hit');
     clearTimeout(this.hitTimer); this.hitTimer = setTimeout(() => chest.classList.remove('hit'), 620);
     if (calm()) return;

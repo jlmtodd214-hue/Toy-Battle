@@ -2,7 +2,7 @@
 // dealt from the pile. The screen is always drawn as it now is; what has left is on its way out in a layer above.
 import { ownerOf, topOf, typeOf } from './engine.js';
 import { lay, flatCardImg, groundPatch, standing } from './board.js';
-import { sfx } from './sfx.js';
+import { sfx, buzz } from './sfx.js';
 import { cardBackHTML, wear, sheetSrc, backSheetSrc, fireToy } from './troops.js';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -237,6 +237,7 @@ function blasted(view, e, from, s, stack) {
     const b = still.getBoundingClientRect(); still.style.left = `${from.x - b.x - b.width / 2}px`; still.style.top = `${next ? next.y - b.y : from.y - b.y - b.height / 2}px`;
     gone(still.animate([{ opacity: 1 }, { opacity: 1 }], wait + HIT + 20), still); card.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], wait + HIT);
   }
+  if (mine) buzz(45, wait + HIT);
   if (mine) { // and your chest is jolted, down and to and fro (never up: its foot stays off the screen's edge)
     const way = X < o.width / 2 ? -1 : 1, at = (y, r) => `translateY(${y}px) rotate(${r * way}deg)`;
     view.$('.chest').animate([{ transform: 'none', easing: 'cubic-bezier(.1, .7, .3, 1)' }, { offset: .12, transform: at(9, .75), easing: soft }, { offset: .32, transform: at(3.5, -.4), easing: soft }, { offset: .54, transform: at(5, .28), easing: soft }, { offset: .77, transform: at(1.5, -.1), easing: soft }, { transform: 'none' }], { duration: 760, delay: wait + HIT });
