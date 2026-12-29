@@ -1,0 +1,54 @@
+diff --git a/css/style.css b/css/style.css
+index f9dcc17..70d9fca 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -841,7 +841,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .mount-gem span::after { background: radial-gradient(circle, #ffffffe0, var(--spark) 55%); }
+ .mount-gem b { z-index: 2; }
+ .mount { --spark: #7dff8a; } .mount.r { --spark: #ff7a6b; } .mount.p { --spark: #d79bff; }
+-.mount > u { position: absolute; left: 0; top: 0; width: 2px; height: 24px; margin: -12px 0 0 -1px; border-radius: 50% 50% 50% 50% / 14% 14% 86% 86%; opacity: 0; pointer-events: none; background: linear-gradient(#fff 12%, #fff6cf 30%, #ffcf52 55%, #ff8a1fb0 80%, #ff5a0000); box-shadow: 0 -3px 5px 0 #ff9d2a99; }
++.mount > u, .bl-fx > u { position: absolute; left: 0; top: 0; width: 2px; height: 24px; margin: -12px 0 0 -1px; border-radius: 50% 50% 50% 50% / 14% 14% 86% 86%; opacity: 0; pointer-events: none; background: linear-gradient(#fff 12%, #fff6cf 30%, #ffcf52 55%, #ff8a1fb0 80%, #ff5a0000); box-shadow: 0 -3px 5px 0 #ff9d2a99; }
+ .hit .mount-gem span { animation: gemHit .42s; }
+ .hit .mount-gem span::after { animation: gemFlash .42s ease-out; }
+ @keyframes gemHit { 0% { transform: translateY(3px) scale(.89); animation-timing-function: ease-out; } 42% { transform: scale(1.1); animation-timing-function: ease-in-out; } 100% { transform: none; } }
+diff --git a/js/game.js b/js/game.js
+index 11226c5..fe33a6b 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -668,8 +668,9 @@ export class GameView {
+     if (this.sel && this.canSelectCards()) {
+       if (this.legalFor(E.typeOf(this.sel)).includes(nodeId)) {
+         this.ghost = { id: this.sel, node: nodeId };
+-        sfx('spot');
+-        return this.render();
++        sfx('spot'); this.render();
++        const ring = !calm() && this.$('.pad-on .pad-line'); if (ring) this.strike(this.$('.bl-fx'), ring, { N: 14, force: .8, size: .62 }); // a few of the jewel's sparks
++        return;
+       }
+       this.sel = null;
+       return this.render();
+@@ -858,15 +859,19 @@ export class GameView {
+     const chest = this.$('.chest'); chest.classList.remove('hit'); void chest.offsetWidth; chest.classList.add('hit');
+     clearTimeout(this.hitTimer); this.hitTimer = setTimeout(() => chest.classList.remove('hit'), 620);
+     if (calm()) return;
+-    // sparks struck off its gold frame: thrown out fast, slowed by the air, pulled down, burnt out; each press its own
+-    const mount = this.$('.mount'), a = mount.getBoundingClientRect(), b = this.$('.mount-gem').getBoundingClientRect(), R = b.width / 2, cx = b.x - a.x + R, cy = b.y - a.y + R, N = 30, off = Math.random() * 6.3;
++    this.strike(this.$('.mount'), this.$('.mount-gem'), { N: 30 });
++  }
++
++  // Sparks struck off the edge of something round: thrown out fast, slowed by the air, pulled down, burnt out; each time its own.
++  strike(mount, from, { N, force = 1, size = 1 }) {
++    const a = mount.getBoundingClientRect(), b = from.getBoundingClientRect(), R = b.width / 2, cx = b.x - a.x + R, cy = b.y - a.y + b.height / 2, flat = b.height / b.width, off = Math.random() * 6.3;
+     for (let i = 0; i < N; i++) {
+-      const way = off + (i + Math.random() * 1.1) / N * 2 * Math.PI, burst = Math.random() ** 1.7, v = R * (4 + 11 * burst), life = .26 + .32 * Math.random(), drag = 5.5, fall = R * 15, thick = .7 + Math.random() * .8;
+-      const x0 = cx + Math.cos(way) * R * .93, y0 = cy + Math.sin(way) * R * .93, frames = [];
++      const way = off + (i + Math.random() * 1.1) / N * 2 * Math.PI, burst = Math.random() ** 1.7, v = R * (4 + 11 * burst) * force, life = .26 + .32 * Math.random(), drag = 5.5, fall = R * 15, thick = .7 + Math.random() * .8;
++      const x0 = cx + Math.cos(way) * R * .93, y0 = cy + Math.sin(way) * R * .93 * flat, frames = [];
+       for (let k = 0; k <= 7; k++) {
+         const t = life * k / 7, e = Math.exp(-drag * t), go = v * (1 - e) / drag, vx = Math.cos(way) * v * e, vy = Math.sin(way) * v * e + fall * t;
+         const long = Math.min(1.8, .25 + Math.hypot(vx, vy) / (R * 6)) * (k ? 1 : .3) * (1 - .4 * k / 7);
+-        frames.push({ transform: `translate(${(x0 + Math.cos(way) * go).toFixed(1)}px, ${(y0 + Math.sin(way) * go + fall * t * t / 2).toFixed(1)}px) rotate(${(Math.atan2(vy, vx) + Math.PI / 2).toFixed(3)}rad) scale(${(thick * (1 - .35 * k / 7)).toFixed(2)}, ${long.toFixed(2)})`, opacity: k === 7 ? 0 : k > 4 ? .8 : 1 });
++        frames.push({ transform: `translate(${(x0 + Math.cos(way) * go).toFixed(1)}px, ${(y0 + Math.sin(way) * go + fall * t * t / 2).toFixed(1)}px) rotate(${(Math.atan2(vy, vx) + Math.PI / 2).toFixed(3)}rad) scale(${(size * thick * (1 - .35 * k / 7)).toFixed(2)}, ${(size * long).toFixed(2)})`, opacity: k === 7 ? 0 : k > 4 ? .8 : 1 });
+       }
+       const spark = mount.appendChild(document.createElement('u'));
+       spark.animate(frames, { duration: life * 1000, delay: 25 + Math.random() * 45, fill: 'none' }).finished.catch(() => {}).then(() => spark.remove());
