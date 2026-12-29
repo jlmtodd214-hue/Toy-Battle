@@ -10,7 +10,8 @@ const put = (t) => { try { localStorage.setItem(KEY, JSON.stringify(t)); } catch
 export const total = () => load()?.n ?? START;
 export const stamp = () => { const t = load(); return [t?.n ?? START, Math.min(NEW, t?.g ?? 0)]; }; // what a link carries: trophies, and games played up to 10
 export const count = () => { const t = load(); return { n: t?.n ?? START, g: t?.g ?? 0 }; };
-export const restore = ({ n, g }) => put({ n, g, done: load()?.done || [] }); // the leaderboard knew of more games than this phone
+export const restore = ({ n, g }, done = load()?.done || []) => put({ n, g, done }); // the leaderboard knew of more games than this phone, or the player came from another one
+export const settled = () => load()?.done || [];
 let changed = () => {};
 export const onChange = (fn) => { changed = fn; };
 export const show = (n) => n.toLocaleString('en-US');

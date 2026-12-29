@@ -9,7 +9,7 @@ export const SHOWN = 50;
 
 const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const set = (k, v) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch { /* storage full or blocked */ } };
-export const player = () => get('tt.player'); // { name, pic, on, sent }: this phone's player, once made. on: false = not on the leaderboard; sent: their row there, as last sent
+export const player = () => get('tt.player'); // { name, pic, on, sent, two }: this phone's player, once made. two: played on another phone as well (js/carry.js). on: false = not on the leaderboard; sent: their row there, as last sent
 export const me = () => { const p = player(); return p && p.on !== false ? p : null; };
 export const myId = () => get('tt.account')?.id;
 
@@ -60,6 +60,20 @@ async function send() {
   }
   let c = Trophies.count();
   const what = () => JSON.stringify([p.name, p.pic, c.n, c.g]);
+  if (p.two && p.sent) { // the other phone may have played since: add what is new here to what is there
+    const [name, pic, n, g] = JSON.parse(p.sent), there = await call(`${DB}/players/${myId()}`, null, { method: 'GET' }).then(row, (x) => { if (x.status === 404) return null; throw x; });
+    if (there && (there.name !== name || there.pic !== pic || there.n !== n || there.g !== g)) {
+      const now = player();
+      if (now.sent !== p.sent || now.name !== p.name || now.pic !== p.pic) { again = true; return; } // changed while asking: look again
+      c = Trophies.count(); // (a game may have ended meanwhile)
+      c = { n: Math.max(100, there.n + c.n - n), g: there.g + Math.max(0, c.g - g) };
+      if (p.name === name) p.name = there.name;
+      if (p.pic === pic) p.pic = there.pic;
+      Trophies.restore(c); set('tt.myname', p.name);
+      set('tt.player', { ...now, name: p.name, pic: p.pic, sent: JSON.stringify([there.name, there.pic, there.n, there.g]) });
+      p.sent = JSON.stringify([there.name, there.pic, there.n, there.g]); top = null; moved();
+    }
+  }
   if (p.sent === what()) return;
   const a = await token();
   try { await write(a, { ...p, ...c }); } catch (e) {
@@ -75,10 +89,35 @@ async function send() {
 }
 Trophies.onChange(() => sync().catch(() => {}));
 addEventListener('online', () => sync().catch(() => {}));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && player()?.two) sync().catch(() => {}); });
+let moved = () => {};
+export const onMoved = (fn) => { moved = fn; }; // the other phone's news has come in
+
+// For moving to another phone: the key to this player's row, or null when they have none
+export async function key() {
+  if (!me()) return null;
+  await sync();
+  const a = await token();
+  set('tt.player', { ...player(), two: true });
+  return a.refresh;
+}
+// This phone becomes the player from a link, and gives up the row of the one it had
+export async function become({ name, pic, on, n, g, key: refresh }) {
+  while (busy) await busy.catch(() => {});
+  let a = null;
+  if (refresh) {
+    const t = await call(`https://securetoken.googleapis.com/v1/token?key=${KEY}`, { grant_type: 'refresh_token', refresh_token: refresh }, { form: true }).catch((e) => { if (e.status === 400) return null; throw e; });
+    if (t) a = { id: t.user_id, refresh: t.refresh_token, token: t.id_token, until: Date.now() + 1000 * t.expires_in };
+  }
+  if (player()?.sent && myId() !== a?.id) { const old = await token(); await call(`${DB}/players/${old.id}`, null, { method: 'DELETE', auth: old.token }); }
+  set('tt.account', a);
+  set('tt.player', { name, pic, on, two: !!a, sent: a && on ? JSON.stringify([name, pic, n, g]) : undefined });
+  top = null;
+}
 
 // Make this phone's player, or change them. The leaderboard hears of it when it can.
 export async function save({ name, pic, on }) {
-  set('tt.player', { name, pic, on, sent: player()?.sent });
+  set('tt.player', { ...player(), name, pic, on });
   while (busy) await busy.catch(() => {});
   await sync();
 }

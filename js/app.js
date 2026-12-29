@@ -13,6 +13,7 @@ import { makeCoach, FACE, STRENGTHS } from './coach.js';
 import { BLAST, calm } from './moves.js';
 import * as Trophies from './trophies.js';
 import * as Leaders from './leaders.js';
+import * as Carry from './carry.js';
 import * as Avatar from './avatar.js';
 import * as Net from './net.js';
 import * as Msg from './msg.js';
@@ -797,6 +798,56 @@ function playerScreen(back = home, title = Leaders.player() ? 'Your player' : 'M
   });
 }
 
+// Move your player to another phone, with a private link
+function moveScreen(back) {
+  const p = Leaders.player();
+  const el = screen(`<header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${icon('back')}</button><h2>Move your player</h2></header>
+    ${p ? `<div class="form"><h3 class="from">${face(p.pic)}<span>${esc(p.name)}</span>${cups(Trophies.total())}</h3>
+      <p>Get a private link and send it to yourself. Then open it on your other phone.</p>
+      <button class="btn go big" data-act="send" disabled><i class="spin"></i></button>
+      <button class="btn" data-act="copy" disabled>${icon('link')}Copy link</button>
+      <p class="note">Only send it to yourself. Anyone who opens it can play as you.</p><div class="err" role="status"></div></div>` : ''}
+    <form class="form"><h3>Got a link?</h3><p>Tap it on this phone, or paste it here. In the Home Screen app you need to paste it.</p>
+      <input name="link" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your link" aria-label="Your private link" required>
+      <button class="btn ${p ? '' : 'go big'}">Bring my player here</button><div class="err" role="alert"></div></form>`);
+  let url = null;
+  const get = async () => { // made ahead: the phone only opens its share sheet right after a tap
+    const send = el.querySelector('[data-act=send]'), copy = el.querySelector('[data-act=copy]'), err = el.querySelector('.err');
+    send.disabled = true; send.innerHTML = '<i class="spin"></i>'; err.textContent = '';
+    url = await Carry.make().catch(() => null);
+    send.disabled = false; copy.disabled = !url; send.innerHTML = url ? `${icon('chat')}Send to myself` : 'Try again';
+    if (!url) err.textContent = 'You need to be online to get your link.';
+  };
+  if (p) get();
+  el.addEventListener('click', async (ev) => {
+    const a = ev.target.closest('[data-act]')?.dataset.act; if (!a) return;
+    sfx('tap');
+    if (a === 'back') return back();
+    if (!url) return get();
+    if (a === 'send' && navigator.share) { try { await navigator.share({ url }); } catch { /* cancelled */ } return; }
+    try { await navigator.clipboard.writeText(url); toast('Link copied. Send it only to yourself.'); } catch { prompt('Copy this link:', url); }
+  });
+  el.querySelector('form').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); sfx('tap');
+    if (await bringPlayer(ev.target.link.value) === false) ev.target.querySelector('.err').textContent = "That's not a player link, or part of it is missing.";
+  });
+}
+async function bringPlayer(text) {
+  const fromLink = Carry.isMove(location.hash); if (fromLink) history.replaceState(null, '', './' + location.search);
+  const m = await Carry.read(text), had = Leaders.player();
+  if (!m) { if (fromLink) { home(); toast('Part of that link is missing. Copy it again on your other phone.'); } return false; }
+  const other = had && had.name !== m.name ? `${esc(had.name)}, the player on this phone now, will be replaced.` : had || Trophies.count().g ? 'The player and trophies on this phone now will be replaced.' : '';
+  const el = screen(`<header class="topbar">${backBtn('home')}<h2>Move your player</h2></header>
+    <div class="form carry">${face(m.pic)}<h3>${esc(m.name)}</h3>${cups(m.n)}
+      <p>Is this you? Bring your player to this phone, with your trophies and games won.</p>${other ? `<p class="note">${other}</p>` : ''}
+      <button class="btn go big" data-act="take">Yes, play as ${esc(m.name)}</button><button class="btn ghosty" data-nav="home">Not now</button><div class="err" role="alert"></div></div>`);
+  el.querySelector('[data-act=take]').addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget, was = btn.innerHTML; sfx('tap'); btn.disabled = true; btn.innerHTML = '<i class="spin"></i>';
+    try { await Carry.take(m); } catch { btn.disabled = false; btn.innerHTML = was; el.querySelector('.err').textContent = 'No connection. Please try again.'; return; }
+    home(); toast(`Welcome back, ${m.name}!`);
+  });
+}
+
 // --------------------------------------------------------------- leaderboard
 const { face } = Avatar;
 async function leaders() {
@@ -1003,6 +1054,7 @@ function settings(fromOnline = false) {
     <header class="topbar">${backBtn('home')}<h2>Settings</h2></header>
     <div class="form">
       <button class="btn" data-act="player">${Leaders.player() ? face(Leaders.player().pic) : icon('person')}${Leaders.player() ? 'Edit your player' : 'Make your player'}</button>
+      <button class="btn" data-act="carry">${icon('link')}Move your player</button>
       <button class="btn" data-act="cast">${icon('bear')}Edit characters</button>
       <button class="btn" data-act="abilities">${icon('spark')}Name tower abilities</button>
       <label class="toggle">${icon('sound')}<span>Sound effects</span><input type="checkbox" role="switch" name="mute" ${isMuted() ? '' : 'checked'}></label>
@@ -1044,6 +1096,7 @@ function settings(fromOnline = false) {
   el.addEventListener('click', (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
     if (a === 'player') { sfx('tap'); playerScreen(() => settings(fromOnline)); return; }
+    if (a === 'carry') { sfx('tap'); moveScreen(() => settings(fromOnline)); return; }
     if (a === 'cast') { sfx('tap'); castEditor(() => settings(fromOnline)); return; }
     if (a === 'abilities') { sfx('tap'); abilityEditor(() => settings(fromOnline)); return; }
     if (a === 'save') {
@@ -1216,11 +1269,14 @@ Leaders.sync().catch(() => {}); // anything that could not be sent before
 // Game links: #g=... (play by message) and ?join=CODE (online invites)
 await Promise.race([Promise.all([Names.loadNames(), Looks.loadCast(), Abil.loadAbilities()]), new Promise((r) => setTimeout(r, 2500))]);
 const params = new URLSearchParams(location.search);
-window.addEventListener('hashchange', () => { const c = Msg.readHash(); if (c !== null) openFromLink(c); });
+Leaders.onMoved(() => { if (app.querySelector('.hm-stage')) home(); });
+window.addEventListener('hashchange', () => { if (Carry.isMove(location.hash)) return bringPlayer(location.hash); const c = Msg.readHash(); if (c !== null) openFromLink(c); });
 const resend = JSON.parse(sessionStorage.getItem('tt.resend') || 'null'), resendGame = resend && Msg.get(resend.id);
 sessionStorage.removeItem('tt.resend');
 if (resendGame) {
   playMsg(resendGame, { invite: resend.invite, send: true });
+} else if (Carry.isMove(location.hash)) {
+  bringPlayer(location.hash);
 } else if (Msg.readHash() !== null) {
   openFromLink(Msg.readHash());
 } else if (params.get('join')) {
