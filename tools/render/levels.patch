@@ -1,0 +1,368 @@
+diff --git a/css/style.css b/css/style.css
+index 3dfe765..7d4b534 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -124,7 +124,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
+ .hm-goal .medal-ico { width: 25px; height: 25px; } .hm-goal.none { opacity: 0; }
+ .hm-play { padding: 6px 24px 18px; }
+ .hm-opt { display: flex; align-items: center; justify-content: center; min-height: 40px; margin-bottom: 10px; font-weight: 800; font-size: 14.5px; color: #fff; text-shadow: 0 1px 2px #000, 0 1px 5px #000c; }
+-.hm-opt .level-pick { margin: 0; }
++.hm-opt .level-pick { margin: 7px auto 0; }
+ .hm-play .go.big { min-height: 66px; font-size: 27px; border-radius: 18px; }
+ .pair { display: flex; gap: 12px; }
+ .pair > .big { flex: 1; width: auto; min-width: 0; }
+@@ -194,9 +194,12 @@ h1, h2, h3, h4 { text-wrap: balance; }
+ .mode-toggle { display: inline-flex; gap: 2px; padding: 3px; border-radius: 99px; background: #210c02; box-shadow: inset 0 2px 4px #000c, 0 1px 0 #ffbf7a66; font-family: 'Lilita One'; font-size: 14px; cursor: pointer; }
+ .mode-toggle b { padding: 4px 14px; border-radius: 99px; font-weight: 400; color: #d9b688; }
+ .mode-toggle b.on { color: #552a02; background: linear-gradient(#ffe489, #f0ae2e 60%, #d98f1f); box-shadow: inset 0 1.5px 0 #fff6cf, 0 1px 3px #000a; }
+-.level-pick { display: flex; align-items: center; justify-content: center; gap: 12px; color: #ffe3b0; font-family: 'Lilita One'; font-size: 17px; margin: 0 0 14px; text-shadow: 0 1.5px 0 #000a; }
+-.level-pick .mode-toggle { text-shadow: none; }
+-.level-pick .mode-toggle b { padding: 7px 18px; font-size: 15px; }
++.level-pick { display: flex; justify-content: center; gap: 4px; width: 100%; max-width: 390px; margin: 0 auto 14px; }
++.level-pick button { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; }
++.level-pick i { display: block; position: relative; width: 47px; height: 47px; margin: 0 auto 3px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 30%, #4a78b8, #14305c); box-shadow: 0 0 0 2px #d9b688, 0 2px 5px #0009; opacity: .88; transition: transform .16s, opacity .16s; }
++.level-pick img { position: absolute; left: 7%; top: 9%; width: 86%; height: 100%; object-fit: contain; object-position: 50% 0; }
++.level-pick b { display: block; font: 400 14px/1.1 'Lilita One', sans-serif; color: #f3dfc0; text-shadow: 0 1.5px 2px #000; }
++.level-pick [aria-checked=true] i { opacity: 1; transform: scale(1.07); box-shadow: 0 0 0 3px #ffd34d, 0 0 12px 2px #ffc93599, 0 3px 6px #000a; } .level-pick [aria-checked=true] b { color: #ffd34d; }
+ 
+ /* game lists */
+ .lobby > .note { margin: 4px 4px 14px; }
+diff --git a/js/app.js b/js/app.js
+index c8f3969..d06fcb5 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -6,7 +6,7 @@ import { hasWin, winReady } from './win.js';
+ import { TROOPS, cardHTML, cardArtSrc, effectIcon, lookSrc, effectText, badgeHTML } from './troops.js';
+ import * as Looks from './looks.js';
+ import { GameView } from './game.js';
+-import { botAction } from './bot.js';
++import { botAction, together } from './bot.js';
+ import { openReview } from './review.js';
+ import { BLAST, calm } from './moves.js';
+ import * as Net from './net.js';
+@@ -220,7 +220,7 @@ function home() {
+     const hit = (sel) => ev.target.closest(sel), tab = hit('.hm-tab'), arrow = hit('.hm-arrow'), slide = hit('.hm-slide') || (hit('.hm-hint') && slides[at]);
+     if (hit('.hm-die')) { roll(); return; } if (rolling && !tab) return;
+     if (tab) { if (!dragged || !ev.detail) choose(tabs.indexOf(tab)); dragged = false; } else if (arrow) { sfx('tap'); go(at + +arrow.dataset.step); } else if (slide && +slide.dataset.i !== at) go(+slide.dataset.i);
+-    else if (slide) { sfx('tap'); store.set('tt.lists', Math.min(3, (store.get('tt.lists') || 0) + 1)); hint(); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('[data-act=bot-level] b')) setLevel(ev);
++    else if (slide) { sfx('tap'); store.set('tt.lists', Math.min(3, (store.get('tt.lists') || 0) + 1)); hint(); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('.level-pick button')) setLevel(ev);
+     else if (hit('[data-act=start]')) {
+       sfx('tap'); if (mode === 'online') { lobby(); return; }
+       const id = choices[at] === 'random' ? anyMap() : choices[at];
+@@ -281,14 +281,16 @@ function boardNames(back) {
+ }
+ 
+ // --------------------------------------------------------------- map picker
+-// Bot strength, remembered on this device: 'expert' (default) or 'normal'.
+-const botLevel = () => { try { return localStorage.getItem('tt.botlevel') || 'expert'; } catch { return 'expert'; } };
++// Bot strength, remembered on this device; each has a character of the game for its face (the number is the troop's).
++const BOTS = { easy: ['Easy', 0], medium: ['Medium', 1], hard: ['Hard', 3], expert: ['Expert', 5], master: ['Master', 7] };
++const levelOf = (l) => (l === 'normal' ? 'hard' : BOTS[l] ? l : 'expert'); // (Hard was called Normal once)
++const botLevel = () => { try { return levelOf(localStorage.getItem('tt.botlevel')); } catch { return 'expert'; } };
+ 
+-const levelHTML = () => `<div class="level-pick">Bot strength <span class="mode-toggle" data-act="bot-level">${[['normal', 'Normal'], ['expert', 'Expert']].map(([l, n]) => `<b class="${botLevel() === l ? 'on' : ''}" data-l="${l}">${n}</b>`).join('')}</span></div>`;
++const levelHTML = () => `<div class="level-pick" role="radiogroup" aria-label="Bot strength">${Object.entries(BOTS).map(([l, [n, t]]) => `<button type="button" role="radio" aria-checked="${botLevel() === l}" data-l="${l}"><i><img src="${cardArtSrc(t, 'blue')}" alt=""></i><b>${n}</b></button>`).join('')}</div>`;
+ const setLevel = (ev) => {
+-  const lv = ev.target.closest('[data-act=bot-level] b'); if (!lv) return false;
++  const lv = ev.target.closest('.level-pick button'); if (!lv) return false;
+   try { localStorage.setItem('tt.botlevel', lv.dataset.l); } catch { /* storage unavailable */ }
+-  lv.parentElement.querySelectorAll('b').forEach((b) => { b.className = b === lv ? 'on' : ''; }); sfx('tap'); return true;
++  lv.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', b === lv)); sfx('tap'); return true;
+ };
+ const anyMap = () => MAP_LIST[Math.floor(Math.random() * MAP_LIST.length)].id;
+ const RANDOM_PIC = `${MAP_LIST.slice(0, 4).map((m) => renderPreview(m)).join('')}<div class="dice"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="13" fill="#d8232c" stroke="#2a0f02" stroke-width="3"/><rect x="10" y="9" width="44" height="42" rx="10" fill="#f0474d"/><g fill="#fff6e0"><circle cx="20" cy="20" r="5"/><circle cx="44" cy="20" r="5"/><circle cx="32" cy="31" r="5"/><circle cx="20" cy="42" r="5"/><circle cx="44" cy="42" r="5"/></g></svg></div>`;
+@@ -318,10 +320,10 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
+ }
+ 
+ // --------------------------------------------------------------- offline games
+-function startBot(mapId, level = 'normal') {
++function startBot(mapId, level = botLevel()) {
+   const human = Math.random() < 0.5 ? 'red' : 'blue';
+   const state = E.newGame({ mapId });
+-  const names = { [human]: 'You', [E.other(human)]: 'Toy Bot' };
++  const names = { [human]: 'You', [E.other(human)]: `${BOTS[level][0]} Bot` };
+   const g = { state, names, human, level, start: state, acts: [] }; // (the first deal and every move: enough to play it all again, see js/review.js)
+   store.set('tt.bot', g);
+   playBot(g);
+@@ -332,7 +334,7 @@ function playBot(g) {
+   app.innerHTML = '<div class="screen game-screen"></div>';
+   let turn = []; // what you have done this turn; kept with the game once the turn is over
+   view = new GameView(app.firstElementChild, {
+-    state: g.state, names: g.names, mode: 'bot', myColor: g.human, onMove: (a) => turn.push(a),
++    state: g.state, names: g.names, mode: 'bot', face: g.face = BOTS[levelOf(g.level)][1], myColor: g.human, onMove: (a) => turn.push(a),
+     onReview: g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save: () => store.set('tt.bot', g), close: () => playBot(g) }); } : null,
+     onCommit: (s, v) => { g.state = s; g.acts?.push(...turn); turn = []; store.set('tt.bot', g); runBot(v, g); },
+     onExit: () => home(),
+@@ -342,10 +344,23 @@ function playBot(g) {
+   runBot(view, g);
+ }
+ 
++// Master thinks in up to three workers at once, and they put together what they found.
++let crew = null;
++function thinkHard(s) {
++  try { crew ||= Array.from({ length: Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 3) - 1)) }, () => new Worker(new URL('./bot-worker.js', import.meta.url), { type: 'module' })); } catch { return Promise.resolve(null); }
++  const id = ++botAsk;
++  return Promise.all(crew.map((w) => new Promise((done) => {
++    const end = (l) => { clearTimeout(late); w.removeEventListener('message', got); w.removeEventListener('error', fail); done(l); };
++    const got = ({ data }) => { if (data.id === id) end(data.look); }, fail = () => end(null), late = setTimeout(fail, 6000);
++    w.addEventListener('message', got); w.addEventListener('error', fail); w.postMessage({ id, state: s, level: 'master' });
++  }))).then((looks) => { const l = looks.filter(Boolean); return l.length ? together(s, l) : null; });
++}
++
+ // Ask the bot for a move. It thinks in a worker so the screen keeps moving; without one it thinks here.
+ let botWorker, botAsk = 0;
+ const botWaiting = new Map();
+ function think(s, level) {
++  if (level === 'master') return thinkHard(s).then((a) => a || think(s, 'expert'));
+   if (botWorker === undefined) {
+     try {
+       botWorker = new Worker(new URL('./bot-worker.js', import.meta.url), { type: 'module' });
+diff --git a/js/bot-eye.js b/js/bot-eye.js
+new file mode 100644
+index 0000000..9b4d6c1
+--- /dev/null
++++ b/js/bot-eye.js
+@@ -0,0 +1,36 @@
++// What the Master bot sees in a position: a longer list of plain facts than features() in bot-mind.js, weighed by a small
++// network that learned from the bot's own games (made with tools/bot/). judge2 gives the chance that c wins.
++import { pop } from './bot-sim.js';
++import { features } from './bot-mind.js';
++import { MAP_LIST } from './maps.js';
++
++const MAPNO = Object.fromEntries(MAP_LIST.map((m, i) => [m.id, i]));
++const low = (x) => 31 - Math.clz32(x & -x);
++export const SIZE = 16 + 32 + 6 + 14 + 2 + 11 + 12;
++export function facts(x, out = new Float32Array(SIZE)) {
++  const c = x.cur, o = 1 - c, M = x.M; out.fill(0); const f = features(x, c); for (let i = 0; i < 16; i++) out[i] = f[i];
++  for (let t = 0; t < 8; t++) { out[16 + t] = x.rack[c * 8 + t] / 2; out[24 + t] = x.rack[o * 8 + t] / 2; }
++  for (let b = x.own(0) | x.own(1); b; b &= b - 1) { const l = x.st[low(b)].c; out[(l >> 3 === c ? 32 : 40) + (l & 7)] += .5; }
++  const g = M.objective, mine = g - x.medals(c), theirs = g - x.medals(o), A = x.own(c), B = x.own(o), na = x.conn(c), nb = x.conn(o);
++  out[48] = mine / 7; out[49] = theirs / 7; out[50] = x.left(c) / 16; out[51] = x.left(o) / 16; out[52] = x.rn(c) / 8; out[53] = x.rn(o) / 8;
++  let ga = 0, gb = 0, ra = 0, rb = 0;
++  for (let i = 0; i < M.regions.length; i++) if (!(x.taken >> i & 1)) {
++    const r = M.regions[i], ma = r.mask & ~A, mb = r.mask & ~B;
++    if (pop(ma) === 1) { ga += r.medals; if (na & ma) ra += r.medals; if (r.medals >= mine) out[na & ma ? 54 : 55] = 1; }
++    if (pop(mb) === 1) { gb += r.medals; if (nb & mb) rb += r.medals; if (r.medals >= theirs) out[nb & mb ? 56 : 57] = 1; }
++  }
++  out[58] = ga / 4; out[59] = gb / 4; out[60] = ra / 4; out[61] = rb / 4; out[62] = na & M.hq[o] ? 1 : 0; out[63] = nb & M.hq[c] ? 1 : 0;
++  out[64] = pop(A) / 6; out[65] = pop(B) / 6; out[66] = x.rn(c) < 2 ? 1 : 0; out[67] = x.rn(o) < 2 ? 1 : 0;
++  out[68] = x.jam >> c & 1; out[69] = x.jam >> o & 1;
++  out[70 + x.pk] = 1; out[81 + (MAPNO[M.id] ?? 0)] = 1;
++  return out;
++}
++let NET = null; const buf = new Float32Array(SIZE); let hid = null;
++export const load = (net) => { NET = net; hid = new Float32Array(net.h); };
++export function judge2(x, c) {
++  if (x.win >= 0) return x.win === c ? 1 : 0;
++  facts(x, buf); const { a, b, h } = NET; let v = b[h]; hid.fill(0);
++  for (let i = 0; i < SIZE; i++) { const f = buf[i]; if (f) for (let j = 0, k = i * h; j < h; j++) hid[j] += f * a[k + j]; }
++  for (let j = 0, k = SIZE * h; j < h; j++) { const z = hid[j] + a[k + j]; if (z > 0) v += z * b[j]; }
++  const p = 1 / (1 + Math.exp(-v)); return x.cur === c ? p : 1 - p;
++}
+diff --git a/js/bot-master.js b/js/bot-master.js
+new file mode 100644
+index 0000000..d0c2e2b
+--- /dev/null
++++ b/js/bot-master.js
+@@ -0,0 +1,8 @@
++// The strongest bot: Expert's search with an eye for positions learned from its own games (js/bot-eye.js), and more time.
++import { search } from './bot-mind.js';
++import { toSim } from './bot-sim.js';
++import { load, judge2 } from './bot-eye.js';
++import { NET } from './bot-net.js';
++
++load({ h: NET.h, a: Float32Array.from(NET.a), b: Float32Array.from(NET.b) });
++export const look = (s) => search(s, { budgetMs: toSim(s).moves().length < 2 ? 60 : s.pending ? 1400 : 2200, maxSims: 120000, plies: 1, eye: judge2 }).map(({ a, n, q }) => ({ a, n, q }));
+diff --git a/js/bot-mind.js b/js/bot-mind.js
+index f6934d5..9e71b2d 100644
+--- a/js/bot-mind.js
++++ b/js/bot-mind.js
+@@ -90,20 +90,20 @@ export function glance(x, mv) {
+ }
+ 
+ // Plays on with sensible moves for a while, then judges the position.
+-function playOn(x, me, plies, heat, w) {
++function playOn(x, me, plies, heat, w, eye) {
+   for (let i = 0; i < plies && x.win < 0; i++) {
+     const mv = x.moves(); if (!mv.length) break;
+     let b = 0; if (mv.length > 1) { const g = glance(x, mv); let bv = -1e9; for (let j = 0; j < g.length; j++) { const v = g[j] - heat * Math.log(-Math.log(Math.random() + 1e-12) + 1e-12); if (v > bv) { bv = v; b = j; } } }
+     x.play(mv[b]);
+   }
+-  return judge(x, me, w);
++  return eye(x, me, w);
+ }
+ 
+ const fresh = () => ({ n: 0, kids: new Map() });
+ const kid = (c, p) => ({ n: 0, w: 0, seen: 0, p, c, node: null });
+ 
+ // Returns every move at the table with how often it was tried (n) and how often it won (q), best first.
+-export function search(s, { budgetMs = 900, maxSims = 25000, c = 1, heat = .8, plies = 6, trust = 1.3, w = WEIGHTS, only = null } = {}) {
++export function search(s, { budgetMs = 900, maxSims = 25000, c = 1, heat = .8, plies = 6, trust = 1.3, w = WEIGHTS, only = null, eye = judge } = {}) {
+   const meName = s.current, me = meName === 'red' ? 0 : 1, deal = dealer(s, meName), root = fresh(), end = Date.now() + budgetMs; let sims = 0;
+   while (sims < maxSims && ((sims & 15) || Date.now() < end)) {
+     const x = deal(), path = []; let node = root; sims++;
+@@ -123,7 +123,7 @@ export function search(s, { budgetMs = 900, maxSims = 25000, c = 1, heat = .8, p
+       if (!pick.node) { pick.node = fresh(); break; }
+       node = pick.node;
+     }
+-    const v = playOn(x, me, plies, heat, w);
++    const v = playOn(x, me, plies, heat, w, eye);
+     for (let i = 0; i < path.length; i += 2) { const nd = path[i], k = path[i + 1]; nd.n++; nd.v = (nd.v || 0) + v; k.n++; k.w += k.c === me ? v : 1 - v; }
+   }
+   const list = [...root.kids].map(([a, k]) => ({ a, n: k.n, q: k.n ? k.w / k.n : 0 })).sort((p, q) => q.n - p.n || q.q - p.q);
+diff --git a/js/bot-net.js b/js/bot-net.js
+new file mode 100644
+index 0000000..ccad36b
+--- /dev/null
++++ b/js/bot-net.js
+@@ -0,0 +1,2 @@
++// What the Master bot learned from its own games (tools/bot): weights for js/bot-eye.js.
++export const NET = { h: 32, a: [.087,.037,.091,-.069,.11,.054,-.121,.071,.051,.005,.083,.148,-.051,.067,.023,.141,-.039,.091,-.085,.023,.062,.025,.191,.161,-.188,-.284,-.116,.028,.001,-.023,.118,-.072,.064,-.013,.344,.557,.207,-.328,-.033,.239,-.159,-.425,-.257,-.544,-.076,1.013,-.1,.002,-.031,-.722,-.144,-.121,.123,-.826,1.178,-.434,.551,.674,.181,-.152,.096,-.148,.137,-.198,.068,-.155,.17,.201,.213,.01,.089,-.029,.312,-.163,-.276,-.122,-.146,-.114,-.145,.059,-.006,-.438,-.231,-.23,.209,-.588,.186,.089,.233,.27,-.217,-.221,.146,-.134,.304,-.318,.222,-.725,.138,.469,.267,.021,-.064,.396,.203,-.534,-.422,-.797,-.035,.776,-.678,.201,-.206,.12,-.21,-.25,.093,.003,.119,-.599,.538,.4,.665,.406,.504,.578,-.018,-.323,-.158,.104,-.415,.15,-.125,.209,-.067,-.191,.113,-.276,.218,-.087,-.148,.291,.241,-.006,.091,-.169,.038,.041,.035,-.146,.195,-.025,-.094,-.053,-.148,.088,-.148,-.266,-.336,-.249,.285,.052,.177,-.029,.163,.121,.179,.214,-.359,.004,-.056,.265,-.168,-.179,-.03,.211,-.213,.164,.029,.025,.109,.05,-.315,.24,.198,-.226,.076,.213,-.036,.118,-.173,-.071,.221,-.33,.074,.054,.19,.133,.009,.058,.077,.077,-.149,.148,-.176,-.229,-.169,.26,-.249,.127,.078,-.154,.015,-.052,-.15,.03,.136,-.118,-.044,.188,.079,.396,.052,-.174,.173,-.192,.018,.449,.219,-.268,.1,.292,-.205,-.451,.024,-.024,-.379,.257,-.344,.114,-.288,-.113,-.175,-.393,.514,-.149,-.012,.033,.2,.143,-.03,.286,.294,.12,.358,-.154,-.036,-.075,-.13,.049,-.075,.068,-.166,.013,.151,-.053,.132,.049,.073,-.225,-.071,.051,-.413,.128,-.109,-.035,.051,.13,.001,.015,-.023,.215,-.077,.113,-.095,.21,.138,.114,.027,-.354,.2,.316,-.003,-.038,-.071,.028,.367,-.202,-.539,-.542,-.251,.659,-.385,.029,-.153,-.712,-.25,-.236,.267,-.048,.804,-.304,.189,.287,-.137,.193,-.049,.398,-.654,-.052,.182,-.459,.004,.311,.465,-.223,-.052,.117,.203,-.138,.007,.007,-.155,-.122,-.109,.172,-.248,-.035,-.54,-.108,.131,.083,.022,-.045,.087,.083,-.135,.138,.129,.316,-.012,-.262,.141,-.398,.138,-.015,.437,-.23,.015,.204,-.054,-.076,-.335,-.232,-.07,.358,-.504,-.108,-.018,.131,.063,-.243,-.005,.172,-.116,-.59,-.061,.202,.21,.158,.122,.418,.05,.061,-.121,.077,-.028,.34,.178,-.289,.02,.203,-.268,-.005,-.595,-.731,.063,-.597,-.205,.07,.203,-.131,-.073,.301,-.115,-.083,-.667,-.172,-.253,.847,-.268,.176,-.128,.022,.072,.161,.094,.022,-.519,.1,-.175,.153,.001,.105,.268,-.28,-.237,-.259,.15,-.888,.303,-.133,.27,-.148,.207,.042,.069,.141,-.417,-.19,-.17,.048,-.208,.206,-.015,.268,-.076,-.244,.107,.118,.015,.364,.033,-.068,-.111,-.042,.162,-.032,-.248,-.151,.26,-.216,.06,.057,.041,-.134,.059,.058,-.088,.011,-.125,-.051,-.203,.022,-.049,-.061,-.147,.168,.157,.025,-.007,.037,-.115,.1,.274,.043,.077,.351,-.012,-.369,-.811,-.006,.094,-.367,.094,.05,.217,-.056,.061,-.038,-.255,.001,-.311,.003,-.262,-.087,.075,.122,.158,.069,.129,-.348,.218,-.487,.06,-.068,-.073,-.049,.054,-.186,.388,.146,-.234,-.09,.284,-.039,-.049,.186,-.122,-.324,.086,-.039,-.073,.082,.112,.009,.025,-.009,-.057,.122,-.082,-.044,-.301,.179,.01,.223,.108,-.261,-.248,-.227,-.168,.198,-.691,-.466,-.148,.33,-.043,.099,.234,.191,.154,.046,-.086,.043,.022,-.1,-.12,.136,.209,-.148,.138,.391,.166,.076,-.086,-.454,-.157,.532,.268,.024,.031,-.121,.11,.184,-.598,.143,.451,-.093,-.206,-.031,-.183,.101,-.26,.015,-.155,-.105,-.267,-.369,-.272,-.279,.123,-.02,.638,.243,.062,.435,.536,-.138,-.005,-.571,.345,.337,-.007,-.446,-.018,-.018,-.057,-.215,-.008,-.622,.081,.221,-.887,.08,-.22,.306,-.059,.196,.221,-.115,-.041,.242,-.036,.001,.099,.104,.07,.117,-.115,-.063,-.025,-.063,.03,-.226,-.069,-.053,-.248,-.103,.012,.237,.059,.118,.11,.046,.054,-.126,-.035,-.143,.097,-.107,-.054,-.093,.109,-.149,-.351,.047,.013,-.052,-.001,-.279,-.128,.136,.069,.139,-.023,-.032,.16,.007,-.105,.097,-.056,.069,-.098,.064,-.12,.102,.029,.058,.194,-.199,-.476,.065,.249,-.188,.182,-.243,-.021,.079,-.001,.086,-.04,.173,-.179,-.084,.034,-.235,-.056,.105,.086,.278,-.153,.123,-.132,-.232,.182,.401,-.306,-.077,-.232,.138,.159,.018,-.623,.064,-.013,-.237,-.129,-.007,.147,-.005,.136,.141,.012,.032,-.07,.044,.019,-.432,.029,-.058,-.04,-.038,-.086,-.013,.237,-.216,.042,.143,-.076,-.1,-.08,.082,-.09,-.159,-.419,.054,.051,.095,-.008,.073,.129,.009,.01,.015,-.092,.155,-.213,.146,-.194,-.178,.157,-.016,-.241,-.13,-.054,-.127,-.215,-.133,.073,-.111,.036,.146,.048,.044,-.013,.087,-.145,.209,-.077,-.011,-.332,.004,.033,-.009,.141,-.016,-.285,-.183,.167,.037,-.208,-.031,-.197,.004,.041,.106,-.009,-.112,.198,.057,.087,-.036,.02,.044,.04,-.121,.018,-.18,.07,.158,-.295,-.165,.07,.018,-.043,-.006,.127,-.007,-.173,.185,-.039,.015,.016,-.172,-.112,-.175,.111,-.051,-.056,-.107,.347,-.065,-.049,-.035,.045,-.014,.143,-.139,.168,-.281,-.236,.081,-.063,.23,-.245,.243,-.069,-.004,-.159,-.019,.452,-.087,-.172,.067,.005,-.149,.025,-.385,-.394,-.049,.083,-.139,-.042,.069,.091,.052,.05,-.203,.148,.075,.104,-.154,.045,.104,-.091,.139,-.091,.026,-.204,.037,.145,-.083,-.195,-.26,-.108,.081,-.014,-.038,.099,-.024,-.17,.056,-.143,-.031,.064,-.223,.026,-.055,-.021,.124,-.079,.221,-.115,.095,-.015,.102,-.117,-.017,-.131,.017,.114,.018,.021,-.055,-.127,.072,-.079,.017,-.054,-.052,-.038,.036,-.081,-.025,-.124,-.151,-.071,-.055,.146,-.115,.151,-.196,-.082,.007,.082,.072,.049,.168,.063,-.025,-.126,.024,.066,-.014,.076,.064,-.074,.131,-.085,.199,-.042,-.143,-.056,-.133,-.251,-.109,-.048,-.061,.059,.033,.026,-.11,-.073,-.127,.055,.053,.043,-.019,.093,-.062,-.062,.023,.036,-.061,.158,.074,.096,-.207,-.217,.162,-.122,.148,.001,-.07,-.047,-.084,-.423,-.047,-.088,-.035,-.095,-.145,.023,.007,-.249,-.054,.045,-.057,.076,-.03,-.22,.085,-.227,-.047,-.072,-.077,.173,.075,.121,-.024,.317,.032,.114,.068,-.2,-.103,.185,.136,.018,.24,-.074,.12,.028,.02,-.22,.103,.339,-.041,.048,-.109,.246,-.154,.034,-.122,.006,-.067,.138,.096,.015,-.056,.027,-.02,-.228,.063,-.053,-.227,.136,.024,.069,-.122,-.131,-.084,-.239,.06,-.15,.27,-.145,.066,-.247,.034,.06,.221,-.007,.041,-.05,-.137,.065,.176,.044,-.186,.199,-.005,.087,.167,.34,-.018,.093,-.245,.037,.017,.045,.095,-.004,.016,-.25,.16,-.005,.014,-.066,.102,-.072,.069,.178,.07,.035,.036,.077,-.095,.003,.098,.158,.038,.028,.025,-.108,-.06,.097,.036,.257,-.121,.078,-.011,.168,.271,.119,.086,-.048,.172,-.136,.291,-.148,.136,.105,.129,.036,.07,.175,.047,-.079,.126,.005,-.074,.188,.123,-.013,-.049,.131,.081,.128,.012,.017,.062,-.24,.036,.114,.381,.282,.063,-.13,.04,.098,-.06,.051,.043,.198,.3,.16,.043,.131,.053,-.056,.33,-.251,-.095,.125,.29,-.042,-.013,.001,.154,.19,.103,.014,-.05,.045,.061,.141,.107,.096,.108,-.123,.017,.034,-.094,-.075,.022,-.131,.007,.128,.166,.054,-.043,.066,-.136,-.053,.09,.143,-.006,.113,-.007,.089,-.054,.073,.178,-.047,-.049,.051,.29,-.002,.229,.153,.185,-.005,.324,-.128,-.111,-.059,.072,.081,.211,.149,-.139,.069,.005,.022,.191,.038,.024,.094,-.004,.004,.006,.221,.072,-.054,.173,.035,.069,-.03,.043,-.288,.463,.065,.133,-.1,.318,.063,-.287,.092,.087,-.022,.186,-.018,-.006,.084,.148,-.096,-.033,-.175,-.18,.197,.105,.198,.011,.197,-.248,.12,.303,-.095,-.461,.383,-.344,-.353,.489,.092,-.215,.065,.068,.067,-.266,.091,-.223,.037,.12,.154,-.069,.053,.15,.068,.041,.04,.153,-.097,.146,.076,.049,.239,.144,.122,.158,.262,.134,-.025,.027,-.309,.386,.078,.086,-.052,-.105,.223,.021,-.151,-.131,.124,.063,-.044,-.14,.178,.072,-.103,.329,-.226,-.01,-.015,.06,-.125,.113,-.08,-.127,.017,.046,.201,.125,-.027,-.062,-.134,.271,-.07,.13,-.223,.017,-.01,.106,-.132,-.041,.143,.216,-.041,-.014,.182,.138,.08,-.003,-.091,.117,-.007,-.115,.116,.066,.037,-.2,.028,.053,.054,.244,.108,-.036,-.225,.045,.038,-.07,-.111,.137,-.056,.293,-.072,-.141,-.012,.18,-.148,-.137,.275,.039,.344,-.074,-.015,.134,-.041,.16,.186,.101,-.015,-.155,.11,.001,-.043,.17,.454,-.019,-.245,.047,.103,-.122,-.03,.093,-.011,.139,.017,-.09,-.039,-.042,.093,.197,-.086,.083,.325,.116,.109,.092,-.056,.032,.05,.055,.411,-.126,.073,.039,-.237,-.02,-.258,-.065,-.373,.254,.061,-.104,-.123,-.089,-.052,.208,-.073,-.001,.205,.171,-.227,-.112,.177,.127,.271,.218,.016,-.093,-.089,-.022,.019,.051,-.02,-.025,-.093,-.028,.052,.265,-.087,.086,-.246,.165,.258,.177,-.118,-.045,.201,.181,-.103,.007,.098,.155,.054,.051,.129,.096,.074,-.039,.062,-.045,.057,-.026,-.068,-.01,-.063,.066,-.079,.239,.108,.379,.279,.08,.108,.094,.264,.14,.077,-.27,-.068,-.064,.049,.234,.025,.23,.617,.254,.238,-.025,-.345,-.088,-.103,-.129,.07,-.232,-.418,-.045,-.004,-.249,-.128,-.131,-.11,-.088,-.015,-.066,.109,-.138,-.235,.294,-.155,.076,.107,.032,-.015,.032,.098,-.369,.02,.072,.053,.293,.245,-.082,.216,.338,-.677,-.019,.136,-.375,-.555,-.029,.204,-.189,-.154,.011,-.007,-.364,.154,.024,.094,.126,-.079,.08,.119,-.424,-.383,-.621,-.122,.06,-.154,.222,-.149,-.445,-.174,-.117,.378,-.353,.028,-.414,.1,-.034,-.279,.439,.19,-.149,.299,-.025,-.006,-.185,-.127,-.282,-.198,-.176,-.355,-.113,.252,-.036,-.072,-.631,-0,-.275,-.546,.13,-.318,-2.174,.149,-.065,.021,-.375,-.829,-.259,.197,-.458,-.101,.056,.106,-.082,-.309,.36,-.043,-.169,-.173,-.259,-.036,-.195,-.246,-.189,.003,-.149,.134,-.537,.155,-.306,-.176,-.009,-.017,-1.617,-.007,.242,-.008,-.554,-1.355,-.231,-.115,-.757,-.032,.166,.03,-.32,-.172,.158,.072,-.062,.127,.031,-.251,-.214,-.136,.253,-.105,-.051,.226,.004,-.07,-.015,-.203,.131,.098,.009,-.049,.091,.264,-.139,.022,.09,.268,-.355,-.057,.108,-.125,.131,.025,-.04,-.244,-.207,-.122,-.058,-.332,-.253,-.229,-.086,.229,.27,.045,.122,.226,.102,.016,-.181,.043,-.226,-.029,.177,-.3,-.036,-.05,.184,.184,.005,-.106,-.023,.028,-.135,-.103,.232,.114,.366,-.066,.169,.217,.201,.104,-.016,-1.24,-.945,-.034,-.181,-.116,.154,-.147,.015,.175,.313,-.223,-.203,-.096,-.038,.067,-.075,.156,.681,.06,-.124,.005,-.184,.063,-.866,-.221,.126,-.091,.256,.068,-.087,-.165,.177,-.027,.075,-.117,-.067,-.021,.229,.112,-.033,-.123,.061,.012,-.125,.058,-.083,-.119,-.009,-.023,-.005,.061,.096,.11,.062,-.155,-.071,-.255,-.137,-.448,-.193,-.039,.101,.063,-.127,-.255,-.104,.167,-.058,.158,-.309,-.011,-.218,.136,-.189,-.146,.322,.148,.139,.1,.162,-.355,.243,-.773,-.165,-.281,-.033,.02,.505,-.092,.038,-.01,.041,.01,.172,.09,-.203,.024,.153,-.102,.134,-.079,-.617,.119,-.029,.019,-.162,.002,-.195,.118,-.218,-.312,-.244,-.041,-.064,-.027,.135,-.125,.275,-.345,-.073,.044,.045,-.012,-.006,.013,.035,.052,.109,.11,-.147,.125,-.116,.003,-.07,.107,-.022,-.194,-.114,-.177,.053,-.096,.176,.256,.009,.142,.223,.064,-.092,-.145,-.122,.01,-.238,.132,-.047,.007,-.157,-.044,-.064,-.161,.074,.114,-.068,.051,.068,-.097,-.019,.041,.094,.118,-.134,-.096,.108,.042,-.028,-.099,-.125,-.219,.096,-.187,.227,-.124,-.086,.187,-.055,.051,-.018,-.003,.023,.103,.113,-.08,-.158,-.168,-.067,.129,-.173,.123,.26,-.09,.077,.043,-.096,-.117,-.105,.031,-.106,.117,-.091,-.003,.254,-.029,.298,-.068,-.055,.173,-.154,-.142,.103,.105,-.159,.15,.056,.071,-.291,.011,.283,.005,.061,.116,-.097,-.045,-.124,.228,.009,-.001,.062,.076,.123,.026,-.002,-.202,-.193,.137,.025,-.079,-.074,-.016,.007,.103,.134,-.057,.13,.125,-.207,.138,.206,-.324,-.104,-.598,-.634,.052,-.574,-.022,.034,.348,.011,-.12,.057,.177,-.113,-.929,-.353,-.585,1.188,-.177,.071,.239,.194,.376,-.022,.083,.478,-.628,.139,-.192,.148,.074,.201,.127,-.405,-.35,-.156,.289,-.849,.055,-0,.199,-.13,.194,.208,-.039,-.084,-.121,-.205,-.139,.095,-.375,.011,-.288,.292,-.018,-.243,.208,.187,.165,.423,.184,-.162,-.028,.149,-.107,-.104,-.27,.115,.095,-.014,.131,.067,-.029,.227,.04,-.062,.048,-.189,-.056,-.019,-.041,.023,.151,-.003,.005,.224,.12,-.118,.021,.191,-.122,.102,.008,.005,-.177,.282,.011,.083,-.029,.072,.063,-.011,.248,-.027,.151,.055,.27,.189,.115,.175,.039,.133,.007,-.215,-.095,-.118,.192,.253,.126,.028,.3,-.21,.08,-.12,-0,.002,-.035,.173,.232,.123,.2,.07,-.052,-.109,-.092,-.002,-.055,.237,-.111,.025,.123,-.009,.146,.045,.12,.137,-.198,-.176,-.046,-.26,.075,-.22,.041,-.095,.155,.062,.117,-.054,-.121,.138,.051,.242,.358,-.104,.095,.151,.173,.058,-.039,.065,.032,.135,.085,-.002,.269,-.104,-.157,-.178,-.228,-.232,.234,-.113,.089,.033,-.189,.295,-.549,-.121,.183,.097,.15,-.234,.031,.082,.215,-.1,.145,-.013,-.101,-.151,.408,-.158,.211,.116,.016,-.396,-.011,.247,-.137,.18,-.191,-.125,-.246,-.038,-.382,.176,.017,.214,-.076,.169,-.064,-.401,-.239,.146,-.12,-.121,.024,-.098,-.139,.345,.136,.19,-.207,.296,.084,-.158,-.075,-.562,.057,-.356,.233,-.048,.327,.31,.267,.129,.127,-.196,-.045,.038,-.037,.13,-.057,.014,-.127,.163,.052,.237,.088,.084,-.07,-.041,.131,.162,.057,.184,-.007,.079,-.056,.024,-.242,-.047,.139,.724,.074,.393,.161,.277,-.086,.026,-.078,.17,-.132,-.115,.05,.095,.105,-.32,-.259,-.601,.075,.132,.166,-.071,.277,.211,.075,-.078,-.055,.173,.027,.049,.154,.321,.266,-1.661,-.054,-.15,.123,-.411,-.276,-.061,-.191,.16,.296,.202,-.062,.135,-.106,.297,.135,.116,.45,.273,-.129,-.171,.068,.31,-.527,.015,-.01,.112,-.137,-.07,-.291,-.113,-.152,.806,.126,.21,.067,.286,.285,-.21,.186,-.654,-.215,.268,.334,-.385,-.055,-.224,.119,.444,-.366,.094,-.102,.012,-.972,.194,-.012,.141,.193,.024,.143,.041,.314,.119,.14,-1.56,-.079,-.018,.037,-.524,-.224,.346,.039,.321,-.046,-.217,.09,-.06,.156,.031,.094,-.529,-.02,.054,.026,.058,.464,-.252,.018,-.21,.084,.003,.322,.18,.329,.069,.022,-1.603,-.254,-.068,.032,-.012,-.265,.01,-.172,-.163,-.055,-.288,-.052,.01,-.07,-.27,.053,-.026,.195,-.078,.263,.038,-.189,-.166,-.043,-.131,.157,.122,-.216,.253,.385,-.008,-.352,-.304,-.235,-.575,-.183,-.293,-.397,.388,.138,-.226,.107,-.227,.026,-.087,.021,.003,-.114,-.018,-.017,-.013,-.021,-.093,-.681,-.025,.116,.213,-.096,.101,.035,.23,.315,-.089,-.081,-.499,-.431,-.225,-.192,-.496,-.073,.11,-.037,-.341,-.236,-.488,-.163,-.025,-.073,-.186,-.395,.23,-.133,-.029,.094,.152,.026,-.134,.282,-.411,-.219,.125,-.17,-.218,.182,.203,-.139,-1.138,-.076,-.476,.011,-.296,-.092,-.355,.022,.168,-.196,-.212,-.143,-.015,.104,-.039,-.069,-.093,.296,-.019,-.145,.32,.205,-.122,.04,.046,.066,.147,-.08,.268,.021,.084,-.038,-.808,-.24,-.046,-.131,.116,-.258,-.594,.025,.283,.085,.125,-.249,-.054,.157,-.035,.172,.071,.062,.217,-.045,-.041,.029,.042,-.188,.164,.043,-.004,.091,-.031,.161,.024,.103,-.09,-.017,.061,-.097,-.063,.01,.149,.194,-.341,-.361,.275,-.09,-.144,.044,.133,-.159,-.53,.227,-.108,-.168,-.227,-.122,.15,.024,-.063,.077,-.178,.31,.29,.214,-.112,-.353,-.507,-.05,.175,.103,-.879,.016,-.079,-.162,-.329,-.109,.062,-.226,.029,-.027,-.137,.121,.128,-.068,.258,-.055,.233,.04,.169,-.12,-.161,-.113,.088,-.084,.372,-.157,-.107,.132,.036,.011,-.085,.089,-.271,.118,-.007,.157,-.184,-.358,.119,-.404,.197,.108,-.042,.189,.075,-.339,-.255,.1,-.309,-.256,.003,-.032,-.194,.067,.021,.248,-.785,-.398,-.197,-.097,-.286,-.248,.104,-.215,-.237,.311,-.283,.159,-.082,.469,.158,.135,-.241,-.069,-.124,.156,-.15,.072,.074,.128,.192,.197,-.047,.084,.05,.245,-.013,-.088,.48,.042,-0,.196,-.024,.105,.194,-.229,.11,-.018,.117,.163,.13,.196,-.445,.066,.119,-.006,.167,-.11,-.381,.263,.185,.139,.305,-.245,.131,-.023,-.157,-.006,.189,.049,-.51,-.187,.64,-.206,-.034,.068,.134,-.001,.218,-.609,-.153,-.137,.305,-.829,-.143,.27,-.085,.02,-.344,-1.694,-.006,.309,-.297,-.175,-.019,-.13,-.052,-.417,.432,.111,.209,-.064,-.293,.125,-.438,.298,.103,-.993,.059,-.112,-.253,-1.106,.415,.165,-.4,.607,.047,-.355,-.002,-.005,.018,.209,-.167,.05,.166,.162,-.415,-.414,.048,.181,.257,-.097,.235,.076,.592,.508,.131,.052,.022,.243,.13,-.154,-.33,.103,.082,-.188,-.335,-.374,.078,-.352,.079,-.064,-.055,.102,.015,-.021,.209,-.263,.211,.024,-.006,-.03,-.128,-.159,-.093,.169,.415,-.106,.037,.075,.074,.125,-.046,-.003,-.565,.08,.133,.162,.414,-.061,.257,.327,.12,.027,.189,.155,.019,-.292,.123,.006,-.028,.474,.224,.328,.012,.044,-.073,.195,-.668,-.276,.19,-.08,-.173,.297,.126,-.016,.286,.425,-.079,.156,-.307,.581,-.053,.284,-.029,-.243,-.12,.319,-.097,.429,.096,.001,.108,.177,.044,.081,-.036,-.014,-.249,-.153,.548,.004,.083,.041,.043,.013,.09,.055,.334,-.119,.086,.072,.424,.024,.316,.509,-.117,.067,-.353,-1.44,.246,.425,-.04,.037,-.146,.252,-.082,.051,.301,.09,.077,.013,-.207,.469,-.618,.257,-.246,-.727,.076,.127,.217,-.925,.075,.205,-.005,.172,-.38,.343,.136,.016,.236,.269,-.034,-.089,.089,.122,-.166,.137,-.057,.244,-.091,-.03,-.088,.059,-.529,-.471,.483,-.208,-.028,.719,-.02,.067,.277,.294,-.172,.028,-.011,.262,-.006,-.04,-.063,-.14,.095,.175,-.042,.087,-.04,.05,.057,-.169,-.09,.114,-.226,.003,-.039,-.109,.007,.038,.066,-.313,.202,-.056,.126,-.013,-.068,-.007,.381,.234,-.102,.08,.223,.072,.012,-.078,-.127,.098,.102,.347,.017,.116,.083,.232,.058,-.121,-.076,.095,.073,.196,-.008,.347,-.044,.199,-.007,.038,.059,-.134,-.167,-.038,.074], b: [.095,-.646,.275,.389,.326,-.374,-.106,.383,-.456,-.251,-.367,-.844,-.21,.464,-.549,.345,-.344,-1.31,-.192,-.255,.328,-.553,.945,-.548,.203,1.719,.567,.13,.063,.356,.471,-.185,.039] };
+diff --git a/js/bot-sim.js b/js/bot-sim.js
+index 1800e56..11ac82c 100644
+--- a/js/bot-sim.js
++++ b/js/bot-sim.js
+@@ -14,7 +14,7 @@ export function mapInfo(id) {
+   const m = MAPS[id], ids = Object.keys(m.nodes), at = Object.fromEntries(ids.map((n, i) => [n, i]));
+   const bits = (list) => list.reduce((b, n) => b | (1 << at[n]), 0);
+   const M = {
+-    ids, at, N: ids.length, objective: m.objective, adj: ids.map((n) => bits(m.adj[n])), all: (1 << ids.length) - 1,
++    id, ids, at, N: ids.length, objective: m.objective, adj: ids.map((n) => bits(m.adj[n])), all: (1 << ids.length) - 1,
+     hq: [bits(m.hqs.red), bits(m.hqs.blue)], special: ids.map((n) => m.nodes[n].special || null),
+     shield: bits(ids.filter((n) => m.nodes[n].special === 'shield')),
+     allow: [0, 1, 2, 3, 4, 5, 6, 7].map((t) => bits(ids.filter((n) => !m.nodes[n].allow || t === 0 || m.nodes[n].allow.includes(t)))),
+diff --git a/js/bot-worker.js b/js/bot-worker.js
+index 09f3da0..47964ea 100644
+--- a/js/bot-worker.js
++++ b/js/bot-worker.js
+@@ -1,6 +1,7 @@
+ // The bot thinks here, off the main thread, so the game never freezes while it does.
+ import { botAction } from './bot.js';
+-self.onmessage = ({ data: { id, state, level } }) => {
++self.onmessage = async ({ data: { id, state, level } }) => {
++  if (level === 'master') { let look = null; try { look = (await import('./bot-master.js')).look(state); } catch { /* the others know enough */ } self.postMessage({ id, look }); return; }
+   let action = null;
+   try { action = botAction(state, level); } catch { /* the page works it out itself */ }
+   self.postMessage({ id, action });
+diff --git a/js/bot.js b/js/bot.js
+index 3839550..3af982c 100644
+--- a/js/bot.js
++++ b/js/bot.js
+@@ -1,9 +1,18 @@
+ // The computer opponent. It only uses what a player in its seat could know: your hidden Troops are guessed, never read.
+ import * as E from './engine.js';
+-import { search, decide, toAction } from './bot-mind.js';
++import { search, decide, toAction, glance } from './bot-mind.js';
++import { toSim } from './bot-sim.js';
+ 
+-// How much each strength thinks: Expert by the clock, the others by a fixed small number of practice games.
+-const LEVELS = { expert: { budgetMs: 1100 }, normal: { budgetMs: 1100, maxSims: 60 }, easy: { budgetMs: 1100, maxSims: 8 } };
++// How much each strength thinks: Expert by the clock, the others by a fixed small number of practice games, Easy by a glance
++// alone (the higher, the more it wavers). Master (js/bot-master.js) thinks in several workers; here it plays as Expert.
++const LEVELS = { master: { budgetMs: 1100 }, expert: { budgetMs: 1100 }, hard: { budgetMs: 1100, maxSims: 60 }, medium: { budgetMs: 1100, maxSims: 15 }, easy: { waver: .7 } };
++LEVELS.normal = LEVELS.hard; // (its name in games begun before there were five)
++
++function atAGlance(s, waver) {
++  const x = toSim(s), mv = x.moves(); let a = mv[0], top = -1e9;
++  glance(x, mv).forEach((v, i) => { const w = v > 40 ? 1e6 : v - waver * Math.log(-Math.log(Math.random() + 1e-12) + 1e-12); if (w > top) { top = w; a = mv[i]; } }); // (a win is never missed)
++  return a;
++}
+ 
+ // Any legal move, should thinking ever fail (the game must not get stuck).
+ function anyMove(s) {
+@@ -14,10 +23,21 @@ function anyMove(s) {
+   return null;
+ }
+ 
++// Two Troops that may each be placed again can take one another back for ever: three times in a turn is enough.
++const roundAgain = (s) => s.pending?.kind === 'retreat' && s.log.filter((e) => e.turn === s.turn && e.kind === 'retreat').length >= 3;
++
+ export function expertAction(s, opts = LEVELS.expert) {
+-  try { const a = toAction(s, decide(search(s, opts))); E.apply(s, a); return a; } catch { return anyMove(s); }
++  if (roundAgain(s)) return { type: 'choose', skip: true };
++  try { const a = toAction(s, opts.waver ? atAGlance(s, opts.waver) : decide(search(s, opts))); E.apply(s, a); return a; } catch { return anyMove(s); }
+ }
+-export const botAction = (s, level = 'normal') => expertAction(s, LEVELS[level] || LEVELS.normal);
++export const botAction = (s, level = 'hard') => expertAction(s, LEVELS[level] || LEVELS.hard);
+ 
+ // Convenience for tests: the next action for the current player.
+ export function botTurnActions(s, _color, level) { return [botAction(s, level)]; }
++
++// Master: what several workers found out, put together.
++export function together(s, looks) {
++  if (roundAgain(s)) return { type: 'choose', skip: true };
++  const all = new Map(); for (const l of looks) for (const { a, n, q } of l) { const e = all.get(a) || { a, n: 0, w: 0 }; e.n += n; e.w += n * q; all.set(a, e); }
++  try { const a = toAction(s, decide([...all.values()].map((e) => ({ ...e, q: e.n ? e.w / e.n : 0 })).sort((p, q) => q.n - p.n))); E.apply(s, a); return a; } catch { return null; }
++}
+diff --git a/js/game.js b/js/game.js
+index 8d00a9d..d17269f 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -308,12 +308,12 @@ export class GameView {
+     this.$('.game').dataset.theme = m.theme;
+     // The opponent's side is built into a wooden rim that matches your chest: portrait, inlaid name, carved
+     // coin sockets with the total, and their cards face down over the number still in their reserve.
+-    const held = P[op].rack.length, faceSrc = cardArtSrc(7, op), turnOp = s.current === op && s.phase !== 'over';
++    const held = P[op].rack.length, face = this.o.face ?? 7, faceSrc = cardArtSrc(face, op), turnOp = s.current === op && s.phase !== 'over';
+     const sock = (c) => Array.from({ length: m.objective }, (_, i) => `<i class="${i < P[c].medals ? 'won' : ''}"></i>`).join('');
+     patch(this.$('.hud-top'), `
+       <div class="rim"></div>
+       <button class="brass menu-btn" data-act="menu" aria-label="Menu">${ICON_MENU}</button>
+-      <div class="msg-pic ${op} ${turnOp ? 'turn' : ''}">${faceSrc ? `<img src="${faceSrc}" alt="">` : troopArt(7, op)}</div>
++      <div class="msg-pic ${op} ${turnOp ? 'turn' : ''}">${faceSrc ? `<img src="${faceSrc}" alt="">` : troopArt(face, op)}</div>
+       <div class="rim-info">
+         <div class="rim-name"><b>${esc(this.o.names[op])}</b>${P[op].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : ''}</div>
+         <div class="rim-coins" role="img" aria-label="${P[op].medals} of ${m.objective} medals">${sock(op)}<span class="coin-count" aria-hidden="true">${P[op].medals}<small>/${m.objective}</small></span></div>
+@@ -577,7 +577,7 @@ export class GameView {
+       const won = this.o.mode === 'local' ? null : s.winner === this.viewer, tally = this.o.tally?.();
+       const reason = { hq: 'H.Q. captured!', medals: 'Medal objective reached!', stuck: 'A player could not draw or place — most medals wins (ties go against the stuck player).', resign: won === null ? `${esc(this.o.names[E.other(s.winner)])} resigned.` : won ? 'Your opponent resigned.' : 'You resigned.' }[s.reason] || '';
+       layer.innerHTML = `<div class="overlay over"><div class="panel ${s.winner}">
+-        <div class="trophy">${cardArtSrc(7, s.winner) ? `<img src="${cardArtSrc(7, s.winner)}" alt="">` : troopArt(7, s.winner)}</div>
++        <div class="trophy">${((t) => (cardArtSrc(t, s.winner) ? `<img src="${cardArtSrc(t, s.winner)}" alt="">` : troopArt(t, s.winner)))(won === false ? this.o.face ?? 7 : 7)}</div>
+         <h2>${won === null ? `${esc(this.o.names[s.winner])} wins!` : won ? 'Victory!' : 'Defeat'}</h2>
+         <p>${reason}</p><div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${esc(this.o.names[c])}</small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
+         ${tally ? `<div class="tally"><small>Games won</small>${['red', 'blue'].map((c) => `<b class="${c}${c === s.winner ? ' up' : ''}">${tally[c]}</b>`).join('')}</div>` : ''}
+diff --git a/js/review.js b/js/review.js
+index daf90d5..557bd18 100644
+--- a/js/review.js
++++ b/js/review.js
+@@ -35,7 +35,7 @@ function weighAll(steps, tell) {
+ 
+ export function openReview(root, g, { save, close }) {
+   const human = g.human, bot = E.other(human), turns = turnsOf(g.start, g.acts), steps = turns.flatMap((t) => t.steps);
+-  const view = new GameView(root, { state: g.state, names: g.names, mode: 'bot', myColor: human }), $ = (q) => root.querySelector(q);
++  const view = new GameView(root, { state: g.state, names: g.names, mode: 'bot', face: g.face, myColor: human }), $ = (q) => root.querySelector(q);
+   let at = 0, run = 0, better = false, job = null, only = false, graded = false; // only: from one of your mistakes to the next
+   view.dismissedOver = true; view.shown = g.start; let marks = []; view.highlights = () => marks;
+   $('.game').classList.add('reviewing');
+diff --git a/sw.js b/sw.js
+index a88c0a6..71fdb00 100644
+--- a/sw.js
++++ b/sw.js
+@@ -5,7 +5,7 @@ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the na
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+   'js/app.js', 'js/models.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/game.js', 'js/net.js', 'js/config.js',
+-  'js/msg.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js',
++  'js/msg.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+   'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/slim-mid.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
+diff --git a/tests/engine.test.mjs b/tests/engine.test.mjs
+index 45af556..3281151 100644
+--- a/tests/engine.test.mjs
++++ b/tests/engine.test.mjs
+@@ -424,5 +424,13 @@ test('every coin is drawn inside its own region, from both sides', () => {
+   }
+ });
+ 
++test('the bot does not take two Troops back for ever in one turn', () => {
++  const s = bare('fort2d', { red: [], blue: ['b7c'] }), [one, two] = Object.keys(E.mapOf(s).nodes).filter((n) => E.mapOf(s).nodes[n].special === 'retreat');
++  s.stacks[one] = ['r2a']; s.stacks[two] = ['r2b']; s.phase = 'resolving'; s.pending = { kind: 'retreat', src: 'retreat', node: two, targets: [one] };
++  for (let i = 0; i < 3; i++) s.log.push({ turn: s.turn, kind: 'retreat', color: 'red', id: 'r2a', node: one });
++  for (const l of ['easy', 'medium', 'hard', 'expert', 'master']) assert.deepEqual(botAction(s, l), { type: 'choose', skip: true });
++  assert.notEqual(E.apply(s, { type: 'choose', skip: true }).current, 'red');
++});
++
+ console.log(`${passed} tests passed`);
+ void MAPS;
