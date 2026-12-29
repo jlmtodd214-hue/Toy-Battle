@@ -346,18 +346,25 @@ index ec82ade..0bbc865 100644
  ];
  const LINKED = /\/(challenged?|result|move|over|turn|new|end)\.html$/; // the same page as index.html, with another preview in Messages
 diff --git a/tests/engine.test.mjs b/tests/engine.test.mjs
-index 3281151..5fbf891 100644
+index 3281151..1fa948d 100644
 --- a/tests/engine.test.mjs
 +++ b/tests/engine.test.mjs
-@@ -434,3 +434,21 @@ test('the bot does not take two Troops back for ever in one turn', () => {
+@@ -7,6 +7,7 @@ import * as E from '../js/engine.js';
+ import { lay } from '../js/board.js';
+ import * as Msg from '../js/msg.js';
+ import { pack, unpack } from '../js/link.js';
++import * as T from '../js/trophies.js';
+ import { lastTurn } from '../js/replay.js';
+ import { makeRound, flight, PATHS } from '../js/show.js';
+ import { botTurnActions, expertAction } from '../js/bot.js';
+@@ -432,5 +433,23 @@ test('the bot does not take two Troops back for ever in one turn', () => {
+   assert.notEqual(E.apply(s, { type: 'choose', skip: true }).current, 'red');
+ });
  
- console.log(`${passed} tests passed`);
- void MAPS;
-+
 +// trophies: both players' counts travel with the link, and each game counts once
-+test('trophies go with the link and are won and lost by the same two counts', async () => {
++test('trophies go with the link and are won and lost by the same two counts', () => {
 +  const kept = {}, was = globalThis.localStorage; globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = String(v); }, removeItem: (k) => { delete kept[k]; } };
-+  const T = await import('../js/trophies.js'), { pack, unpack } = await import('../js/link.js'), set = (n, g = 10) => { kept['tt.trophies'] = JSON.stringify({ n, g, done: [] }); };
++  const set = (n, g = 10) => { kept['tt.trophies'] = JSON.stringify({ n, g, done: [] }); };
 +  const env = { v: 1, id: 'abc', n: { red: 'A', blue: 'B' }, f: 'red', s: E.newGame({ mapId: 'fort2d' }), c: { red: 'red', blue: null } };
 +  for (const t of [{ red: [1016, 3], blue: null }, { red: [100, 0], blue: [2430, 10] }]) assert.deepEqual(unpack(pack({ ...env, t })).t, t);
 +  assert.equal(unpack(pack(env)).t, undefined);
@@ -371,3 +378,6 @@ index 3281151..5fbf891 100644
 +  T.join(g, { red: [1, 0], blue: [2000, 10] }); assert.deepEqual(g.tr, { red: [1234, 10], blue: [900, 10] });
 +  globalThis.localStorage = was;
 +});
++
+ console.log(`${passed} tests passed`);
+ void MAPS;
