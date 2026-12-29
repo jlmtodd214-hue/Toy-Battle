@@ -7,6 +7,7 @@ import { TROOPS, cardHTML, cardArtSrc, effectIcon, lookSrc, effectText, badgeHTM
 import * as Looks from './looks.js';
 import { GameView } from './game.js';
 import { botAction } from './bot.js';
+import { openReview } from './review.js';
 import { BLAST, calm } from './moves.js';
 import * as Net from './net.js';
 import * as Msg from './msg.js';
@@ -321,7 +322,7 @@ function startBot(mapId, level = 'normal') {
   const human = Math.random() < 0.5 ? 'red' : 'blue';
   const state = E.newGame({ mapId });
   const names = { [human]: 'You', [E.other(human)]: 'Toy Bot' };
-  const g = { state, names, human, level };
+  const g = { state, names, human, level, start: state, acts: [] }; // (the first deal and every move: enough to play it all again, see js/review.js)
   store.set('tt.bot', g);
   playBot(g);
 }
@@ -329,9 +330,11 @@ function startBot(mapId, level = 'normal') {
 function playBot(g) {
   cleanup();
   app.innerHTML = '<div class="screen game-screen"></div>';
+  let turn = []; // what you have done this turn; kept with the game once the turn is over
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, mode: 'bot', myColor: g.human,
-    onCommit: (s, v) => { g.state = s; store.set('tt.bot', g); runBot(v, g); },
+    state: g.state, names: g.names, mode: 'bot', myColor: g.human, onMove: (a) => turn.push(a),
+    onReview: g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save: () => store.set('tt.bot', g), close: () => playBot(g) }); } : null,
+    onCommit: (s, v) => { g.state = s; g.acts?.push(...turn); turn = []; store.set('tt.bot', g); runBot(v, g); },
     onExit: () => home(),
     onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, g.human); store.set('tt.bot', g); v.setState(g.state); } }),
     onRematch: () => mapPicker('Rematch: choose a map', (id) => startBot(id, botLevel()), { levelPick: true }),
@@ -375,7 +378,7 @@ function runBot(v, g) {
     if (!flown && v.foePlays(next.log.slice(s.log.length), s, () => { if (v === view && v.s === s) step(action, true); })) return;
     v.hush = next.current === g.human; // its message and Replay wait until all of the move has been seen
     v.setState(next);
-    g.state = next; store.set('tt.bot', g);
+    g.state = next; g.acts?.push(action); store.set('tt.bot', g);
     if (next.phase === 'over' || next.current === g.human) {
       if (next.phase === 'over') v.endSound();
       // told once it has been seen, and not over a card you have already picked up

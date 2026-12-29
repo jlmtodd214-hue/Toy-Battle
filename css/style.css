@@ -1515,3 +1515,34 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .card:has(.card-img.plume) > .front { --t: 18%; clip-path: polygon(calc(100% - var(--s)) var(--t), calc(100% - var(--bw)) var(--t), calc(100% - var(--bw)) 100%, var(--bw) 100%, var(--bw) var(--f), calc(100% - var(--s)) var(--f)); }
 .dart.plume { clip-path: polygon(0 0, 100% 0, 100% 48%, 69.6% 48%, 69.6% 100%, 0 100%); }
 .dcard > .front.plume { clip-path: polygon(90% 18%, 96.7% 18%, 96.7% 97.5%, 3.3% 97.5%, 3.3% 79.17%, 90% 79.17%); }
+
+/* ---- a finished game gone through again (js/review.js): its panel lies over the chest, which keeps its room, so the board stays as it was */
+.review-btn { width: 100%; color: #fff; text-shadow: 0 1.5px 0 #0b2c6b; background: linear-gradient(#7cc4ff, #2f83e6 55%, #1a5cb8); box-shadow: 0 0 0 1.5px #0a2350, inset 0 2px 0 #d8efff, inset 0 -4px 0 #0c3a7a80, 0 5px 9px #0009; }
+.reviewing .hand-area > :not(.rv) { opacity: 0 !important; pointer-events: none !important; } .reviewing .hand-area > :not(.rv) * { pointer-events: none !important; }
+.reviewing .turn-banner { display: none; }
+.rv { position: absolute; z-index: 5; inset: 0 0 0; display: flex; flex-direction: column; gap: 5px; padding: 6px 12px calc(max(var(--safe-b), 4px) + 4px); color: #fbeccd; background: linear-gradient(#a4541a5c, #6b30105c), url(../assets/ui/menu-wood.webp) 50% 0 / 560px auto; border-top: 4px solid #e2a02c; box-shadow: 0 -2px 0 #5a2a04, 0 -6px 14px #0008, inset 0 3px 0 #0005; }
+.rv-bar { position: relative; flex: none; height: 20px; border-radius: 7px; overflow: hidden; background: #1c0a02; box-shadow: inset 0 2px 4px #000c, 0 1px 0 #ffbf7a55; }
+.rv-bar i { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(#8be07b, #2f9e44); transition: transform .45s cubic-bezier(.3, .8, .3, 1); }
+.rv-bar b { position: absolute; top: 2px; left: 8px; font: 400 13px/16px 'Lilita One', sans-serif; color: #fff; text-shadow: 0 1px 2px #000, 0 0 2px #000; } .rv-bar b + b { left: auto; right: 8px; }
+.rv-say { flex: 1; min-height: 0; display: flex; gap: 10px; overflow: hidden auto; } .rv-say > div { min-width: 0; }
+.rv-say h3 { margin: 0; font-size: 17px; line-height: 1.15; color: #f7c04a; text-shadow: 0 1.5px 0 #1a0600; } .rv-say em { display: block; font-style: normal; font-size: 12.5px; line-height: 1.05; }
+.rv-say p { margin: 2px 0 0; font: 700 13.5px/1.27 Nunito, sans-serif; text-shadow: 0 1px 2px #1a0600; }
+.rv-mark { --c: #7bbf4a; flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font: 400 18px/1 'Lilita One', sans-serif; color: #fff; text-shadow: 0 1px 1px #0007; background: var(--c); box-shadow: 0 0 0 2px #fff, 0 2px 5px #000a; margin: 2px; }
+.great { --c: #2f8fe6; } .best { --c: #35a84a; } .good { --c: #86a83a; } .inaccuracy { --c: #e8ae1c; } .mistake { --c: #ee7d1d; } .blunder { --c: #dc343c; }
+.rv-say em { color: color-mix(in srgb, var(--c) 72%, #fff); }
+.rv-hand { flex: none; display: flex; gap: 5px; height: 42px; }
+.rv-hand small { align-self: center; opacity: .8; font-weight: 700; }
+.rv-card { position: relative; flex: 0 1 40px; min-width: 0; border-radius: 7px; background: linear-gradient(#e2555a, #b3282f); box-shadow: 0 1.5px 3px #000a; opacity: .62; } .rv-card.blue { background: linear-gradient(#4f8fe8, #2559ac); }
+.rv-card img { position: absolute; left: 6%; bottom: 3px; width: 88%; height: 72%; object-fit: contain; } .rv-card b { position: absolute; z-index: 1; top: 1px; left: 0; right: 0; text-align: center; font: 400 13px/14px 'Lilita One', sans-serif; color: #fff; text-shadow: 0 1px 1px #0009; } .rv-card b svg { width: 14px; height: 14px; }
+.rv-card.did, .rv-card.want { opacity: 1; box-shadow: 0 0 0 2.5px #ffd34d, 0 2px 5px #000a; } .rv-card.want { box-shadow: 0 0 0 2.5px #5be07a, 0 2px 5px #000a; }
+.rv-card.plus { display: grid; place-items: center; flex-basis: 34px; font: 400 17px 'Lilita One', sans-serif; color: #ffe9b8; }
+.rv-ticks { flex: none; display: flex; gap: 2px; height: 18px; margin: -1px 0; } .rv-ticks button { flex: 1; min-width: 0; padding: 0; border: 0; background: none; display: grid; align-items: center; cursor: pointer; }
+.rv-ticks button::before { content: ''; height: 9px; border-radius: 3px; background: var(--c); } .rv-ticks .foe::before { height: 4px; opacity: .75; } .rv-ticks .now::before { height: 14px; opacity: 1; box-shadow: 0 0 0 2px #fff; }
+.rv-nav { flex: none; display: flex; gap: 8px; } .rv-nav .btn { flex: 1.25; padding: 6px 4px; font-size: 15px; min-height: 38px; white-space: nowrap; } .rv-nav .arrow { flex: 1; } .rv-nav svg { width: 24px; height: 24px; }
+.rv-pin { position: absolute; z-index: 4; transform: translate(-50%, -50%); } .rv-pin .rv-mark { width: 27px; height: 27px; font-size: 15px; animation: rvPin .3s cubic-bezier(.3, 1.7, .5, 1) backwards; }
+@keyframes rvPin { from { transform: scale(0); } }
+.rv-cover .overlay { z-index: 40; } .rv-first .panel { gap: 10px; } .rv-first h2 { font-size: 28px; }
+.rv-acc { display: flex; gap: 12px; } .rv-acc > div { flex: 1; padding: 6px; border-radius: 14px; background: #210c02; box-shadow: inset 0 3px 5px #000c, 0 1px 0 #ffbf7a66; } .rv-acc b, .rv-acc strong, .rv-acc small { display: block; } .rv-acc b { font: 800 14px Nunito, sans-serif; } .rv-acc .red b { color: #ff9b97; } .rv-acc .blue b { color: #9cc6ff; } .rv-acc strong { font: 400 32px/1.05 'Lilita One', sans-serif; color: #ffd66b; } .rv-acc small, .rv-cap { font: 700 12px Nunito, sans-serif; opacity: .8; }
+.rv-graph { display: block; width: 100%; margin-top: 3px; } .rv-graph rect { fill: #210c02; } .rv-graph .area { fill: #35a84a88; } .rv-graph .line { fill: none; stroke: #9cf08a; stroke-width: 2; stroke-linejoin: round; } .rv-graph .half { stroke: #fff5; stroke-dasharray: 3 4; } .rv-graph circle { fill: var(--c); stroke: #fff; stroke-width: 1.5; }
+.rv-table { width: 100%; border-collapse: collapse; } .rv-table td { width: 22%; font: 400 18px 'Lilita One', sans-serif; color: #ffd66b; } .rv-table th { padding: 1px 0; font: 800 14px Nunito, sans-serif; text-align: left; } .rv-table .rv-mark { width: 21px; height: 21px; font-size: 12px; margin: 1px 9px 1px 22px; vertical-align: middle; }
+.rv-load { height: 14px; border-radius: 7px; overflow: hidden; background: #210c02; box-shadow: inset 0 2px 4px #000c; } .rv-load i { display: block; height: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(#ffe08a, #e79a16); transition: transform .3s; }

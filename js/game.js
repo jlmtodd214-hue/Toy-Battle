@@ -581,6 +581,7 @@ export class GameView {
         <h2>${won === null ? `${esc(this.o.names[s.winner])} wins!` : won ? 'Victory!' : 'Defeat'}</h2>
         <p>${reason}</p><div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${esc(this.o.names[c])}</small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
         ${tally ? `<div class="tally"><small>Games won</small>${['red', 'blue'].map((c) => `<b class="${c}${c === s.winner ? ' up' : ''}">${tally[c]}</b>`).join('')}</div>` : ''}
+        ${this.o.onReview ? '<button class="btn review-btn" data-act="review">Game review</button>' : ''}
         <div class="row"><button class="btn ghosty" data-act="see-board">See board</button>
         ${this.o.onRematch ? '<button class="btn go" data-act="rematch">Rematch</button>' : ''}
         <button class="btn" data-act="exit">Home</button></div></div></div>`;
@@ -623,6 +624,7 @@ export class GameView {
   act(action) {
     let next;
     try { next = E.apply(this.s, action); } catch (e) { this.toast(e.message); return; }
+    this.o.onMove?.(action);
     const prev = this.s;
     this.sel = null; this.ghost = null; this.asks = false; this.pushFrom = null; this.recap = null; this.recent = new Set();
     const newRegions = next.log.slice(prev.log.length).filter((e) => e.kind === 'region' && e.color === this.viewer);
@@ -712,7 +714,7 @@ export class GameView {
       const a = ev.target.closest('.mount-tick') ? this.$('.mount-gem') : ev.target.closest('[data-act]'); // (an iPhone's own switch lies unseen over the jewel: it ticks when a finger flips it, the only way there)
       if (a) return this.onAct(a.dataset.act, a);
       if (this.shown && !this.replay?.sealed && ev.target.closest('.board-wrap')) return this.replay?.end();
-      const hit = ev.target.closest('.hit');
+      const hit = ev.target.closest('.hit[data-node]'); // (the chest itself is .hit for a moment when the jewel is pressed)
       if (hit) return this.tapNode(hit.dataset.node);
       const back = ev.target.closest('.op-rack .card-back');
       if (back && this.myTurn && this.s.pending?.kind === 'snipe') {
@@ -894,6 +896,7 @@ export class GameView {
       case 'ready': this.passScreen = false; this.showRecapFor(this.s); return this.render();
       case 'see-board': this.dismissedOver = true; return this.render();
       case 'exit': return this.o.onExit?.();
+      case 'review': sfx('tap'); return this.o.onReview?.();
       case 'rematch': return this.o.onRematch?.();
       case 'revive': {
         const ids = this.s.pending.targets;

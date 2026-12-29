@@ -103,14 +103,15 @@ const fresh = () => ({ n: 0, kids: new Map() });
 const kid = (c, p) => ({ n: 0, w: 0, seen: 0, p, c, node: null });
 
 // Returns every move at the table with how often it was tried (n) and how often it won (q), best first.
-export function search(s, { budgetMs = 900, maxSims = 25000, c = 1, heat = .8, plies = 6, trust = 1.3, w = WEIGHTS } = {}) {
+export function search(s, { budgetMs = 900, maxSims = 25000, c = 1, heat = .8, plies = 6, trust = 1.3, w = WEIGHTS, only = null } = {}) {
   const meName = s.current, me = meName === 'red' ? 0 : 1, deal = dealer(s, meName), root = fresh(), end = Date.now() + budgetMs; let sims = 0;
   while (sims < maxSims && ((sims & 15) || Date.now() < end)) {
     const x = deal(), path = []; let node = root; sims++;
     while (x.win < 0) {
       const mv = x.moves(); if (!mv.length) break;
       const who = x.cur; let pick, a;
-      if (mv.length === 1) { a = mv[0]; pick = node.kids.get(a); if (!pick) node.kids.set(a, pick = kid(who, 1)); pick.seen++; }
+      if (only && node === root) { for (const m of only) { let k = node.kids.get(m); if (!k) node.kids.set(m, k = kid(who, 1)); if (!pick || k.n < pick.n) { pick = k; a = m; } } } // (js/review.js: these moves only, each tried as often)
+      else if (mv.length === 1) { a = mv[0]; pick = node.kids.get(a); if (!pick) node.kids.set(a, pick = kid(who, 1)); pick.seen++; }
       else {
         // (moves met again keep their first glance; only new ones are looked at)
         let missing = false; for (const m of mv) if (!node.kids.has(m)) { missing = true; break; }
