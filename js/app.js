@@ -88,16 +88,35 @@ function screen(html, cls = '') {
 const backBtn = (to = 'home') => `<button class="icon-btn" data-nav="${to}" aria-label="Back">${icon('back')}</button>`;
 
 // --------------------------------------------------------------- home
-let updateReady = false;
-const useUpdate = () => { if (updateReady && app.querySelector('.title-art')) location.reload(); };
+let updateReady = false, updateBusy = false; // a new version is waiting; one is being fetched
+const reloadNew = () => { sessionStorage.setItem('tt.updated', '1'); location.reload(); };
+const useUpdate = () => { noteUpdate(); if (updateReady && app.querySelector('.title-art')) reloadNew(); };
+const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#35b14a" stroke="#d6ffc9" stroke-width="1.5"/><path d="M7 12.5l3.4 3.4L17 9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// "Updating…" on the home screen while a new version is fetched, "Updated!" for a moment once it is in use; and the line in Settings
+function noteUpdate() {
+  const stage = app.querySelector('.hm-stage'), line = app.querySelector('.ver b'), busy = updateBusy || updateReady;
+  if (line && busy) line.innerHTML = updateReady ? 'Go back to finish updating' : '<i class="spin"></i>Updating…';
+  else if (line?.querySelector('.spin')) line.textContent = 'Will try again later'; // (it could not be fetched)
+  if (!stage) return;
+  const done = !busy && sessionStorage.getItem('tt.updated');
+  stage.querySelector('.hm-new')?.remove();
+  if (!busy && !done) return;
+  stage.insertAdjacentHTML('beforeend', `<div class="hm-new ${done ? 'done' : ''}" role="status">${done ? `${TICK}Updated!` : '<i class="spin"></i>Updating…'}</div>`);
+  if (done) { sessionStorage.removeItem('tt.updated'); const el = stage.lastElementChild; setTimeout(() => el.remove(), 2700); }
+}
 // falling snow behind the map, for the holidays: the bigger (nearer) a flake, the faster it falls
 const snow = () => Array.from({ length: 40 }, (_, i) => {
   const near = ((i * 11) % 40) / 39, r = Math.random, size = 4 + 7 * near ** 1.6, fall = 17 - 8 * near + 2 * r();
   return `<b style="left:${((i + r()) / 40 * 100).toFixed(1)}%;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;--o:${(.62 + .33 * near).toFixed(2)};animation-duration:${fall.toFixed(1)}s;animation-delay:-${(r() * fall).toFixed(1)}s"><i style="animation-duration:${(2.8 + 2.4 * r()).toFixed(1)}s;animation-delay:-${(r() * 5).toFixed(1)}s"></i></b>`;
 }).join('');
+// the version this page runs, asked of the worker that opened it
+const running = navigator.serviceWorker && location.protocol !== 'file:' ? new Promise((done) => {
+  const ask = (w) => { const ch = new MessageChannel(); ch.port1.onmessage = (e) => done(e.data); w.postMessage('version', [ch.port2]); };
+  if (navigator.serviceWorker.controller) ask(navigator.serviceWorker.controller); else navigator.serviceWorker.ready.then((reg) => ask(reg.active));
+}) : null;
 let lastMode = 'bot'; // the kind of game chosen on the home screen: vs Bot whenever the app is opened
 function home() {
-  if (updateReady) return location.reload();
+  if (updateReady) return reloadNew();
   const online = !!Net.getConfig(), saved = { bot: store.get('tt.bot'), local: store.get('tt.local') }, choices = ['random', ...MAP_LIST.map((m) => m.id)];
   const modes = [['msg', 'Message'], ['bot', 'vs Bot'], ...(online ? [['online', 'Online']] : []), ['local', 'Pass &amp; Play']];
   const waiting = Object.values(Msg.all()), turns = waiting.filter((g) => g.state.phase !== 'over' && g.state.current === g.myColor).length;
@@ -114,6 +133,7 @@ function home() {
     <div class="hm-name"><h2 aria-live="polite"></h2><button class="hm-die" aria-label="Roll the die for a map"><i><img src="assets/ui/die.webp" alt="" draggable="false"></i></button></div>
     <div class="hm-play"></div>
     <nav class="hm-tabs" style="--n:${modes.length}"><div class="hm-glass" aria-hidden="true"></div>${modes.map(([m, name]) => `<button class="hm-tab" data-mode="${m}">${modeIcon(m)}<span>${name}</span>${m === 'msg' && turns ? `<b class="hm-badge" aria-label="${turns} waiting for your move">${turns}</b>` : ''}</button>`).join('')}</nav>`, 'home');
+  noteUpdate();
   const strip = el.querySelector('.hm-strip'), slides = [...strip.children], title = el.querySelector('.hm-name h2'), die = el.querySelector('.hm-die');
   const named = () => {
     const m = MAPS[choices[at]];
@@ -889,6 +909,7 @@ function settings(fromOnline = false) {
       <button class="btn" data-act="cast">${icon('bear')}Edit characters</button>
       <button class="btn" data-act="abilities">${icon('spark')}Name tower abilities</button>
       <label class="toggle">${icon('sound')}<span>Sound effects</span><input type="checkbox" role="switch" name="mute" ${isMuted() ? '' : 'checked'}></label>
+      <div class="ver" hidden><span></span><b role="status"></b></div>
     </div>
     <div class="form">
       <h3>Online play (Firebase)</h3>
@@ -915,6 +936,13 @@ function settings(fromOnline = false) {
         <a href="https://sketchfab.com/sararoujihi" target="_blank" rel="noopener">soufiane oujihi</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.<br>
         Other scenery: free CC0 models by Kenney, Quaternius, Kay Lousberg and Asset Quest. Sounds: free CC0 recordings by Kenney, rubberduck and starninjas.</p>
     </div>`);
+  running?.then(async (v) => { // the version in use, and whether there is a newer one
+    if (!v) return;
+    const row = el.querySelector('.ver'), say = row.lastElementChild, reg = await navigator.serviceWorker.getRegistration();
+    row.firstElementChild.textContent = `Version ${v.replace(/\D+/, '')}`; say.textContent = 'Checking…'; row.hidden = false; noteUpdate();
+    const ok = await reg.update().then(() => true, () => false);
+    if (!updateBusy && !updateReady) say.innerHTML = ok ? `${TICK}Up to date` : 'No connection to check';
+  });
   el.querySelector('[name=mute]').onchange = (e) => setMuted(!e.target.checked);
   el.addEventListener('click', (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
@@ -1103,8 +1131,14 @@ if (resendGame) {
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   // The app opens from its saved copy. When a new version has been fetched, switch to it as soon as no game is open.
   const updating = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) { updateReady = true; useUpdate(); } });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) { updateReady = true; updateBusy = false; useUpdate(); } });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    const coming = () => {
+      const w = reg.installing; if (!w || !updating) return;
+      updateBusy = true; noteUpdate();
+      w.addEventListener('statechange', () => { if (w.state === 'redundant' && !updateReady) { updateBusy = false; noteUpdate(); } }); // it could not all be fetched: next time
+    };
+    reg.addEventListener('updatefound', coming); coming();
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
   }).catch(() => {});
 }

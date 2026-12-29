@@ -1,6 +1,6 @@
 // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
 // phones then fetch the new files in the background and switch over (see the end of js/app.js).
-const VERSION = 'tt-v423';
+const VERSION = 'tt-v424';
 const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
@@ -23,6 +23,8 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== PICTURES).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
+
+self.addEventListener('message', (e) => { if (e.data === 'version') e.ports[0]?.postMessage(VERSION); }); // for Settings
 
 const checked = new Set(); // pictures already compared with the server since this worker started
 self.addEventListener('fetch', (e) => {
