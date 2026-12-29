@@ -97,7 +97,7 @@ let lastMode = 'msg'; // the kind of game chosen on the home screen: Message whe
 function home() {
   if (updateReady) return location.reload();
   const online = !!Net.getConfig(), saved = { bot: store.get('tt.bot'), local: store.get('tt.local') }, choices = ['random', ...MAP_LIST.map((m) => m.id)];
-  const modes = [['bot', 'vs Bot'], ['msg', 'Message'], ...(online ? [['online', 'Online']] : []), ['local', 'Pass &amp; Play']];
+  const modes = [['msg', 'Message'], ['bot', 'vs Bot'], ...(online ? [['online', 'Online']] : []), ['local', 'Pass &amp; Play']];
   const waiting = Object.values(Msg.all()), turns = waiting.filter((g) => g.state.phase !== 'over' && g.state.current === g.myColor).length;
   let mode = modes.some(([m]) => m === lastMode) ? lastMode : 'msg', at = Math.max(0, choices.indexOf(store.get('tt.map') || 'fort2d'));
   const el = screen(`
