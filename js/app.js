@@ -18,7 +18,7 @@ import * as Avatar from './avatar.js';
 import * as Net from './net.js';
 import * as Msg from './msg.js';
 import * as Live from './live.js';
-import { ICON_SAY, known, words } from './react.js';
+import { ICON_SAY, known, brief } from './react.js';
 import * as Names from './names.js';
 import * as Abil from './abilities.js';
 import { icon, modeIcon, SWORDS, TARGET } from './icons.js';
@@ -669,7 +669,7 @@ async function sayTo(g, k) {
   const p = reached(g), { r = [null, null], next } = g.react || {};
   if (g.made === p && g.sent !== p && !(l && l.straight === p)) {
     g.react = { r: [r[0], k], next }; Msg.save(g); putLive(g); const b = view?.root.querySelector('.sheet .react-btn');
-    if (b) b.innerHTML = `${ICON_SAY}“${words(k)}” goes with it`; else toast('It goes with your move when you send it.');
+    if (b) b.innerHTML = `${ICON_SAY}“${esc(brief(k))}” goes with it`; else toast('It goes with your move when you send it.');
   } else if (g.state.phase === 'over') toast(`${friend(g)} only sees it while they're here.`);
   else { g.react = g.state.current === g.myColor ? { r: [k, null] } : { ...g.react, next: k }; Msg.save(g); toast(`${friend(g)} will see it just before your next move.`); }
 }
@@ -805,7 +805,7 @@ function sendSheet(v, g, invite = false, away = false) { // away: they had it li
     : over ? 'Let your friend see how it ended.' : `Send it to ${esc(opp)} in Messages. They tap the link to play their turn.`;
   v.sheet(`<h3>${title}</h3><p>${desc}</p>
     <button class="btn go big" data-act="msg-send">${icon('chat')}Send in Messages</button>
-    <button class="btn" data-act="msg-copy">${icon('link')}Copy link</button>${g.made === reached(g) && g.sent !== reached(g) && !(live?.id === g.id && live.straight === reached(g)) ? `<button class="btn small react-btn" data-act="react">${ICON_SAY}${g.react?.r?.[1] != null ? `“${words(g.react.r[1])}” goes with it` : 'Add a reaction'}</button>` : ''}`);
+    <button class="btn" data-act="msg-copy">${icon('link')}Copy link</button>${g.made === reached(g) && g.sent !== reached(g) && !(live?.id === g.id && live.straight === reached(g)) ? `<button class="btn small react-btn" data-act="react">${ICON_SAY}${g.react?.r?.[1] != null ? `“${esc(brief(g.react.r[1]))}” goes with it` : 'Add a reaction'}</button>` : ''}`);
   const gone = () => { g.sent = reached(g); Msg.save(g); layer.querySelector('.react-btn')?.remove(); };
   const layer = v.root.querySelector('.sheet-layer');
   layer.classList.add('sending');

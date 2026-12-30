@@ -10,7 +10,7 @@ import { setArmies, wearArmies, dressed, dressAll, tone } from './army.js';
 import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
 import { show as cupCount } from './trophies.js';
-import { face as avatar, art as avatarArt } from './avatar.js';
+import { face as avatar, art as avatarArt, unpack } from './avatar.js';
 import { abilityName, mysteryText } from './abilities.js';
 
 const HAND_SHOWN = 4, CARD_STEP = 203; // cards shown in full; card spacing in chest units (see layoutHand)
@@ -28,7 +28,7 @@ function spellSize(name) {
 const DOES = { 1: 'Draw 2', 2: 'Place 1 more', 3: 'Smash 1', 5: 'Blast 1', 6: 'Draw 1', retreat: 'Bring 1 back', draw: 'Draw 1', push: 'Push 1 away', revive: 'Revive 1', snipe: 'Pin a card', mystery: 'Random ability' };
 const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
 import { sfx, buzz } from './sfx.js';
-import { ICON_SAY, openTray, react, heard } from './react.js';
+import { ICON_SAY, openTray, react, known } from './react.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const tName = (id) => `${TROOPS[E.typeOf(id)].name} (${badgeHTML(E.typeOf(id))})`;
@@ -209,7 +209,7 @@ export class GameView {
     const pics = Promise.all([...new Set(urls)].map((src) => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); }));
     this.standing = Promise.all([this.ground, Promise.race([pics, new Promise((r) => setTimeout(r, 5000))])]); // the ground and every toy on it
     await this.standing; if (!on()) return;
-    const k = this.first; this.first = null; if (heard(k)) { wait = Math.max(wait, 2900); setTimeout(() => react(this.$('.game'), k, E.other(this.viewer), false), 300); }
+    const k = this.first; this.first = null; if (known(k)) { wait = Math.max(wait, 2900); setTimeout(() => this.reaction(k, false), 300); }
     await pause(wait); // (so the wait counts from when all of it can be seen)
     let at = null;
     for (const [i, { events, after }] of steps.entries()) {
@@ -267,15 +267,16 @@ export class GameView {
 
   // A reaction (js/react.js): your own goes to the friend as well. Theirs can come with a move: one to be seen before it, and one after.
   reacts() {
-    const op = E.other(this.viewer), who = this.o.names[op];
-    openTray(this.$('.game'), this.viewer, who === 'Friend' ? 'your friend' : esc(who), (k) => { react(this.$('.game'), k, this.viewer, true); this.o.onReact(k); });
+    openTray(this.$('.game'), this.viewer, this.toyOf(this.viewer), (k) => { this.reaction(k, true); this.o.onReact(k); });
   }
+  toyOf(side) { return unpack(this.o.avatars?.[side]).toy; }
+  reaction(k, mine) { const side = mine ? this.viewer : E.other(this.viewer); react(this.$('.game'), k, side, mine, this.toyOf(side)); }
   reacted(k, before = null) { this.first = before; this.said = k; this.hear(); }
   hear() {
     if (this.shown || this.winning || this.held) return;
     const k = this.first ?? this.said, more = this.first != null && this.said != null; if (k == null) return;
     if (this.first != null) this.first = null; else this.said = null;
-    react(this.$('.game'), k, E.other(this.viewer), false);
+    this.reaction(k, false);
     if (more) { this.held = true; setTimeout(() => { this.held = false; if (this.root.isConnected) this.hear(); }, 3000); }
   }
 

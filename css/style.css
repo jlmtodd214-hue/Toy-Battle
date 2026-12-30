@@ -1709,7 +1709,10 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .re-grid button:active { transform: scale(.93); }
 /* (one drawn from head to boots, for a toy whose card picture stops at the knees: a square with room around it) */
 .re-toy img.whole { object-fit: cover; object-position: 48% 55%; scale: 1.24; } .re-grid img.whole { scale: 1.26; translate: 0 -1px; }
-.re-mute { display: block; margin: 0 auto; padding: 5px 12px; border: 0; background: none; color: #f0d3a4; font: 700 13px/1.2 Nunito, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.re-own { display: flex; align-items: center; gap: 8px; width: calc(100% - 8px); height: 42px; margin: 4px 4px 3px; padding: 0 14px; border: 0; border-radius: 13px; background: #fff7e2; color: #7a5a3c; box-shadow: 0 0 0 1.5px #2a0f02, inset 0 2px 3px #0003, 0 3px 4px #0005; font: 800 16px Nunito, sans-serif; cursor: pointer; } .re-own:active { transform: scale(.98); } .re-own svg { width: 19px; color: #a35c13; }
+.re-type { display: flex; align-items: center; gap: 8px; } .re-type > div { flex: none; width: 58px; height: 62px; margin: -22px 0 -4px; } .re-type :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 3px #0008); } .re-type img.whole { object-fit: cover; object-position: 48% 55%; }
+.re-type input { flex: 1; min-width: 0; height: 46px; padding: 0 13px; border: 0; border-radius: 14px; outline: 0; background: #fff7e2; color: #4a2304; box-shadow: 0 0 0 2px #2a0f02, 0 3px 5px #0006; font: 400 18px 'Lilita One', sans-serif; user-select: text; -webkit-user-select: text; } .re-type input::placeholder { color: #a98c6c; } .re-type .btn { flex: none; }
+.re-toy.own > b { white-space: normal; overflow-wrap: anywhere; line-height: 1.1; width: max-content; max-width: min(250px, calc(100vw - 104px)); }
 @keyframes re-up { from { transform: translateY(36px) scale(.94); opacity: 0; } }
 .re-toy { position: absolute; z-index: 45; display: flex; pointer-events: none; animation: re-in .34s cubic-bezier(.2, 1.5, .4, 1) both, re-out .24s 2.900s ease-in forwards; }
 .re-toy > div { flex: none; width: 78px; height: 83px; } .re-toy :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 4px #0009); transform-origin: 50% 96%; }

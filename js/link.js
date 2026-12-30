@@ -52,7 +52,9 @@ function game(io, e) {
   // and their avatars (js/avatar.js)
   if (e ? e.a && e.t && e.c : out.t && io.more()) out.a = pair((c) => { const p = e?.a[c]; return io(+(p != null), 2) ? io(p, 512) : null; });
   // and the sender's reactions: one for before the move, one for after it (js/react.js)
-  if (e ? e.r && e.a && e.t && e.c : out.a && io.more()) out.r = [0, 1].map((i) => { const k = e?.r[i]; return io(+(k != null), 2) ? io(k, 64) : null; });
+  if (e ? e.r && e.a && e.t && e.c : out.a && io.more()) out.r = [0, 1].map((i) => { const k = e?.r[i]; return io(+Number.isInteger(k), 2) ? io(k, 64) : null; });
+  // those of them that are words they typed themselves
+  if (e ? out.r && e.r.some((k) => typeof k === 'string') : out.r && io.more()) out.r = out.r.map((k, i) => (io(+(typeof e?.r[i] === 'string'), 2) ? text(io, e?.r[i]) : k));
   return out;
 }
 
