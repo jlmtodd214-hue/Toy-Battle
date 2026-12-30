@@ -1,0 +1,278 @@
+diff --git a/css/style.css b/css/style.css
+index 3859e00..f8fd4be 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -1709,7 +1709,10 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .re-grid button:active { transform: scale(.93); }
+ /* (one drawn from head to boots, for a toy whose card picture stops at the knees: a square with room around it) */
+ .re-toy img.whole { object-fit: cover; object-position: 48% 55%; scale: 1.24; } .re-grid img.whole { scale: 1.26; translate: 0 -1px; }
+-.re-mute { display: block; margin: 0 auto; padding: 5px 12px; border: 0; background: none; color: #f0d3a4; font: 700 13px/1.2 Nunito, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
++.re-own { display: flex; align-items: center; gap: 8px; width: calc(100% - 8px); height: 42px; margin: 4px 4px 3px; padding: 0 14px; border: 0; border-radius: 13px; background: #fff7e2; color: #7a5a3c; box-shadow: 0 0 0 1.5px #2a0f02, inset 0 2px 3px #0003, 0 3px 4px #0005; font: 800 16px Nunito, sans-serif; cursor: pointer; } .re-own:active { transform: scale(.98); } .re-own svg { width: 19px; color: #a35c13; }
++.re-type { display: flex; align-items: center; gap: 8px; } .re-type > div { flex: none; width: 58px; height: 62px; margin: -22px 0 -4px; } .re-type :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 3px #0008); } .re-type img.whole { object-fit: cover; object-position: 48% 55%; }
++.re-type input { flex: 1; min-width: 0; height: 46px; padding: 0 13px; border: 0; border-radius: 14px; outline: 0; background: #fff7e2; color: #4a2304; box-shadow: 0 0 0 2px #2a0f02, 0 3px 5px #0006; font: 400 18px 'Lilita One', sans-serif; user-select: text; -webkit-user-select: text; } .re-type input::placeholder { color: #a98c6c; } .re-type .btn { flex: none; }
++.re-toy.own > b { white-space: normal; overflow-wrap: anywhere; line-height: 1.1; width: max-content; max-width: min(250px, calc(100vw - 104px)); }
+ @keyframes re-up { from { transform: translateY(36px) scale(.94); opacity: 0; } }
+ .re-toy { position: absolute; z-index: 45; display: flex; pointer-events: none; animation: re-in .34s cubic-bezier(.2, 1.5, .4, 1) both, re-out .24s 2.900s ease-in forwards; }
+ .re-toy > div { flex: none; width: 78px; height: 83px; } .re-toy :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 4px #0009); transform-origin: 50% 96%; }
+diff --git a/js/app.js b/js/app.js
+index 452ece0..7b66053 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -18,7 +18,7 @@ import * as Avatar from './avatar.js';
+ import * as Net from './net.js';
+ import * as Msg from './msg.js';
+ import * as Live from './live.js';
+-import { ICON_SAY, known, words } from './react.js';
++import { ICON_SAY, known, brief } from './react.js';
+ import * as Names from './names.js';
+ import * as Abil from './abilities.js';
+ import { icon, modeIcon, SWORDS, TARGET } from './icons.js';
+@@ -669,7 +669,7 @@ async function sayTo(g, k) {
+   const p = reached(g), { r = [null, null], next } = g.react || {};
+   if (g.made === p && g.sent !== p && !(l && l.straight === p)) {
+     g.react = { r: [r[0], k], next }; Msg.save(g); putLive(g); const b = view?.root.querySelector('.sheet .react-btn');
+-    if (b) b.innerHTML = `${ICON_SAY}“${words(k)}” goes with it`; else toast('It goes with your move when you send it.');
++    if (b) b.innerHTML = `${ICON_SAY}“${esc(brief(k))}” goes with it`; else toast('It goes with your move when you send it.');
+   } else if (g.state.phase === 'over') toast(`${friend(g)} only sees it while they're here.`);
+   else { g.react = g.state.current === g.myColor ? { r: [k, null] } : { ...g.react, next: k }; Msg.save(g); toast(`${friend(g)} will see it just before your next move.`); }
+ }
+@@ -805,7 +805,7 @@ function sendSheet(v, g, invite = false, away = false) { // away: they had it li
+     : over ? 'Let your friend see how it ended.' : `Send it to ${esc(opp)} in Messages. They tap the link to play their turn.`;
+   v.sheet(`<h3>${title}</h3><p>${desc}</p>
+     <button class="btn go big" data-act="msg-send">${icon('chat')}Send in Messages</button>
+-    <button class="btn" data-act="msg-copy">${icon('link')}Copy link</button>${g.made === reached(g) && g.sent !== reached(g) && !(live?.id === g.id && live.straight === reached(g)) ? `<button class="btn small react-btn" data-act="react">${ICON_SAY}${g.react?.r?.[1] != null ? `“${words(g.react.r[1])}” goes with it` : 'Add a reaction'}</button>` : ''}`);
++    <button class="btn" data-act="msg-copy">${icon('link')}Copy link</button>${g.made === reached(g) && g.sent !== reached(g) && !(live?.id === g.id && live.straight === reached(g)) ? `<button class="btn small react-btn" data-act="react">${ICON_SAY}${g.react?.r?.[1] != null ? `“${esc(brief(g.react.r[1]))}” goes with it` : 'Add a reaction'}</button>` : ''}`);
+   const gone = () => { g.sent = reached(g); Msg.save(g); layer.querySelector('.react-btn')?.remove(); };
+   const layer = v.root.querySelector('.sheet-layer');
+   layer.classList.add('sending');
+diff --git a/js/game.js b/js/game.js
+index 22e852c..b7cca8c 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -10,7 +10,7 @@ import { setArmies, wearArmies, dressed, dressAll, tone } from './army.js';
+ import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
+ import { patch } from './morph.js';
+ import { show as cupCount } from './trophies.js';
+-import { face as avatar, art as avatarArt } from './avatar.js';
++import { face as avatar, art as avatarArt, unpack } from './avatar.js';
+ import { abilityName, mysteryText } from './abilities.js';
+ 
+ const HAND_SHOWN = 4, CARD_STEP = 203; // cards shown in full; card spacing in chest units (see layoutHand)
+@@ -28,7 +28,7 @@ function spellSize(name) {
+ const DOES = { 1: 'Draw 2', 2: 'Place 1 more', 3: 'Smash 1', 5: 'Blast 1', 6: 'Draw 1', retreat: 'Bring 1 back', draw: 'Draw 1', push: 'Push 1 away', revive: 'Revive 1', snipe: 'Pin a card', mystery: 'Random ability' };
+ const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
+ import { sfx, buzz } from './sfx.js';
+-import { ICON_SAY, openTray, react, heard } from './react.js';
++import { ICON_SAY, openTray, react, known } from './react.js';
+ 
+ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+ const tName = (id) => `${TROOPS[E.typeOf(id)].name} (${badgeHTML(E.typeOf(id))})`;
+@@ -209,7 +209,7 @@ export class GameView {
+     const pics = Promise.all([...new Set(urls)].map((src) => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); }));
+     this.standing = Promise.all([this.ground, Promise.race([pics, new Promise((r) => setTimeout(r, 5000))])]); // the ground and every toy on it
+     await this.standing; if (!on()) return;
+-    const k = this.first; this.first = null; if (heard(k)) { wait = Math.max(wait, 2900); setTimeout(() => react(this.$('.game'), k, E.other(this.viewer), false), 300); }
++    const k = this.first; this.first = null; if (known(k)) { wait = Math.max(wait, 2900); setTimeout(() => this.reaction(k, false), 300); }
+     await pause(wait); // (so the wait counts from when all of it can be seen)
+     let at = null;
+     for (const [i, { events, after }] of steps.entries()) {
+@@ -267,15 +267,16 @@ export class GameView {
+ 
+   // A reaction (js/react.js): your own goes to the friend as well. Theirs can come with a move: one to be seen before it, and one after.
+   reacts() {
+-    const op = E.other(this.viewer), who = this.o.names[op];
+-    openTray(this.$('.game'), this.viewer, who === 'Friend' ? 'your friend' : esc(who), (k) => { react(this.$('.game'), k, this.viewer, true); this.o.onReact(k); });
++    openTray(this.$('.game'), this.viewer, this.toyOf(this.viewer), (k) => { this.reaction(k, true); this.o.onReact(k); });
+   }
++  toyOf(side) { return unpack(this.o.avatars?.[side]).toy; }
++  reaction(k, mine) { const side = mine ? this.viewer : E.other(this.viewer); react(this.$('.game'), k, side, mine, this.toyOf(side)); }
+   reacted(k, before = null) { this.first = before; this.said = k; this.hear(); }
+   hear() {
+     if (this.shown || this.winning || this.held) return;
+     const k = this.first ?? this.said, more = this.first != null && this.said != null; if (k == null) return;
+     if (this.first != null) this.first = null; else this.said = null;
+-    react(this.$('.game'), k, E.other(this.viewer), false);
++    this.reaction(k, false);
+     if (more) { this.held = true; setTimeout(() => { this.held = false; if (this.root.isConnected) this.hear(); }, 3000); }
+   }
+ 
+diff --git a/js/link.js b/js/link.js
+index bd45216..585c6e3 100644
+--- a/js/link.js
++++ b/js/link.js
+@@ -52,7 +52,9 @@ function game(io, e) {
+   // and their avatars (js/avatar.js)
+   if (e ? e.a && e.t && e.c : out.t && io.more()) out.a = pair((c) => { const p = e?.a[c]; return io(+(p != null), 2) ? io(p, 512) : null; });
+   // and the sender's reactions: one for before the move, one for after it (js/react.js)
+-  if (e ? e.r && e.a && e.t && e.c : out.a && io.more()) out.r = [0, 1].map((i) => { const k = e?.r[i]; return io(+(k != null), 2) ? io(k, 64) : null; });
++  if (e ? e.r && e.a && e.t && e.c : out.a && io.more()) out.r = [0, 1].map((i) => { const k = e?.r[i]; return io(+Number.isInteger(k), 2) ? io(k, 64) : null; });
++  // those of them that are words they typed themselves
++  if (e ? out.r && e.r.some((k) => typeof k === 'string') : out.r && io.more()) out.r = out.r.map((k, i) => (io(+(typeof e?.r[i] === 'string'), 2) ? text(io, e?.r[i]) : k));
+   return out;
+ }
+ 
+diff --git a/js/live.js b/js/live.js
+index b142317..45dd826 100644
+--- a/js/live.js
++++ b/js/live.js
+@@ -1,7 +1,7 @@
+ // A message game, live: while both players have it open, each move goes straight to the other phone, with no link to send.
+ // Uses the Realtime Database of the leaderboard's Firebase project (rules in database.rules.json), without Google's library.
+ // games/<id>: m = the newest move { c: the same data as in its link, p: how far the game is, by: which phone },
+-// here/<side> = when that player's phone was last heard of (0: gone), say/<side> = their newest reaction { k: which, t: when }, next = the data of the rematch.
++// here/<side> = when that player's phone was last heard of (0: gone), say/<side> = their newest reaction { k: which, t: when } (words of their own go with the newest move instead, behind its data: "~when~words"), next = the data of the rematch.
+ // Whoever has a game's link knows its id, and nobody else can find it. When any of this fails, there are still the links.
+ import { token } from './leaders.js';
+ 
+@@ -13,6 +13,7 @@ async function call(path, body, { ms = 8000, keep = false } = {}) {
+   if (!res.ok) { const e = new Error(`Error ${res.status}`); e.status = res.status; throw e; }
+   return res.json();
+ }
++const bare = (c) => c.split('~')[0];
+ const refused = (e) => e.status === 401 || e.status === 403;
+ 
+ // Asks the friend in game `id` for a rematch. Gives back null, or the game they had already asked for themselves.
+@@ -25,18 +26,22 @@ export async function rematch(id, code) {
+ // on.say(k) is a reaction of theirs, just now.
+ export function follow(id, me, on) {
+   const op = me === 'red' ? 'blue' : 'red';
+-  let es = null, seen = {}, here = false, ahead = 0, tries = 0, over = false, again = 0, now = '', run = 0, heard = 0; // ahead: how far the database's clock is ahead of this phone's
++  let es = null, seen = {}, here = false, ahead = 0, tries = 0, over = false, again = 0, now = '', run = 0, heard = 0, code = ''; // ahead: how far the database's clock is ahead of this phone's
+   const look = () => { const yes = !!es && !!seen.here?.[op] && seen.here[op] > Date.now() + ahead - GONE; if (yes !== here) { here = yes; on.here(yes); } };
+   const beat = async (v = NOW, keep = false) => { const at = await call(`${id}/here/${me}`, v, { keep }); if (at) ahead = at - Date.now(); };
+   let left = null; // the goodbye on its way: "here again" waits for it, or it could arrive second
+   const close = () => { run++; es?.close(); es = null; clearTimeout(again); };
+   const retry = () => { close(); look(); if (!over && !document.hidden) again = setTimeout(open, Math.min(60000, 1000 * 2 ** tries++)); };
++  const say = (t, what) => { if (!(t > heard)) return; heard = t; if (t > Date.now() + ahead - 8000) try { on.say(what()); } catch { /* not words */ } }; // (an old one is not said again)
+   const news = (path, data) => { // what has changed: the whole of it, or one part
+     const [a, b] = path.split('/').filter(Boolean), first = !a;
+     if (!a) seen = data || {}; else if (!b) seen = { ...seen, [a]: data }; else if (a === 'here' || a === 'say') seen = { ...seen, [a]: { ...seen[a], [b]: data } };
+     look();
+-    if (first || a === 'm') { const m = seen.m; if (!m) on.move(null, -1); else if (m.by !== ME || first) on.move(m.c, m.p); }
+-    const s = seen.say?.[op]; if (s?.t > heard) { heard = s.t; if (s.t > Date.now() + ahead - 8000) on.say(s.k); } // (an old one is not said again)
++    if (first || a === 'm') { const m = seen.m; if (!m) on.move(null, -1); else {
++      const [c, t, said] = m.c.split('~'), same = c === code; code = c; if (first || (m.by !== ME && !same)) on.move(c, m.p);
++      if (said && m.by !== ME) say(parseInt(t, 36), () => decodeURIComponent(said));
++    } }
++    const s = seen.say?.[op]; if (s) say(s.t, () => s.k);
+     if (seen.next && seen.next !== now) { now = seen.next; on.next(now); }
+   };
+   async function open() {
+@@ -64,13 +69,21 @@ export function follow(id, me, on) {
+       for (let n = 0; n < 2; n++) {
+         try { await call(`${id}/m`, { c: code, p, by: ME }, { ms: 4000 }); return true; } catch (e) {
+           if (!refused(e)) continue;
+-          const m = await call(`${id}/m`).catch(() => null); if (m && !over) on.move(m.c, m.p);
++          const m = await call(`${id}/m`).catch(() => null); if (m && !over) on.move(bare(m.c), m.p);
+           return false;
+         }
+       }
+       return false;
+     },
+-    say: (k) => call(`${id}/say/${me}`, { k, t: NOW }, { ms: 5000 }).then(() => true, () => false),
++    async say(k) {
++      if (typeof k !== 'string') return call(`${id}/say/${me}`, { k, t: NOW }, { ms: 5000 }).then(() => true, () => false);
++      for (let n = 0; n < 3; n++) { // (refused: a move has just been made, and is on its way here)
++        const { m } = seen; if (!m) return false;
++        try { await call(`${id}/m`, { c: `${bare(m.c)}~${Math.round(Date.now() + ahead).toString(36)}~${encodeURIComponent(k).replace(/~/g, '%7E')}`, p: m.p, by: ME }, { ms: 5000 }); return true; } catch (e) { if (!refused(e)) return false; }
++        await new Promise((r) => setTimeout(r, 400));
++      }
++      return false;
++    },
+     stop() { if (over) return; over = true; ticks.forEach(clearInterval); bye(); document.removeEventListener('visibilitychange', seenAgain); removeEventListener('pagehide', bye); removeEventListener('pageshow', back); removeEventListener('online', back); },
+   };
+ }
+diff --git a/js/react.js b/js/react.js
+index 80cdd2c..c442f8d 100644
+--- a/js/react.js
++++ b/js/react.js
+@@ -10,44 +10,62 @@ import { sfx, buzz } from './sfx.js';
+ const SAY = [[6, 'Good luck!', 'hop'], [3, 'Nice move!', 'punch'], [1, 'Ha ha ha!', 'laugh'], [4, 'Oops!', 'shrug'], [5, 'Thinking…', 'think'], [0, 'Oh, quack!', 'shake'], [7, 'Rawr!', 'roar'], [3, 'Good game!', 'bow'], [2, 'Play your move!', 'order'],
+   [6, 'Wow!', 'hop'], [3, 'Bring it on!', 'punch'], [1, 'Yikes!', 'shake'], [4, 'Arrr!', 'roar'], [5, 'Just as planned', 'think'], [0, 'Lucky duck!', 'laugh'], [6, 'So close!', 'shrug'], [7, 'Be right back!', 'bow'], [2, 'Rematch?', 'order']], PAGE = 9;
+ const SHOWN = SAY.map((_, k) => ({ 6: 16, 16: 6 })[k] ?? k); // the order they are shown in, which may change
+-export const known = (k) => Number.isInteger(k) && k >= 0 && k < SAY.length;
+-export const words = (k) => SAY[k][1];
++// A reaction is one of these numbers, or words its player typed themselves: at most 30 letters, and 40 bytes, for the link's sake.
++const LONG = 30, BYTES = 40;
++export function tidy(text) {
++  let s = [...String(text).replace(/[\p{Cc}\p{Zl}\p{Zp}\p{Cs}]/gu, ' ').replace(/ +/g, ' ')].slice(0, LONG);
++  while (new TextEncoder().encode(s.join('')).length > BYTES) s.pop();
++  return s.join('');
++}
++export const known = (k) => (typeof k === 'string' ? !!k.trim() && tidy(k) === k : Number.isInteger(k) && k >= 0 && k < SAY.length);
++export const words = (k) => (typeof k === 'string' ? k : SAY[k][1]);
++export const brief = (k) => { const w = [...words(k)]; return w.length > 16 ? `${w.slice(0, 14).join('').trim()}…` : w.join(''); }; // (for a button)
+ export const ICON_SAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.200c5.300 0 9.300 3.300 9.300 7.600s-4 7.600-9.300 7.600c-.9 0-1.800-.1-2.600-.3L4.600 21.200l.9-4.700C3.700 15.100 2.700 13.100 2.700 10.800 2.700 6.500 6.700 3.200 12 3.200Z" fill="currentColor"/><g fill="#ffe07a"><circle cx="7.900" cy="10.900" r="1.500"/><circle cx="12" cy="10.900" r="1.500"/><circle cx="16.100" cy="10.900" r="1.500"/></g></svg>';
+ 
+ const pic = (t, side) => { if (slot(t).look === 'commando') return `<img class="whole" src="${dressed(`assets/troops/capn2-${side}.webp`)}" alt="" draggable="false">`; // (Cap'n's card picture has no boots)
+   const src = cardArtSrc(t, side); return src ? `<img src="${src}" alt="" draggable="false">` : troopArt(t, side); };
+-const QUIET = 'tt.quiet', quiet = () => { try { return !!localStorage.getItem(QUIET); } catch { return false; } };
+-export const heard = (k) => known(k) && !quiet();
+-const hush = (on) => { try { if (on) localStorage.setItem(QUIET, '1'); else localStorage.removeItem(QUIET); } catch { /* blocked */ } };
+-
+ // The toys to choose from, over your chest. A second tap on the button, or one anywhere else, puts them away.
+-export function openTray(game, side, who, pick) {
++export function openTray(game, side, toy, pick) {
+   if (closeTray(game)) return;
+   const el = document.createElement('div'); el.className = 're-tray';
+-  const pages = Array.from({ length: Math.ceil(SAY.length / PAGE) }, (_, i) => i), mute = () => `<button class="re-mute" data-k="mute" aria-pressed="${quiet()}">${quiet() ? `${who}'s reactions are off` : `Turn off ${who}'s reactions`}</button>`;
++  const pages = Array.from({ length: Math.ceil(SAY.length / PAGE) }, (_, i) => i);
+   el.innerHTML = `<div class="re-bg"></div><div class="re-box" role="group" aria-label="Reactions"><div class="re-pages">${pages.map((p) => `<div class="re-grid">${SHOWN.slice(p * PAGE, p * PAGE + PAGE).map((k) => `<button data-k="${k}">${pic(SAY[k][0], side)}<b>${words(k)}</b></button>`).join('')}</div>`).join('')}</div>
+-    <div class="re-dots">${pages.map((p) => `<button data-page="${p}" aria-label="Page ${p + 1} of ${pages.length}"${p ? '' : ' class="on"'}></button>`).join('')}</div>${mute()}</div>`;
++    <div class="re-dots">${pages.map((p) => `<button data-page="${p}" aria-label="Page ${p + 1} of ${pages.length}"${p ? '' : ' class="on"'}></button>`).join('')}</div><button class="re-own" data-own><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.200 4.300a2 2 0 0 1 2.800 0l.7.7a2 2 0 0 1 0 2.800L8.500 19z" fill="currentColor"/></svg>Type your own…</button></div>`;
+   const strip = el.querySelector('.re-pages'), dots = [...el.querySelectorAll('.re-dots button')]; // swiped sideways; a dot goes to its page
+   strip.addEventListener('scroll', () => { const at = Math.round(strip.scrollLeft / strip.clientWidth); dots.forEach((d, i) => d.classList.toggle('on', i === at)); }, { passive: true });
+   el.addEventListener('click', (ev) => {
+     ev.stopPropagation(); const k = ev.target.closest('[data-k]')?.dataset.k;
+     const dot = ev.target.closest('[data-page]'); if (dot) { strip.scrollTo({ left: dot.dataset.page * strip.clientWidth, behavior: 'smooth' }); return; }
+-    if (k === 'mute') { hush(!quiet()); sfx('tap'); ev.target.closest('.re-mute').outerHTML = mute(); return; }
++    if (ev.target.closest('[data-own]')) { sfx('tap'); compose(game, el, side, toy, pick); return; }
+     if (k !== undefined || !ev.target.closest('.re-box')) closeTray(game);
+     if (k !== undefined) { buzz(10); pick(+k); }
+   });
+   game.append(el); sfx('pick');
+ }
++// Your own words: the toy of your avatar, with its bubble to write in, just above the phone's keyboard.
++function compose(game, el, side, toy, pick) {
++  const box = el.querySelector('.re-box'), view = window.visualViewport; el.classList.add('typing');
++  box.innerHTML = `<form class="re-type"><div>${pic(toy, side)}</div><input name="say" autocomplete="off" enterkeyhint="send" maxlength="${LONG}" placeholder="Say something…" aria-label="Your own reaction"><button class="btn go" disabled>Send</button></form>`;
++  const input = box.querySelector('input'), send = box.querySelector('.btn'); let whole = true;
++  const place = () => { if (view) box.style.bottom = `${Math.max(10, game.getBoundingClientRect().bottom - view.offsetTop - view.height + 10)}px`; };
++  const trim = () => { const s = tidy(input.value); if (whole && s !== input.value) input.value = s; send.disabled = !s.trim(); };
++  input.addEventListener('compositionstart', () => { whole = false; }); input.addEventListener('compositionend', () => { whole = true; trim(); }); // (a letter still being put together is left alone)
++  input.addEventListener('input', trim);
++  box.firstChild.addEventListener('submit', (ev) => { ev.preventDefault(); const s = tidy(input.value).trim(); if (!s) return; closeTray(game); buzz(10); pick(s); });
++  view?.addEventListener('resize', place); view?.addEventListener('scroll', place);
++  el.done = () => { view?.removeEventListener('resize', place); view?.removeEventListener('scroll', place); input.blur(); };
++  input.focus({ preventScroll: true }); place(); // (at once, in the tap itself: else an iPhone does not open its keyboard)
++}
+ export function closeTray(game) {
+-  const el = game.querySelector('.re-tray:not(.off)'); if (!el) return false;
++  const el = game.querySelector('.re-tray:not(.off)'); if (!el) return false; el.done?.();
+   el.classList.add('off'); setTimeout(() => el.remove(), 180); return true;
+ }
+ 
+ // The toy comes up with its words: yours above your chest, the friend's under their name. Taps go through it.
+-export function react(game, k, side, mine) {
+-  if (mine ? !known(k) : !heard(k)) return;
+-  const [t, words, act] = SAY[k], el = document.createElement('div'), at = mine ? 'mine' : 'theirs';
+-  el.className = `re-toy ${at} ${act}`; el.setAttribute('role', 'status'); el.innerHTML = `<div>${pic(t, side)}</div><b>${words}</b>`;
++export function react(game, k, side, mine, toy) { // toy: of their avatar, for words of their own
++  if (!known(k)) return;
++  const own = typeof k === 'string', [t, , act] = own ? [toy, , 'hop'] : SAY[k], el = document.createElement('div'), at = mine ? 'mine' : 'theirs';
++  el.className = `re-toy ${at} ${act} ${own ? 'own' : ''}`; el.setAttribute('role', 'status'); el.innerHTML = `<div>${pic(t, side)}</div><b></b>`; el.lastChild.textContent = words(k);
+   const show = () => {
+     if (!game.isConnected) return;
+     if (mine) el.style.bottom = `${game.getBoundingClientRect().bottom - (game.querySelector('.sheet') || game.querySelector('.prompt .msg') || game.querySelector('.chest')).getBoundingClientRect().top - 2}px`; // (it stands on what is there)
+diff --git a/sw.js b/sw.js
+index 5de8d03..447b548 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v449';
++const VERSION = 'tt-v450';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
