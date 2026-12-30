@@ -1,4 +1,4 @@
-# The Deploy plate on the chest's lid: python3 tools/render/button/plate.py -> assets/ui/deploy-{plate2,gem2,lid}, ask-{g,r,p}, gem-{r,p}, slim, slim-mid .webp
+# The Deploy plate on the chest's lid: python3 tools/render/button/plate.py -> assets/ui/deploy-{plate2,gem2,lid}, ask-{g,r,p,c}, gem-{r,p,c}, slim, slim-mid .webp
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 from scipy import ndimage as nd
@@ -70,9 +70,10 @@ def build(name,rect,g,x,inner_gain,out_shadow,light='#4dff5e',pill=None,both=Fal
     im.save(name,quality=92,method=6)
 build('assets/ui/deploy-plate2.webp',(13,474,417,535),(365,501,46),(301,475),1.05,False)
 gem.resize((330,330),Image.LANCZOS).save('assets/ui/deploy-gem2.webp',quality=92,method=6)
-for k,n,light in(('g',None,'#4dff5e'),('r','ruby','#ff4a3a'),('p','amethyst','#b45cff')):
+for k,n,light in(('g',None,'#4dff5e'),('r','ruby','#ff4a3a'),('p','amethyst','#b45cff'),('c','sapphire','#4de2ff')):
     build(f'assets/ui/ask-{k}.webp',(13,474,417,535),(365,501,46),None,1.05,False,light,(236,521,310,547,12))
     if n:jewel(n).resize((330,330),Image.LANCZOS).save(f'assets/ui/gem-{k}.webp',quality=92,method=6)
+build('assets/ui/ask-r2.webp',(13,474,417,535),(365,501,46),None,1.05,False,'#ff4a3a') # (nothing to skip)
 build('assets/ui/draw-plate.webp',(13,474,417,535),(365,501,46),(301,475),1.05,False,'#b45cff')
 build('assets/ui/carved.webp',(9,440,421,560),None,None,1.05,True,both=True,crop=(5,436,425,567),hollow=True)
 build('assets/ui/slim.webp',(9,472,421,542),None,None,1.05,True,both=True,crop=(5,468,425,549))
