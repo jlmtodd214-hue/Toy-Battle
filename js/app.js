@@ -85,9 +85,11 @@ function ask({ title, text = '', yes = 'OK', no = 'Cancel', danger = false, inpu
   });
 }
 
+let passing = null; // the board that stays on top while the menu is made ready behind it (sentAway)
 function screen(html, cls = '') {
   cleanup();
-  app.innerHTML = `<div class="screen ${cls}">${html}</div>`;
+  const made = `<div class="screen ${cls}">${html}</div>`;
+  if (passing?.isConnected) app.insertAdjacentHTML('afterbegin', made); else app.innerHTML = made;
   return app.firstElementChild;
 }
 
@@ -133,8 +135,24 @@ const leaveGame = () => { lastMode = 'bot'; home(); };
 const SENT = 'tt.sent', sentNote = () => JSON.parse(sessionStorage.getItem(SENT) || 'null');
 const afterSending = (v, g, invite) => setTimeout(() => {
   if (v !== view || v.root.querySelector('.sheet, .overlay') || document.querySelector('.modal')) return; // (doing something else by now)
-  sessionStorage.setItem(SENT, JSON.stringify({ id: g.id, invite })); leaveGame(); app.querySelector('.home')?.classList.add('came');
+  sessionStorage.setItem(SENT, JSON.stringify({ id: g.id, invite })); sentAway(v);
 }, 1300);
+// The menu lies ready behind the board, which shrinks away over it and into the note.
+async function sentAway(v) {
+  const old = v.root.closest('.screen'); if (calm() || !old || updateReady) return leaveGame();
+  old.querySelector('.game')?.classList.add('resting'); old.classList.add('going'); old.inert = true;
+  passing = old; try { leaveGame(); } finally { passing = null; }
+  const el = app.querySelector('.home'), note = el?.querySelector('.hm-sent'); if (!note) return old.remove();
+  const n = note.getBoundingClientRect(), W = innerWidth, H = innerHeight, x = n.x + n.width / 2 - W / 2, y = n.y + n.height / 2 - H / 2; el.classList.add('waits');
+  const night = new Image(); night.src = 'assets/ui/menu-night.webp';
+  await Promise.race([Promise.all([night, ...el.querySelectorAll('.hm-slide.on img, .level-pick img')].map((im) => im.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 700))]);
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // (drawn once, so that nothing is left to do while it moves)
+  if (!old.isConnected) return; // (gone on to something else)
+  el.classList.replace('waits', 'came');
+  old.animate([{ opacity: 1 }, { offset: .78, opacity: 1 }, { opacity: 0 }], { duration: 720, fill: 'forwards' });
+  const go = old.animate([{ transform: 'none' }, { transform: `translate(${x}px, ${y}px) scale(.09)` }], { duration: 720, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'forwards' });
+  go.onfinish = go.oncancel = () => old.remove();
+}
 const sentHTML = () => {
   const n = sentNote(), g = n && Msg.get(n.id); if (!g || (!n.came && (g.state.phase === 'over' || g.state.current === g.myColor))) return '';
   const who = g.names[E.other(g.myColor)], note = (top, low, act) => `<div class="hm-sent live" role="status"><span><b>${top}</b><em>${low}</em></span><button data-nav="sent">${act}</button></div>`;
