@@ -17,6 +17,15 @@
             ".validate": "newData.val() == 0 || newData.val() == now"
           }
         },
+        "say": {
+          "$side": {
+            ".write": "auth != null && ($side == 'red' || $side == 'blue')",
+            ".validate": "newData.hasChildren(['k', 't'])",
+            "k": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 64" },
+            "t": { ".validate": "newData.val() == now" },
+            "$other": { ".validate": false }
+          }
+        },
         "next": {
           ".write": "auth != null && !data.exists() && newData.exists()",
           ".validate": "newData.isString() && newData.val().length < 6000"
