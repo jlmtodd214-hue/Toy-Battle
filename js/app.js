@@ -253,8 +253,8 @@ function home() {
     const open = saved[mode] && saved[mode].state.phase !== 'over';
     el.querySelector('.hm-play').innerHTML = `
       <div class="hm-opt">${mode === 'bot' ? levelHTML() : mode === 'msg' ? (waiting.length ? `<button class="btn small ${turns ? '' : 'ghosty'}" data-nav="msg">${turns ? `Your move in ${turns} game${turns > 1 ? 's' : ''}` : 'Your games'}</button>` : 'Take turns with a friend over iMessage') : mode === 'local' ? 'Two players on one phone' : 'Play live with a code'}</div>
-      <div class="pair${mode === 'bot' && botLevel() === 'coach' ? ' coached' : ''}"><button class="btn go big war" data-act="start">${mode === 'msg' ? `${icon('chat')}Send Challenge` : mode === 'online' ? 'Go Online' : `${SWORDS}Battle!`}</button>
-        ${mode === 'bot' ? `<button class="btn big drill" data-act="practice">${TARGET}<span>Practice</span></button>` : ''}
+      <div class="pair"><button class="btn go big war" data-act="start">${mode === 'msg' ? `${icon('chat')}Send Challenge` : mode === 'online' ? 'Go Online' : `${SWORDS}Battle!`}</button>
+        ${mode === 'bot' ? `<button class="btn big drill" data-act="practice">${TARGET}<span>Practice</span></button><button class="btn big coach" data-act="coach"><img src="assets/cards/coach.webp" alt="" draggable="false"><span>Coach</span></button>` : ''}
         ${open ? `<button class="btn big resume" data-nav="${mode}-resume">${icon('play')}<span>Resume</span></button>` : ''}</div>`;
   };
   named(); draw(); lay(); go(at, false); settle();
@@ -270,11 +270,11 @@ function home() {
     const hit = (sel) => ev.target.closest(sel), tab = hit('.hm-tab'), arrow = hit('.hm-arrow'), slide = hit('.hm-slide') || (hit('.hm-hint') && slides[at]);
     if (hit('.hm-die')) { roll(); return; } if (rolling && !tab) return;
     if (tab) { if (!dragged || !ev.detail) choose(tabs.indexOf(tab)); dragged = false; } else if (arrow) { sfx('tap'); go(at + +arrow.dataset.step); } else if (slide && +slide.dataset.i !== at) go(+slide.dataset.i);
-    else if (slide) { sfx('tap'); store.set('tt.lists', Math.min(3, (store.get('tt.lists') || 0) + 1)); hint(); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('.level-pick button')) { setLevel(ev); el.querySelector('.pair').classList.toggle('coached', botLevel() === 'coach'); } // (a game with the Coach is practice as it is)
-    else if (hit('[data-act=start], [data-act=practice]')) {
+    else if (slide) { sfx('tap'); store.set('tt.lists', Math.min(3, (store.get('tt.lists') || 0) + 1)); hint(); mapPicker('Choose a map', (id) => { store.set('tt.map', id); home(); }, { keepRandom: true, now: choices[at] }); } else if (hit('.level-pick button')) setLevel(ev);
+    else if (hit('[data-act=start], [data-act=practice], [data-act=coach]')) {
       sfx('tap'); if (mode === 'online') { lobby(); return; }
       const id = choices[at] === 'random' ? anyMap() : choices[at];
-      if (mode === 'bot') setupBot(id, botLevel(), !!hit('[data-act=practice]')); else if (mode === 'local') setupLocal(id); else newMsgGame(id, 'home');
+      if (mode === 'bot') setupBot(id, hit('[data-act=coach]') ? 'coach' : botLevel(), !!hit('[data-act=practice]')); else if (mode === 'local') setupLocal(id); else newMsgGame(id, 'home');
     }
   });
 }
@@ -334,12 +334,12 @@ function boardNames(back) {
 // Bot strength, remembered on this device; each has a character of the game for its face (the number is the troop's).
 const BOTS = { coach: ['Coach', FACE], easy: ['Easy', 0], medium: ['Medium', 1], hard: ['Hard', 3], expert: ['Expert', 5], master: ['Master', 7] };
 const levelOf = (l) => (l === 'normal' ? 'hard' : BOTS[l] ? l : 'expert'); // (Hard was called Normal once)
-const botLevel = () => { try { return levelOf(localStorage.getItem('tt.botlevel')); } catch { return 'expert'; } };
+const botLevel = () => { try { const l = levelOf(localStorage.getItem('tt.botlevel')); return l === 'coach' ? 'expert' : l; } catch { return 'expert'; } }; // (the Coach has a button of its own, and was one of these once)
 
 // They are character cards like those in your hand, with the level for a name: [colour of the toy, its card's place among level-cards.webp (none: a hand card's own), wear].
-const LEVEL_CARD = { coach: ['brown', 3], easy: ['red', 0], medium: ['blue', null, 1], hard: ['red', null, 3], expert: ['purple', 1], master: ['red', 2] };
-const levelHTML = () => `<div class="level-pick" role="radiogroup" aria-label="Bot strength">${Object.entries(BOTS).map(([l, [n, t]]) => {
-  const on = botLevel() === l, [team, k, v = 0] = LEVEL_CARD[l], art = l === 'coach' ? '<img class="troop-art card-img wide" src="assets/cards/coach-toon2.webp" alt="" draggable="false">' : team === 'purple' ? cardArtImg(t, 'blue').replace('-blue-', '-purple-') : cardArtImg(t, team);
+const LEVEL_CARD = { easy: ['red', 0], medium: ['blue', null, 1], hard: ['red', null, 3], expert: ['purple', 1], master: ['red', 2] };
+const levelHTML = () => `<div class="level-pick" role="radiogroup" aria-label="Bot strength">${Object.entries(BOTS).filter(([l]) => LEVEL_CARD[l]).map(([l, [n, t]]) => {
+  const on = botLevel() === l, [team, k, v = 0] = LEVEL_CARD[l], art = team === 'purple' ? cardArtImg(t, 'blue').replace('-blue-', '-purple-') : cardArtImg(t, team);
   return `<button type="button" role="radio" aria-checked="${on}" aria-label="${n}" data-l="${l}"><div class="card ${team === 'blue' ? 'blue' : 'red'} has-img ${k === null ? '' : 'lv'}" style="--v:${v};--k:${k ?? 0}">${piece()}${piece('front')}${piece('wear')}
     <div class="card-art">${art}</div><div class="card-name">${n}</div></div></button>`;
 }).join('')}</div>`;
@@ -447,7 +447,7 @@ function playBot(g) {
     },
     onExit: leaveGame,
     onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, g.human); saveBot(g); v.setState(g.state); } }),
-    onRematch: () => mapPicker('Rematch: choose a map', (id) => setupBot(id, botLevel(), !!g.practice), { levelPick: true }),
+    onRematch: () => mapPicker('Rematch: choose a map', (id) => setupBot(id, g.level === 'coach' ? 'coach' : botLevel(), !!g.practice), { levelPick: g.level !== 'coach' }),
   });
   view.coach = coach;
   if (coach && g.acts.length === 0) { coach.hello(view); setTimeout(() => { if (view?.coach === coach) runBot(view, g); }, g.state.current === g.human ? 0 : 4600); return; }
