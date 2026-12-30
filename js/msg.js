@@ -89,7 +89,7 @@ const DAY = 864e5, endOf = (g) => g.ended ?? g.updated;
 // though, so that tapping one of its old links shows how it ended and does not start it again from that move.
 export function listed(now = Date.now()) {
   const games = Object.values(all()), age = (g) => (g.state.phase === 'over' ? (now - endOf(g)) / DAY : 0);
-  for (const g of games) if (age(g) >= 60) { count(g); remove(g.id); }
+  for (const g of games) if (age(g) >= 60) { count(g); remove(g.id); } else if (age(g) >= 3 && g.start) { const all = JSON.parse(localStorage.getItem(KEY)); for (const k of ['start', 'acts', 'review']) delete all[g.id][k]; try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* ignore */ } } // (its review goes with it)
   return games.filter((g) => age(g) < 3).sort((a, b) => b.updated - a.updated);
 }
 export function get(id) { return all()[id] || null; }

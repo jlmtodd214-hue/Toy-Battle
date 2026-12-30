@@ -8,6 +8,7 @@ import * as Looks from './looks.js';
 import { GameView } from './game.js';
 import { botAction, together } from './bot.js';
 import { openReview } from './review.js';
+import { record } from './record.js';
 import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
 import { makeCoach, FACE, STRENGTHS } from './coach.js';
 import { BLAST, calm } from './moves.js';
@@ -734,7 +735,7 @@ function liveNext(l, code) {
 async function joinNext(old, code) {
   const env = await Msg.decodeLink(code), myColor = E.other(env.f), theirs = env.c?.[env.f] || env.f, mine = old.colours?.[old.myColor];
   const g = { id: env.id, myColor, names: { ...env.n, [myColor]: old.names[old.myColor] }, state: env.s, colours: { [env.f]: theirs, [myColor]: env.c?.[myColor] || (mine && mine !== theirs ? mine : colourFor([theirs])) } };
-  Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); playMsg(g); if (live) live.met = true;
+  record(g, null, g.state); Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); playMsg(g); if (live) live.met = true;
 }
 
 function newMsgGame(mapId, back = 'msg') {
@@ -759,7 +760,7 @@ function createMsgGame(mapId, name, known = null, pic = null, theirs = null) { /
   const g = { id: Msg.newId(), myColor, colours: { [myColor]: mine }, names: { [myColor]: name, [E.other(myColor)]: known || 'Friend' }, tr: { [myColor]: Trophies.stamp() }, state: E.newGame({ mapId }) };
   if (pic != null) g.av = { [E.other(myColor)]: pic };
   if (theirs && theirs !== mine) g.colours[E.other(myColor)] = theirs;
-  if (g.state.current !== myColor) g.made = reached(g);
+  if (g.state.current !== myColor) g.made = reached(g); record(g, null, g.state);
   Msg.save(g);
   playMsg(g, { invite: !known && g.state.current !== myColor });
   return g;
@@ -774,7 +775,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
       // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
       const before = [...g.state.players[g.myColor].rack];
       const drawn = s.players[g.myColor].rack.filter((id) => { const i = before.indexOf(id); if (i >= 0) { before.splice(i, 1); return false; } return true; });
-      g.state = s; g.made = reached(g); Msg.save(g); const sent = putLive(g);
+      record(g, g.state, s); g.state = s; g.made = reached(g); Msg.save(g); const sent = putLive(g);
       const drewThisTurn = s.log.some((e) => e.kind === 'draw' && e.color === g.myColor && e.turn === s.turn - 1 && e.n > 0);
       if (s.phase === 'over') { v.afterResult(() => { if (v === view) deliver(v, g, sent); }); return; }
       const showDrawn = drewThisTurn && drawn.length;
@@ -784,9 +785,13 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
     },
     onExit: leaveGame,
     onMenu: (v) => gameMenu(v, {
-      resign: () => { g.state = forfeit(v.s, g.myColor); g.made = reached(g); Msg.save(g); v.setState(g.state); deliver(v, g, putLive(g)); },
+      resign: () => { const end = forfeit(v.s, g.myColor); record(g, g.state, end); g.state = end; g.made = reached(g); Msg.save(g); v.setState(g.state); deliver(v, g, putLive(g)); },
       send: g.state.current !== g.myColor || g.state.phase === 'over' ? () => sendSheet(v, g) : null,
     }),
+    get onReview() { return g.acts?.length ? () => { // (the friend can still be there meanwhile, and ask for a rematch)
+      if (live?.id === g.id) live.keep = true; cleanup(); playing = g.id; app.innerHTML = '<div class="screen game-screen"></div>';
+      view = openReview(app.firstElementChild, { ...g, human: g.myColor, friend: friend(g) }, { save: (list) => { g.review = list; Msg.save(g); }, close: () => playMsg(g) });
+    } : null; },
     onRematch: () => { if (live?.id === g.id) live.keep = true; mapPicker('Rematch: choose a map', (id) => liveRematch(g, id), { back: 'msg', colourPick: colourFor() }); },
   });
   if (said) view.reacted(said[1], said[0]);
@@ -839,7 +844,7 @@ function cutLink() {
 
 // What a link, or a live move, says about a game this phone has already: `s` its state from now on, and the friend's name, colour and avatar
 function takeIn(g, env, s, arrive) {
-  const before = g.names; g.state = s;
+  const before = g.names; record(g, g.state, s); g.state = s;
   g.names = { ...env.n, [g.myColor]: before[g.myColor] };
   if (g.names[E.other(g.myColor)] === 'Friend') g.names[E.other(g.myColor)] = before[E.other(g.myColor)];
   if (arrive && g.react) { if (known(g.react.next)) g.react = { r: [g.react.next, null] }; else delete g.react; } // (they have had the others)
@@ -888,7 +893,7 @@ async function openFromLink(code) {
     }
     const colours = env.c && { ...env.c }; // (a link from an older version of the game has none)
     const g = { id: env.id, myColor, names, state: s, colours: choose && !watch ? { [env.f]: env.f, ...colours, [mover]: colourFor([theirs]) } : colours };
-    Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
+    record(g, null, s); Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
     playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch, said: watch ? null : env.r });
   });
   if (choose) el.addEventListener('click', setColour);

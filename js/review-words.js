@@ -79,7 +79,7 @@ export function explain(t, human, name, V = BOT) {
     const n = w.s.players[t.color].rack.length;
     const late = w.s !== first.s ? 'After that first part, better' : 'Better';
     text = `${late} was to ${told(w.s, w.best, name)}${same}`; text += w.best.draw ? `: with ${n} card${n === 1 ? '' : 's'} in hand, more choices won more often than this.` : better.length ? `. That ${join(better)}.` : '.';
-    if (fault) text += ` This ${fault[1]}`; if (fault) text += t.next === 'hq' && fault[0] === 'hq' ? `, and ${me ? 'the bot' : 'you'} walked right in.` : t.next > 0 && fault[0][0] === 'c' ? `, and ${me ? 'the bot' : 'you'} took ${t.next > 1 ? 'them' : 'it'} next turn.` : '.';
+    if (fault) text += ` This ${fault[1]}`; if (fault) text += t.next === 'hq' && fault[0] === 'hq' ? `, and ${me ? V.foe : 'you'} walked right in.` : t.next > 0 && fault[0][0] === 'c' ? `, and ${me ? V.foe : 'you'} took ${t.next > 1 ? 'them' : 'it'} next turn.` : '.';
     if (!better.length && !fault && !w.best.draw) text += ` In the practice games it simply won more often.`;
   } else {
     text = why.length ? `It ${join(why)}.` : first.did.draw ? 'More cards give more choices.' : 'It keeps things steady.';

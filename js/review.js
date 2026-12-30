@@ -1,4 +1,4 @@
-// A finished game against the bot, gone through turn by turn: how good each move was, why, and what was better.
+// A finished game against the bot or a friend, gone through turn by turn: how good each move was, why, and what was better.
 import { ARMY } from './army.js';
 import * as E from './engine.js';
 import { GameView } from './game.js';
@@ -36,7 +36,7 @@ function weighAll(steps, tell) {
 
 export function openReview(root, g, { save, close }) {
   const human = g.human, bot = E.other(human), turns = turnsOf(g.start, g.acts), steps = turns.flatMap((t) => t.steps);
-  const view = new GameView(root, { state: g.state, names: g.names, mode: 'bot', face: g.face, colours: g.colours || { [bot]: ARMY[g.level] }, myColor: human }), $ = (q) => root.querySelector(q);
+  const view = new GameView(root, { state: g.state, names: g.names, mode: 'bot', face: g.face, avatars: g.friend ? g.av : undefined, colours: g.colours || { [bot]: ARMY[g.level] }, myColor: human }), $ = (q) => root.querySelector(q);
   let at = 0, run = 0, better = false, job = null, only = false, graded = false; // only: from one of your mistakes to the next
   view.dismissedOver = true; view.shown = g.start; let marks = []; view.highlights = () => marks;
   $('.game').classList.add('reviewing');
@@ -60,7 +60,7 @@ export function openReview(root, g, { save, close }) {
   const near = (d) => (only ? (d > 0 ? bads().find((i) => i > at) : bads().findLast((i) => i < at)) : at + d >= 0 && at + d <= turns.length ? at + d : undefined);
 
   // ---- the first page
-  const foe = g.level === 'coach' ? 'Coach' : 'Bot', face = (c) => (c === human ? `<b>You</b>` : `<b>${foe}</b>`);
+  const foe = g.friend ? esc(g.friend) : g.level === 'coach' ? 'Coach' : 'Bot', foes = g.friend ? { who: g.friend, foe: g.friend, foes: `${g.friend}'s`, its: 'their' } : undefined, them = g.friend ? foe : 'The bot', face = (c) => (c === human ? `<b>You</b>` : `<b>${foe}</b>`);
   const graph = () => {
     const W = 300, H = 74, p = [turns[0].from, ...turns.map((t) => t.to)], x = (i) => (i / (p.length - 1)) * W, y = (v) => H - 3 - v * (H - 6), line = p.map((v, i) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('L');
     return `<svg class="rv-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your chance to win through the game"><rect width="${W}" height="${H}" rx="7"/><path class="area" d="M0 ${H}L${line}L${W} ${H}Z"/><path class="half" d="M0 ${H / 2}H${W}"/><path class="line" d="M${line}"/>${turns.map((t, i) => (['mistake', 'blunder', 'great'].includes(t.cls) && !t.blank ? `<circle class="${t.cls}" cx="${x(i + 1).toFixed(1)}" cy="${y(t.to).toFixed(1)}" r="4.500"/>` : '')).join('')}</svg>`;
@@ -74,19 +74,19 @@ export function openReview(root, g, { save, close }) {
       <button class="btn go big" data-rv="start">Go through the game</button>
       <div class="row">${worst.length ? `<button class="btn" data-rv="worst">My mistakes</button>` : ''}<button class="btn ghosty" data-rv="close">Back</button></div></div></div>`;
   };
-  const waiting = (p) => { cover.innerHTML ||= `<div class="overlay rv-first"><div class="panel ${human}"><h2>Game review</h2><p>The bot is thinking over every move…</p><div class="rv-load"><i></i></div><div class="row"><button class="btn ghosty" data-rv="close">Cancel</button></div></div></div>`; const bar = cover.querySelector('.rv-load i'); if (bar) bar.style.transform = `scaleX(${p})`; };
+  const waiting = (p) => { cover.innerHTML ||= `<div class="overlay rv-first"><div class="panel ${human}"><h2>Game review</h2><p>${g.friend ? 'Looking at every move you both made…' : 'The bot is thinking over every move…'}</p><div class="rv-load"><i></i></div><div class="row"><button class="btn ghosty" data-rv="close">Cancel</button></div></div></div>`; const bar = cover.querySelector('.rv-load i'); if (bar) bar.style.transform = `scaleX(${p})`; };
 
   // ---- a turn
-  const said = (t) => { const e = explain(t, human, name); return g.level === 'coach' ? { title: e.title.replace(/The bot/g, 'The coach'), text: e.text.replace(/the bot/g, 'the coach').replace(/The bot/g, 'The coach') } : e; };
+  const said = (t) => { const e = explain(t, human, name, foes); return g.level === 'coach' ? { title: e.title.replace(/The bot/g, 'The coach'), text: e.text.replace(/the bot/g, 'the coach').replace(/The bot/g, 'The coach') } : e; };
   const spot = (t) => t.steps.map((x) => x.did?.node).find(Boolean);
   const badge = (node, cls) => pin(view, node, cls);
   const hand = (t) => {
     const s = better && t.worst ? t.worst.s : t.before, did = new Set(better ? [] : t.steps.filter((x) => x.action.id && x.did?.t !== undefined && x.did.node).map((x) => x.action.id)); let want = better && t.worst.best.node && t.worst.best.t !== undefined ? t.worst.best.t : -1;
-    return `<div class="rv-hand" aria-label="${t.color === human ? 'Your' : "The bot's"} hand">${s.players[t.color].rack.map((id) => { const k = E.typeOf(id), lit = did.has(id) || k === want; if (k === want) want = -1; return `<div class="rv-card ${t.color}${lit ? (better ? ' want' : ' did') : ''}"><b>${badgeHTML(k)}</b><img src="${paintedSrc(k, t.color) || cardArtSrc(k, t.color)}" alt="${esc(name(k))}"></div>`; }).join('') || '<small>No cards in hand</small>'}${(better ? t.worst.best.draw : t.steps[0].did?.draw) ? `<div class="rv-card plus ${t.color} ${better ? 'want' : 'did'}">+${Math.min(2, 8 - s.players[t.color].rack.length)}</div>` : ''}</div>`;
+    return `<div class="rv-hand" aria-label="${t.color === human ? 'Your' : `${them}'s`} hand">${s.players[t.color].rack.map((id) => { const k = E.typeOf(id), lit = did.has(id) || k === want; if (k === want) want = -1; return `<div class="rv-card ${t.color}${lit ? (better ? ' want' : ' did') : ''}"><b>${badgeHTML(k)}</b><img src="${paintedSrc(k, t.color) || cardArtSrc(k, t.color)}" alt="${esc(name(k))}"></div>`; }).join('') || '<small>No cards in hand</small>'}${(better ? t.worst.best.draw : t.steps[0].did?.draw) ? `<div class="rv-card plus ${t.color} ${better ? 'want' : 'did'}">+${Math.min(2, 8 - s.players[t.color].rack.length)}</div>` : ''}</div>`;
   };
   const tell = () => {
     const t = turns[at - 1], q = t ? (better ? (t.color === human ? t.from : 1 - t.steps[0].qBest) : t.to) : turns[0].from, pct = Math.round(q * 100);
-    const e = !t ? { title: 'The game begins', text: `${g.start.current === human ? 'You go' : 'The bot goes'} first. Tap the arrow to go through it move by move.` } : t.blank ? { title: 'This move', text: 'This one could not be worked out.' } : better ? { title: `Better: ${told(t.worst.s, t.worst.best, name)}`, text: said(t).text } : said(t);
+    const e = !t ? { title: g.start.turn > 1 ? 'From here on' : 'The game begins', text: `${g.start.current === human ? 'You go' : `${g.friend || 'The bot'} goes`} first. Tap the arrow to go through it move by move.` } : t.blank ? { title: 'This move', text: 'This one could not be worked out.' } : better ? { title: `Better: ${told(t.worst.s, t.worst.best, name)}`, text: said(t).text } : said(t);
     const can = t && !t.blank && t.loss >= .02;
     panel.innerHTML = `<div class="rv-bar" role="img" aria-label="Your chance to win: ${pct}%"><i style="transform:scaleX(${q.toFixed(3)})"></i><b>You ${pct}%</b><b>${foe} ${100 - pct}%</b></div>
       <div class="rv-say">${t && !t.blank ? mark(better ? 'best' : t.cls) : ''}<div><h3>${t && !better && !t.blank ? `<em class="${t.cls}">${CLASSES[t.cls][0]}${only ? ` · ${bads().indexOf(at) + 1} of ${bads().length}` : ''}</em>` : ''}${esc(e.title)}</h3><p>${esc(e.text)}</p></div></div>
@@ -135,6 +135,6 @@ export function openReview(root, g, { save, close }) {
   draw(g.start);
   const ready = (answers) => { graded = true; judge(answers); tell(); summary(); };
   if (g.review?.length === steps.length) ready(g.review);
-  else { waiting(0); job = weighAll(steps, waiting); job.all.then((l) => { if (!root.isConnected) return; if (l.every(Boolean)) { g.review = l; save(); } ready(l); }); }
+  else { waiting(0); job = weighAll(steps, waiting); job.all.then((l) => { if (!root.isConnected) return; if (l.every(Boolean)) { g.review = l; save(l); } ready(l); }); }
   return view;
 }
