@@ -912,6 +912,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .mount:not(.deploy) .mount-x, .mount:not(.skips) .mount-skip { display: none; }
 .mount.r .mount-gem b { -webkit-text-stroke-color: #5e0509; text-shadow: 0 2px 0 #3c0205; }
 .mount.p .mount-gem b { -webkit-text-stroke-color: #2f0b73; text-shadow: 0 2px 0 #1c0549; }
+.mount.c .mount-gem b { -webkit-text-stroke-color: #053a63; text-shadow: 0 2px 0 #032642; }
+.mount.spelt .mount-gem b { white-space: pre; text-align: center; -webkit-text-stroke-width: .24em; }
 .mount.long .mount-gem b { font-size: calc(54 * var(--u)); }
 .mount.tagged .mount-txt { top: calc(139 * var(--u)); }
 .mount.tagged .mount-txt h4 { line-height: 1; }
@@ -933,7 +935,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .mount-gem.down span::before { opacity: 1; transition: none; }
 .mount-gem span::after { background: radial-gradient(circle, #ffffffe0, var(--spark) 55%); }
 .mount-gem b { z-index: 2; }
-.mount { --spark: #7dff8a; } .mount.r { --spark: #ff7a6b; } .mount.p { --spark: #d79bff; }
+.mount { --spark: #7dff8a; } .mount.r { --spark: #ff7a6b; } .mount.p { --spark: #d79bff; } .mount.c { --spark: #7de9ff; }
 .mount > u { position: absolute; left: 0; top: 0; width: 2px; height: 24px; margin: -12px 0 0 -1px; border-radius: 50% 50% 50% 50% / 14% 14% 86% 86%; opacity: 0; pointer-events: none; background: linear-gradient(#fff 12%, #fff6cf 30%, #ffcf52 55%, #ff8a1fb0 80%, #ff5a0000); box-shadow: 0 -3px 5px 0 #ff9d2a99; }
 .hit .mount-gem span { animation: gemHit .42s; }
 .hit .mount-gem span::after { animation: gemFlash .42s ease-out; }
@@ -1027,6 +1029,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .blast-bolt { transform-origin: 0 50%; border-radius: 8px; background: linear-gradient(90deg, rgb(var(--shot), 0), rgb(var(--shot)) 45%, #fff 82%); filter: drop-shadow(0 0 6px rgb(var(--shot))); }
 .blast-flash { border-radius: 50%; background: radial-gradient(closest-side, #fff 0 22%, rgb(var(--pale)) 38%, rgb(var(--shot), .66) 60%, rgb(var(--shot), 0)); }
 .card > .cboard.shock, .card-back > .cboard.shock { z-index: 6; filter: brightness(2.1) saturate(.55); }
+.spell { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dcol.brief { opacity: 1; } .dcol.brief.mine { bottom: 40px; } .dcol.brief .dcard { animation: fade .3s; }
 .blast-bit { border-radius: 3px; background: linear-gradient(90deg, #ffb52e, #fff3b0); }
 .deal { position: absolute; z-index: 1; will-change: transform; }
 /* the card you play, on its way to the base (throwCard) */

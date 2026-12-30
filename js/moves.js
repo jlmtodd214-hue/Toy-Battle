@@ -3,6 +3,7 @@
 import { ownerOf, topOf, typeOf } from './engine.js';
 import { lay, flatCardImg, groundPatch, standing } from './board.js';
 import { sfx, buzz } from './sfx.js';
+import { bolt, STRIKE, RED, CYAN } from './bolt.js';
 import { cardBackHTML, wear, sheetSrc, backSheetSrc, fireToy } from './troops.js';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -47,7 +48,7 @@ export function change(view, events, a, b, draw) {
   view.coinsDone = performance.now() + ms; clearTimeout(view.countTimer); view.counting = !!(ms && b.pending);
   if (view.counting) view.countTimer = setTimeout(() => { view.counting = false; if (view.root.isConnected) view.render(); }, ms);
   const lost = events.filter((e) => e.kind === 'steal' || e.kind === 'pick').map((e) => ({ e, from: cardAt(view, e.id, a) }));
-  const hand = view.shownHand;
+  const hand = view.shownHand, spells = view.cast ? [] : events.filter((e) => ['pick', 'revive', 'jam'].includes(e.kind)).map((e) => ({ e, node: towerOf(view, b, e) })).filter((x) => x.node);
   // have the toys underneath ready for when the ones above them go
   if (['smash', 'retreat', 'push'].includes(b.pending?.kind)) view.under = b.pending.targets.map((n) => b.stacks[n].at(-2)).filter(Boolean).map((id) => { const im = new Image(); im.src = (ownerOf(id) === me ? backSheetSrc : sheetSrc)(typeOf(id), ownerOf(id)); im.decode().catch(() => {}); return im; });
   draw(placed);
@@ -71,11 +72,13 @@ export function change(view, events, a, b, draw) {
     for (const el of st.children) if (el.tagName === 'g' && !el.classList.contains('token')) el.animate([{ opacity: 0 }, { offset: .75, opacity: 0 }, { opacity: 1 }], 620);
   }
   for (const c of ['red', 'blue']) coins(view, events.filter((e) => e.kind === 'region' && e.color === c), L, c, b);
-  for (const { e, from } of lost) if (from) blasted(view, e, from, b, stack);
+  for (const { e, from } of lost) if (from) blasted(view, e, from, b, stack, spells.some((x) => x.e === e) ? STRIKE - HIT : 0);
+  let late = 0;
+  for (const { e, node } of spells) { spell(view, node, e.kind, e.color, e.kind === 'pick' ? lost.find((x) => x.e === e)?.from : null); if (e.kind === 'revive' && e.color !== me) { risen(view, e); late = STRIKE + 420; } }
   if (view.shownHand && hand && view.shownHand.color === hand.color) dealt(view, hand, events);
   const foe = me === 'red' ? 'blue' : 'red', more = b.players[foe].rack.length - a.players[foe].rack.length;
-  for (let i = 0; i < Math.min(more, 4); i++) sfx('deal', { wait: 40 + i * 110, soft: .6 });
-  if (more > 0) [...view.root.querySelectorAll('.op-rack .card-back')].slice(-more).forEach((el, i) => el.animate([{ transform: 'translate(14px, -30px) rotate(12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: i * 110, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'backwards' }));
+  for (let i = 0; i < Math.min(more, 4); i++) sfx('deal', { wait: late + 40 + i * 110, soft: .6 });
+  if (more > 0) [...view.root.querySelectorAll('.op-rack .card-back')].slice(-more).forEach((el, i) => el.animate([{ transform: 'translate(14px, -30px) rotate(12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: late + i * 110, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'backwards' }));
 }
 
 // A smashed base: the piece of ground it stands on is knocked down and springs back, dust rolls out from under it and chips fly.
@@ -209,14 +212,14 @@ function cardAt(view, id, s) {
 
 // A card blasted out of a hand: the robot charges its blaster, the bolt knocks the card out, it shows who it is, and
 // tumbles onto the discards.
-const OUT = 1650; // ms from the shot to the discards
+const HIT = 260, OUT = 1650; // ms from the shot to the discards
 export const BLAST = OUT + 400; // and all of it
-function blasted(view, e, from, s, stack) {
-  const mine = ownerOf(e.id) === view.viewer, layer = view.$('.fx-layer'), o = layer.getBoundingClientRect(), W = 84, H = 112, HIT = 260, X = from.x - o.x, Y = from.y - o.y;
+function blasted(view, e, from, s, stack, lead = 0) { // lead: ms until something else shoots it (a tower's bolt)
+  const mine = ownerOf(e.id) === view.viewer, layer = view.$('.fx-layer'), o = layer.getBoundingClientRect(), W = 84, H = 112, X = from.x - o.x, Y = from.y - o.y;
   const slot = view.$(`.dcol.${mine ? 'mine' : 'theirs'} .dcard[data-k="${e.id}"]`), end = (slot || view.$(`.dcol.${mine ? 'mine' : 'theirs'}`)).getBoundingClientRect(), tx = end.x + end.width / 2 - o.x, ty = end.y + end.height / 2 - o.y;
   // the toy that did it, if one did
   const i = s.log.findLastIndex((x) => x.kind === e.kind && x.id === e.id && x.turn === e.turn), did = s.log.slice(0, Math.max(0, i)).findLast((x) => x.kind === 'place' && x.color === e.color && x.turn === e.turn);
-  const toy = e.kind === 'steal' && did && topOf(s, did.node) === did.id && stack(did.node)?.querySelector('.token'), gun = toy && fireToy(toy, typeOf(did.id), !mine), wait = gun ? gun.ms : 0;
+  const toy = e.kind === 'steal' && did && topOf(s, did.node) === did.id && stack(did.node)?.querySelector('.token'), gun = toy && fireToy(toy, typeOf(did.id), !mine), wait = gun ? gun.ms : lead;
   const sx = Math.min(o.width - W / 2 - 14, Math.max(W / 2 + 14, mine ? X : o.width - W / 2 - 62)), sy = mine ? Y - 150 : Y + 150; // where the card is shown
   const add = (cls, x, y, w, h, html = '') => { const el = document.createElement('div'); el.className = `${cls} by-${e.color}`; el.style.cssText = `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px`; el.innerHTML = html; layer.append(el); return el; };
   const at = (x, y, k, r) => `translate(${x - sx}px, ${y - sy}px) rotate(${r}deg) scale(${k})`, k0 = from.w / W, t = { duration: OUT, delay: wait, fill: 'both' };
@@ -262,6 +265,42 @@ function blasted(view, e, from, s, stack) {
     const a = (n / 9) * 360 + 17 * (n % 3), d = 46 + 13 * (n % 3), p = add('blast-bit', X, Y, 13, 5);
     gone(p.animate([{ transform: `rotate(${a}deg) translateX(8px)`, opacity: 0 }, { offset: .08, opacity: 1, easing: 'cubic-bezier(.1, .6, .4, 1)' }, { transform: `rotate(${a}deg) translateX(${d}px) scale(.3)`, opacity: 0 }], { duration: 420 + 40 * (n % 3), delay: wait + HIT, fill: 'both' }), p);
   }
+}
+
+// The tower a random ability came from: the towers of a turn act in the order they were landed on.
+function towerOf(view, s, e) {
+  const i = s.log.findLastIndex((x) => x.kind === e.kind && x.color === e.color && x.turn === e.turn && x.id === e.id), past = s.log.slice(0, Math.max(0, i)).filter((x) => x.turn === e.turn), got = past.filter((x) => x.kind === 'mystery');
+  return got.at(-1)?.ability === e.kind ? past.filter((x) => x.kind === 'place' && view.m.nodes[x.node]?.special === 'mystery')[got.length - 1]?.node : null;
+}
+
+// Its bolt: at a card or the whole hand of the other player, or at your own discards. Gives the ms until it strikes.
+export function spell(view, node, ability, color, card = null, wait = 0) {
+  if (calm()) return 0;
+  const o = view.$('.fx-layer').getBoundingClientRect(), mid = (els) => { const r = [...els].map((e) => e.getBoundingClientRect()); if (!r.length) return null; const a = Math.min(...r.map((q) => q.left)), b = Math.max(...r.map((q) => q.right)), c = Math.min(...r.map((q) => q.top)), d = Math.max(...r.map((q) => q.bottom)); return [(a + b) / 2 - o.x, (c + d) / 2 - o.y]; };
+  const st = view.$(`.bl-dyn .stack[data-node="${node}"]`), toy = st?.querySelector('.token'), ring = topRing(st), foot = ring?.getBoundingClientRect(); if (!toy || !foot) return 0;
+  const from = [foot.x + foot.width / 2 - o.x, foot.y + foot.height / 2 - foot.width * .55 - o.y]; // from the middle of the toy that stands there
+  const own = color === view.viewer, back = ability === 'revive', col = view.$(`.dcol.${own ? 'mine' : 'theirs'}`), rack = own ? '.op-rack .card-back' : '.hand .card:not(.under)';
+  const to = card ? [card.x - o.x, card.y - o.y] : back ? (own && mid(col.children)) || pileSpot(view, own) : mid(view.root.querySelectorAll(rack)) || mid([view.$(own ? '.op-rack' : '.chest-box')]);
+  bolt(view.$('.fx-layer'), from, to, back ? CYAN : RED, wait);
+  toy.animate([{ transform: 'none', easing: 'ease-out' }, { offset: .3, transform: `translate(${Math.sign(from[0] - to[0]) * 3}px, ${Math.sign(from[1] - to[1]) * 6}px)`, easing: soft }, { transform: 'none' }], { duration: 380, delay: wait + STRIKE - 290 });
+  const at = wait + STRIKE; if (card) return at; // (blasted tells the rest)
+  sfx('hit', { wait: at - 10, soft: back ? .5 : .9 }); if (!own && !back) buzz(45, at);
+  const push = Math.sign(to[1] - from[1]) || 1;
+  if (back) for (const [i, c] of [...col.children].entries()) c.animate([{ filter: 'none', translate: '0 0' }, { offset: .2, filter: 'brightness(2) saturate(.7)', translate: `${own ? -3 : 3}px 4px` }, { offset: .55, translate: '1px -2px' }, { filter: 'none', translate: '0 0' }], { duration: 460, delay: at + i * 30 });
+  else view.root.querySelectorAll(own ? '.op-rack .card-back' : '.hand .card').forEach((c, i, all) => { const off = i - (all.length - 1) / 2; c.animate([{ transform: 'none', easing: 'cubic-bezier(.1, .7, .3, 1)' }, { offset: .16, transform: `translate(${off * 2.5}px, ${push * (own ? 5 : 9)}px) rotate(${off * 4}deg)`, easing: soft }, { offset: .45, transform: `translate(${-off}px, ${-push * 2}px) rotate(${-off * 1.6}deg)`, easing: soft }, { transform: 'none' }], { duration: 620, delay: at + Math.abs(off) * 28, composite: 'add' }); });
+  return at;
+}
+// Where the first of the discards lies beside the board (or would: the Quidditch pitch shows none).
+function pileSpot(view, own) {
+  const o = view.$('.fx-layer').getBoundingClientRect(), r = view.$(`.dcol.${own ? 'mine' : 'theirs'}`).getBoundingClientRect();
+  return [r.x + r.width / 2 - o.x, (own ? r.bottom - 24 : r.top + 24) - o.y];
+}
+// A Troop your opponent brings back: it lies among their discards until the bolt strikes it, and goes up into their hand.
+function risen(view, e) {
+  const layer = view.$('.fx-layer'), o = layer.getBoundingClientRect(), [x, y] = pileSpot(view, false), rack = view.$('.op-rack').getBoundingClientRect(), tx = rack.x + rack.width / 2 - o.x - x, ty = rack.y + rack.height / 2 - o.y - y;
+  const el = document.createElement('div'); el.className = 'blast-card'; el.style.cssText = `left:${x - 18}px;top:${y - 24}px;width:36px;height:48px`; el.innerHTML = `<div class="dcard ${ownerOf(e.id)}" style="--v:${wear(e.id)}">${flatCardImg(e.id)}</div>`; layer.prepend(el);
+  const all = STRIKE + 470, at = (ms) => ms / all;
+  gone(el.animate([{ opacity: 0, transform: 'none' }, { offset: at(140), opacity: 1, transform: 'none' }, { offset: at(STRIKE), transform: 'none', filter: 'none' }, { offset: at(STRIKE + 70), transform: 'translateY(4px) scale(1.12) rotate(6deg)', filter: 'brightness(2) saturate(.7)', easing: soft }, { offset: at(STRIKE + 190), transform: 'translateY(-2px) scale(1.25)', filter: 'none', opacity: 1, easing: 'cubic-bezier(.5, 0, .7, 1)' }, { transform: `translate(${tx}px, ${ty}px) scale(.55)`, filter: 'none', opacity: 0 }], { duration: all, fill: 'both' }), el);
 }
 
 // The hit goes through the rest of the hand as a wave: each card is knocked away from it with a flash, the nearest first and

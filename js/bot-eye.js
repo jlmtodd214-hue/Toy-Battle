@@ -22,7 +22,7 @@ export function facts(x, out = new Float32Array(SIZE)) {
   out[58] = ga / 4; out[59] = gb / 4; out[60] = ra / 4; out[61] = rb / 4; out[62] = na & M.hq[o] ? 1 : 0; out[63] = nb & M.hq[c] ? 1 : 0;
   out[64] = pop(A) / 6; out[65] = pop(B) / 6; out[66] = x.rn(c) < 2 ? 1 : 0; out[67] = x.rn(o) < 2 ? 1 : 0;
   out[68] = x.jam >> c & 1; out[69] = x.jam >> o & 1;
-  out[70 + x.pk] = 1; out[81 + (MAPNO[M.id] ?? 0)] = 1;
+  out[70 + (x.pk < 11 ? x.pk : 0)] = 1; out[81 + (MAPNO[M.id] ?? 0)] = 1;
   return out;
 }
 let NET = null; const buf = new Float32Array(SIZE); let hid = null;

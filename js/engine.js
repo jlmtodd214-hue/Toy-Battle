@@ -280,7 +280,7 @@ function startBaseEffect(s, e) {
   log(s, { kind: 'mystery', color: c, ability });
   if (ability === 'revive') s.pending = { kind: 'revive', src: 'mystery', ability, node: e.node, targets: mine };
   else if (ability === 'pick') s.pending = { kind: 'pick', src: 'mystery', ability, node: e.node, cards: [...opp.rack] };
-  else { opp.jam = true; log(s, { kind: 'jam', color: c }); }
+  else s.pending = { kind: 'jam', src: 'mystery', ability, node: e.node, mandatory: true }; // (nothing to choose, only to be cast)
 }
 
 // A character with an ability on a special base: its player says which of the two goes first. When only the base can do
@@ -429,6 +429,7 @@ export function apply(state, action) {
         log(s, { kind: 'pick', color: c, id });
         break;
       }
+      case 'jam': s.players[other(c)].jam = true; log(s, { kind: 'jam', color: c }); break;
       case 'snipe': {
         const opp = s.players[other(c)];
         const id = opp.rack[action.index];

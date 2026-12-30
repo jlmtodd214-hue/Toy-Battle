@@ -5,7 +5,7 @@ import { MAPS } from './maps.js';
 
 export const DRAW = 0, SKIP = 1, USE = 2, TROOP1ST = 3, BASE1ST = 4, PLACE = 100, NODE = 500, REVIVE = 600, PICK = 620, SNIPE = 640, PUSH = 1000;
 const RACK = 8, FIRES = 0b1101110; // strengths with an ability when placed: 1 2 3 5 6
-const KINDS = ['', 'draw', 'extra', 'smash', 'steal', 'retreat', 'push', 'revive', 'pick', 'snipe', 'order'];
+const KINDS = ['', 'draw', 'extra', 'smash', 'steal', 'retreat', 'push', 'revive', 'pick', 'snipe', 'order', 'jam']; // (jam: only in a real position, waiting to be cast; in practice games it is cast at once)
 export const K = Object.fromEntries(KINDS.map((k, i) => [k, i]));
 
 const compiled = {};
@@ -72,6 +72,7 @@ export class Sim {
       case K.push: for (let b = this.foesBy(this.pn); b; b &= b - 1) { const i = low(b); for (let d = this.M.adj[i] & ~this.M.hqs; d; d &= d - 1) out.push(PUSH + i * 32 + low(d)); } break;
       case K.revive: for (let t = 0; t < 8; t++) if (this.dis[c * 8 + t]) out.push(REVIVE + t); break;
       case K.pick: for (let t = 0; t < 8; t++) if (this.rack[(1 - c) * 8 + t]) out.push(PICK + t); break;
+      case K.jam: out.push(USE); return out;
       case K.order: out.push(TROOP1ST, BASE1ST); return out;
       case K.snipe: out.push(SNIPE); return out; // must be used; which hidden card it pins is luck
     }
@@ -169,7 +170,7 @@ export class Sim {
     else if (a === TROOP1ST) this.tq[0] = { ...this.tq[0], asked: true };
     else if (a === BASE1ST) this.baseFirst(this.bq.findIndex((b) => b.l === this.tq[0].l));
     else if (a === USE) {
-      if (pk === K.draw) this.drawInto(c, this.pc); else { const t = this.anyCard(o); this.lose(o, t); this.dis[o * 8 + t]++; }
+      if (pk === K.draw) this.drawInto(c, this.pc); else if (pk === K.jam) this.jam |= 1 << o; else { const t = this.anyCard(o); this.lose(o, t); this.dis[o * 8 + t]++; }
     } else if (a >= PUSH) {
       const i = (a - PUSH) >> 5, d = (a - PUSH) & 31, l = this.st[i]; this.st[i] = l.u; this.setTop(i); this.st[d] = { c: l.c, u: this.st[d] }; this.setTop(d); this.score();
     } else if (a === SNIPE) { this.lock[o * 8 + this.anyCard(o, true)]++; if (o) this.ln1++; else this.ln0++; }

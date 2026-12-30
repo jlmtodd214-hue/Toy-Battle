@@ -237,6 +237,8 @@ test('stadium mystery towers: revive, pick, jinx', () => {
   assert.ok(!s.players.blue.rack.includes('b6a')); assert.ok(s.discard.includes('b6a'));
 
   s = roll('jam');
+  assert.equal(s.pending.kind, 'jam'); assert.ok(!s.players.blue.jam, 'not until it is cast'); assert.throws(() => E.apply(s, { type: 'choose', skip: true }));
+  s = E.apply(s, { type: 'choose', use: true });
   assert.equal(s.players.blue.jam, true); assert.equal(s.current, 'blue');
   s.stacks.j = ['b7c']; s.stacks.a = ['b7d']; // give blue a connected spot
   s = E.apply(s, { type: 'place', id: 'b6a', node: 'c' });
@@ -400,7 +402,7 @@ test('the last turn can be undone and played again, on every map and through a l
       if (!pd) { before = s; if (E.canDraw(s, c)) acts.push({ type: 'draw' }); for (const id of E.placeableRack(s, c)) for (const node of E.legalNodesForType(s, c, E.typeOf(id))) acts.push({ type: 'place', id, node }, { type: 'place', id, node }); }
       else {
         if (pd.kind === 'order') acts.push({ first: 'troop' }, { first: 'base' });
-        if (pd.kind === 'draw' || pd.kind === 'steal') acts.push({ use: true });
+        if (['draw', 'steal', 'jam'].includes(pd.kind)) acts.push({ use: true });
         if (pd.kind === 'extra') for (const id of E.placeableRack(s, c)) for (const node of E.legalNodesForType(s, c, E.typeOf(id))) acts.push({ id, node });
         if (pd.kind === 'smash' || pd.kind === 'retreat') for (const node of pd.targets) acts.push({ node });
         if (pd.kind === 'push') for (const node of pd.targets) for (const dest of E.pushDestinations(s, node)) acts.push({ node, dest });

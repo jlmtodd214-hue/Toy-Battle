@@ -5,7 +5,7 @@ import { MAPS, SPECIALS, specialName } from './maps.js';
 import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, W as IMG_W, H as IMG_H } from './board.js';
 import { playShow } from './show.js';
 import { lastTurn } from './replay.js';
-import { between, change, calm, throwCard, throwFoe } from './moves.js';
+import { between, change, calm, throwCard, throwFoe, spell } from './moves.js';
 import { setArmies, wearArmies, dressed, dressAll, tone } from './army.js';
 import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
 import { patch } from './morph.js';
@@ -18,6 +18,13 @@ const ICON_MENU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H20M
 const ICON_HINT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5a7.500 7.500 0 0 0-4.500 13.500c.8.7 1.200 1.500 1.300 2.500h6.400c.1-1 .5-1.800 1.300-2.500A7.500 7.500 0 0 0 12 1.500zM8.800 19h6.400v1.500a2 2 0 0 1-2 2h-2.400a2 2 0 0 1-2-2z" fill="currentColor"/></svg>';
 const ICON_REPLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 9.2A7.6 7.6 0 1 1 4.6 14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M3.2 3.6L4.4 10.6L11 8.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 // each ability in two or three words, for choosing which goes first
+// How big the name of a random ability can be on the jewel (its owner may have renamed it), in units of the chest.
+const spellSizes = new Map();
+function spellSize(name) {
+  const g = document.createElement('canvas').getContext('2d'), lines = name.split('\n'), ready = document.fonts?.check("100px 'Lilita One'") ?? true; g.font = "100px 'Lilita One', sans-serif";
+  if (!spellSizes.has(name + ready)) spellSizes.set(name + ready, Math.min(58, 150 / lines.length, 21000 / Math.max(...lines.map((l) => g.measureText(l).width))).toFixed(1));
+  return spellSizes.get(name + ready);
+}
 const DOES = { 1: 'Draw 2', 2: 'Place 1 more', 3: 'Smash 1', 5: 'Blast 1', 6: 'Draw 1', retreat: 'Bring 1 back', draw: 'Draw 1', push: 'Push 1 away', revive: 'Revive 1', snipe: 'Pin a card', mystery: 'Random ability' };
 const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
 import { sfx, buzz } from './sfx.js';
@@ -374,8 +381,8 @@ export class GameView {
     // discarded troops shown face-up and faded beside the board: yours bottom-left, theirs top-right
     const showCols = !m.id.startsWith('stadium');
     for (const [sel, c] of [['.dcol.mine', me], ['.dcol.theirs', op]]) {
-      const ids = showCols ? s.discard.filter((id) => E.ownerOf(id) === c) : [];
-      const col = this.$(sel);
+      const ids = showCols || (s.pending?.ability === 'revive' && s.current === c) ? s.discard.filter((id) => E.ownerOf(id) === c) : [];
+      const col = this.$(sel); col.classList.toggle('brief', !showCols);
       patch(col, ids.map((id, i) => `<div class="dcard ${c}" data-k="${id}" style="z-index:${ids.length - i};--v:${wear(id)}">${flatCardImg(id)}</div>`).join(''));
     }
 
@@ -479,7 +486,7 @@ export class GameView {
     // overlap once that runs out (a card is 48px tall plus a 9px tab)
     const space = this.$('.board-wrap').clientHeight - 16;
     for (const col of this.root.querySelectorAll('.dcol')) {
-      const n = col.childElementCount; const room = space - (col.classList.contains('theirs') ? 10 : 0); // theirs starts lower, clear of the top rim
+      const n = col.childElementCount, theirs = col.classList.contains('theirs'), room = col.classList.contains('brief') ? (theirs ? 76 : 128) : space - (theirs ? 10 : 0); // theirs starts lower, clear of the top rim; on the Quidditch pitch both keep clear of the towers
       col.style.setProperty('--dgap', `${n > 1 ? Math.min(4, (room - n * 57) / (n - 1)) : 4}px`);
     }
     const holder = this.$('.board-holder');
@@ -565,7 +572,7 @@ export class GameView {
       const pic = typeof pd.src === 'number' ? face(pd.src, this.viewer) : icon(pd.src);
       const toy = typeof pd.src === 'number' && !pd.ability;
       // the toy in the picture needs no name; a base or a random ability does, and then the text is one short line
-      const jewel = (color, act, label, title, text, short = text) => { lid = { pic: typeof pd.src === 'number' ? bare(pd.src) : pic, tag: toy ? '' : src, title, text: toy ? text : short, color, act, label, skip: !pd.mandatory }; };
+      const jewel = (color, act, label, title, text, short = text, long = text) => { if (pd.ability) lid = { pic, spell: abilityName(pd.ability), title, text: long, color: pd.ability === 'revive' ? 'c' : 'r', act, skip: !pd.mandatory }; else lid = { pic: typeof pd.src === 'number' ? bare(pd.src) : pic, tag: toy ? '' : src, title, text: toy ? text : short, color, act, label, skip: !pd.mandatory }; };
       const ask = (title, text, btns = '', skip = true) => panel('effect', pic, toy ? '' : src, title, text, btns + (skip && !pd.mandatory ? btn('skip', 'Skip', 'quiet') : ''));
       switch (pd.kind) {
         case 'order': { // two halves: tap the ability that goes first
@@ -579,8 +586,9 @@ export class GameView {
         case 'retreat': html = ask('Bring a Troop back', 'Tap one of your other Troops to return it to your rack.'); break;
         case 'push': html = this.pushFrom ? ask('Push it where?', 'Tap a glowing base.', btn('push-back', 'Back', 'quiet'))
           : ask('Push an enemy Troop', 'Tap one right next to your Troop.'); break;
-        case 'revive': jewel('g', 'revive', 'Revive', 'Revive a Troop?', 'Brings one of yours back from the discard.', 'From your discard pile.'); break;
-        case 'pick': jewel('r', 'pick', 'Discard', 'Discard a Troop?', "Choose 1 from your opponent's hand.", 'Pick 1 from their hand.'); break;
+        case 'revive': jewel('g', 'revive', 'Revive', 'Revive a Troop?', 'Brings one of yours back from the discard.', 'From your discard pile.', 'Bring one back from your discards.'); break;
+        case 'pick': jewel('r', 'pick', 'Discard', 'Discard a Troop?', "Choose 1 from your opponent's hand.", 'Pick 1 from their hand.', 'See their hand and choose one.'); break;
+        case 'jam': jewel('r', 'use', '', 'Block an ability?', '', '', "Your opponent's next Troop ability won't work."); break;
         case 'snipe': html = ask('Pin down a card', "Tap a card on your opponent's rack (top). They can't place it next turn.", '', false); break;
       }
     } else if (this.sel && this.myTurn) {
@@ -592,9 +600,9 @@ export class GameView {
       const put = (sel, k, v) => { const e = this.$(sel); if (e[k] !== v) e[k] = v; }, src = (sel, v) => { const e = this.$(sel); if (e.getAttribute('src') !== v) e.setAttribute('src', v); };
       const deploy = lid.act === 'confirm', c = lid.color || 'g';
       patch(this.$('.mount-pic'), lid.pic); put('.mount-txt small', 'textContent', lid.tag || ''); put('.mount-txt h4', 'textContent', lid.title); put('.mount-txt p', 'textContent', lid.text);
-      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : lid.cancel ? 'assets/ui/draw-plate.webp' : `assets/ui/ask-${c}.webp`); src('.mount-gem img', c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
-      put('.mount-gem b', 'textContent', lid.label); this.$('.mount-gem').dataset.act = lid.act;
-      this.$('.mount').className = `mount ${c}${lid.cancel ? ' deploy' : ''}${lid.skip ? ' skips' : ''}${lid.label.length > 6 ? ' long' : ''}${lid.tag ? ' tagged' : ''}`;
+      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : lid.cancel ? 'assets/ui/draw-plate.webp' : `assets/ui/ask-${c}${lid.spell && !lid.skip ? 2 : ''}.webp`); src('.mount-gem img', c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
+      const said = lid.spell ? lid.spell.replace(/ /g, '\n') : lid.label, b = this.$('.mount-gem b'); put('.mount-gem b', 'textContent', said); b.style.fontSize = lid.spell ? `calc(${spellSize(said)} * var(--u))` : ''; this.$('.mount-gem').dataset.act = lid.act;
+      this.$('.mount').className = `mount ${c}${lid.cancel ? ' deploy' : ''}${lid.skip ? ' skips' : ''}${lid.spell ? ' spelt' : lid.label.length > 6 ? ' long' : ''}${lid.tag ? ' tagged' : ''}`;
     }
     this.$('.chest').classList.toggle('picking', !!html && !!this.sel);
     this.$('.chest').classList.toggle('mounted', up); this.$('.mount').setAttribute('aria-hidden', !up);
@@ -683,9 +691,9 @@ export class GameView {
     this.sel = null; this.ghost = null; this.asks = false; this.pushFrom = null; this.recap = null; this.recent = new Set();
     const newRegions = next.log.slice(prev.log.length).filter((e) => e.kind === 'region' && e.color === this.viewer);
     if (newRegions.length) { if (calm()) this.toast(`+${newRegions.reduce((a, e) => a + e.medals, 0)} medals!`, 'gold'); } // otherwise the coins tell it (js/moves.js)
-    const lines = next.log.slice(prev.log.length).filter((e) => ['smash', 'steal', 'push', 'revive', 'retreat', 'mystery', 'pick', 'jam', 'jammed'].includes(e.kind));
+    const lines = next.log.slice(prev.log.length).filter((e) => ['smash', 'steal', 'push', 'revive', 'retreat', 'pick', 'jam', 'jammed'].includes(e.kind)); // (what a tower gave you is on the jewel)
     for (const e of lines) if (e.kind !== 'steal' || calm()) this.toast(describeEvent(e, this.viewer, this.o.names));
-    this.setState(next);
+    this.setState(next); this.cast = null;
     if (prev.pending?.src === 'draw' && !action.skip) this.beam(prev.pending.node);
     const turnOver = next.phase === 'over' || next.current !== prev.current;
     const finish = () => {
@@ -694,15 +702,6 @@ export class GameView {
       this.o.onCommit?.(next, this);
     };
     if (!turnOver) return;
-    // A tower jinx ends the turn at once, so make sure the player sees what they got before moving on.
-    const jam = lines.find((e) => e.kind === 'jam' && e.color === prev.current);
-    if (jam && next.phase !== 'over') {
-      this.afterJam = finish;
-      const told = () => { if (this.afterJam) this.$('.sheet-layer').innerHTML = `<div class="sheet-bg"></div><div class="sheet carved"><h3>You got ${esc(abilityName('jam'))}!</h3>
-        <p>Your opponent's next character ability won't work.</p><button class="btn go big" data-act="jam-ok">OK</button></div>`; };
-      setTimeout(told, this.coinsDone - performance.now()); // any coins won land first
-      return;
-    }
     finish();
   }
 
@@ -911,6 +910,14 @@ export class GameView {
     this.asks = !this.asks || !!this.sel; this.sel = null; this.ghost = null; this.recap = null; sfx('pick'); this.render();
   }
 
+  // A random ability is shot from its tower first, and what it does comes after (once: a closed sheet opens again without).
+  shoot(then) {
+    const pd = this.s.pending; if (pd?.src !== 'mystery' || this.cast || calm()) return then();
+    const ms = spell(this, pd.node, pd.kind, this.viewer, null, 230); if (!ms) return then();
+    this.cast = true; this.flying = true; this.render(); const s = this.s;
+    setTimeout(() => { this.flying = false; if (this.s === s && this.root.isConnected) { this.render(); then(); } }, ms + (pd.kind === 'jam' ? 480 : 400));
+  }
+
   // The jewel springs back with a flash, and the lid waits for it before it goes down.
   press() {
     sfx('tap', { rate: 0.82 }); buzz(14);
@@ -938,7 +945,7 @@ export class GameView {
       case 'confirm': return this.confirmGhost();
       case 'cancel': this.ghost = null; this.asks = false; return this.render();
       case 'skip': return this.act({ type: 'choose', skip: true });
-      case 'use': return this.act({ type: 'choose', use: true });
+      case 'use': return this.shoot(() => this.act({ type: 'choose', use: true }));
       case 'first': { // tapping a half that needs nothing more to be chosen uses it at once
         const { first } = el.dataset; sfx('tap'); this.act({ type: 'choose', first });
         const now = this.s.pending, src = first === 'troop' ? 'number' : 'string';
@@ -949,7 +956,6 @@ export class GameView {
       case 'dismiss-recap': this.recap = null; this.recent = new Set(); return this.render();
       case 'do-draw': this.asks = false; return this.act({ type: 'draw' });
       case 'close-sheet': return this.closeSheet();
-      case 'jam-ok': { this.$('.sheet-layer').innerHTML = ''; const f = this.afterJam; this.afterJam = null; return f?.(); }
       case 'ready': this.passScreen = false; this.showRecapFor(this.s); return this.render();
       case 'react': return this.reacts();
       case 'see-board': this.dismissedOver = true; return this.render();
@@ -961,16 +967,14 @@ export class GameView {
       case 'coach-back': case 'coach-on': sfx('tap'); return this.onSay?.(act);
       case 'review': sfx('tap'); return this.o.onReview?.();
       case 'rematch': return this.o.onRematch?.();
-      case 'revive': {
+      case 'revive': return this.shoot(() => {
         const ids = this.s.pending.targets;
         this.sheet(`<h3>Revive a Troop</h3><p>Tap the one you want back.</p><div class="stack-list pick">${ids.map((id) => `<div data-act="revive-pick" data-id="${id}">${cardHTML(id)}</div>`).join('')}</div>`);
-        return;
-      }
-      case 'pick': {
+      });
+      case 'pick': return this.shoot(() => {
         const cards = this.s.players[E.other(this.viewer)].rack;
         this.sheet(`<h3>${esc(abilityName('pick'))}</h3><p>Tap 1 of your opponent's Troops to discard it.</p><div class="stack-list pick">${cards.map((id, i) => `<div data-act="pick-card" data-index="${i}">${cardHTML(id)}</div>`).join('')}</div>`);
-        return;
-      }
+      });
       case 'pick-card': {
         this.$('.sheet-layer').innerHTML = '';
         return this.act({ type: 'choose', index: +el.dataset.index });

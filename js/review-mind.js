@@ -8,6 +8,7 @@ import { mapInfo, DRAW, SKIP, USE, TROOP1ST, BASE1ST, PLACE, NODE, REVIVE, PICK,
 export function turnsOf(start, acts) {
   const turns = []; let s = start;
   for (const action of acts) {
+    if (s.pending?.kind === 'jam' && !action.use) s = E.apply(s, { type: 'choose', use: true }); // (a game from when it was cast by itself)
     const after = E.apply(s, action); let n = after.log.length - s.log.length;
     if (n <= 0) { const last = s.log.at(-1); n = after.log.length - 1 - after.log.findLastIndex((e) => JSON.stringify(e) === JSON.stringify(last)); } // (an old game's log is cut short)
     if (turns.at(-1)?.turn !== s.turn) turns.push({ turn: s.turn, color: s.current, before: s, steps: [] });
