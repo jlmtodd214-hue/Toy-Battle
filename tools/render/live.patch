@@ -11,7 +11,7 @@ index 1963dc7..16a74c6 100644
  @media (max-width: 400px) { .hm-sent { gap: 6px; padding-left: 9px; max-width: calc(100% - 214px); font-size: 14.5px; } .hm-sent em { font-size: 13px; } .hm-sent button { padding: 0 6px; font-size: 13px; } } @media (max-width: 350px) { .hm-sent span { display: none; } .hm-sent { padding-left: 7px; } }
  .home.came { animation: came .45s cubic-bezier(.2, .8, .3, 1) both; } .came .hm-sent { animation: sentIn .5s .45s cubic-bezier(.3, 1.4, .5, 1) both; }
 diff --git a/js/app.js b/js/app.js
-index c9ac66f..8790455 100644
+index c9ac66f..8e1e1ca 100644
 --- a/js/app.js
 +++ b/js/app.js
 @@ -17,6 +17,7 @@ import * as Carry from './carry.js';
@@ -60,7 +60,7 @@ index c9ac66f..8790455 100644
    // should a swipe ever come to rest beside a map's middle, it glides the rest of the way
    let held = false, rest = 0;
    const centre = () => { clearTimeout(rest); if (!held) rest = setTimeout(() => { if (strip.isConnected && !held && Math.abs(strip.scrollLeft - at * step()) > 1.5) go(at); }, 160); };
-@@ -617,6 +622,87 @@ function msgHome() {
+@@ -617,6 +622,89 @@ function msgHome() {
    });
  }
  
@@ -106,7 +106,7 @@ index c9ac66f..8790455 100644
 +const hideSend = () => { if (view.root.querySelector('.sheet-layer.sending')) view.closeSheet(); };
 +function showNote() { const el = app.querySelector('.hm-sent'), html = sentHTML(); if (!el || !html) return; const t = document.createElement('template'); t.innerHTML = html; const to = t.content.firstChild; el.className = to.className; if (el.innerHTML !== to.innerHTML) el.innerHTML = to.innerHTML; } // (in place: it does not come in again)
 +function liveHere(l, yes) {
-+  const { g } = l; l.here = yes; clearTimeout(l.timer);
++  const { g } = l; if (l.here && !yes) l.left = Date.now(); l.here = yes; clearTimeout(l.timer);
 +  if (!(view && playing === g.id)) return showNote();
 +  view.render();
 +  if (!yes) return waitFor(l, 10000);
@@ -126,17 +126,19 @@ index c9ac66f..8790455 100644
 +}
 +// Another game on the same line: the friend is asked on their screen, with no new link.
 +async function liveRematch(old, mapId) {
-+  const l = live, together = l?.id === old.id && l.here; if (!together) return createMsgGame(mapId, old.names[old.myColor]);
++  const l = live?.id === old.id ? live : null, together = l && !l.refused && (l.here || Date.now() - l.left < 5000); // (just left: perhaps for a rematch of their own)
++  if (l?.asked && !l.refused) return joinNext(old, l.asked);
++  if (!together) return createMsgGame(mapId, old.names[old.myColor]);
 +  const g = createMsgGame(mapId, old.names[old.myColor], old.names[E.other(old.myColor)], old.av?.[E.other(old.myColor)], old.colours?.[E.other(old.myColor)]);
 +  live.straight = reached(g); live.met = true; waitFor(live, 20000); toast(`Asking ${friend(old)} for a rematch…`);
 +  const theirs = await Live.rematch(old.id, await Msg.codeFor(g)); if (theirs && playing === g.id) { Msg.remove(g.id); joinNext(old, theirs); } // (both asked at once: the first one counts)
 +}
 +function liveNext(l, code) {
-+  const { g } = l; if (!(view && playing === g.id) || g.state.phase !== 'over') return;
++  const { g } = l, about = () => live === l && (l.keep || (view && playing === g.id)); if (!about() || g.state.phase !== 'over') return; // (keep: they are choosing a map for a rematch themselves)
 +  Msg.decodeLink(code).then(async (env) => {
 +    if (Msg.get(env.id)) return; // (answered before)
-+    await view?.winDone; if (live !== l || playing !== g.id) return;
-+    if (await ask({ title: 'Rematch?', text: `${friend(g)} wants to play again on ${MAPS[env.s.mapId].name}.`, yes: 'Play', no: 'Not now' }) && live === l) { hideSend(); joinNext(g, code); }
++    l.asked = code; await view?.winDone; if (!about()) return;
++    if (await ask({ title: 'Rematch?', text: `${friend(g)} wants to play again on ${MAPS[env.s.mapId].name}.`, yes: 'Play', no: 'Not now' })) { if (live === l) joinNext(g, code); } else l.refused = true;
 +  }).catch(() => {});
 +}
 +async function joinNext(old, code) {
@@ -148,7 +150,7 @@ index c9ac66f..8790455 100644
  function newMsgGame(mapId, back = 'msg') {
    const el = screen(`
      <header class="topbar">${backBtn(back)}<h2>${esc(MAPS[mapId].name)}</h2></header>
-@@ -634,48 +720,52 @@ function newMsgGame(mapId, back = 'msg') {
+@@ -634,48 +722,52 @@ function newMsgGame(mapId, back = 'msg') {
    el.addEventListener('click', setColour);
  }
  
@@ -215,7 +217,7 @@ index c9ac66f..8790455 100644
      : over ? 'Let your friend see how it ended.' : `Send it to ${esc(opp)} in Messages. They tap the link to play their turn.`;
    v.sheet(`<h3>${title}</h3><p>${desc}</p>
      <button class="btn go big" data-act="msg-send">${icon('chat')}Send in Messages</button>
-@@ -709,6 +799,16 @@ function cutLink() {
+@@ -709,6 +801,16 @@ function cutLink() {
      </div>`);
  }
  
@@ -232,7 +234,7 @@ index c9ac66f..8790455 100644
  async function openFromLink(code) {
    history.replaceState(null, '', './' + location.search);
    let env;
-@@ -717,11 +817,7 @@ async function openFromLink(code) {
+@@ -717,11 +819,7 @@ async function openFromLink(code) {
    if (local) {
      if (Msg.progress(s) < Msg.progress(local.state)) { toast("That's an older move. Opening the latest one."); return playMsg(local); }
      const celebrate = s.phase === 'over' && local.state.phase !== 'over', arrive = Msg.progress(s) > Msg.progress(local.state); // only the first time it is opened
@@ -245,7 +247,7 @@ index c9ac66f..8790455 100644
      const play = () => playMsg(local, { celebrate, arrive });
      if (!arrive || s.phase === 'over' || local.asked || Leaders.player()) return play();
      local.asked = true; Msg.save(local); // no player yet (from before there were any): make one now, asked once in each game
-@@ -731,7 +827,7 @@ async function openFromLink(code) {
+@@ -731,7 +829,7 @@ async function openFromLink(code) {
    const mover = s.phase === 'over' ? E.other(env.f) : s.current;
    const map = MAPS[s.mapId]; // the board is fetched while they read this, and then what its ending needs
    groundReady(map, mover === 'blue').then(() => { if (s.phase === 'over' && hasWin(map)) winReady(map); });
@@ -254,7 +256,7 @@ index c9ac66f..8790455 100644
    const theirs = env.c?.[env.f] || env.f, choose = needName && s.phase !== 'over'; callArmy(theirs);
    const el = screen(`
      <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[s.mapId].name)}</h2></header>
-@@ -1271,7 +1367,7 @@ app.addEventListener('click', (ev) => {
+@@ -1271,7 +1369,7 @@ app.addEventListener('click', (ev) => {
    if (to === 'home') home();
    else if (to === 'online') lobby();
    else if (to === 'msg') msgHome();
