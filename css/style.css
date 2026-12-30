@@ -1696,14 +1696,16 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .re-tray { position: absolute; inset: 0; z-index: 46; } .re-bg { position: absolute; inset: 0; animation: fade .18s; background: linear-gradient(#0000 45%, #0e0400a8); }
 .re-box { position: absolute; left: 10px; right: 10px; bottom: calc(max(var(--safe-b), 8px) + 2px); max-width: 480px; margin: 0 auto; padding: 14px 10px 8px; border-radius: 22px; background: linear-gradient(#ffffff1f, #fff0 30%), linear-gradient(#5b2a0c, #3a1604); box-shadow: 0 0 0 2.5px #e9b04a, 0 0 0 4px #2a0f02, inset 0 2px 2px #ffffff45, 0 10px 24px #000a; animation: re-up .26s cubic-bezier(.2, 1.2, .4, 1) both; transform-origin: 20% 0; }
 .re-tray.off { pointer-events: none; opacity: 0; transition: opacity .16s; }
-.re-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 9px; }
+.re-pages { display: flex; margin: -12px -10px 0; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-x; } .re-pages::-webkit-scrollbar { display: none; }
+.re-dots { display: flex; justify-content: center; margin-top: 5px; } .re-dots button { width: 30px; height: 24px; padding: 0; border: 0; background: radial-gradient(circle, #f0d3a466 4px, #0000 4.700px); cursor: pointer; } .re-dots .on { background: radial-gradient(circle, #ffcf52 5px, #0000 5.700px); }
+.re-grid { flex: 0 0 100%; box-sizing: border-box; padding: 12px 10px 5px; scroll-snap-align: start; scroll-snap-stop: always; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 9px; }
 .re-grid button { position: relative; min-width: 0; padding: 0 0 2px; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .re-grid :is(img, svg) { display: block; height: 66px; width: 100%; object-fit: contain; filter: drop-shadow(0 3px 3px #0008); pointer-events: none; }
 .re-grid b { position: relative; display: block; margin: -7px auto 0; padding: 5px 2px 6px; border-radius: 10px; background: #fff7e2; color: #4a2304; box-shadow: 0 0 0 1.5px #2a0f02, 0 3px 3px #0006; font: 400 clamp(12px, 3.500vw, 15px)/1 'Lilita One', sans-serif; white-space: nowrap; }
 .re-grid button:active { transform: scale(.93); }
 /* (one drawn from head to boots, for a toy whose card picture stops at the knees: a square with room around it) */
 .re-toy img.whole { object-fit: cover; object-position: 48% 55%; scale: 1.24; } .re-grid img.whole { scale: 1.26; translate: 0 -1px; }
-.re-mute { display: block; margin: 9px auto 0; padding: 5px 12px; border: 0; background: none; color: #f0d3a4; font: 700 13px/1.2 Nunito, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.re-mute { display: block; margin: 0 auto; padding: 5px 12px; border: 0; background: none; color: #f0d3a4; font: 700 13px/1.2 Nunito, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @keyframes re-up { from { transform: translateY(36px) scale(.94); opacity: 0; } }
 .re-toy { position: absolute; z-index: 45; display: flex; pointer-events: none; animation: re-in .34s cubic-bezier(.2, 1.5, .4, 1) both, re-out .24s 2.900s ease-in forwards; }
 .re-toy > div { flex: none; width: 78px; height: 83px; } .re-toy :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 4px #0009); transform-origin: 50% 96%; }
