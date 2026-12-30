@@ -1,0 +1,249 @@
+diff --git a/js/app.js b/js/app.js
+index 7b66053..002dd00 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -8,6 +8,7 @@ import * as Looks from './looks.js';
+ import { GameView } from './game.js';
+ import { botAction, together } from './bot.js';
+ import { openReview } from './review.js';
++import { record } from './record.js';
+ import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
+ import { makeCoach, FACE, STRENGTHS } from './coach.js';
+ import { BLAST, calm } from './moves.js';
+@@ -734,7 +735,7 @@ function liveNext(l, code) {
+ async function joinNext(old, code) {
+   const env = await Msg.decodeLink(code), myColor = E.other(env.f), theirs = env.c?.[env.f] || env.f, mine = old.colours?.[old.myColor];
+   const g = { id: env.id, myColor, names: { ...env.n, [myColor]: old.names[old.myColor] }, state: env.s, colours: { [env.f]: theirs, [myColor]: env.c?.[myColor] || (mine && mine !== theirs ? mine : colourFor([theirs])) } };
+-  Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); playMsg(g); if (live) live.met = true;
++  record(g, null, g.state); Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); playMsg(g); if (live) live.met = true;
+ }
+ 
+ function newMsgGame(mapId, back = 'msg') {
+@@ -759,7 +760,7 @@ function createMsgGame(mapId, name, known = null, pic = null, theirs = null) { /
+   const g = { id: Msg.newId(), myColor, colours: { [myColor]: mine }, names: { [myColor]: name, [E.other(myColor)]: known || 'Friend' }, tr: { [myColor]: Trophies.stamp() }, state: E.newGame({ mapId }) };
+   if (pic != null) g.av = { [E.other(myColor)]: pic };
+   if (theirs && theirs !== mine) g.colours[E.other(myColor)] = theirs;
+-  if (g.state.current !== myColor) g.made = reached(g);
++  if (g.state.current !== myColor) g.made = reached(g); record(g, null, g.state);
+   Msg.save(g);
+   playMsg(g, { invite: !known && g.state.current !== myColor });
+   return g;
+@@ -774,7 +775,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
+       // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
+       const before = [...g.state.players[g.myColor].rack];
+       const drawn = s.players[g.myColor].rack.filter((id) => { const i = before.indexOf(id); if (i >= 0) { before.splice(i, 1); return false; } return true; });
+-      g.state = s; g.made = reached(g); Msg.save(g); const sent = putLive(g);
++      record(g, g.state, s); g.state = s; g.made = reached(g); Msg.save(g); const sent = putLive(g);
+       const drewThisTurn = s.log.some((e) => e.kind === 'draw' && e.color === g.myColor && e.turn === s.turn - 1 && e.n > 0);
+       if (s.phase === 'over') { v.afterResult(() => { if (v === view) deliver(v, g, sent); }); return; }
+       const showDrawn = drewThisTurn && drawn.length;
+@@ -784,9 +785,13 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
+     },
+     onExit: leaveGame,
+     onMenu: (v) => gameMenu(v, {
+-      resign: () => { g.state = forfeit(v.s, g.myColor); g.made = reached(g); Msg.save(g); v.setState(g.state); deliver(v, g, putLive(g)); },
++      resign: () => { const end = forfeit(v.s, g.myColor); record(g, g.state, end); g.state = end; g.made = reached(g); Msg.save(g); v.setState(g.state); deliver(v, g, putLive(g)); },
+       send: g.state.current !== g.myColor || g.state.phase === 'over' ? () => sendSheet(v, g) : null,
+     }),
++    get onReview() { return g.acts?.length ? () => { // (the friend can still be there meanwhile, and ask for a rematch)
++      if (live?.id === g.id) live.keep = true; cleanup(); playing = g.id; app.innerHTML = '<div class="screen game-screen"></div>';
++      view = openReview(app.firstElementChild, { ...g, human: g.myColor, friend: friend(g) }, { save: (list) => { g.review = list; Msg.save(g); }, close: () => playMsg(g) });
++    } : null; },
+     onRematch: () => { if (live?.id === g.id) live.keep = true; mapPicker('Rematch: choose a map', (id) => liveRematch(g, id), { back: 'msg', colourPick: colourFor() }); },
+   });
+   if (said) view.reacted(said[1], said[0]);
+@@ -839,7 +844,7 @@ function cutLink() {
+ 
+ // What a link, or a live move, says about a game this phone has already: `s` its state from now on, and the friend's name, colour and avatar
+ function takeIn(g, env, s, arrive) {
+-  const before = g.names; g.state = s;
++  const before = g.names; record(g, g.state, s); g.state = s;
+   g.names = { ...env.n, [g.myColor]: before[g.myColor] };
+   if (g.names[E.other(g.myColor)] === 'Friend') g.names[E.other(g.myColor)] = before[E.other(g.myColor)];
+   if (arrive && g.react) { if (known(g.react.next)) g.react = { r: [g.react.next, null] }; else delete g.react; } // (they have had the others)
+@@ -888,7 +893,7 @@ async function openFromLink(code) {
+     }
+     const colours = env.c && { ...env.c }; // (a link from an older version of the game has none)
+     const g = { id: env.id, myColor, names, state: s, colours: choose && !watch ? { [env.f]: env.f, ...colours, [mover]: colourFor([theirs]) } : colours };
+-    Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
++    record(g, null, s); Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
+     playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch, said: watch ? null : env.r });
+   });
+   if (choose) el.addEventListener('click', setColour);
+diff --git a/js/msg.js b/js/msg.js
+index 79f40ac..fc95d9e 100644
+--- a/js/msg.js
++++ b/js/msg.js
+@@ -89,7 +89,7 @@ const DAY = 864e5, endOf = (g) => g.ended ?? g.updated;
+ // though, so that tapping one of its old links shows how it ended and does not start it again from that move.
+ export function listed(now = Date.now()) {
+   const games = Object.values(all()), age = (g) => (g.state.phase === 'over' ? (now - endOf(g)) / DAY : 0);
+-  for (const g of games) if (age(g) >= 60) { count(g); remove(g.id); }
++  for (const g of games) if (age(g) >= 60) { count(g); remove(g.id); } else if (age(g) >= 3 && g.start) { const all = JSON.parse(localStorage.getItem(KEY)); for (const k of ['start', 'acts', 'review']) delete all[g.id][k]; try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* ignore */ } } // (its review goes with it)
+   return games.filter((g) => age(g) < 3).sort((a, b) => b.updated - a.updated);
+ }
+ export function get(id) { return all()[id] || null; }
+diff --git a/js/record.js b/js/record.js
+new file mode 100644
+index 0000000..1049e18
+--- /dev/null
++++ b/js/record.js
+@@ -0,0 +1,67 @@
++// Keeps what a game review needs (js/review.js) for a game with a friend: its first deal, and every move of both players.
++// Links carry only how the game stands, so each turn is worked out from the game before and after it. The dice of the game
++// (rng) are part of it: only what really happened leads from the one to the other.
++import * as E from './engine.js';
++
++const DICE = 0x6d2b79f5, DEAL = 47; // one roll moves rng by DICE; dealing a game takes this many
++const event = (e) => JSON.stringify(Object.entries(e).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)));
++const turnLog = (s, turn) => s.log.filter((e) => e.turn === turn && e.kind !== 'start' && e.reason !== 'resign').map(event);
++// how the game stands, without its log or how it was given up
++const core = (s) => JSON.stringify([s.turn, s.current, s.rng, s.players.red, s.players.blue].map((p) => (p?.rack ? [p.rack, p.reserve, p.medals, p.locked, !!p.jam] : p))
++  .concat([s.discard, Object.entries(s.stacks).filter(([, l]) => l.length).sort(([a], [b]) => (a < b ? -1 : 1)), Object.entries(s.taken).sort()]));
++
++function* choices(s) {
++  const c = s.current, me = s.players[c], pd = s.pending, foe = s.players[E.other(c)];
++  const place = function* (type) { for (const id of new Set(E.placeableRack(s, c))) for (const node of E.legalNodesForType(s, c, E.typeOf(id))) yield { type, id, node }; };
++  if (!pd) { yield* place('place'); yield { type: 'draw' }; return; }
++  const to = (a) => ({ type: 'choose', ...a });
++  switch (pd.kind) {
++    case 'order': yield to({ first: 'troop' }); yield to({ first: 'base' }); return;
++    case 'extra': yield* place('choose'); break;
++    case 'smash': case 'retreat': for (const node of pd.targets) yield to({ node }); break;
++    case 'push': for (const node of pd.targets) for (const dest of E.pushDestinations(s, node)) yield to({ node, dest }); break;
++    case 'revive': for (const id of s.discard) if (E.ownerOf(id) === c) yield to({ id }); break;
++    case 'pick': case 'snipe': for (let index = 0; index < foe.rack.length; index++) yield to({ index }); break;
++    default: yield to({ use: true });
++  }
++  if (!pd.mandatory && me) yield to({ skip: true });
++}
++
++// The moves of one turn that lead from game `a` to game `b`, or null when there are none
++export function between(a, b) {
++  const goal = core(b), log = turnLog(b, a.turn), fled = b.reason === 'resign'; let left = 4000;
++  const put = new Set(b.log.filter((e) => e.turn === a.turn && e.id && e.node).map((e) => e.id + e.node));
++  const look = (s, done) => {
++    if (core(s) === goal && (fled || s.phase === b.phase)) return done;
++    if (s.turn !== a.turn || s.phase === 'over') return null;
++    for (const act of choices(s)) {
++      if (act.id && act.node && !put.has(act.id + act.node)) continue;
++      if (left-- <= 0) return null;
++      let n; try { n = E.apply(s, act); } catch { continue; }
++      const so = turnLog(n, a.turn); if (so.length > log.length || so.some((e, i) => e !== log[i])) continue;
++      const found = look(n, [...done, act]); if (found) return found;
++    }
++    return null;
++  };
++  return b.turn < a.turn || b.turn > a.turn + 1 ? null : look(a, []);
++}
++
++// A friend's game is first seen here after their first turn: the deal it began with follows from its dice.
++function deal(s) {
++  if (s.turn > 2) return null;
++  for (let rolls = DEAL; rolls < DEAL + 6; rolls++) {
++    const start = E.newGame({ mapId: s.mapId, seed: (s.rng - Math.imul(rolls, DICE)) | 0 }), acts = between(start, s);
++    if (acts) return { start, acts };
++  }
++  return null;
++}
++
++// The game goes on from how it stood (`was`, if it has been seen before) to `now`. When a turn in between was missed, it is kept from here on.
++export function record(g, was, now) {
++  try {
++    if (!g.start) { const d = was ? null : deal(now); g.start = d ? d.start : was || now; g.acts = d ? d.acts : []; }
++    if (!was) return;
++    const acts = between(was, now); if (acts) g.acts.push(...acts); else if (now.phase !== 'over') { g.start = now; g.acts = []; } else delete g.acts;
++    if (acts?.length) delete g.review;
++  } catch { /* no review, then */ }
++}
+diff --git a/js/review-words.js b/js/review-words.js
+index 9131d44..e81c61c 100644
+--- a/js/review-words.js
++++ b/js/review-words.js
+@@ -79,7 +79,7 @@ export function explain(t, human, name, V = BOT) {
+     const n = w.s.players[t.color].rack.length;
+     const late = w.s !== first.s ? 'After that first part, better' : 'Better';
+     text = `${late} was to ${told(w.s, w.best, name)}${same}`; text += w.best.draw ? `: with ${n} card${n === 1 ? '' : 's'} in hand, more choices won more often than this.` : better.length ? `. That ${join(better)}.` : '.';
+-    if (fault) text += ` This ${fault[1]}`; if (fault) text += t.next === 'hq' && fault[0] === 'hq' ? `, and ${me ? 'the bot' : 'you'} walked right in.` : t.next > 0 && fault[0][0] === 'c' ? `, and ${me ? 'the bot' : 'you'} took ${t.next > 1 ? 'them' : 'it'} next turn.` : '.';
++    if (fault) text += ` This ${fault[1]}`; if (fault) text += t.next === 'hq' && fault[0] === 'hq' ? `, and ${me ? V.foe : 'you'} walked right in.` : t.next > 0 && fault[0][0] === 'c' ? `, and ${me ? V.foe : 'you'} took ${t.next > 1 ? 'them' : 'it'} next turn.` : '.';
+     if (!better.length && !fault && !w.best.draw) text += ` In the practice games it simply won more often.`;
+   } else {
+     text = why.length ? `It ${join(why)}.` : first.did.draw ? 'More cards give more choices.' : 'It keeps things steady.';
+diff --git a/js/review.js b/js/review.js
+index 2873817..142d136 100644
+--- a/js/review.js
++++ b/js/review.js
+@@ -1,4 +1,4 @@
+-// A finished game against the bot, gone through turn by turn: how good each move was, why, and what was better.
++// A finished game against the bot or a friend, gone through turn by turn: how good each move was, why, and what was better.
+ import { ARMY } from './army.js';
+ import * as E from './engine.js';
+ import { GameView } from './game.js';
+@@ -36,7 +36,7 @@ function weighAll(steps, tell) {
+ 
+ export function openReview(root, g, { save, close }) {
+   const human = g.human, bot = E.other(human), turns = turnsOf(g.start, g.acts), steps = turns.flatMap((t) => t.steps);
+-  const view = new GameView(root, { state: g.state, names: g.names, mode: 'bot', face: g.face, colours: g.colours || { [bot]: ARMY[g.level] }, myColor: human }), $ = (q) => root.querySelector(q);
++  const view = new GameView(root, { state: g.state, names: g.names, mode: 'bot', face: g.face, avatars: g.friend ? g.av : undefined, colours: g.colours || { [bot]: ARMY[g.level] }, myColor: human }), $ = (q) => root.querySelector(q);
+   let at = 0, run = 0, better = false, job = null, only = false, graded = false; // only: from one of your mistakes to the next
+   view.dismissedOver = true; view.shown = g.start; let marks = []; view.highlights = () => marks;
+   $('.game').classList.add('reviewing');
+@@ -60,7 +60,7 @@ export function openReview(root, g, { save, close }) {
+   const near = (d) => (only ? (d > 0 ? bads().find((i) => i > at) : bads().findLast((i) => i < at)) : at + d >= 0 && at + d <= turns.length ? at + d : undefined);
+ 
+   // ---- the first page
+-  const foe = g.level === 'coach' ? 'Coach' : 'Bot', face = (c) => (c === human ? `<b>You</b>` : `<b>${foe}</b>`);
++  const foe = g.friend ? esc(g.friend) : g.level === 'coach' ? 'Coach' : 'Bot', foes = g.friend ? { who: g.friend, foe: g.friend, foes: `${g.friend}'s`, its: 'their' } : undefined, them = g.friend ? foe : 'The bot', face = (c) => (c === human ? `<b>You</b>` : `<b>${foe}</b>`);
+   const graph = () => {
+     const W = 300, H = 74, p = [turns[0].from, ...turns.map((t) => t.to)], x = (i) => (i / (p.length - 1)) * W, y = (v) => H - 3 - v * (H - 6), line = p.map((v, i) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('L');
+     return `<svg class="rv-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your chance to win through the game"><rect width="${W}" height="${H}" rx="7"/><path class="area" d="M0 ${H}L${line}L${W} ${H}Z"/><path class="half" d="M0 ${H / 2}H${W}"/><path class="line" d="M${line}"/>${turns.map((t, i) => (['mistake', 'blunder', 'great'].includes(t.cls) && !t.blank ? `<circle class="${t.cls}" cx="${x(i + 1).toFixed(1)}" cy="${y(t.to).toFixed(1)}" r="4.500"/>` : '')).join('')}</svg>`;
+@@ -74,19 +74,19 @@ export function openReview(root, g, { save, close }) {
+       <button class="btn go big" data-rv="start">Go through the game</button>
+       <div class="row">${worst.length ? `<button class="btn" data-rv="worst">My mistakes</button>` : ''}<button class="btn ghosty" data-rv="close">Back</button></div></div></div>`;
+   };
+-  const waiting = (p) => { cover.innerHTML ||= `<div class="overlay rv-first"><div class="panel ${human}"><h2>Game review</h2><p>The bot is thinking over every move…</p><div class="rv-load"><i></i></div><div class="row"><button class="btn ghosty" data-rv="close">Cancel</button></div></div></div>`; const bar = cover.querySelector('.rv-load i'); if (bar) bar.style.transform = `scaleX(${p})`; };
++  const waiting = (p) => { cover.innerHTML ||= `<div class="overlay rv-first"><div class="panel ${human}"><h2>Game review</h2><p>${g.friend ? 'Looking at every move you both made…' : 'The bot is thinking over every move…'}</p><div class="rv-load"><i></i></div><div class="row"><button class="btn ghosty" data-rv="close">Cancel</button></div></div></div>`; const bar = cover.querySelector('.rv-load i'); if (bar) bar.style.transform = `scaleX(${p})`; };
+ 
+   // ---- a turn
+-  const said = (t) => { const e = explain(t, human, name); return g.level === 'coach' ? { title: e.title.replace(/The bot/g, 'The coach'), text: e.text.replace(/the bot/g, 'the coach').replace(/The bot/g, 'The coach') } : e; };
++  const said = (t) => { const e = explain(t, human, name, foes); return g.level === 'coach' ? { title: e.title.replace(/The bot/g, 'The coach'), text: e.text.replace(/the bot/g, 'the coach').replace(/The bot/g, 'The coach') } : e; };
+   const spot = (t) => t.steps.map((x) => x.did?.node).find(Boolean);
+   const badge = (node, cls) => pin(view, node, cls);
+   const hand = (t) => {
+     const s = better && t.worst ? t.worst.s : t.before, did = new Set(better ? [] : t.steps.filter((x) => x.action.id && x.did?.t !== undefined && x.did.node).map((x) => x.action.id)); let want = better && t.worst.best.node && t.worst.best.t !== undefined ? t.worst.best.t : -1;
+-    return `<div class="rv-hand" aria-label="${t.color === human ? 'Your' : "The bot's"} hand">${s.players[t.color].rack.map((id) => { const k = E.typeOf(id), lit = did.has(id) || k === want; if (k === want) want = -1; return `<div class="rv-card ${t.color}${lit ? (better ? ' want' : ' did') : ''}"><b>${badgeHTML(k)}</b><img src="${paintedSrc(k, t.color) || cardArtSrc(k, t.color)}" alt="${esc(name(k))}"></div>`; }).join('') || '<small>No cards in hand</small>'}${(better ? t.worst.best.draw : t.steps[0].did?.draw) ? `<div class="rv-card plus ${t.color} ${better ? 'want' : 'did'}">+${Math.min(2, 8 - s.players[t.color].rack.length)}</div>` : ''}</div>`;
++    return `<div class="rv-hand" aria-label="${t.color === human ? 'Your' : `${them}'s`} hand">${s.players[t.color].rack.map((id) => { const k = E.typeOf(id), lit = did.has(id) || k === want; if (k === want) want = -1; return `<div class="rv-card ${t.color}${lit ? (better ? ' want' : ' did') : ''}"><b>${badgeHTML(k)}</b><img src="${paintedSrc(k, t.color) || cardArtSrc(k, t.color)}" alt="${esc(name(k))}"></div>`; }).join('') || '<small>No cards in hand</small>'}${(better ? t.worst.best.draw : t.steps[0].did?.draw) ? `<div class="rv-card plus ${t.color} ${better ? 'want' : 'did'}">+${Math.min(2, 8 - s.players[t.color].rack.length)}</div>` : ''}</div>`;
+   };
+   const tell = () => {
+     const t = turns[at - 1], q = t ? (better ? (t.color === human ? t.from : 1 - t.steps[0].qBest) : t.to) : turns[0].from, pct = Math.round(q * 100);
+-    const e = !t ? { title: 'The game begins', text: `${g.start.current === human ? 'You go' : 'The bot goes'} first. Tap the arrow to go through it move by move.` } : t.blank ? { title: 'This move', text: 'This one could not be worked out.' } : better ? { title: `Better: ${told(t.worst.s, t.worst.best, name)}`, text: said(t).text } : said(t);
++    const e = !t ? { title: g.start.turn > 1 ? 'From here on' : 'The game begins', text: `${g.start.current === human ? 'You go' : `${g.friend || 'The bot'} goes`} first. Tap the arrow to go through it move by move.` } : t.blank ? { title: 'This move', text: 'This one could not be worked out.' } : better ? { title: `Better: ${told(t.worst.s, t.worst.best, name)}`, text: said(t).text } : said(t);
+     const can = t && !t.blank && t.loss >= .02;
+     panel.innerHTML = `<div class="rv-bar" role="img" aria-label="Your chance to win: ${pct}%"><i style="transform:scaleX(${q.toFixed(3)})"></i><b>You ${pct}%</b><b>${foe} ${100 - pct}%</b></div>
+       <div class="rv-say">${t && !t.blank ? mark(better ? 'best' : t.cls) : ''}<div><h3>${t && !better && !t.blank ? `<em class="${t.cls}">${CLASSES[t.cls][0]}${only ? ` · ${bads().indexOf(at) + 1} of ${bads().length}` : ''}</em>` : ''}${esc(e.title)}</h3><p>${esc(e.text)}</p></div></div>
+@@ -135,6 +135,6 @@ export function openReview(root, g, { save, close }) {
+   draw(g.start);
+   const ready = (answers) => { graded = true; judge(answers); tell(); summary(); };
+   if (g.review?.length === steps.length) ready(g.review);
+-  else { waiting(0); job = weighAll(steps, waiting); job.all.then((l) => { if (!root.isConnected) return; if (l.every(Boolean)) { g.review = l; save(); } ready(l); }); }
++  else { waiting(0); job = weighAll(steps, waiting); job.all.then((l) => { if (!root.isConnected) return; if (l.every(Boolean)) { g.review = l; save(l); } ready(l); }); }
+   return view;
+ }
+diff --git a/sw.js b/sw.js
+index 447b548..6a1237b 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,11 +1,11 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v450';
++const VERSION = 'tt-v451';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+   'js/app.js', 'js/models.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/army.js', 'js/armies.js', 'js/game.js', 'js/net.js', 'js/config.js',
+-  'js/msg.js', 'js/trophies.js', 'js/leaders.js', 'js/avatar.js', 'js/carry.js', 'js/link.js', 'js/live.js', 'js/react.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/bolt.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
++  'js/msg.js', 'js/trophies.js', 'js/leaders.js', 'js/avatar.js', 'js/carry.js', 'js/link.js', 'js/live.js', 'js/react.js', 'js/record.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/bolt.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+   'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box2.webp', 'assets/ui/hud-rim.webp', 'assets/ui/trophy.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-c.webp', 'assets/ui/ask-r2.webp', 'assets/ui/gem-c.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/slim-mid.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/level-cards.webp', 'assets/ui/level-wear.webp', 'assets/cards/robot4-purple-toon2.webp', 'assets/cards/capn-brown-toon2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
