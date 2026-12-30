@@ -1,0 +1,27 @@
+{
+  "rules": {
+    "games": {
+      "$id": {
+        ".read": "auth != null && $id.length >= 8",
+        "m": {
+          ".write": "auth != null && newData.exists() && (!data.exists() || newData.child('p').val() == data.child('p').val() || (data.child('p').val() % 2 == 0 && (newData.child('p').val() > data.child('p').val() || newData.child('p').val() % 2 == 1)))",
+          ".validate": "newData.hasChildren(['c', 'p', 'by'])",
+          "c": { ".validate": "newData.isString() && newData.val().length < 6000" },
+          "p": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2000" },
+          "by": { ".validate": "newData.isString() && newData.val().length == 6" },
+          "$other": { ".validate": false }
+        },
+        "here": {
+          "$side": {
+            ".write": "auth != null && ($side == 'red' || $side == 'blue')",
+            ".validate": "newData.val() == 0 || newData.val() == now"
+          }
+        },
+        "next": {
+          ".write": "auth != null && !data.exists() && newData.exists()",
+          ".validate": "newData.isString() && newData.val().length < 6000"
+        }
+      }
+    }
+  }
+}
