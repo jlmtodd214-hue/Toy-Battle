@@ -1,0 +1,72 @@
+diff --git a/css/style.css b/css/style.css
+index b18616d..3859e00 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -184,9 +184,9 @@ h1, h2, h3, h4 { text-wrap: balance; }
+ .rim-name .here, .hm-sent .here { flex: none; align-self: center; display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 40% 32%, #d8ffb0, #55dc3a 45%, #1f9a24); box-shadow: 0 0 0 1.5px #0d3a10, 0 0 7px 2px #6cff4c99; } .hm-sent .here { margin-right: 7px; }
+ .hm-stage:has(.hm-sent) .hm-cups { max-width: 186px; } .hm-stage:has(.hm-sent) .hm-new { top: 66px; }
+ @media (max-width: 400px) { .hm-sent { gap: 6px; padding-left: 9px; max-width: calc(100% - 214px); font-size: 14.5px; } .hm-sent em { font-size: 13px; } .hm-sent button { padding: 0 6px; font-size: 13px; } } @media (max-width: 350px) { .hm-sent span { display: none; } .hm-sent { padding-left: 7px; } }
+-.home.came { animation: came .45s cubic-bezier(.2, .8, .3, 1) both; } .came .hm-sent { animation: sentIn .5s .45s cubic-bezier(.3, 1.4, .5, 1) both; }
+-@keyframes came { from { opacity: 0; transform: translateY(26px); } } @keyframes sentIn { from { opacity: 0; transform: translateX(30px) scale(.8); } }
+-@media (prefers-reduced-motion: reduce) { .home.came, .came .hm-sent { animation: none; } }
++.screen.going { position: fixed; inset: 0; z-index: 30; width: 100%; overflow: hidden; border-radius: 36px; box-shadow: 0 0 0 2px #e9b04a, 0 18px 50px #000b; will-change: transform; pointer-events: none; }
++.home.came { animation: came .7s cubic-bezier(.2, .7, .3, 1) both; } .home.waits { transform: scale(1.07); } .home.waits .hm-sent { opacity: 0; } .came .hm-sent { animation: sentIn .42s .52s cubic-bezier(.3, 1.6, .5, 1) both; }
++@keyframes came { from { transform: scale(1.07); } } @keyframes sentIn { from { opacity: 0; transform: scale(.55); } }
+ .hm-play { padding: 6px 24px 18px; }
+ .hm-opt { display: flex; align-items: center; justify-content: center; min-height: 40px; margin-bottom: 10px; font-weight: 800; font-size: 14.5px; color: #fff; text-shadow: 0 1px 2px #000, 0 1px 5px #000c; }
+ .hm-play:has(.level-pick) { padding-bottom: 13px; } .home:has(.level-pick) > .hm-stage { flex-basis: 196px; } .hm-strip, .hm-arrow { transition: translate .25s; } .home:has(.level-pick) :is(.hm-strip, .hm-arrow) { translate: 0 14px; }
+diff --git a/js/app.js b/js/app.js
+index 6307e31..452ece0 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -85,9 +85,11 @@ function ask({ title, text = '', yes = 'OK', no = 'Cancel', danger = false, inpu
+   });
+ }
+ 
++let passing = null; // the board that stays on top while the menu is made ready behind it (sentAway)
+ function screen(html, cls = '') {
+   cleanup();
+-  app.innerHTML = `<div class="screen ${cls}">${html}</div>`;
++  const made = `<div class="screen ${cls}">${html}</div>`;
++  if (passing?.isConnected) app.insertAdjacentHTML('afterbegin', made); else app.innerHTML = made;
+   return app.firstElementChild;
+ }
+ 
+@@ -133,8 +135,24 @@ const leaveGame = () => { lastMode = 'bot'; home(); };
+ const SENT = 'tt.sent', sentNote = () => JSON.parse(sessionStorage.getItem(SENT) || 'null');
+ const afterSending = (v, g, invite) => setTimeout(() => {
+   if (v !== view || v.root.querySelector('.sheet, .overlay') || document.querySelector('.modal')) return; // (doing something else by now)
+-  sessionStorage.setItem(SENT, JSON.stringify({ id: g.id, invite })); leaveGame(); app.querySelector('.home')?.classList.add('came');
++  sessionStorage.setItem(SENT, JSON.stringify({ id: g.id, invite })); sentAway(v);
+ }, 1300);
++// The menu lies ready behind the board, which shrinks away over it and into the note.
++async function sentAway(v) {
++  const old = v.root.closest('.screen'); if (calm() || !old || updateReady) return leaveGame();
++  old.querySelector('.game')?.classList.add('resting'); old.classList.add('going'); old.inert = true;
++  passing = old; try { leaveGame(); } finally { passing = null; }
++  const el = app.querySelector('.home'), note = el?.querySelector('.hm-sent'); if (!note) return old.remove();
++  const n = note.getBoundingClientRect(), W = innerWidth, H = innerHeight, x = n.x + n.width / 2 - W / 2, y = n.y + n.height / 2 - H / 2; el.classList.add('waits');
++  const night = new Image(); night.src = 'assets/ui/menu-night.webp';
++  await Promise.race([Promise.all([night, ...el.querySelectorAll('.hm-slide.on img, .level-pick img')].map((im) => im.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 700))]);
++  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // (drawn once, so that nothing is left to do while it moves)
++  if (!old.isConnected) return; // (gone on to something else)
++  el.classList.replace('waits', 'came');
++  old.animate([{ opacity: 1 }, { offset: .78, opacity: 1 }, { opacity: 0 }], { duration: 720, fill: 'forwards' });
++  const go = old.animate([{ transform: 'none' }, { transform: `translate(${x}px, ${y}px) scale(.09)` }], { duration: 720, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'forwards' });
++  go.onfinish = go.oncancel = () => old.remove();
++}
+ const sentHTML = () => {
+   const n = sentNote(), g = n && Msg.get(n.id); if (!g || (!n.came && (g.state.phase === 'over' || g.state.current === g.myColor))) return '';
+   const who = g.names[E.other(g.myColor)], note = (top, low, act) => `<div class="hm-sent live" role="status"><span><b>${top}</b><em>${low}</em></span><button data-nav="sent">${act}</button></div>`;
+diff --git a/sw.js b/sw.js
+index dad013c..5de8d03 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v448';
++const VERSION = 'tt-v449';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
