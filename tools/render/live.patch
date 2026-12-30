@@ -11,7 +11,7 @@ index 1963dc7..16a74c6 100644
  @media (max-width: 400px) { .hm-sent { gap: 6px; padding-left: 9px; max-width: calc(100% - 214px); font-size: 14.5px; } .hm-sent em { font-size: 13px; } .hm-sent button { padding: 0 6px; font-size: 13px; } } @media (max-width: 350px) { .hm-sent span { display: none; } .hm-sent { padding-left: 7px; } }
  .home.came { animation: came .45s cubic-bezier(.2, .8, .3, 1) both; } .came .hm-sent { animation: sentIn .5s .45s cubic-bezier(.3, 1.4, .5, 1) both; }
 diff --git a/js/app.js b/js/app.js
-index c9ac66f..8e1e1ca 100644
+index c9ac66f..9f8327a 100644
 --- a/js/app.js
 +++ b/js/app.js
 @@ -17,6 +17,7 @@ import * as Carry from './carry.js';
@@ -47,7 +47,7 @@ index c9ac66f..8e1e1ca 100644
 +  const n = sentNote(), g = n && Msg.get(n.id); if (!g || (!n.came && (g.state.phase === 'over' || g.state.current === g.myColor))) return '';
 +  const who = g.names[E.other(g.myColor)], note = (top, low, act) => `<div class="hm-sent live" role="status"><span><b>${top}</b><em>${low}</em></span><button data-nav="sent">${act}</button></div>`;
 +  if (n.came) return g.state.phase === 'over' ? note('Game over', 'See how it ended', 'Board') : note(`${esc(who)} played!`, 'Your turn', 'Play');
-+  if (live?.id === g.id && live.here) return note(`<i class="here"></i>${esc(who)}`, 'is playing now', 'Board');
++  if (live?.id === g.id && live.here) return note(`<i class="here"></i>${esc(friend(g))}`, 'is playing now', 'Board');
    return `<div class="hm-sent" role="status"><span><b>${n.invite ? 'Game' : 'Move'} sent!</b><em>${who === 'Friend' ? 'Their turn' : `${esc(who)}'s turn`}</em></span><button data-nav="sent" aria-label="See the board">Board</button></div>`;
  };
  function home() {
@@ -266,10 +266,18 @@ index c9ac66f..8e1e1ca 100644
    else if (to === 'local-resume') playLocal(store.get('tt.local'));
    else if (to === 'leaders') leaders();
 diff --git a/js/game.js b/js/game.js
-index 7301f58..03c19fe 100644
+index 7301f58..7eca6cf 100644
 --- a/js/game.js
 +++ b/js/game.js
-@@ -246,6 +246,15 @@ export class GameView {
+@@ -210,6 +210,7 @@ export class GameView {
+       for (const x of events) if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
+       const go = () => change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
+       if (this.foePlays(events, was, () => { if (on()) go(); })) { await pause(this.foeCard.ms + 10); if (!on()) return; } else go();
++      if (i === steps.length - 1) run.made = true; // all of it is on the board now
+       if (e.kind === 'place') at = e.node;
+       if (e.kind === 'draw' && e.src === 'draw' && at) this.beam(at);
+       await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : ['steal', 'pick'].includes(e.kind) ? 2200 : 1300);
+@@ -246,6 +247,15 @@ export class GameView {
      if (this.root.isConnected) fn();
    }
  
@@ -285,7 +293,7 @@ index 7301f58..03c19fe 100644
    // When a new remote state arrives (online) — show what the opponent did.
    receive(s) {
      if (s.turn === this.s.turn && JSON.stringify(s) === JSON.stringify(this.s)) return;
-@@ -323,7 +332,7 @@ export class GameView {
+@@ -323,7 +333,7 @@ export class GameView {
        <button class="brass menu-btn" data-act="menu" aria-label="Menu">${ICON_MENU}</button>
        <div class="msg-pic ${op} ${turnOp ? 'turn' : ''} ${this.o.avatars?.[op] != null ? 'av' : ''}">${this.o.avatars?.[op] != null ? avatar(this.o.avatars[op]) : faceSrc ? `<img src="${faceSrc}" alt="">` : troopArt(face, op)}</div>
        <div class="rim-info">
@@ -294,6 +302,27 @@ index 7301f58..03c19fe 100644
          <div class="rim-coins" role="img" aria-label="${P[op].medals} of ${m.objective} medals">${sock(op)}<span class="coin-count" aria-hidden="true">${P[op].medals}<small>/${m.objective}</small></span></div>
        </div>
        <div class="rim-cards" aria-label="${held} cards in hand, ${P[op].reserve.length} in reserve">
+@@ -363,7 +373,7 @@ export class GameView {
+     const mineNow = this.myTurn && !s.pending;
+     if (mineNow && !this.wasMine) {
+       const tb = this.$('.turn-banner'), sign = document.createElement('div');
+-      sign.className = `turn-sign-big ${me}${this.o.mode === 'bot' ? ' quick' : ''}`; sign.innerHTML = '<i></i><i></i><b>Your turn!</b>';
++      sign.className = `turn-sign-big ${me}${this.o.mode === 'local' ? '' : ' quick'}`; sign.innerHTML = '<i></i><i></i><b>Your turn!</b>';
+       sign.addEventListener('animationend', (ev) => { if (ev.target === sign && ev.animationName !== 'signShine') sign.remove(); });
+       tb.replaceChildren(sign);
+     }
+@@ -811,7 +821,10 @@ export class GameView {
+   }
+ 
+   chestTap(el) {
+-    if (this.shown) return this.replay?.sealed ? null : this.replay?.end();
++    if (this.shown) { // a tap ends the replay; once the move has been made it picks up the card as well, with no waiting
++      const { sealed, made } = this.replay || {}; if (sealed) return;
++      this.replay?.end(); if (!made || !this.myTurn) return;
++    }
+     const card = el.closest('.hand .card');
+     if (card) this.onCardTap(card);
+     else if (el.closest('.draw-btn')) this.onDraw();
 diff --git a/js/leaders.js b/js/leaders.js
 index cddbd90..9258ece 100644
 --- a/js/leaders.js
@@ -403,10 +432,15 @@ index b255358..637f93a 100644
    const m = location.hash.match(/^#(?:g=?|(?=T))(.*)$/);
    return m ? m[1] : null;
 diff --git a/sw.js b/sw.js
-index 95f4b2e..bad27e5 100644
+index 95f4b2e..2889ca9 100644
 --- a/sw.js
 +++ b/sw.js
-@@ -5,7 +5,7 @@ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the na
+@@ -1,11 +1,11 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v442';
++const VERSION = 'tt-v443';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
  const SHELL = [
    './', 'index.html', 'manifest.webmanifest', 'css/style.css',
    'js/app.js', 'js/models.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/army.js', 'js/armies.js', 'js/game.js', 'js/net.js', 'js/config.js',
