@@ -14,7 +14,6 @@ import { face as avatar, art as avatarArt } from './avatar.js';
 import { abilityName, mysteryText } from './abilities.js';
 
 const HAND_SHOWN = 4, CARD_STEP = 203; // cards shown in full; card spacing in chest units (see layoutHand)
-const ICON_BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21M9 5V3H15V5M5 6L6.5 21H17.5L19 6M10 10V17M14 10V17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ICON_MENU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H20M4 12H20M4 18H20" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
 const ICON_HINT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5a7.500 7.500 0 0 0-4.500 13.500c.8.7 1.200 1.500 1.300 2.500h6.400c.1-1 .5-1.800 1.300-2.500A7.500 7.500 0 0 0 12 1.500zM8.800 19h6.400v1.500a2 2 0 0 1-2 2h-2.400a2 2 0 0 1-2-2z" fill="currentColor"/></svg>';
 const ICON_REPLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 9.2A7.6 7.6 0 1 1 4.6 14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M3.2 3.6L4.4 10.6L11 8.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
@@ -361,7 +360,7 @@ export class GameView {
     // my HUD
     const turnText = s.phase === 'over' ? 'Game over'
       : this.passScreen ? '' : s.current === me ? (s.pending ? 'Use your ability' : 'Your turn') : `${esc(this.o.names[op])}'s turn`;
-    // your own HUD is part of the lid: coin sockets carved either side of the lock, turn sign, discard button
+    // your own HUD is part of the lid: coin sockets carved either side of the lock, and the turn sign
     const active = s.current === me && s.phase !== 'over', got = P[me].medals, half = Math.ceil(m.objective / 2);
     const sockets = (from, to) => Array.from({ length: to - from }, (_, i) => `<i class="${from + i < got ? 'won' : ''}"></i>`).join('');
     patch(this.$('.hud-me'), `
@@ -369,7 +368,7 @@ export class GameView {
       <div class="lid-row">
         <div>${this.o.mode === 'bot' && this.myTurn && !this.shown && !this.recap && !this.say && !this.hush && this.o.coach ? `<button class="lid-replay" data-act="coach-hint">${ICON_HINT}Hint</button>` : this.o.mode === 'bot' && this.myTurn && !s.pending && !this.shown && !this.recap && !this.hush && !this.o.coach && lastTurn(s) ? `<button class="lid-replay" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : this.o.onReact ? `<button class="brass say-btn" data-act="react" aria-label="Reactions">${ICON_SAY}</button>` : ''}</div>
         <div class="turn-sign ${active ? 'lit' : ''}">${P[me].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : `${s.phase !== 'over' && !this.passScreen && this.o.avatars?.[s.current] != null ? avatar(this.o.avatars[s.current]) : ''}<span>${turnText}</span>`}</div>
-        <div><button class="brass discard-btn" data-act="discard" aria-label="Discard pile, ${s.discard.length} cards">${ICON_BIN}<b>${s.discard.length}</b></button></div>
+        <div></div>
       </div>`);
 
     // discarded troops shown face-up and faded beside the board: yours bottom-left, theirs top-right
@@ -980,11 +979,6 @@ export class GameView {
         const id = el.dataset.id;
         this.$('.sheet-layer').innerHTML = '';
         return this.act({ type: 'choose', id });
-      }
-      case 'discard': {
-        const d = this.s.discard;
-        this.sheet(`<h3>Discard (${d.length})</h3>${d.length ? `<div class="stack-list">${[...d].reverse().map((id) => cardHTML(id)).join('')}</div>` : '<p>Empty.</p>'}`);
-        return;
       }
       case 'menu': return this.o.onMenu ? this.o.onMenu(this) : this.o.onExit?.();
     }

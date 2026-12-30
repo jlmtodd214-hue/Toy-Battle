@@ -359,7 +359,6 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .hud-me { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .turn-pill { margin: 0 auto; background: #0005; padding: 4px 14px; border-radius: 99px; font-size: 15px; color: #d7dcf5; }
 .turn-pill.mine { background: var(--gold); color: var(--ink); }
-.discard-btn { background: #0005; color: #fff; border: 2px solid #fff4; border-radius: 10px; padding: 4px 10px; font-weight: 800; }
 .hand-row { display: flex; gap: 8px; align-items: flex-end; }
 .draw-btn { flex: none; width: 66px; background: none; border: none; color: #fff; padding: 0; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
 .draw-btn small { font-size: 10px; color: #f3dcc4; white-space: nowrap; }
@@ -560,7 +559,6 @@ img.troop-art { width: 100%; height: 100%; object-fit: contain; display: block; 
 .game .hud-me { margin-bottom: 4px; }
 .turn-pill { font-size: 14px; padding: 5px 14px; }
 .turn-pill.mine { background: linear-gradient(#ffe066, #f2a900); color: #4a2a00; }
-.discard-btn { background: linear-gradient(#4a5486, #2a3157); border: 2px solid #0b1024; box-shadow: inset 0 2px 0 #fff4, 0 3px 0 #0006; border-radius: 10px; }
 .game .hand-row { gap: 8px; align-items: stretch; }
 .game .hand { padding-top: 14px; padding-left: 12px; scroll-padding-left: 12px; gap: 7px; }
 .game .card { width: calc((min(100vw, 560px) - 120px) / 4); max-width: 92px; height: auto; aspect-ratio: 3 / 4; border-radius: 12px; border: 3px solid #0b1024;
@@ -708,7 +706,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 
 /* discarded troops beside the board (faded, face up, not animated) */
 
-.discard-btns { display: flex; gap: 6px; align-items: center; }
 
 /* card silhouette: a tab on top (rounded for Blue, pointed for Red) holding the strength badge */
 .game .card-badge { top: -21px; left: 50%; transform: translateX(-50%); }
@@ -1704,21 +1701,23 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .re-grid :is(img, svg) { display: block; height: 66px; width: 100%; object-fit: contain; filter: drop-shadow(0 3px 3px #0008); pointer-events: none; }
 .re-grid b { position: relative; display: block; margin: -7px auto 0; padding: 5px 2px 6px; border-radius: 10px; background: #fff7e2; color: #4a2304; box-shadow: 0 0 0 1.5px #2a0f02, 0 3px 3px #0006; font: 400 clamp(12px, 3.500vw, 15px)/1 'Lilita One', sans-serif; white-space: nowrap; }
 .re-grid button:active { transform: scale(.93); }
+/* (one drawn from head to boots, for a toy whose card picture stops at the knees: a square with room around it) */
+.re-toy img.whole { object-fit: cover; object-position: 48% 55%; scale: 1.24; } .re-grid img.whole { scale: 1.26; translate: 0 -1px; }
 .re-mute { display: block; margin: 9px auto 0; padding: 5px 12px; border: 0; background: none; color: #f0d3a4; font: 700 13px/1.2 Nunito, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @keyframes re-up { from { transform: translateY(36px) scale(.94); opacity: 0; } }
 .re-toy { position: absolute; z-index: 45; display: flex; pointer-events: none; animation: re-in .34s cubic-bezier(.2, 1.5, .4, 1) both, re-out .24s 2.900s ease-in forwards; }
-.re-toy > div { flex: none; width: 92px; height: 98px; } .re-toy :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 4px #0009); transform-origin: 50% 96%; }
-.re-toy > b { position: relative; align-self: flex-start; margin: 10px 0 0 -4px; padding: 9px 13px 11px; border-radius: 15px; background: #fff7e2; color: #4a2304; box-shadow: 0 0 0 2px #2a0f02, 0 5px 8px #0008; font: 400 19px/1 'Lilita One', sans-serif; white-space: nowrap; animation: re-word .3s .14s cubic-bezier(.2, 1.6, .4, 1) both; transform-origin: 0 60%; }
+.re-toy > div { flex: none; width: 78px; height: 83px; } .re-toy :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 4px #0009); transform-origin: 50% 96%; }
+.re-toy > b { position: relative; align-self: flex-start; margin: 6px 0 0 -4px; padding: 9px 13px 11px; border-radius: 15px; background: #fff7e2; color: #4a2304; box-shadow: 0 0 0 2px #2a0f02, 0 5px 8px #0008; font: 400 19px/1 'Lilita One', sans-serif; white-space: nowrap; animation: re-word .3s .14s cubic-bezier(.2, 1.6, .4, 1) both; transform-origin: 0 60%; }
 .re-toy > b::before { content: ''; position: absolute; left: -6px; top: 19px; width: 11px; height: 11px; background: #fff7e2; box-shadow: -2px 2px 0 #2a0f02; transform: rotate(45deg); }
 .re-toy.theirs { left: 10px; top: calc(80px + var(--safe-t)); transform-origin: 12% 0; } .re-toy.mine { left: 10px; transform-origin: 12% 100%; }
 @keyframes re-in { from { transform: scale(.2); opacity: 0; } } @keyframes re-out { to { transform: scale(.6); opacity: 0; } } @keyframes re-word { from { transform: scale(0); } }
-.re-toy.hop img { animation: re-hop .56s .3s 3 ease-out; } @keyframes re-hop { 0%, 100% { transform: scale(1.04, .95); } 45% { transform: translateY(-13px) rotate(-5deg); } }
-.re-toy.punch img { animation: re-punch .5s .3s 3; } @keyframes re-punch { 0%, 100% { transform: none; } 25% { transform: rotate(-9deg) translateX(-4px); } 50% { transform: rotate(8deg) translateX(7px) scale(1.06); } }
-.re-toy.laugh img { animation: re-laugh .26s .3s 8; } @keyframes re-laugh { 0%, 100% { transform: rotate(-4deg); } 50% { transform: translateY(-6px) rotate(5deg); } }
-.re-toy.shrug img { animation: re-shrug 1.200s .3s both; } @keyframes re-shrug { 0% { transform: none; } 22%, 70% { transform: scale(1.08, .84) rotate(-6deg); } 34%, 58% { transform: scale(1.08, .84) rotate(6deg); } 100% { transform: none; } }
-.re-toy.think img { animation: re-think 2.400s .3s ease-in-out; } @keyframes re-think { 0%, 100% { transform: none; } 20%, 45% { transform: rotate(-9deg); } 65%, 88% { transform: rotate(8deg); } }
-.re-toy.shake img { animation: re-shake .34s .3s 4; } @keyframes re-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px) rotate(-7deg); } 75% { transform: translateX(6px) rotate(7deg); } }
-.re-toy.roar img { animation: re-roar 1.100s .25s both; } @keyframes re-roar { 0%, 100% { transform: none; } 20% { transform: scale(.92) rotate(-7deg); } 36%, 72% { transform: scale(1.22) rotate(5deg); } 45%, 63% { transform: scale(1.19) rotate(1deg); } 54% { transform: scale(1.22) rotate(6deg); } }
-.re-toy.bow img { animation: re-bow 1.300s .35s both ease-in-out; } @keyframes re-bow { 0%, 100% { transform: none; } 30%, 60% { transform: rotate(17deg) scale(1.03, .94); } }
-.re-toy.order > div { -webkit-mask: linear-gradient(#000 80%, #0000 98%); mask: linear-gradient(#000 80%, #0000 98%); margin-top: -12px; padding-top: 12px; } .re-toy.order img { animation: re-order .62s .3s 3; } @keyframes re-order { 0%, 60%, 100% { transform: none; } 18% { transform: translateY(-9px) rotate(-7deg); } 36% { transform: rotate(9deg) scale(1.1, 1.04); } }
+.re-toy.hop img { animation: re-hop .56s .3s 3 ease-out; } @keyframes re-hop { 0%, 100% { transform: scale(1.025, .969); } 45% { transform: translateY(-8.1px) rotate(-3.1deg); } }
+.re-toy.punch img { animation: re-punch .5s .3s 3; } @keyframes re-punch { 0%, 100% { transform: none; } 25% { transform: rotate(-5.6deg) translateX(-2.5px); } 50% { transform: rotate(5deg) translateX(4.3px) scale(1.037); } }
+.re-toy.laugh img { animation: re-laugh .26s .3s 8; } @keyframes re-laugh { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: translateY(-3.7px) rotate(3.1deg); } }
+.re-toy.shrug img { animation: re-shrug 1.200s .3s both; } @keyframes re-shrug { 0% { transform: none; } 22%, 70% { transform: scale(1.05, .901) rotate(-3.7deg); } 34%, 58% { transform: scale(1.05, .901) rotate(3.7deg); } 100% { transform: none; } }
+.re-toy.think img { animation: re-think 2.400s .3s ease-in-out; } @keyframes re-think { 0%, 100% { transform: none; } 20%, 45% { transform: rotate(-5.6deg); } 65%, 88% { transform: rotate(5deg); } }
+.re-toy.shake img { animation: re-shake .34s .3s 4; } @keyframes re-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-3.7px) rotate(-4.3deg); } 75% { transform: translateX(3.7px) rotate(4.3deg); } }
+.re-toy.roar img { animation: re-roar 1.100s .25s both; } @keyframes re-roar { 0%, 100% { transform: none; } 20% { transform: scale(.95) rotate(-4.3deg); } 36%, 72% { transform: scale(1.136) rotate(3.1deg); } 45%, 63% { transform: scale(1.118) rotate(0.6deg); } 54% { transform: scale(1.136) rotate(3.7deg); } }
+.re-toy.bow img { animation: re-bow 1.300s .35s both ease-in-out; } @keyframes re-bow { 0%, 100% { transform: none; } 30%, 60% { transform: rotate(10.5deg) scale(1.019, .963); } }
+.re-toy.order img { animation: re-order .62s .3s 3; } @keyframes re-order { 0%, 60%, 100% { transform: none; } 18% { transform: translateY(-5.6px) rotate(-4.3deg); } 36% { transform: rotate(5.6deg) scale(1.062, 1.025); } }
 @media (prefers-reduced-motion: reduce) { .re-toy img, .re-toy > b, .re-box { animation: none; } }

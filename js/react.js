@@ -2,6 +2,8 @@
 // when both have the game open (js/live.js), and otherwise in the link of your move (js/link.js): one picked before the move is about
 // theirs, and is seen before it; one picked after it is seen after it.
 import { cardArtSrc, troopArt } from './troops.js';
+import { slot } from './looks.js';
+import { dressed } from './army.js';
 import { sfx, buzz } from './sfx.js';
 
 // These numbers are part of links already sent: only ever add to the end.
@@ -10,7 +12,8 @@ export const known = (k) => Number.isInteger(k) && k >= 0 && k < SAY.length;
 export const words = (k) => SAY[k][1];
 export const ICON_SAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.200c5.300 0 9.300 3.300 9.300 7.600s-4 7.600-9.300 7.600c-.9 0-1.800-.1-2.600-.3L4.600 21.200l.9-4.700C3.700 15.100 2.700 13.100 2.700 10.800 2.700 6.500 6.700 3.200 12 3.200Z" fill="currentColor"/><g fill="#ffe07a"><circle cx="7.900" cy="10.900" r="1.500"/><circle cx="12" cy="10.900" r="1.500"/><circle cx="16.100" cy="10.900" r="1.500"/></g></svg>';
 
-const pic = (t, side) => { const src = cardArtSrc(t, side); return src ? `<img src="${src}" alt="" draggable="false">` : troopArt(t, side); };
+const pic = (t, side) => { if (slot(t).look === 'commando') return `<img class="whole" src="${dressed(`assets/troops/capn2-${side}.webp`)}" alt="" draggable="false">`; // (Cap'n's card picture has no boots)
+  const src = cardArtSrc(t, side); return src ? `<img src="${src}" alt="" draggable="false">` : troopArt(t, side); };
 const QUIET = 'tt.quiet', quiet = () => { try { return !!localStorage.getItem(QUIET); } catch { return false; } };
 export const heard = (k) => known(k) && !quiet();
 const hush = (on) => { try { if (on) localStorage.setItem(QUIET, '1'); else localStorage.removeItem(QUIET); } catch { /* blocked */ } };
