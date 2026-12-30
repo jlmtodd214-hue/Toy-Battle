@@ -11,7 +11,7 @@ index 1963dc7..16a74c6 100644
  @media (max-width: 400px) { .hm-sent { gap: 6px; padding-left: 9px; max-width: calc(100% - 214px); font-size: 14.5px; } .hm-sent em { font-size: 13px; } .hm-sent button { padding: 0 6px; font-size: 13px; } } @media (max-width: 350px) { .hm-sent span { display: none; } .hm-sent { padding-left: 7px; } }
  .home.came { animation: came .45s cubic-bezier(.2, .8, .3, 1) both; } .came .hm-sent { animation: sentIn .5s .45s cubic-bezier(.3, 1.4, .5, 1) both; }
 diff --git a/js/app.js b/js/app.js
-index c9ac66f..3527239 100644
+index c9ac66f..8790455 100644
 --- a/js/app.js
 +++ b/js/app.js
 @@ -17,6 +17,7 @@ import * as Carry from './carry.js';
@@ -104,7 +104,7 @@ index c9ac66f..3527239 100644
 +  } else if (sentNote()?.id === g.id) { if (fresh) sessionStorage.setItem(SENT, JSON.stringify({ ...sentNote(), came })); showNote(); if (fresh) sfx('turn'); }
 +}
 +const hideSend = () => { if (view.root.querySelector('.sheet-layer.sending')) view.closeSheet(); };
-+function showNote() { const el = app.querySelector('.hm-sent'), html = sentHTML(); if (el && html && el.outerHTML !== html) el.outerHTML = html; }
++function showNote() { const el = app.querySelector('.hm-sent'), html = sentHTML(); if (!el || !html) return; const t = document.createElement('template'); t.innerHTML = html; const to = t.content.firstChild; el.className = to.className; if (el.innerHTML !== to.innerHTML) el.innerHTML = to.innerHTML; } // (in place: it does not come in again)
 +function liveHere(l, yes) {
 +  const { g } = l; l.here = yes; clearTimeout(l.timer);
 +  if (!(view && playing === g.id)) return showNote();
