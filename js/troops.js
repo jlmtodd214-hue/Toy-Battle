@@ -65,7 +65,7 @@ const CARD_ART = {
 };
 // Path of a look's still card picture for this team, or null when it has none.
 const artSrc = (type, color) => CARD_ART[slot(type).look]?.[color] || null;
-export const cardArtSrc = (type, color = 'red') => dressed(artSrc(type, color));
+export const cardArtSrc = (type, color = 'red') => (typeof type === 'string' ? type : dressed(artSrc(type, color))); // (or a picture of its own: the Coach)
 export const avatarSrc = (type, c) => inColour(artSrc(type, 'red'), artSrc(type, 'blue'), c);
 
 // The same picture painted on the card's board (tools/render/painted.py, then toon.py 1): hand cards and discards

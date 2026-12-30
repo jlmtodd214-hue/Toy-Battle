@@ -8,8 +8,9 @@ import { turnsOf, measure, unpack, pack } from './review-mind.js';
 import { CLASSES, COACH, classOf, explain, reasons, leaves, told } from './review-words.js';
 import { TIPS } from './coach-tips.js';
 import { sfx } from './sfx.js';
+import { FACE } from './avatar.js';
 
-export const FACE = 2; // its character: the captain
+export { FACE };
 export const STRENGTHS = ['easy', 'medium', 'hard', 'expert', 'master'];
 const name = (t) => TROOPS[t].name, coins = (n) => `${n} coin${n > 1 ? 's' : ''}`, cap = (s) => s[0].toUpperCase() + s.slice(1), any = (l) => l[Math.floor(Math.random() * l.length)];
 const sure = (e) => e.text.split(/(?<=[^Q][.!?]|H\.Q\.) (?=[A-Z])/).slice(0, 2).join(' ');

@@ -334,7 +334,7 @@ const botLevel = () => { try { return levelOf(localStorage.getItem('tt.botlevel'
 // They are character cards like those in your hand, with the level for a name: [colour of the toy, its card's place among level-cards.webp (none: a hand card's own), wear].
 const LEVEL_CARD = { coach: ['brown', 3], easy: ['red', 0], medium: ['blue', null, 1], hard: ['red', null, 3], expert: ['purple', 1], master: ['red', 2] };
 const levelHTML = () => `<div class="level-pick" role="radiogroup" aria-label="Bot strength">${Object.entries(BOTS).map(([l, [n, t]]) => {
-  const on = botLevel() === l, [team, k, v = 0] = LEVEL_CARD[l], art = ['purple', 'brown'].includes(team) ? cardArtImg(t, 'blue').replace('-blue-', `-${team}-`) : cardArtImg(t, team);
+  const on = botLevel() === l, [team, k, v = 0] = LEVEL_CARD[l], art = l === 'coach' ? '<img class="troop-art card-img wide" src="assets/cards/coach-toon2.webp" alt="" draggable="false">' : team === 'purple' ? cardArtImg(t, 'blue').replace('-blue-', '-purple-') : cardArtImg(t, team);
   return `<button type="button" role="radio" aria-checked="${on}" aria-label="${n}" data-l="${l}"><div class="card ${team === 'blue' ? 'blue' : 'red'} has-img ${k === null ? '' : 'lv'}" style="--v:${v};--k:${k ?? 0}">${piece()}${piece('front')}${piece('wear')}
     <div class="card-art">${art}</div><div class="card-name">${n}</div></div></button>`;
 }).join('')}</div>`;
@@ -393,7 +393,7 @@ function mapPicker(title, onPick, { allowRandom = true, back = 'home', levelPick
 }
 
 // --------------------------------------------------------------- offline games
-const BOT_FACE = (level) => { const tone = Avatar.TONES.indexOf(ARMY[level]); return Avatar.pack({ toy: BOTS[level][1], tone, ground: { coach: 7, easy: 2, medium: 1, hard: 0, expert: 3, master: 4 }[level] }); };
+const BOT_FACE = (level) => { if (level === 'coach') return Avatar.COACH; const tone = Avatar.TONES.indexOf(ARMY[level]); return Avatar.pack({ toy: BOTS[level][1], tone, ground: { easy: 2, medium: 1, hard: 0, expert: 3, master: 4 }[level] }); };
 // The bot is chosen; now your own colour, without the bot's. `practice`: no trophies are won or lost.
 function setupBot(mapId, level = botLevel(), practice = false) {
   callArmy(ARMY[level]); callArmy(colourFor([ARMY[level]]), true); const rated = Trophies.stakes(level), stake = practice ? null : rated, p = Leaders.player();
