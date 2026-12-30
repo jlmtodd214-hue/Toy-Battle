@@ -51,6 +51,8 @@ function game(io, e) {
   if (e ? e.t && e.c : out.c && io.more()) out.t = pair((c) => { const t = e?.t[c]; return io(+!!t, 2) ? [io(t?.[0], 65536), io(t?.[1], 11)] : null; });
   // and their avatars (js/avatar.js)
   if (e ? e.a && e.t && e.c : out.t && io.more()) out.a = pair((c) => { const p = e?.a[c]; return io(+(p != null), 2) ? io(p, 512) : null; });
+  // and the sender's reactions: one for before the move, one for after it (js/react.js)
+  if (e ? e.r && e.a && e.t && e.c : out.a && io.more()) out.r = [0, 1].map((i) => { const k = e?.r[i]; return io(+(k != null), 2) ? io(k, 64) : null; });
   return out;
 }
 

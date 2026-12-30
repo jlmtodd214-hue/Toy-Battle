@@ -18,6 +18,7 @@ import * as Avatar from './avatar.js';
 import * as Net from './net.js';
 import * as Msg from './msg.js';
 import * as Live from './live.js';
+import { ICON_SAY, known, words } from './react.js';
 import * as Names from './names.js';
 import * as Abil from './abilities.js';
 import { icon, modeIcon, SWORDS, TARGET } from './icons.js';
@@ -633,7 +634,7 @@ function followGame(g) {
   if (live?.id === g.id) { live.g = g; live.keep = false; return; }
   if (live) { live.line.stop(); clearTimeout(live.timer); }
   const l = live = { id: g.id, g, here: false, there: -1, straight: -1 }, on = (f) => (...a) => { if (live === l) f(l, ...a); };
-  l.line = Live.follow(g.id, g.myColor, { move: on(liveMove), here: on(liveHere), next: on(liveNext) });
+  l.line = Live.follow(g.id, g.myColor, { move: on(liveMove), here: on(liveHere), next: on(liveNext), say: on(liveSay) });
 }
 // Puts this phone's copy of the game in the database: true once it is there
 async function putLive(g) {
@@ -642,6 +643,19 @@ async function putLive(g) {
   if (done && l === live && l.here && view && playing === g.id && l.there >= reached(g)) { hideSend(); l.straight = p; } // (it was slow to go, and they were asked to send it)
   return done;
 }
+// Your reaction: straight to them when they are here. Else it goes in a link: with the move you have made and not sent yet, to be seen
+// after it; or with your next one, to be seen before it, as it is about theirs. g.react: { r: [before, after], next: kept for the next move }
+async function sayTo(g, k) {
+  const l = live?.id === g.id ? live : null;
+  if (l?.here && await l.line.say(k)) return;
+  const p = reached(g), { r = [null, null], next } = g.react || {};
+  if (g.made === p && g.sent !== p && !(l && l.straight === p)) {
+    g.react = { r: [r[0], k], next }; Msg.save(g); putLive(g); const b = view?.root.querySelector('.sheet .react-btn');
+    if (b) b.innerHTML = `${ICON_SAY}“${words(k)}” goes with it`; else toast('It goes with your move when you send it.');
+  } else if (g.state.phase === 'over') toast(`${friend(g)} only sees it while they're here.`);
+  else { g.react = g.state.current === g.myColor ? { r: [k, null] } : { ...g.react, next: k }; Msg.save(g); toast(`${friend(g)} will see it just before your next move.`); }
+}
+function liveSay(l, k) { if (view && playing === l.id && known(k)) view.reacted(k); }
 async function liveMove(l, code, p) {
   if (code === null) { putLive(l.g); return; }
   let env; try { env = await Msg.decodeLink(code); } catch { return; }
@@ -653,12 +667,12 @@ async function liveMove(l, code, p) {
   takeIn(g, env, fresh ? s : g.state, fresh);
   // the friend has not got your name, avatar or colour yet (you have just joined): theirs come in, yours go out
   const lacks = env.n[me] !== g.names[me] || (g.colours?.[me] && env.c?.[me] !== g.colours[me]) || (g.av?.[me] != null && env.a?.[me] !== g.av[me]) || (g.tr?.[me] && !env.t?.[me]); if (lacks) putLive(g);
-  const came = { celebrate: over, arrive: fresh };
+  const came = { celebrate: over, arrive: fresh, said: fresh ? env.r : null };
   if (view && playing === g.id) {
     if (fresh || view.root.querySelector('.sheet-layer.sending') && l.here) hideSend();
     if (JSON.stringify(g.colours?.[op]) !== colours) return playMsg(g, came); // their army's colour is known now: the board is dressed again
     Object.assign(view.o, { names: g.names, avatars: g.av, colours: g.colours });
-    if (fresh) { clearTimeout(view.sendTimer); view.comes(s); } else if (JSON.stringify([g.names, g.av, g.colours]) !== was) view.render();
+    if (fresh) { clearTimeout(view.sendTimer); [view.first, view.said] = env.r || [null, null]; view.comes(s); } else if (JSON.stringify([g.names, g.av, g.colours]) !== was) view.render();
   } else if (sentNote()?.id === g.id) { if (fresh) sessionStorage.setItem(SENT, JSON.stringify({ ...sentNote(), came })); showNote(); if (fresh) sfx('turn'); }
 }
 const hideSend = () => { if (view.root.querySelector('.sheet-layer.sending')) view.closeSheet(); };
@@ -727,21 +741,22 @@ function createMsgGame(mapId, name, known = null, pic = null, theirs = null) { /
   const g = { id: Msg.newId(), myColor, colours: { [myColor]: mine }, names: { [myColor]: name, [E.other(myColor)]: known || 'Friend' }, tr: { [myColor]: Trophies.stamp() }, state: E.newGame({ mapId }) };
   if (pic != null) g.av = { [E.other(myColor)]: pic };
   if (theirs && theirs !== mine) g.colours[E.other(myColor)] = theirs;
+  if (g.state.current !== myColor) g.made = reached(g);
   Msg.save(g);
   playMsg(g, { invite: !known && g.state.current !== myColor });
   return g;
 }
 
-function playMsg(g, { invite = false, send = invite, celebrate = false, arrive = false } = {}) {
+function playMsg(g, { invite = false, send = invite, celebrate = false, arrive = false, said = null } = {}) {
   cleanup(); sessionStorage.removeItem(SENT); Msg.wear(g, Leaders.player()); Msg.save(g); playing = g.id;
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, colours: g.colours, avatars: g.av, mode: 'msg', myColor: g.myColor, celebrate, arrive, here: () => live?.id === g.id && live.here, tally: () => Msg.tally(g), trophies: () => g.tr?.[E.other(g.myColor)]?.[0], gain: () => g.gain,
+    state: g.state, names: g.names, colours: g.colours, avatars: g.av, mode: 'msg', myColor: g.myColor, celebrate, arrive, onReact: (k) => sayTo(g, k), here: () => live?.id === g.id && live.here, tally: () => Msg.tally(g), trophies: () => g.tr?.[E.other(g.myColor)]?.[0], gain: () => g.gain,
     onCommit: (s, v) => {
       // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
       const before = [...g.state.players[g.myColor].rack];
       const drawn = s.players[g.myColor].rack.filter((id) => { const i = before.indexOf(id); if (i >= 0) { before.splice(i, 1); return false; } return true; });
-      g.state = s; Msg.save(g); const sent = putLive(g);
+      g.state = s; g.made = reached(g); Msg.save(g); const sent = putLive(g);
       const drewThisTurn = s.log.some((e) => e.kind === 'draw' && e.color === g.myColor && e.turn === s.turn - 1 && e.n > 0);
       if (s.phase === 'over') { v.afterResult(() => { if (v === view) deliver(v, g, sent); }); return; }
       const showDrawn = drewThisTurn && drawn.length;
@@ -751,11 +766,12 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
     },
     onExit: leaveGame,
     onMenu: (v) => gameMenu(v, {
-      resign: () => { g.state = forfeit(v.s, g.myColor); Msg.save(g); v.setState(g.state); deliver(v, g, putLive(g)); },
+      resign: () => { g.state = forfeit(v.s, g.myColor); g.made = reached(g); Msg.save(g); v.setState(g.state); deliver(v, g, putLive(g)); },
       send: g.state.current !== g.myColor || g.state.phase === 'over' ? () => sendSheet(v, g) : null,
     }),
     onRematch: () => { if (live?.id === g.id) live.keep = true; mapPicker('Rematch: choose a map', (id) => liveRematch(g, id), { back: 'msg', colourPick: colourFor() }); },
   });
+  if (said) view.reacted(said[1], said[0]);
   followGame(g);
   if (send) sendSheet(view, g, invite);
   else if (g.state.phase !== 'over' && g.state.current !== g.myColor) { const v = view; setTimeout(() => { if (v === view && !live?.here && live?.straight < 0 && g.state.current !== g.myColor) toast(`Waiting for ${g.names[E.other(g.myColor)]} to send their move back.`); }, 2000); } // (unless they turn out to be there)
@@ -771,7 +787,8 @@ function sendSheet(v, g, invite = false, away = false) { // away: they had it li
     : over ? 'Let your friend see how it ended.' : `Send it to ${esc(opp)} in Messages. They tap the link to play their turn.`;
   v.sheet(`<h3>${title}</h3><p>${desc}</p>
     <button class="btn go big" data-act="msg-send">${icon('chat')}Send in Messages</button>
-    <button class="btn" data-act="msg-copy">${icon('link')}Copy link</button>`);
+    <button class="btn" data-act="msg-copy">${icon('link')}Copy link</button>${g.made === reached(g) && g.sent !== reached(g) && !(live?.id === g.id && live.straight === reached(g)) ? `<button class="btn small react-btn" data-act="react">${ICON_SAY}${g.react?.r?.[1] != null ? `“${words(g.react.r[1])}” goes with it` : 'Add a reaction'}</button>` : ''}`);
+  const gone = () => { g.sent = reached(g); Msg.save(g); layer.querySelector('.react-btn')?.remove(); };
   const layer = v.root.querySelector('.sheet-layer');
   layer.classList.add('sending');
   layer.onclick = async (ev) => {
@@ -782,10 +799,11 @@ function sendSheet(v, g, invite = false, away = false) { // away: they had it li
     // Only the link: Messages turns any words sent with it into a second bubble, and its preview says what it is.
     if (a === 'msg-send' && navigator.share) {
       try { await navigator.share({ url }); } catch { return; } // (cancelled)
+      gone();
       v.closeSheet(); if (!over) afterSending(v, g, invite); // (after the last move you stay with the result, and Rematch)
       return;
     }
-    try { await navigator.clipboard.writeText(url); toast('Link copied. Paste it into Messages.'); } catch { prompt('Copy this link and send it:', url); }
+    try { await navigator.clipboard.writeText(url); gone(); toast('Link copied. Paste it into Messages.'); } catch { prompt('Copy this link and send it:', url); }
   };
 }
 
@@ -806,6 +824,7 @@ function takeIn(g, env, s, arrive) {
   const before = g.names; g.state = s;
   g.names = { ...env.n, [g.myColor]: before[g.myColor] };
   if (g.names[E.other(g.myColor)] === 'Friend') g.names[E.other(g.myColor)] = before[E.other(g.myColor)];
+  if (arrive && g.react) { if (known(g.react.next)) g.react = { r: [g.react.next, null] }; else delete g.react; } // (they have had the others)
   if (arrive) Msg.renamed(g, before); // (a link opened again may still have an older name)
   if (env.c) { const op = E.other(g.myColor); g.colours = { ...env.c, [g.myColor]: g.colours?.[g.myColor] ?? env.c[g.myColor], [op]: env.c[op] ?? g.colours?.[op] ?? null }; }
   Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
@@ -820,7 +839,7 @@ async function openFromLink(code) {
     if (Msg.progress(s) < Msg.progress(local.state)) { toast("That's an older move. Opening the latest one."); return playMsg(local); }
     const celebrate = s.phase === 'over' && local.state.phase !== 'over', arrive = Msg.progress(s) > Msg.progress(local.state); // only the first time it is opened
     takeIn(local, env, s, arrive);
-    const play = () => playMsg(local, { celebrate, arrive });
+    const play = () => playMsg(local, { celebrate, arrive, said: arrive ? env.r : null });
     if (!arrive || s.phase === 'over' || local.asked || Leaders.player()) return play();
     local.asked = true; Msg.save(local); // no player yet (from before there were any): make one now, asked once in each game
     return firstPlayer(`${local.names[E.other(local.myColor)]} played their move!`, env.a?.[env.f], play);
@@ -852,7 +871,7 @@ async function openFromLink(code) {
     const colours = env.c && { ...env.c }; // (a link from an older version of the game has none)
     const g = { id: env.id, myColor, names, state: s, colours: choose && !watch ? { [env.f]: env.f, ...colours, [mover]: colourFor([theirs]) } : colours };
     Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
-    playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch });
+    playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch, said: watch ? null : env.r });
   });
   if (choose) el.addEventListener('click', setColour);
   const form = el.querySelector('form'), used = () => { delete form.dataset.link; };

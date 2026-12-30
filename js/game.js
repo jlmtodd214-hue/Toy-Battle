@@ -22,6 +22,7 @@ const ICON_REPLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 9
 const DOES = { 1: 'Draw 2', 2: 'Place 1 more', 3: 'Smash 1', 5: 'Blast 1', 6: 'Draw 1', retreat: 'Bring 1 back', draw: 'Draw 1', push: 'Push 1 away', revive: 'Revive 1', snipe: 'Pin a card', mystery: 'Random ability' };
 const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
 import { sfx, buzz } from './sfx.js';
+import { ICON_SAY, openTray, react, heard } from './react.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const tName = (id) => `${TROOPS[E.typeOf(id)].name} (${badgeHTML(E.typeOf(id))})`;
@@ -201,7 +202,9 @@ export class GameView {
     const urls = [...this.root.querySelectorAll('.bl-static image, .bl-dyn image')].map((im) => im.getAttribute('href')).concat(toys.map((id) => (E.ownerOf(id) === this.viewer ? backSheetSrc : sheetSrc)(E.typeOf(id), E.ownerOf(id))));
     const pics = Promise.all([...new Set(urls)].map((src) => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); }));
     this.standing = Promise.all([this.ground, Promise.race([pics, new Promise((r) => setTimeout(r, 5000))])]); // the ground and every toy on it
-    await this.standing; if (!on()) return; await pause(wait); // (so the wait counts from when all of it can be seen)
+    await this.standing; if (!on()) return;
+    const k = this.first; this.first = null; if (heard(k)) { wait = Math.max(wait, 2900); setTimeout(() => react(this.$('.game'), k, E.other(this.viewer), false), 300); }
+    await pause(wait); // (so the wait counts from when all of it can be seen)
     let at = null;
     for (const [i, { events, after }] of steps.entries()) {
       if (!on()) return;
@@ -254,6 +257,20 @@ export class GameView {
     if (s.phase !== 'over') { this.showRecapFor(s, true, !!turn); if (turn) this.playTurn(turn, null, { wait: 150 }); else this.render(); return; }
     if (turn && !won) return this.playTurn(turn, () => this.celebrate(s.reason === 'medals' ? 400 : 0), { wait: 400, sealed: true });
     this.celebrate(500); this.endSound(); this.render();
+  }
+
+  // A reaction (js/react.js): your own goes to the friend as well. Theirs can come with a move: one to be seen before it, and one after.
+  reacts() {
+    const op = E.other(this.viewer), who = this.o.names[op];
+    openTray(this.$('.game'), this.viewer, who === 'Friend' ? 'your friend' : esc(who), (k) => { react(this.$('.game'), k, this.viewer, true); this.o.onReact(k); });
+  }
+  reacted(k, before = null) { this.first = before; this.said = k; this.hear(); }
+  hear() {
+    if (this.shown || this.winning || this.held) return;
+    const k = this.first ?? this.said, more = this.first != null && this.said != null; if (k == null) return;
+    if (this.first != null) this.first = null; else this.said = null;
+    react(this.$('.game'), k, E.other(this.viewer), false);
+    if (more) { this.held = true; setTimeout(() => { this.held = false; if (this.root.isConnected) this.hear(); }, 3000); }
   }
 
   // When a new remote state arrives (online) — show what the opponent did.
@@ -350,7 +367,7 @@ export class GameView {
     patch(this.$('.hud-me'), `
       <div class="lid-coins" role="img" aria-label="${got} of ${m.objective} medals"><div>${sockets(0, half)}</div><div>${sockets(half, m.objective)}<span class="coin-count" aria-hidden="true">${got}<small>/${m.objective}</small></span></div></div>
       <div class="lid-row">
-        <div>${this.o.mode === 'bot' && this.myTurn && !this.shown && !this.recap && !this.say && !this.hush && this.o.coach ? `<button class="lid-replay" data-act="coach-hint">${ICON_HINT}Hint</button>` : this.o.mode === 'bot' && this.myTurn && !s.pending && !this.shown && !this.recap && !this.hush && !this.o.coach && lastTurn(s) ? `<button class="lid-replay" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : ''}</div>
+        <div>${this.o.mode === 'bot' && this.myTurn && !this.shown && !this.recap && !this.say && !this.hush && this.o.coach ? `<button class="lid-replay" data-act="coach-hint">${ICON_HINT}Hint</button>` : this.o.mode === 'bot' && this.myTurn && !s.pending && !this.shown && !this.recap && !this.hush && !this.o.coach && lastTurn(s) ? `<button class="lid-replay" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : this.o.onReact ? `<button class="brass say-btn" data-act="react" aria-label="Reactions">${ICON_SAY}</button>` : ''}</div>
         <div class="turn-sign ${active ? 'lit' : ''}">${P[me].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : `${s.phase !== 'over' && !this.passScreen && this.o.avatars?.[s.current] != null ? avatar(this.o.avatars[s.current]) : ''}<span>${turnText}</span>`}</div>
         <div><button class="brass discard-btn" data-act="discard" aria-label="Discard pile, ${s.discard.length} cards">${ICON_BIN}<b>${s.discard.length}</b></button></div>
       </div>`);
@@ -378,6 +395,7 @@ export class GameView {
       tb.replaceChildren(sign);
     }
     if (!this.flying) this.wasMine = mineNow;
+    this.hear();
 
     // draw button
     const canDraw = this.myTurn && !s.pending && E.canDraw(s, me);
@@ -603,6 +621,7 @@ export class GameView {
         <h2>${won === null ? `${esc(this.o.names[s.winner])} wins!` : won ? 'Victory!' : 'Defeat'}</h2>
         <p>${reason}${this.o.practice ? '<br><small>Practice game: your trophies stay the same.</small>' : ''}</p>${this.o.note ? `<div class="coach-note"><img src="${cardArtSrc(this.o.face, E.other(this.viewer))}" alt=""><p>${esc(this.o.note())}</p></div>` : ''}${gain ? `<div class="gain" role="img" aria-label="${gain.n} trophies, ${gain.d < 0 ? 'down' : 'up'} ${Math.abs(gain.d)}"><img src="assets/ui/trophy.webp" alt=""><b>${cupCount(gain.n)}</b><em class="${gain.d < 0 ? 'down' : 'up'}">${gain.d < 0 ? '−' : '+'}${Math.abs(gain.d)}</em></div>` : ''}<div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${this.o.avatars?.[c] != null ? avatar(this.o.avatars[c]) : ''}<span>${esc(this.o.names[c])}</span></small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
         ${tally ? `<div class="tally"><small>Games won</small>${['red', 'blue'].map((c) => `<b class="${c}${c === s.winner ? ' up' : ''}">${tally[c]}</b>`).join('')}</div>` : ''}
+        ${this.o.onReact && this.o.here?.() ? `<button class="btn small react-btn" data-act="react">${ICON_SAY}React</button>` : ''}
         ${this.o.onReview ? '<button class="btn review-btn" data-act="review">Game review</button>' : ''}
         <div class="row"><button class="btn ghosty" data-act="see-board">See board</button>
         ${this.o.onRematch ? '<button class="btn go" data-act="rematch">Rematch</button>' : ''}
@@ -933,6 +952,7 @@ export class GameView {
       case 'close-sheet': return this.closeSheet();
       case 'jam-ok': { this.$('.sheet-layer').innerHTML = ''; const f = this.afterJam; this.afterJam = null; return f?.(); }
       case 'ready': this.passScreen = false; this.showRecapFor(this.s); return this.render();
+      case 'react': return this.reacts();
       case 'see-board': this.dismissedOver = true; return this.render();
       case 'exit': return this.o.onExit?.();
       case 'skip-win': return this.skipWin?.();
