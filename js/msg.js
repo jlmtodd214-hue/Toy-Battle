@@ -50,6 +50,9 @@ export async function linkFor(game, fromColor, page = 'turn.html') {
   return `${to}#g=9${data.length.toString(36).padStart(3, '0')}${data}`;
 }
 
+// the same data by itself, for sending it live (js/live.js)
+export const codeFor = async (g) => (await linkFor(g, g.myColor)).split('#')[1].replace(/^g=/, '');
+
 export function readHash() {
   const m = location.hash.match(/^#(?:g=?|(?=T))(.*)$/);
   return m ? m[1] : null;

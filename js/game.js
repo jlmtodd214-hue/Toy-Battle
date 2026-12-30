@@ -210,6 +210,7 @@ export class GameView {
       for (const x of events) if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
       const go = () => change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
       if (this.foePlays(events, was, () => { if (on()) go(); })) { await pause(this.foeCard.ms + 10); if (!on()) return; } else go();
+      if (i === steps.length - 1) run.made = true; // all of it is on the board now
       if (e.kind === 'place') at = e.node;
       if (e.kind === 'draw' && e.src === 'draw' && at) this.beam(at);
       await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : ['steal', 'pick'].includes(e.kind) ? 2200 : 1300);
@@ -244,6 +245,15 @@ export class GameView {
   async afterResult(fn) {
     await this.winDone; await new Promise((r) => setTimeout(r, 1000));
     if (this.root.isConnected) fn();
+  }
+
+  // A friend's move that has just come in live (js/live.js): seen being made, and then told; their winning one with its celebration.
+  comes(s) {
+    this.stopReplay(); this.sel = null; this.ghost = null; this.asks = false; this.pushFrom = null; this.recap = null; this.recent = new Set();
+    const turn = !calm() && lastTurn(s), won = s.phase === 'over' && s.winner === this.viewer; this.s = s; this.dismissedOver = false;
+    if (s.phase !== 'over') { this.showRecapFor(s, true, !!turn); if (turn) this.playTurn(turn, null, { wait: 150 }); else this.render(); return; }
+    if (turn && !won) return this.playTurn(turn, () => this.celebrate(s.reason === 'medals' ? 400 : 0), { wait: 400, sealed: true });
+    this.celebrate(500); this.endSound(); this.render();
   }
 
   // When a new remote state arrives (online) — show what the opponent did.
@@ -323,7 +333,7 @@ export class GameView {
       <button class="brass menu-btn" data-act="menu" aria-label="Menu">${ICON_MENU}</button>
       <div class="msg-pic ${op} ${turnOp ? 'turn' : ''} ${this.o.avatars?.[op] != null ? 'av' : ''}">${this.o.avatars?.[op] != null ? avatar(this.o.avatars[op]) : faceSrc ? `<img src="${faceSrc}" alt="">` : troopArt(face, op)}</div>
       <div class="rim-info">
-        <div class="rim-name"><b>${esc(this.o.names[op])}</b>${this.o.trophies?.() ? `<span class="cups" role="img" aria-label="${this.o.trophies()} trophies"><img src="assets/ui/trophy.webp" alt="">${cupCount(this.o.trophies())}</span>` : ''}${P[op].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : ''}</div>
+        <div class="rim-name"><b>${esc(this.o.names[op])}</b>${this.o.here?.() ? '<i class="here" role="img" aria-label="Here now"></i>' : ''}${this.o.trophies?.() ? `<span class="cups" role="img" aria-label="${this.o.trophies()} trophies"><img src="assets/ui/trophy.webp" alt="">${cupCount(this.o.trophies())}</span>` : ''}${P[op].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : ''}</div>
         <div class="rim-coins" role="img" aria-label="${P[op].medals} of ${m.objective} medals">${sock(op)}<span class="coin-count" aria-hidden="true">${P[op].medals}<small>/${m.objective}</small></span></div>
       </div>
       <div class="rim-cards" aria-label="${held} cards in hand, ${P[op].reserve.length} in reserve">
@@ -363,7 +373,7 @@ export class GameView {
     const mineNow = this.myTurn && !s.pending;
     if (mineNow && !this.wasMine) {
       const tb = this.$('.turn-banner'), sign = document.createElement('div');
-      sign.className = `turn-sign-big ${me}${this.o.mode === 'bot' ? ' quick' : ''}`; sign.innerHTML = '<i></i><i></i><b>Your turn!</b>';
+      sign.className = `turn-sign-big ${me}${this.o.mode === 'local' ? '' : ' quick'}`; sign.innerHTML = '<i></i><i></i><b>Your turn!</b>';
       sign.addEventListener('animationend', (ev) => { if (ev.target === sign && ev.animationName !== 'signShine') sign.remove(); });
       tb.replaceChildren(sign);
     }
@@ -811,7 +821,10 @@ export class GameView {
   }
 
   chestTap(el) {
-    if (this.shown) return this.replay?.sealed ? null : this.replay?.end();
+    if (this.shown) { // a tap ends the replay; once the move has been made it picks up the card as well, with no waiting
+      const { sealed, made } = this.replay || {}; if (sealed) return;
+      this.replay?.end(); if (!made || !this.myTurn) return;
+    }
     const card = el.closest('.hand .card');
     if (card) this.onCardTap(card);
     else if (el.closest('.draw-btn')) this.onDraw();

@@ -21,7 +21,9 @@ async function call(url, body, { method = 'POST', auth, form } = {}) {
   return out;
 }
 
-async function token() {
+let asking = null; // (asked for twice at once, by the leaderboard and a live game: still one account)
+export const token = () => (asking ||= account().finally(() => { asking = null; }));
+async function account() {
   let a = get('tt.account');
   if (a && a.until > Date.now() + 60000) return a;
   const t = a && await call(`https://securetoken.googleapis.com/v1/token?key=${KEY}`, { grant_type: 'refresh_token', refresh_token: a.refresh }, { form: true })

@@ -17,6 +17,7 @@ import * as Carry from './carry.js';
 import * as Avatar from './avatar.js';
 import * as Net from './net.js';
 import * as Msg from './msg.js';
+import * as Live from './live.js';
 import * as Names from './names.js';
 import * as Abil from './abilities.js';
 import { icon, modeIcon, SWORDS, TARGET } from './icons.js';
@@ -47,7 +48,7 @@ let unsub = []; // firestore listeners
 let profile = null;
 
 function cleanup() {
-  view?.destroy?.(); view = null; setArmies();
+  view?.destroy?.(); view = null; playing = null; setArmies(); queueMicrotask(unfollow);
   if (navigator.standalone) window.scrollTo(0, 0);
   unsub.forEach((u) => { try { u(); } catch { /* ignore */ } });
   unsub = [];
@@ -128,14 +129,16 @@ const running = navigator.serviceWorker && location.protocol !== 'file:' ? new P
 let lastMode = 'bot'; // the kind of game chosen on the home screen: vs Bot whenever the app is opened or a game is left
 const leaveGame = () => { lastMode = 'bot'; home(); };
 // A move has gone off to a friend: back to the menu, with a note there that leads to the board. It stays until another game is opened.
-const SENT = 'tt.sent';
+const SENT = 'tt.sent', sentNote = () => JSON.parse(sessionStorage.getItem(SENT) || 'null');
 const afterSending = (v, g, invite) => setTimeout(() => {
   if (v !== view || v.root.querySelector('.sheet, .overlay') || document.querySelector('.modal')) return; // (doing something else by now)
   sessionStorage.setItem(SENT, JSON.stringify({ id: g.id, invite })); leaveGame(); app.querySelector('.home')?.classList.add('came');
 }, 1300);
 const sentHTML = () => {
-  const n = JSON.parse(sessionStorage.getItem(SENT) || 'null'), g = n && Msg.get(n.id); if (!g || g.state.phase === 'over' || g.state.current === g.myColor) return '';
-  const who = g.names[E.other(g.myColor)];
+  const n = sentNote(), g = n && Msg.get(n.id); if (!g || (!n.came && (g.state.phase === 'over' || g.state.current === g.myColor))) return '';
+  const who = g.names[E.other(g.myColor)], note = (top, low, act) => `<div class="hm-sent live" role="status"><span><b>${top}</b><em>${low}</em></span><button data-nav="sent">${act}</button></div>`;
+  if (n.came) return g.state.phase === 'over' ? note('Game over', 'See how it ended', 'Board') : note(`${esc(who)} played!`, 'Your turn', 'Play');
+  if (live?.id === g.id && live.here) return note(`<i class="here"></i>${esc(friend(g))}`, 'is playing now', 'Board');
   return `<div class="hm-sent" role="status"><span><b>${n.invite ? 'Game' : 'Move'} sent!</b><em>${who === 'Friend' ? 'Their turn' : `${esc(who)}'s turn`}</em></span><button data-nav="sent" aria-label="See the board">Board</button></div>`;
 };
 function home() {
@@ -255,6 +258,8 @@ function home() {
         ${open ? `<button class="btn big resume" data-nav="${mode}-resume">${icon('play')}<span>Resume</span></button>` : ''}</div>`;
   };
   named(); draw(); lay(); go(at, false); settle();
+  if (live) live.keep = false;
+  if (el.querySelector('.hm-sent')) followGame(live?.id === sentNote().id ? live.g : Msg.get(sentNote().id)); // the friend's move can come in here too
   // should a swipe ever come to rest beside a map's middle, it glides the rest of the way
   let held = false, rest = 0;
   const centre = () => { clearTimeout(rest); if (!held) rest = setTimeout(() => { if (strip.isConnected && !held && Math.abs(strip.scrollLeft - at * step()) > 1.5) go(at); }, 160); };
@@ -617,6 +622,89 @@ function msgHome() {
   });
 }
 
+// --------------------------------------------------------------- a message game, live (js/live.js)
+// While a message game is on the screen, or the note about its last move on the menu, this phone follows it: the friend's moves come
+// in by themselves, and yours go straight to them as long as they have it open too. Otherwise you send the link, as ever.
+let live = null, playing = null; // live: { id, g, line, here, met, there: how far the game in the database is, straight: the move that went without a link }; playing: the message game on the screen
+const reached = (g) => Msg.progress(g.state);
+const friend = (g) => { const n = g.names[E.other(g.myColor)]; return n === 'Friend' ? 'Your friend' : n; };
+function unfollow() { if (live && live.id !== playing && live.id !== sentNote()?.id && !live.keep) { live.line.stop(); clearTimeout(live.timer); live = null; } }
+function followGame(g) {
+  if (live?.id === g.id) { live.g = g; live.keep = false; return; }
+  if (live) { live.line.stop(); clearTimeout(live.timer); }
+  const l = live = { id: g.id, g, here: false, there: -1, straight: -1 }, on = (f) => (...a) => { if (live === l) f(l, ...a); };
+  l.line = Live.follow(g.id, g.myColor, { move: on(liveMove), here: on(liveHere), next: on(liveNext) });
+}
+// Puts this phone's copy of the game in the database: true once it is there
+async function putLive(g) {
+  const l = live; if (l?.id !== g.id) return false;
+  const p = reached(g), done = await l.line.put(await Msg.codeFor(g), p); if (done) l.there = Math.max(l.there, p);
+  if (done && l === live && l.here && view && playing === g.id && l.there >= reached(g)) { hideSend(); l.straight = p; } // (it was slow to go, and they were asked to send it)
+  return done;
+}
+async function liveMove(l, code, p) {
+  if (code === null) { putLive(l.g); return; }
+  let env; try { env = await Msg.decodeLink(code); } catch { return; }
+  const { g } = l, s = env.s, op = E.other(g.myColor), me = g.myColor; if (live !== l || env.id !== g.id) return;
+  l.there = p;
+  const over = s.phase === 'over' && g.state.phase !== 'over', fresh = over || (g.state.phase !== 'over' && Msg.progress(s) > reached(g));
+  if (!fresh && Msg.progress(s) < reached(g)) { putLive(g); return; }
+  const was = JSON.stringify([g.names, g.av, g.colours]), colours = JSON.stringify(g.colours?.[op]);
+  takeIn(g, env, fresh ? s : g.state, fresh);
+  // the friend has not got your name, avatar or colour yet (you have just joined): theirs come in, yours go out
+  const lacks = env.n[me] !== g.names[me] || (g.colours?.[me] && env.c?.[me] !== g.colours[me]) || (g.av?.[me] != null && env.a?.[me] !== g.av[me]) || (g.tr?.[me] && !env.t?.[me]); if (lacks) putLive(g);
+  const came = { celebrate: over, arrive: fresh };
+  if (view && playing === g.id) {
+    if (fresh || view.root.querySelector('.sheet-layer.sending') && l.here) hideSend();
+    if (JSON.stringify(g.colours?.[op]) !== colours) return playMsg(g, came); // their army's colour is known now: the board is dressed again
+    Object.assign(view.o, { names: g.names, avatars: g.av, colours: g.colours });
+    if (fresh) { clearTimeout(view.sendTimer); view.comes(s); } else if (JSON.stringify([g.names, g.av, g.colours]) !== was) view.render();
+  } else if (sentNote()?.id === g.id) { if (fresh) sessionStorage.setItem(SENT, JSON.stringify({ ...sentNote(), came })); showNote(); if (fresh) sfx('turn'); }
+}
+const hideSend = () => { if (view.root.querySelector('.sheet-layer.sending')) view.closeSheet(); };
+function showNote() { const el = app.querySelector('.hm-sent'), html = sentHTML(); if (!el || !html) return; const t = document.createElement('template'); t.innerHTML = html; const to = t.content.firstChild; el.className = to.className; if (el.innerHTML !== to.innerHTML) el.innerHTML = to.innerHTML; } // (in place: it does not come in again)
+function liveHere(l, yes) {
+  const { g } = l; if (l.here && !yes) l.left = Date.now(); l.here = yes; clearTimeout(l.timer);
+  if (!(view && playing === g.id)) return showNote();
+  view.render();
+  if (!yes) return waitFor(l, 10000);
+  if (!l.met) { l.met = true; if (g.state.phase !== 'over') toast(`${friend(g)} is here! You're playing live.`); }
+  if (l.there >= reached(g)) { hideSend(); l.straight = reached(g); }
+}
+// Your last move went to them live, but they have left: after a moment, offer to send it in Messages, so that they hear of it.
+function waitFor(l, ms) {
+  clearTimeout(l.timer);
+  l.timer = setTimeout(() => { const { g } = l; if (live === l && !l.here && view && playing === g.id && g.state.phase !== 'over' && g.state.current !== g.myColor && l.straight === reached(g) && !view.root.querySelector('.sheet') && !document.querySelector('.modal')) sendSheet(view, g, false, true); }, ms);
+}
+// A move is done and seen: it has gone to the friend if they are here; if not, ask for it to be sent.
+async function deliver(v, g, sent) {
+  const l = live?.id === g.id ? live : null, p = reached(g);
+  if (l?.here && await Promise.race([sent, new Promise((r) => setTimeout(r, 5000))]) && l === live && l.here) { l.straight = p; return; }
+  if (v === view && reached(g) === p) sendSheet(v, g);
+}
+// Another game on the same line: the friend is asked on their screen, with no new link.
+async function liveRematch(old, mapId) {
+  const l = live?.id === old.id ? live : null, together = l && !l.refused && (l.here || Date.now() - l.left < 5000); // (just left: perhaps for a rematch of their own)
+  if (l?.asked && !l.refused) return joinNext(old, l.asked);
+  if (!together) return createMsgGame(mapId, old.names[old.myColor]);
+  const g = createMsgGame(mapId, old.names[old.myColor], old.names[E.other(old.myColor)], old.av?.[E.other(old.myColor)], old.colours?.[E.other(old.myColor)]);
+  live.straight = reached(g); live.met = true; waitFor(live, 20000); toast(`Asking ${friend(old)} for a rematch…`);
+  const theirs = await Live.rematch(old.id, await Msg.codeFor(g)); if (theirs && playing === g.id) { Msg.remove(g.id); joinNext(old, theirs); } // (both asked at once: the first one counts)
+}
+function liveNext(l, code) {
+  const { g } = l, about = () => live === l && (l.keep || (view && playing === g.id)); if (!about() || g.state.phase !== 'over') return; // (keep: they are choosing a map for a rematch themselves)
+  Msg.decodeLink(code).then(async (env) => {
+    if (Msg.get(env.id)) return; // (answered before)
+    l.asked = code; await view?.winDone; if (!about()) return;
+    if (await ask({ title: 'Rematch?', text: `${friend(g)} wants to play again on ${MAPS[env.s.mapId].name}.`, yes: 'Play', no: 'Not now' })) { if (live === l) joinNext(g, code); } else l.refused = true;
+  }).catch(() => {});
+}
+async function joinNext(old, code) {
+  const env = await Msg.decodeLink(code), myColor = E.other(env.f), theirs = env.c?.[env.f] || env.f, mine = old.colours?.[old.myColor];
+  const g = { id: env.id, myColor, names: { ...env.n, [myColor]: old.names[old.myColor] }, state: env.s, colours: { [env.f]: theirs, [myColor]: env.c?.[myColor] || (mine && mine !== theirs ? mine : colourFor([theirs])) } };
+  Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); playMsg(g); if (live) live.met = true;
+}
+
 function newMsgGame(mapId, back = 'msg') {
   const el = screen(`
     <header class="topbar">${backBtn(back)}<h2>${esc(MAPS[mapId].name)}</h2></header>
@@ -634,48 +722,52 @@ function newMsgGame(mapId, back = 'msg') {
   el.addEventListener('click', setColour);
 }
 
-function createMsgGame(mapId, name) {
+function createMsgGame(mapId, name, known = null, pic = null, theirs = null) { // the friend's name, avatar and army, when they are right there for a rematch
   const mine = colourFor(), myColor = sideOf(mine); callArmy(mine, true);
-  const g = { id: Msg.newId(), myColor, colours: { [myColor]: mine }, names: { [myColor]: name, [E.other(myColor)]: 'Friend' }, tr: { [myColor]: Trophies.stamp() }, state: E.newGame({ mapId }) };
+  const g = { id: Msg.newId(), myColor, colours: { [myColor]: mine }, names: { [myColor]: name, [E.other(myColor)]: known || 'Friend' }, tr: { [myColor]: Trophies.stamp() }, state: E.newGame({ mapId }) };
+  if (pic != null) g.av = { [E.other(myColor)]: pic };
+  if (theirs && theirs !== mine) g.colours[E.other(myColor)] = theirs;
   Msg.save(g);
-  playMsg(g, { invite: g.state.current !== myColor });
+  playMsg(g, { invite: !known && g.state.current !== myColor });
+  return g;
 }
 
 function playMsg(g, { invite = false, send = invite, celebrate = false, arrive = false } = {}) {
-  cleanup(); sessionStorage.removeItem(SENT); Msg.wear(g, Leaders.player()); Msg.save(g);
+  cleanup(); sessionStorage.removeItem(SENT); Msg.wear(g, Leaders.player()); Msg.save(g); playing = g.id;
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, colours: g.colours, avatars: g.av, mode: 'msg', myColor: g.myColor, celebrate, arrive, tally: () => Msg.tally(g), trophies: () => g.tr?.[E.other(g.myColor)]?.[0], gain: () => g.gain,
+    state: g.state, names: g.names, colours: g.colours, avatars: g.av, mode: 'msg', myColor: g.myColor, celebrate, arrive, here: () => live?.id === g.id && live.here, tally: () => Msg.tally(g), trophies: () => g.tr?.[E.other(g.myColor)]?.[0], gain: () => g.gain,
     onCommit: (s, v) => {
       // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
       const before = [...g.state.players[g.myColor].rack];
       const drawn = s.players[g.myColor].rack.filter((id) => { const i = before.indexOf(id); if (i >= 0) { before.splice(i, 1); return false; } return true; });
-      g.state = s; Msg.save(g);
+      g.state = s; Msg.save(g); const sent = putLive(g);
       const drewThisTurn = s.log.some((e) => e.kind === 'draw' && e.color === g.myColor && e.turn === s.turn - 1 && e.n > 0);
-      if (s.phase === 'over') { v.afterResult(() => { if (v === view) sendSheet(v, g); }); return; }
+      if (s.phase === 'over') { v.afterResult(() => { if (v === view) deliver(v, g, sent); }); return; }
       const showDrawn = drewThisTurn && drawn.length;
       if (showDrawn) v.toast(`You drew: ${drawn.map((id) => TROOPS[E.typeOf(id)].name).join(', ')}`);
       clearTimeout(v.sendTimer);
-      v.sendTimer = setTimeout(() => { if (v === view) sendSheet(v, g); }, showDrawn ? 2000 : blastedIn(s, s.turn - 1) ? BLAST + 250 : s.log.some((e) => e.kind === 'region' && e.turn === s.turn - 1) ? 1400 : 600); // otherwise just long enough to see the toy land (or the coins, or a card blasted)
+      v.sendTimer = setTimeout(() => { if (v === view) deliver(v, g, sent); }, showDrawn ? 2000 : blastedIn(s, s.turn - 1) ? BLAST + 250 : s.log.some((e) => e.kind === 'region' && e.turn === s.turn - 1) ? 1400 : 600); // otherwise just long enough to see the toy land (or the coins, or a card blasted)
     },
     onExit: leaveGame,
     onMenu: (v) => gameMenu(v, {
-      resign: () => { g.state = forfeit(v.s, g.myColor); Msg.save(g); v.setState(g.state); sendSheet(v, g); },
+      resign: () => { g.state = forfeit(v.s, g.myColor); Msg.save(g); v.setState(g.state); deliver(v, g, putLive(g)); },
       send: g.state.current !== g.myColor || g.state.phase === 'over' ? () => sendSheet(v, g) : null,
     }),
-    onRematch: () => mapPicker('Rematch: choose a map', (id) => createMsgGame(id, g.names[g.myColor]), { back: 'msg', colourPick: colourFor() }),
+    onRematch: () => { if (live?.id === g.id) live.keep = true; mapPicker('Rematch: choose a map', (id) => liveRematch(g, id), { back: 'msg', colourPick: colourFor() }); },
   });
+  followGame(g);
   if (send) sendSheet(view, g, invite);
-  else if (g.state.phase !== 'over' && g.state.current !== g.myColor) toast(`Waiting for ${g.names[E.other(g.myColor)]} to send their move back.`);
+  else if (g.state.phase !== 'over' && g.state.current !== g.myColor) { const v = view; setTimeout(() => { if (v === view && !live?.here && live?.straight < 0 && g.state.current !== g.myColor) toast(`Waiting for ${g.names[E.other(g.myColor)]} to send their move back.`); }, 2000); } // (unless they turn out to be there)
 }
 
-function sendSheet(v, g, invite = false) {
+function sendSheet(v, g, invite = false, away = false) { // away: they had it live, and have left since
   // A new version has arrived: switch to it now (the move is saved) and come straight back here to send.
   if (updateReady) { sessionStorage.setItem('tt.resend', JSON.stringify({ id: g.id, invite })); return location.reload(); }
   const opp = g.names[E.other(g.myColor)], s = g.state;
   const over = s.phase === 'over';
-  const title = invite ? `Send the invite` : over ? 'Send the result' : 'Send your move';
-  const desc = invite ? `${esc(opp === 'Friend' ? 'Your friend' : opp)} goes first. Send them the game in Messages.`
+  const title = away ? `${esc(friend(g))} stepped away` : invite ? `Send the invite` : over ? 'Send the result' : 'Send your move';
+  const desc = away ? 'They will see your move when they come back. You can also send it in Messages, so they get a notification.' : invite ? `${esc(opp === 'Friend' ? 'Your friend' : opp)} goes first. Send them the game in Messages.`
     : over ? 'Let your friend see how it ended.' : `Send it to ${esc(opp)} in Messages. They tap the link to play their turn.`;
   v.sheet(`<h3>${title}</h3><p>${desc}</p>
     <button class="btn go big" data-act="msg-send">${icon('chat')}Send in Messages</button>
@@ -709,6 +801,16 @@ function cutLink() {
     </div>`);
 }
 
+// What a link, or a live move, says about a game this phone has already: `s` its state from now on, and the friend's name, colour and avatar
+function takeIn(g, env, s, arrive) {
+  const before = g.names; g.state = s;
+  g.names = { ...env.n, [g.myColor]: before[g.myColor] };
+  if (g.names[E.other(g.myColor)] === 'Friend') g.names[E.other(g.myColor)] = before[E.other(g.myColor)];
+  if (arrive) Msg.renamed(g, before); // (a link opened again may still have an older name)
+  if (env.c) { const op = E.other(g.myColor); g.colours = { ...env.c, [g.myColor]: g.colours?.[g.myColor] ?? env.c[g.myColor], [op]: env.c[op] ?? g.colours?.[op] ?? null }; }
+  Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
+}
+
 async function openFromLink(code) {
   history.replaceState(null, '', './' + location.search);
   let env;
@@ -717,11 +819,7 @@ async function openFromLink(code) {
   if (local) {
     if (Msg.progress(s) < Msg.progress(local.state)) { toast("That's an older move. Opening the latest one."); return playMsg(local); }
     const celebrate = s.phase === 'over' && local.state.phase !== 'over', arrive = Msg.progress(s) > Msg.progress(local.state); // only the first time it is opened
-    const before = local.names; local.state = s;
-    local.names = { ...env.n, [local.myColor]: before[local.myColor] };
-    if (arrive) Msg.renamed(local, before); // (a link opened again may still have an older name)
-    if (env.c) local.colours = { ...env.c, [local.myColor]: local.colours?.[local.myColor] ?? env.c[local.myColor] };
-    Msg.wear(local, null, env.a); Trophies.join(local, env.t); Msg.save(local); Msg.catchUp(local, env.w);
+    takeIn(local, env, s, arrive);
     const play = () => playMsg(local, { celebrate, arrive });
     if (!arrive || s.phase === 'over' || local.asked || Leaders.player()) return play();
     local.asked = true; Msg.save(local); // no player yet (from before there were any): make one now, asked once in each game
@@ -731,7 +829,7 @@ async function openFromLink(code) {
   const mover = s.phase === 'over' ? E.other(env.f) : s.current;
   const map = MAPS[s.mapId]; // the board is fetched while they read this, and then what its ending needs
   groundReady(map, mover === 'blue').then(() => { if (s.phase === 'over' && hasWin(map)) winReady(map); });
-  const needName = !env.n[mover] || env.n[mover] === 'Friend';
+  const needName = !env.n[mover] || env.n[mover] === 'Friend' || (env.c && !env.c[mover] && s.turn <= 2); // (or a rematch asked for live, that they answer from its link)
   const theirs = env.c?.[env.f] || env.f, choose = needName && s.phase !== 'over'; callArmy(theirs);
   const el = screen(`
     <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[s.mapId].name)}</h2></header>
@@ -1271,7 +1369,7 @@ app.addEventListener('click', (ev) => {
   if (to === 'home') home();
   else if (to === 'online') lobby();
   else if (to === 'msg') msgHome();
-  else if (to === 'sent') playMsg(Msg.get(JSON.parse(sessionStorage.getItem(SENT)).id));
+  else if (to === 'sent') { const n = sentNote(); playMsg(Msg.get(n.id), n.came || {}); }
   else if (to === 'bot-resume') playBot(store.get('tt.bot'));
   else if (to === 'local-resume') playLocal(store.get('tt.local'));
   else if (to === 'leaders') leaders();
