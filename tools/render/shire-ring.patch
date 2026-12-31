@@ -1,0 +1,980 @@
+diff --git a/assets/ui/ring.webp b/assets/ui/ring.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..34cfc5f636654f145cc25b651761718f4f869137
+GIT binary patch
+literal 28346
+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
+VRouOVdSO^qpxcnUJpcdz000kPcsT$7
+
+literal 0
+HcmV?d00001
+
+diff --git a/css/style.css b/css/style.css
+index 48d871d..630a9ee 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -905,6 +905,15 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .mount.p .mount-gem b { -webkit-text-stroke-color: #2f0b73; text-shadow: 0 2px 0 #1c0549; }
+ .mount.c .mount-gem b { -webkit-text-stroke-color: #053a63; text-shadow: 0 2px 0 #032642; }
+ .mount.spelt .mount-gem b { white-space: pre; text-align: center; -webkit-text-stroke-width: .24em; }
++.mount:is(.two, .ring) .mount-gem b { white-space: pre; text-align: center; font-size: calc(50 * var(--u)); -webkit-text-stroke-width: .24em; }
++.mount.ring .mount-gem img { background: radial-gradient(circle at 50% 44%, #5a2b10, #2a1005 62%, #170802); clip-path: polygon(29% 1%, 71% 1%, 99% 29%, 99% 71%, 71% 99%, 29% 99%, 1% 71%, 1% 29%); }
++.mount.ring .mount-gem b { top: 0; font-size: calc(56 * var(--u)); -webkit-text-stroke-color: #3a1703; text-shadow: 0 2px 0 #1f0b01; color: #ffe9a8; }
++.mount.bare .mount-gem img { object-position: 999px 0; } .mount.bare :is(.mount-gem b, .mount-gem i, .mount-skip) { visibility: hidden; }
++.mount.ring { --spark: #ffd75e; }
++.ring-show { position: absolute; inset: 0; z-index: 60; overflow: hidden; touch-action: none; } .ring-show canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
++.ring-flat { position: absolute; left: 0; top: 0; width: 200px; height: 200px; will-change: transform; }
++.ring-dark { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 44%, #1a0c0480, #0a0402e0 78%); will-change: opacity; }
++.ring-glow { position: absolute; left: -150px; top: -150px; width: 300px; height: 300px; opacity: 0; background: radial-gradient(closest-side, #ffd97a70, #ffb03a38 42%, #ff9a2000); will-change: transform, opacity; }
+ .mount.long .mount-gem b { font-size: calc(54 * var(--u)); }
+ .mount.tagged .mount-txt { top: calc(139 * var(--u)); }
+ .mount.tagged .mount-txt h4 { line-height: 1; }
+diff --git a/js/app.js b/js/app.js
+index f172f63..cc30f24 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -457,7 +457,7 @@ function playBot(g) {
+   let turn = []; // what you have done this turn; kept with the game once the turn is over
+   view = new GameView(app.firstElementChild, {
+     state: g.state, names: g.names, mode: 'bot', avatars: { [g.human]: mine?.pic, [E.other(g.human)]: BOT_FACE(levelOf(g.level)) }, coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
+-    get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save, close: () => playBot(g) }); } : null; }, // (asked at the end: a new game has no moves yet)
++    get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; try { view = openReview(app.firstElementChild, g, { save, close: () => playBot(g) }); } catch { delete g.acts; save(); playBot(g); } } : null; }, // (asked at the end: a new game has no moves yet)
+     onCommit: (s, v) => {
+       const was = g.state, mine = turn; g.state = s; g.moved = true; g.acts?.push(...turn); turn = []; save();
+       if (coach && s.phase !== 'over') coach.after(v, was, mine).then((on) => { if (on && v === view) runBot(v, g); }); else runBot(v, g);
+@@ -790,7 +790,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
+     }),
+     get onReview() { return g.acts?.length ? () => { // (the friend can still be there meanwhile, and ask for a rematch)
+       if (live?.id === g.id) live.keep = true; cleanup(); playing = g.id; app.innerHTML = '<div class="screen game-screen"></div>';
+-      view = openReview(app.firstElementChild, { ...g, human: g.myColor, friend: friend(g) }, { save: (list) => { g.review = list; Msg.save(g); }, close: () => playMsg(g) });
++      try { view = openReview(app.firstElementChild, { ...g, human: g.myColor, friend: friend(g) }, { save: (list) => { g.review = list; Msg.save(g); }, close: () => playMsg(g) }); } catch { delete g.acts; Msg.save(g); playMsg(g); } // (from before the rules of its board changed)
+     } : null; },
+     onRematch: () => { if (live?.id === g.id) live.keep = true; mapPicker('Rematch: choose a map', (id) => liveRematch(g, id), { back: 'msg', colourPick: colourFor() }); },
+   });
+@@ -1391,7 +1391,6 @@ function rulesHTML(map = null) {
+     <h3>Special bases</h3>
+     <p class="note">You may only interact with visible (top) Troops. If a special base would put you over 8 Troops on your rack, you can't apply it.</p>
+     <ul>${Object.values(SPECIALS).map((sp) => `<li><b>${sp.name}:</b> ${sp.text}</li>`).join('')}
+-    <li><b>Pantry Burrow</b> (${esc(MAPS.hills.name)}): works like a Cloud Temple.</li>
+     <li><b>Viewing Tower</b> (${esc(MAPS.stadium.name)}): works like a Lookout Post.</li>
+     <li><b>Bathtub Bay:</b> no special bases, but Blue has two H.Q. and Red has one. Capturing any enemy H.Q. wins.</li></ul>
+   </div>`;
+diff --git a/js/board.js b/js/board.js
+index e699008..5c0fcf4 100644
+--- a/js/board.js
++++ b/js/board.js
+@@ -28,6 +28,7 @@ export const SPECIAL_ICON = {
+   draw: '<rect x="5" y="5" width="11" height="15" rx="2" fill="#fff" stroke="#1d1d1d" stroke-width="1.5"/><text x="19" y="22" font-size="9" font-weight="900" text-anchor="middle" fill="#1d1d1d">+1</text>',
+   push: '<path d="M12 4v16M4 12h16" stroke="#1d1d1d" stroke-width="2"/><path d="M12 2l3 4H9zM12 22l3-4H9zM2 12l4 3V9zM22 12l-4 3V9z" fill="#ff7a1a" stroke="#1d1d1d" stroke-width="1"/>',
+   revive: '<rect x="5" y="9" width="12" height="12" rx="2" fill="#fff" stroke="#1d1d1d" stroke-width="1.5"/><path d="M12 8c-2-4-8-1-4 3l4 3 4-3c4-4-2-7-4-3z" fill="#ff5c7a" stroke="#1d1d1d" stroke-width="1.2"/>',
++  pick: '<g transform="rotate(-22 12 12)"><ellipse cx="12" cy="13.6" rx="8.6" ry="5.6" fill="none" stroke="#4d2900" stroke-width="5.6"/><ellipse cx="12" cy="11.4" rx="8.6" ry="5.6" fill="none" stroke="#4d2900" stroke-width="5.6"/><ellipse cx="12" cy="13.6" rx="8.6" ry="5.6" fill="none" stroke="#d98a10" stroke-width="3.2"/><ellipse cx="12" cy="11.4" rx="8.6" ry="5.6" fill="none" stroke="#ffc22e" stroke-width="2.8"/><path d="M4 9.6A8.6 5.6 0 0 1 12.5 5.8" fill="none" stroke="#fff6c8" stroke-width="1.4" stroke-linecap="round"/></g>',
+   snipe: '<circle cx="12" cy="12" r="7" fill="none" stroke="#1d1d1d" stroke-width="2"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="#1d1d1d" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="#e5484d"/>',
+   mystery: '<rect x="4" y="4" width="16" height="16" rx="4" fill="#ffd23f" stroke="#1d1d1d" stroke-width="1.5"/><text x="12" y="17.5" font-size="14" font-weight="900" text-anchor="middle" fill="#1d1d1d" font-family="Nunito, sans-serif">?</text>',
+   shield: '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#7df9ff" stroke="#1d1d1d" stroke-width="1.5"/><path d="M9 9l6 6M15 9l-6 6" stroke="#e5484d" stroke-width="2.2" stroke-linecap="round"/>',
+diff --git a/js/bot-sim.js b/js/bot-sim.js
+index 35ca006..2ab7ec6 100644
+--- a/js/bot-sim.js
++++ b/js/bot-sim.js
+@@ -129,6 +129,7 @@ export class Sim {
+       case 'push': for (let b = this.foesBy(e.i); b; b &= b - 1) if (this.M.adj[low(b)] & ~this.M.hqs) return K.push; return 0;
+       case 'revive': return room && this.back(c) ? K.revive : 0;
+       case 'snipe': return this.rn(o) > (o ? this.ln1 : this.ln0) ? K.snipe : 0;
++      case 'pick': return this.rn(o) ? K.pick : 0;
+       case 'mystery': return -1;
+     }
+     return 0;
+diff --git a/js/engine.js b/js/engine.js
+index b37569b..51824d7 100644
+--- a/js/engine.js
++++ b/js/engine.js
+@@ -188,7 +188,7 @@ function doPlace(s, color, id, nodeId, extra) {
+   if (node.special !== 'shield' && [1, 2, 3, 5, 6].includes(t)) {
+     s.queue.troop.unshift({ t, node: nodeId, id });
+   }
+-  if (['retreat', 'draw', 'push', 'revive', 'snipe', 'mystery'].includes(node.special)) {
++  if (['retreat', 'draw', 'push', 'revive', 'snipe', 'pick', 'mystery'].includes(node.special)) {
+     s.queue.base.push({ special: node.special, node: nodeId, id });
+   }
+ }
+@@ -261,6 +261,7 @@ function baseEffect(s, e) {
+       return targets.length ? { kind: 'revive', src, node, targets } : null;
+     }
+     case 'snipe': return opp.rack.length > opp.locked.length ? { kind: 'snipe', src, node, mandatory: true } : null;
++    case 'pick': return opp.rack.length ? { kind: 'pick', src, node, cards: [...opp.rack] } : null;
+     case 'mystery': return { kind: 'mystery' };
+   }
+   return null;
+diff --git a/js/game.js b/js/game.js
+index 00bfdea..f4d275d 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -2,6 +2,7 @@
+ import * as E from './engine.js';
+ import { hasWin, playWin, winReady } from './win.js';
+ import { MAPS, SPECIALS, specialName } from './maps.js';
++import { ringReady, flyRing } from './ring.js';
+ import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, W as IMG_W, H as IMG_H } from './board.js';
+ import { playShow } from './show.js';
+ import { lastTurn } from './replay.js';
+@@ -25,7 +26,7 @@ function spellSize(name) {
+   if (!spellSizes.has(name + ready)) spellSizes.set(name + ready, Math.min(58, 150 / lines.length, 21000 / Math.max(...lines.map((l) => g.measureText(l).width))).toFixed(1));
+   return spellSizes.get(name + ready);
+ }
+-const DOES = { 1: 'Draw 2', 2: 'Place 1 more', 3: 'Smash 1', 5: 'Blast 1', 6: 'Draw 1', retreat: 'Bring 1 back', draw: 'Draw 1', push: 'Push 1 away', revive: 'Revive 1', snipe: 'Pin a card', mystery: 'Random ability' };
++const DOES = { 1: 'Draw 2', 2: 'Place 1 more', 3: 'Smash 1', 5: 'Blast 1', 6: 'Draw 1', retreat: 'Bring 1 back', draw: 'Draw 1', push: 'Push 1 away', revive: 'Revive 1', snipe: 'Pin a card', pick: 'Discard', mystery: 'Random ability' };
+ const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
+ import { sfx, buzz } from './sfx.js';
+ import { ICON_SAY, openTray, react, known } from './react.js';
+@@ -36,7 +37,7 @@ const tName = (id) => `${TROOPS[E.typeOf(id)].name} (${badgeHTML(E.typeOf(id))})
+ // the backs of the cards someone drew, spread out
+ const drewHTML = (n, color) => `<span class="drew">${Array.from({ length: Math.min(3, n) }, (_, i) => cardBackHTML(color, false, -1, i + 1)).join('')}</span>`;
+ 
+-export function describeEvent(e, viewer, names) {
++export function describeEvent(e, viewer, names, m) {
+   const who = e.color === viewer ? 'You' : esc(names[e.color]);
+   const your = (id) => (E.ownerOf(id) === viewer ? 'your' : `${esc(names[E.ownerOf(id)])}'s`);
+   switch (e.kind) {
+@@ -49,7 +50,7 @@ export function describeEvent(e, viewer, names) {
+     case 'revive': return `${who} revived ${tName(e.id)}.`;
+     case 'snipe': return `${who} pinned down a Troop on ${e.color === viewer ? "the opponent's" : 'your'} rack.`;
+     case 'mystery': return `${who} landed on a tower and got <b>${esc(abilityName(e.ability))}</b>!`;
+-    case 'pick': return `${who} used ${esc(abilityName('pick'))} to discard ${your(e.id)} ${tName(e.id)}.`;
++    case 'pick': return `${who} used ${m && Object.values(m.nodes).some((n) => n.special === 'pick') ? 'the ring' : esc(abilityName('pick'))} to discard ${your(e.id)} ${tName(e.id)}.`;
+     case 'jam': return `${who} cast ${esc(abilityName('jam'))}: ${e.color === viewer ? "your opponent's" : 'your'} next character ability won't work.`;
+     case 'jammed': return `${esc(abilityName('jam'))} blocked ${your(e.id)} ${tName(e.id)}'s ability.`;
+     case 'region': return `${who} captured a region: +${e.medals} medal${e.medals > 1 ? 's' : ''}!`;
+@@ -91,7 +92,7 @@ export class GameView {
+     if (see) this.playTurn(see, null, { wait: 900 });
+     this.render();
+     // have every portrait ready before a message needs it, and both rings before a toy lands
+-    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat(['ask-g', 'ask-r', 'ask-p', 'draw-plate', 'carved', 'chain', 'dust', 'gem-r', 'gem-p', 'slim', 'slim-mid'].map((n) => `assets/ui/${n}.webp`), dressed('assets/ring-r.webp'), dressed('assets/ring-b.webp'), dressed('assets/badge-r.webp'), dressed('assets/badge-b.webp')).filter(Boolean)
++    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat(['ask-g', 'ask-r', 'ask-p', 'draw-plate', 'carved', 'chain', 'dust', 'gem-r', 'gem-p', 'ring', 'slim', 'slim-mid'].map((n) => `assets/ui/${n}.webp`), dressed('assets/ring-r.webp'), dressed('assets/ring-b.webp'), dressed('assets/badge-r.webp'), dressed('assets/badge-b.webp')).filter(Boolean)
+       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; }); });
+     this.stopSprites = playSprites(this.$('.bl-dyn'));
+     this.warmTimer = setTimeout(() => this.warm(), 2500);
+@@ -311,7 +312,7 @@ export class GameView {
+     for (const e of evs) { if (e.kind === 'place') at = e.node; else if (!seen && e.kind === 'draw' && e.src === 'draw' && at) this.beam(at, (initial ? 1400 : 700) + 900 * n++); }
+     this.recent = new Set(evs.flatMap((e) => [e.node, e.dest].filter(Boolean)));
+     const name = esc(this.o.names[last.color]) + ' ';
+-    const lines = evs.map((e) => describeEvent(e, viewer, this.o.names)).filter(Boolean)
++    const lines = evs.map((e) => describeEvent(e, viewer, this.o.names, this.m)).filter(Boolean)
+       .map((l) => (l.startsWith(name) ? l[name.length].toUpperCase() + l.slice(name.length + 1) : l));
+     if (!initial) sfx('turn');
+     this.recap = null;
+@@ -577,7 +578,7 @@ export class GameView {
+     } else if (this.ghost) {
+       const t = E.typeOf(this.ghost.id);
+       lid = { pic: bare(t), title: `Deploy ${TROOPS[t].name}?`, text: TROOPS[t].brief, act: 'confirm', label: 'Deploy', cancel: true };
+-    } else if (this.myTurn && pd) {
++    } else if ((this.myTurn || this.ringing) && pd) {
+       const src = pd.ability ? esc(abilityName(pd.ability)) : typeof pd.src === 'number' ? TROOPS[pd.src].name : specialName(this.m, pd.src);
+       const pic = typeof pd.src === 'number' ? face(pd.src, this.viewer) : icon(pd.src);
+       const toy = typeof pd.src === 'number' && !pd.ability;
+@@ -597,7 +598,11 @@ export class GameView {
+         case 'push': html = this.pushFrom ? ask('Push it where?', 'Tap a glowing base.', btn('push-back', 'Back', 'quiet'))
+           : ask('Push an enemy Troop', 'Tap one right next to your Troop.'); break;
+         case 'revive': jewel('g', 'revive', 'Revive', 'Revive a Troop?', 'Brings one of yours back from the discard.', 'From your discard pile.', 'Bring one back from your discards.'); break;
+-        case 'pick': jewel('r', 'pick', 'Discard', 'Discard a Troop?', "Choose 1 from your opponent's hand.", 'Pick 1 from their hand.', 'See their hand and choose one.'); break;
++        case 'pick': if (pd.src === 'pick') { // the ring of the Shire: first the jewel fetches it, then it lies in the jewel's place
++          const have = this.ringOf === s; if (!have && !calm()) ringReady();
++          lid = { pic, tag: src, title: have ? 'Use the ring?' : 'A gold ring!', text: have ? 'Pick a card to discard.' : 'Tap to collect it.', color: 'g', act: have ? 'pick' : 'ring', label: have ? 'Use\nRing' : 'Collect\nRing', skip: true, ring: have ? 'ring' : this.ringing ? 'ring bare' : 'two' }; break;
++        }
++          jewel('r', 'pick', 'Discard', 'Discard a Troop?', "Choose 1 from your opponent's hand.", 'Pick 1 from their hand.', 'See their hand and choose one.'); break;
+         case 'jam': jewel('r', 'use', '', 'Block an ability?', '', '', "Your opponent's next Troop ability won't work."); break;
+         case 'snipe': html = ask('Pin down a card', "Tap a card on your opponent's rack (top). They can't place it next turn.", '', false); break;
+       }
+@@ -610,9 +615,9 @@ export class GameView {
+       const put = (sel, k, v) => { const e = this.$(sel); if (e[k] !== v) e[k] = v; }, src = (sel, v) => { const e = this.$(sel); if (e.getAttribute('src') !== v) e.setAttribute('src', v); };
+       const deploy = lid.act === 'confirm', c = lid.color || 'g';
+       patch(this.$('.mount-pic'), lid.pic); put('.mount-txt small', 'textContent', lid.tag || ''); put('.mount-txt h4', 'textContent', lid.title); put('.mount-txt p', 'textContent', lid.text);
+-      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : lid.cancel ? 'assets/ui/draw-plate.webp' : `assets/ui/ask-${c}${lid.spell && !lid.skip ? 2 : ''}.webp`); src('.mount-gem img', c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
++      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : lid.cancel ? 'assets/ui/draw-plate.webp' : `assets/ui/ask-${c}${lid.spell && !lid.skip ? 2 : ''}.webp`); src('.mount-gem img', lid.ring === 'ring' ? 'assets/ui/ring.webp' : c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
+       const said = lid.spell ? lid.spell.replace(/ /g, '\n') : lid.label, b = this.$('.mount-gem b'); put('.mount-gem b', 'textContent', said); b.style.fontSize = lid.spell ? `calc(${spellSize(said)} * var(--u))` : ''; this.$('.mount-gem').dataset.act = lid.act;
+-      this.$('.mount').className = `mount ${c}${lid.cancel ? ' deploy' : ''}${lid.skip ? ' skips' : ''}${lid.spell ? ' spelt' : lid.label.length > 6 ? ' long' : ''}${lid.tag ? ' tagged' : ''}`;
++      this.$('.mount').className = `mount ${c}${lid.cancel ? ' deploy' : ''}${lid.skip ? ' skips' : ''}${lid.spell ? ' spelt' : lid.label.length > 6 ? ' long' : ''}${lid.tag ? ' tagged' : ''}${lid.ring ? ` ${lid.ring}` : ''}`;
+     }
+     this.$('.chest').classList.toggle('picking', !!html && !!this.sel);
+     this.$('.chest').classList.toggle('mounted', up); this.$('.mount').setAttribute('aria-hidden', !up);
+@@ -702,7 +707,7 @@ export class GameView {
+     const newRegions = next.log.slice(prev.log.length).filter((e) => e.kind === 'region' && e.color === this.viewer);
+     if (newRegions.length) { if (calm()) this.toast(`+${newRegions.reduce((a, e) => a + e.medals, 0)} medals!`, 'gold'); } // otherwise the coins tell it (js/moves.js)
+     const lines = next.log.slice(prev.log.length).filter((e) => ['smash', 'steal', 'push', 'revive', 'retreat', 'pick', 'jam', 'jammed'].includes(e.kind)); // (what a tower gave you is on the jewel)
+-    for (const e of lines) if (e.kind !== 'steal' || calm()) this.toast(describeEvent(e, this.viewer, this.o.names));
++    for (const e of lines) if (e.kind !== 'steal' || calm()) this.toast(describeEvent(e, this.viewer, this.o.names, this.m));
+     this.setState(next); this.cast = null;
+     if (prev.pending?.src === 'draw' && !action.skip) this.beam(prev.pending.node);
+     const turnOver = next.phase === 'over' || next.current !== prev.current;
+@@ -931,6 +936,22 @@ export class GameView {
+     setTimeout(() => { this.flying = false; if (this.s === s && this.root.isConnected) { this.render(); then(); } }, ms + (pd.kind === 'jam' ? 480 : 400));
+   }
+ 
++  // The ring comes out of the burrow, up close, and down into the jewel's place on the chest: then it can be used.
++  fetchRing() {
++    const s = this.s, { node } = s.pending, land = () => { this.ringing = this.flying = false; if (this.s !== s || !this.root.isConnected) return; this.ringOf = s; this.render(); };
++    if (this.flying) return; if (calm()) return land();
++    const foot = [...this.root.querySelectorAll(`.bl-dyn .stack[data-node="${node}"] .team-ring`)].pop()?.getBoundingClientRect(), gem = this.$('.mount-gem').getBoundingClientRect(); if (!foot) return land();
++    this.flying = true;
++    setTimeout(() => { // (once the jewel has flashed)
++      if (this.s !== s || !this.root.isConnected) { this.flying = false; return; }
++      this.ringing = true; this.renderPrompt();
++      flyRing(this.$('.game'), [foot.x + foot.width / 2, foot.y + foot.height / 2 - foot.width * .35, foot.width * .1], [gem.x + gem.width / 2, gem.y + gem.height / 2, gem.width * .47], () => {
++        land(); sfx('coin', { rate: .8 }); buzz(18);
++        this.$('.mount-gem span').animate([{ scale: 1 }, { scale: .9, offset: .3 }, { scale: 1.04, offset: .65 }, { scale: 1 }], { duration: 340, easing: 'ease-out' });
++      });
++    }, 170);
++  }
++
+   // The jewel springs back with a flash, and the lid waits for it before it goes down.
+   press() {
+     sfx('tap', { rate: 0.82 }); buzz(14);
+@@ -989,8 +1010,9 @@ export class GameView {
+       });
+       case 'pick': return this.shoot(() => {
+         const cards = this.s.players[E.other(this.viewer)].rack;
+-        this.sheet(`<h3>${esc(abilityName('pick'))}</h3><p>Tap 1 of your opponent's Troops to discard it.</p><div class="stack-list pick">${cards.map((id, i) => `<div data-act="pick-card" data-index="${i}">${cardHTML(id)}</div>`).join('')}</div>`);
++        this.sheet(`<h3>${this.s.pending.src === 'pick' ? 'The Ring' : esc(abilityName('pick'))}</h3><p>Tap 1 of your opponent's Troops to discard it.</p><div class="stack-list pick">${cards.map((id, i) => `<div data-act="pick-card" data-index="${i}">${cardHTML(id)}</div>`).join('')}</div>`);
+       });
++      case 'ring': return this.fetchRing();
+       case 'pick-card': {
+         this.$('.sheet-layer').innerHTML = '';
+         return this.act({ type: 'choose', index: +el.dataset.index });
+diff --git a/js/maps.js b/js/maps.js
+index 687241f..bc97f29 100644
+--- a/js/maps.js
++++ b/js/maps.js
+@@ -3,7 +3,7 @@
+ // rotated for the blue player so everyone sees their own H.Q. at the bottom.
+ //
+ // node: { x, y, hq?: 'red'|'blue', special?: string, allow?: number[] }
+-//   special: 'retreat' | 'draw' | 'push' | 'revive' | 'snipe' | 'mystery' | 'shield' | 'restrict'
++//   special: 'retreat' | 'draw' | 'push' | 'revive' | 'snipe' | 'mystery' | 'pick' | 'shield' | 'restrict'
+ //   allow:   strengths allowed on a restricted base / H.Q. (the joker is always allowed)
+ // regions: { ring: [nodeIds around the closed zone, in order], medals }
+ 
+@@ -14,6 +14,7 @@ export const SPECIALS = {
+   revive: { name: 'Jack-o\'-Lantern', text: 'You may return 1 of your Troops from the discard to your rack.' },
+   snipe: { name: 'Lookout Post', text: 'Point to 1 Troop on your opponent\'s rack. They cannot place it on their next turn.' },
+   mystery: { name: 'Mystery Tower', text: 'Gives you 1 of 3 random abilities.' },
++  pick: { name: 'Pantry Burrow', text: 'A gold ring waits here. You may use it to see your opponent\'s hand and choose 1 Troop to discard.' },
+   shield: { name: 'Force Field', text: 'Troop effects are not applied on this base.' },
+   restrict: { name: 'Float Ring', text: 'Only Troops with the listed strengths (or the joker) can be placed here.' },
+ };
+@@ -291,15 +292,14 @@ M.push({
+ // 9. Burrow Hollow (cozy hill country) -------------------------------------------
+ M.push({
+   id: 'hills', name: 'Burrow Hollow', theme: 'hills', objective: 7,
+-  blurb: 'Pantry Burrows let you draw an extra Troop.',
+-  specialNames: { draw: 'Pantry Burrow' },
++  blurb: 'Pantry Burrows hold a gold ring: see your opponent\'s hand and discard a Troop.',
+   nodes: {
+     HB: { x: 500, y: 110, hq: 'blue' },
+     a: { x: 200, y: 270 }, b: { x: 800, y: 270 },
+     c: { x: 500, y: 400 },
+-    d: { x: 160, y: 600, special: 'draw' }, e: { x: 840, y: 600 },
++    d: { x: 160, y: 600, special: 'pick' }, e: { x: 840, y: 600 },
+     f: { x: 380, y: 800 }, g: { x: 620, y: 800 },
+-    h: { x: 160, y: 1000 }, i: { x: 840, y: 1000, special: 'draw' },
++    h: { x: 160, y: 1000 }, i: { x: 840, y: 1000, special: 'pick' },
+     j: { x: 500, y: 1200 },
+     k: { x: 200, y: 1330 }, l: { x: 800, y: 1330 },
+     HR: { x: 500, y: 1490, hq: 'red' },
+diff --git a/js/review-mind.js b/js/review-mind.js
+index c111891..dd2c25a 100644
+--- a/js/review-mind.js
++++ b/js/review-mind.js
+@@ -9,6 +9,9 @@ export function turnsOf(start, acts) {
+   const turns = []; let s = start;
+   for (const action of acts) {
+     if (s.pending?.kind === 'jam' && !action.use) s = E.apply(s, { type: 'choose', use: true }); // (a game from when it was cast by itself)
++    if (s.pending?.kind === 'order' && s.pending.special === 'pick' && !action.first) s = E.apply(s, { type: 'choose', first: 'troop' }); // (three for games on the Shire from when its burrows let you draw a card)
++    if (s.pending?.src === 'pick' && action.type !== 'choose') s = E.apply(s, { type: 'choose', skip: true });
++    if (s.pending?.src === 'pick' && action.use) s = { ...s, pending: { kind: 'draw', src: 'draw', node: s.pending.node, n: 1 } };
+     const after = E.apply(s, action); let n = after.log.length - s.log.length;
+     if (n <= 0) { const last = s.log.at(-1); n = after.log.length - 1 - after.log.findLastIndex((e) => JSON.stringify(e) === JSON.stringify(last)); } // (an old game's log is cut short)
+     if (turns.at(-1)?.turn !== s.turn) turns.push({ turn: s.turn, color: s.current, before: s, steps: [] });
+diff --git a/js/ring.js b/js/ring.js
+new file mode 100644
+index 0000000..52a3e5b
+--- /dev/null
++++ b/js/ring.js
+@@ -0,0 +1,90 @@
++// The gold ring of the Shire: it rises out of a burrow, tumbles slowly towards you, top over bottom, until it fills the
++// screen, and tumbles back down to where the jewel is on the chest. A real solid ring, drawn by the graphics chip.
++import { sfx } from './sfx.js';
++
++const LONG = 4300, PI = Math.PI;
++const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p,0.,1.);}';
++const FRAG = `precision highp float;varying vec2 v;uniform float turn,lean,px;
++const float R=.788,A=.1,B=.17,D=4.6;
++float ring(vec3 p){vec2 q=vec2(length(p.xy)-R,p.z),r=vec2(A,B);float a=length(q/r),b=length(q/(r*r));return b<1e-4?-A:a*(a-1.)/b;}
++vec3 room(vec3 d){
++  vec3 c=mix(vec3(.05,.025,.012),vec3(.30,.22,.16),smoothstep(-.9,1.,d.y));
++  c+=vec3(1.7,1.6,1.45)*smoothstep(.62,.86,dot(d,normalize(vec3(-.45,.75,.6))));
++  c+=vec3(2.6,2.5,2.3)*smoothstep(.93,.975,dot(d,normalize(vec3(-.35,.5,.95))));
++  c+=vec3(.95,.8,.6)*smoothstep(.7,.95,dot(d,normalize(vec3(.95,.15,.35))));
++  c+=vec3(.75,.42,.2)*smoothstep(.55,.95,dot(d,normalize(vec3(.2,-.85,.45))));
++  c*=1.-.55*smoothstep(.12,.0,abs(d.y+.12))*step(0.,d.z);
++  return c;}
++void main(){
++  float ca=cos(turn),sa=sin(turn),cb=cos(lean),sb=sin(lean);
++  mat3 m=mat3(1.,0.,0.,0.,ca,sa,0.,-sa,ca)*mat3(cb,0.,-sb,0.,1.,0.,sb,0.,cb);
++  vec3 o=vec3(0.,0.,D),d=normalize(vec3(v*1.25,-D)),lo=o*m,ld=d*m;
++  float b=dot(lo,ld),h=b*b-dot(lo,lo)+1.0;if(h<0.){gl_FragColor=vec4(0.);return;}
++  float t=-b-sqrt(h),end=-b+sqrt(h),near=1.,s=1.;bool hit=false;
++  for(int i=0;i<72;i++){s=ring(lo+ld*t);if(s<near)near=s;if(s<.0007){hit=true;break;}t+=s*.8;if(t>end)break;}
++  float cover=hit?1.:1.-smoothstep(0.,px*1.5,near);if(cover<=0.){gl_FragColor=vec4(0.);return;}
++  if(!hit){t=-b-sqrt(h);float bt=t,bs=1.;for(int i=0;i<48;i++){s=ring(lo+ld*t);if(s<bs){bs=s;bt=t;}t+=max(s*.8,.004);if(t>end)break;}t=bt;}
++  vec3 p=lo+ld*t;vec2 e=vec2(.0012,0.);
++  vec3 n=normalize(vec3(ring(p+e.xyy)-ring(p-e.xyy),ring(p+e.yxy)-ring(p-e.yxy),ring(p+e.yyx)-ring(p-e.yyx)));
++  vec3 r=reflect(ld,n);float u=.05,seen=1.;
++  for(int i=0;i<22;i++){float k=ring(p+n*.004+r*u);if(k<.002){seen=0.;break;}u+=max(k,.012);if(u>2.)break;}
++  vec3 wn=m*n,wr=m*r;float f=pow(1.-clamp(dot(wn,-d),0.,1.),5.);
++  vec3 gold=vec3(1.,.56,.09),tint=mix(gold,vec3(1.,.9,.6),f);
++  vec3 back=m*(p+r*u);vec3 c=seen>.5?room(wr)*tint:gold*gold*(.22+.3*smoothstep(-.8,.8,back.y));
++  c+=gold*(.07+.26*max(0.,dot(wn,normalize(vec3(-.4,.75,.6)))));
++  c=1.-exp(-c*1.55);c=pow(clamp(c,0.,1.),vec3(1./2.2));
++  gl_FragColor=vec4(c*cover,cover);}`;
++
++let made = null; // { canvas, gl, at }, kept for the next time
++// Gets the drawing ready (once): asked for as soon as a ring may be wanted, so that it starts without a hitch.
++export function ringReady() {
++  if (made && !made.gl.isContextLost()) return made;
++  const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' });
++  made = null; if (!gl) return null;
++  const prog = gl.createProgram();
++  for (const [kind, text] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(prog, s); }
++  gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
++  gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
++  gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, 'p'); gl.vertexAttribPointer(gl.getAttribLocation(prog, 'p'), 2, gl.FLOAT, false, 0, 0); gl.enable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0);
++  const at = Object.fromEntries(['turn', 'lean', 'px'].map((n) => [n, gl.getUniformLocation(prog, n)]));
++  return (made = { canvas, gl, at });
++}
++// One picture of it: middle and half its width in the canvas's own pixels. (The square drawn is 1.25 / .888 times as wide.)
++export function drawRing({ canvas, gl, at }, x, y, r, turn, lean = 0) {
++  const half = r * 1.408, side = Math.max(2, Math.round(half * 2));
++  gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.viewport(Math.round(x - half), Math.round(canvas.height - y - half), side, side);
++  gl.uniform1f(at.turn, turn); gl.uniform1f(at.lean, lean); gl.uniform1f(at.px, 2.5 / side); gl.drawArrays(gl.TRIANGLES, 0, 3);
++}
++
++const ease = (t) => (t = Math.min(1, Math.max(0, t)), t * t * t * (t * (6 * t - 15) + 10));
++// game: the element it plays over; from, to: [x, y, half its width] on the screen; done: when it has landed. A tap ends it.
++export function flyRing(game, from, to, done) {
++  const box = game.getBoundingClientRect(), W = box.width, H = box.height, k = Math.min(2, devicePixelRatio || 1), kit = ringReady();
++  const layer = document.createElement('div'); layer.className = 'ring-show'; layer.innerHTML = '<div class="ring-dark"></div><div class="ring-glow"></div>';
++  const pic = kit ? kit.canvas : Object.assign(new Image(), { src: 'assets/ui/ring.webp', alt: '' }); pic.className = kit ? '' : 'ring-flat';
++  if (kit) { pic.width = Math.round(W * k); pic.height = Math.round(H * k); }
++  layer.append(pic); game.append(layer);
++  const [dark, glow] = layer.children, big = Math.min(W * .4, H * .25), mid = [W / 2, H * .44], place = ([x, y, r]) => [x - box.x, y - box.y, r], A = place(from), C = place(to);
++  let start = 0, over = false;
++  const show = (t) => {
++    const out = ease(t / .47), back = ease((t - .56) / .44), go = back > 0;
++    // it comes nearer and goes away at an even pace, so its size grows by the same part each moment
++    const r = go ? big * (C[2] / big) ** back : A[2] * (big / A[2]) ** out, p = go ? back : 1 - out, end = go ? C : A;
++    const q = go ? p : p ** 1.5, x = mid[0] + (end[0] - mid[0]) * q + Math.sin(PI * p) * W * .04 * (go ? 1 : -1), y = mid[1] + (end[1] - mid[1]) * q - (go ? Math.sin(PI * p) * H * .03 : 0);
++    const turn = 4 * PI * t - .82 * Math.sin(4 * PI * t), lean = .2 * Math.sin(2 * PI * t) * Math.sin(PI * t); // two whole turns, slowest in the middle, flat to you there and when it lands
++    if (kit) drawRing(kit, x * k, y * k, r * k, turn, lean);
++    else pic.style.transform = `translate(${x - 100}px, ${y - 100}px) scale(${r / 94}) perspective(520px) rotateX(${-turn}rad)`;
++    const near = Math.min(1, out) * (1 - back); dark.style.opacity = near; glow.style.opacity = (.25 + .75 * near) * Math.min(1, t * 14) * (1 - back) ** .5; glow.style.transform = `translate(${x}px, ${y}px) scale(${r / 60})`;
++  };
++  const stop = () => { if (over) return; over = true; layer.remove(); if (kit) kit.gl.clear(kit.gl.COLOR_BUFFER_BIT); done(); };
++  layer.addEventListener('pointerdown', () => { if (start && performance.now() - start > 450) stop(); });
++  layer.addEventListener('click', (ev) => ev.stopPropagation());
++  sfx('lift', { rate: .7 }); sfx('lift', { rate: .85, wait: LONG * .6 });
++  const frame = (now) => {
++    if (over) return; if (!layer.isConnected || kit?.gl.isContextLost()) return stop();
++    start ||= now; const t = (now - start) / LONG; if (t >= 1) return stop();
++    show(t); requestAnimationFrame(frame);
++  };
++  show(0); requestAnimationFrame(frame);
++  setTimeout(stop, LONG + 1500); // (a page that was put away draws no frames)
++}
+diff --git a/sw.js b/sw.js
+index 40cec85..c7fb414 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,14 +1,14 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v463';
++const VERSION = 'tt-v464';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+-  'js/app.js', 'js/models.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/army.js', 'js/armies.js', 'js/game.js', 'js/net.js', 'js/config.js',
++  'js/app.js', 'js/models.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/army.js', 'js/armies.js', 'js/game.js', 'js/ring.js', 'js/net.js', 'js/config.js',
+   'js/msg.js', 'js/trophies.js', 'js/leaders.js', 'js/avatar.js', 'js/carry.js', 'js/link.js', 'js/live.js', 'js/react.js', 'js/record.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/bolt.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+-  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box2.webp', 'assets/ui/hud-rim.webp', 'assets/ui/trophy.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-c.webp', 'assets/ui/ask-r2.webp', 'assets/ui/gem-c.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/slim-mid.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/level-cards.webp', 'assets/ui/level-wear.webp', 'assets/cards/robot4-purple-toon2.webp', 'assets/cards/capn-brown-toon2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
++  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box2.webp', 'assets/ui/hud-rim.webp', 'assets/ui/trophy.webp', 'assets/ui/ring.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-c.webp', 'assets/ui/ask-r2.webp', 'assets/ui/gem-c.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/slim-mid.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/level-cards.webp', 'assets/ui/level-wear.webp', 'assets/cards/robot4-purple-toon2.webp', 'assets/cards/capn-brown-toon2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
+   'icons/toybox-192.png', 'icons/toybox-512.png', 'icons/toybox-180.png',
+ ];
+ const LINKED = /\/(challenged?|result|move|over|turn|new|end)\.html$/; // the same page as index.html, with another preview in Messages
+diff --git a/tests/engine.test.mjs b/tests/engine.test.mjs
+index 45eb68a..af63f2d 100644
+--- a/tests/engine.test.mjs
++++ b/tests/engine.test.mjs
+@@ -295,6 +295,19 @@ test('the bot\'s packed rules agree with the real ones on every map', () => {
+   }
+ });
+ 
++test('the ring of the Shire: see the hand, discard the card you choose, or leave it', () => {
++  let s = bare('hills', { red: ['r7a'], blue: ['b1a', 'b6a', 'b0a'] }); s.stacks.l = ['r3a'];
++  s = E.apply(s, { type: 'place', id: 'r7a', node: 'i' });
++  assert.equal(s.pending.kind, 'pick'); assert.equal(s.pending.src, 'pick'); assert.deepEqual(s.pending.cards, ['b1a', 'b6a', 'b0a']);
++  const t = E.apply(s, { type: 'choose', index: 1 });
++  assert.deepEqual(t.players.blue.rack, ['b1a', 'b0a']); assert.ok(t.discard.includes('b6a')); assert.equal(t.current, 'blue');
++  assert.deepEqual(E.apply(s, { type: 'choose', skip: true }).players.blue.rack.length, 3);
++  let none = bare('hills', { red: ['r7a', 'r1a'], blue: [] }); none.stacks.l = ['r3a'];
++  none = E.apply(none, { type: 'place', id: 'r7a', node: 'i' }); assert.equal(none.pending, null);
++  let two = bare('hills', { red: ['r5a'], blue: ['b1a', 'b6a'] }); two.stacks.l = ['r3a'];
++  two = E.apply(two, { type: 'place', id: 'r5a', node: 'i' }); assert.equal(two.pending.kind, 'order'); assert.equal(two.pending.special, 'pick');
++});
++
+ test('games begun on a 3D board carry on on its 2D one', () => {
+   for (const id of ['fort', 'attic', 'winter', 'trenches', 'rocket', 'bay', 'pool', 'hills', 'stadium', 'clouds', 'lava']) {
+     assert.equal(MAPS[id].id, id + '2d'); assert.ok(MAP_LIST.includes(MAPS[id]));
