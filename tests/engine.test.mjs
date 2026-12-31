@@ -1,4 +1,5 @@
 // Run with: node tests/engine.test.mjs
+import { LESSON, opening } from '../js/lesson.js';
 import { botAction } from '../js/bot.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -477,6 +478,23 @@ test('trophies go with the link and are won and lost by the same two counts', ()
   delete kept['tt.trophies']; const g = { myColor: 'red' }; T.join(g, { red: [1234, 10], blue: [900, 10] }); assert.equal(T.total(), 1234);
   T.join(g, { red: [1, 0], blue: [2000, 10] }); assert.deepEqual(g.tr, { red: [1234, 10], blue: [900, 10] });
   globalThis.localStorage = was;
+});
+
+test('the tutorial can be played to its end, and does what the Coach says', () => {
+  let s = opening(); const did = (kind) => s.log.filter((e) => e.kind === kind);
+  for (const c of ['red', 'blue']) { const all = [...s.players[c].rack, ...s.players[c].reserve, ...Object.values(s.stacks).flat().filter((id) => E.ownerOf(id) === c)]; assert.equal(new Set(all).size, 20); }
+  for (const x of LESSON()) {
+    if (x.talk) { assert.equal(s.current, 'red'); continue; }
+    assert.equal(s.current, x.foe ? 'blue' : 'red');
+    if (x.foe) for (const a of x.foe) s = E.apply(s, a);
+    else if (x.draw) s = E.apply(s, { type: 'draw' });
+    else {
+      s = E.apply(s, { type: 'place', id: x.put[0], node: x.put[1] });
+      if (x.more) { assert.equal(s.pending.kind, 'extra'); s = E.apply(s, { type: 'choose', id: x.more[0], node: x.more[1] }); assert.equal(s.players.red.medals, 3); }
+      assert.equal(!!s.pending, !!x.use); if (x.use) s = E.apply(s, { type: 'choose', use: true });
+    }
+  }
+  assert.equal(s.winner, 'red'); assert.equal(s.reason, 'hq'); assert.equal(did('retreat').length, 1);
 });
 
 console.log(`${passed} tests passed`);

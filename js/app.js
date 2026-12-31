@@ -8,6 +8,7 @@ import * as Looks from './looks.js';
 import { GameView } from './game.js';
 import { botAction, together } from './bot.js';
 import { openReview } from './review.js';
+import { openTutorial } from './tutorial.js';
 import { record } from './record.js';
 import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
 import { makeCoach, FACE, STRENGTHS } from './coach.js';
@@ -71,11 +72,11 @@ function toast(msg) {
 }
 
 // A question in the game's own look instead of the phone's grey box. Gives back true/false, or the typed text / null.
-function ask({ title, text = '', yes = 'OK', no = 'Cancel', danger = false, input = null }) {
+function ask({ title, text = '', yes = 'OK', no = 'Cancel', danger = false, input = null, pic = '' }) {
   return new Promise((done) => {
     const el = document.createElement('div');
     el.className = 'modal';
-    el.innerHTML = `<form class="panel" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}
+    el.innerHTML = `<form class="panel" role="dialog" aria-modal="true" aria-label="${esc(title)}">${pic ? `<img class="asker" src="${pic}" alt="">` : ''}<h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}
       ${input ? `<input name="v" autocomplete="off" autocapitalize="characters" maxlength="${input.max}" placeholder="${esc(input.placeholder)}" aria-label="${esc(title)}">` : ''}
       <div class="row"><button type="button" class="btn ghosty" data-no>${no}</button><button class="btn ${danger ? 'danger' : 'go'}">${yes}</button></div></form>`;
     const end = (v) => { el.remove(); done(v); };
@@ -872,7 +873,7 @@ async function openFromLink(code) {
   const map = MAPS[s.mapId]; // the board is fetched while they read this, and then what its ending needs
   groundReady(map, mover === 'blue').then(() => { if (s.phase === 'over' && hasWin(map)) winReady(map); });
   const needName = !env.n[mover] || env.n[mover] === 'Friend' || (env.c && !env.c[mover] && s.turn <= 2); // (or a rematch asked for live, that they answer from its link)
-  const theirs = env.c?.[env.f] || env.f, choose = needName && s.phase !== 'over'; callArmy(theirs);
+  const theirs = env.c?.[env.f] || env.f, choose = needName && s.phase !== 'over', fresh = choose && !Leaders.player() && !store.get(LEARNT); callArmy(theirs);
   const el = screen(`
     <header class="topbar">${backBtn('home')}<h2>${esc(MAPS[s.mapId].name)}</h2></header>
     <form class="form">
@@ -894,7 +895,9 @@ async function openFromLink(code) {
     const colours = env.c && { ...env.c }; // (a link from an older version of the game has none)
     const g = { id: env.id, myColor, names, state: s, colours: choose && !watch ? { [env.f]: env.f, ...colours, [mover]: colourFor([theirs]) } : colours };
     record(g, null, s); Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
-    playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch, said: watch ? null : env.r });
+    const play = () => playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch, said: watch ? null : env.r });
+    if (!fresh || watch) return play();
+    ask({ pic: FACE, title: 'First time playing?', text: 'I can teach you in about 2 minutes. Then you play your move.', yes: 'Teach me', no: 'I know how' }).then((yes) => (yes ? tutorial(play) : play()));
   });
   if (choose) el.addEventListener('click', setColour);
   const form = el.querySelector('form'), used = () => { delete form.dataset.link; };
@@ -1396,8 +1399,26 @@ function rulesHTML(map = null) {
   </div>`;
 }
 
+// The Coach's lesson (js/tutorial.js). then: a new player's friend is waiting for their first move, and that comes after it.
+const LEARNT = 'tt.learnt';
+function tutorial(then = null) {
+  sessionStorage.removeItem(SENT); cleanup(); app.innerHTML = '<div class="screen game-screen"></div>';
+  const mine = colourFor([ARMY.coach]), me = Leaders.player(), leave = then || rules; callArmy(ARMY.coach); callArmy(mine, true);
+  view = openTutorial(app.firstElementChild, {
+    names: { red: me?.name || 'You', blue: 'Coach' }, colours: { red: mine, blue: ARMY.coach }, avatars: { red: me?.pic, blue: BOT_FACE('coach') }, face: BOTS.coach[1],
+    onDone: () => store.set(LEARNT, true), onLeave: leave,
+    onMenu: (v) => {
+      v.sheet(`<h3>Tutorial</h3><div class="menu"><button class="btn tile" data-act="toggle-sound">${isMuted() ? `${icon('mute')}Sound off` : `${icon('sound')}Sound on`}</button>
+        <button class="btn tile" data-act="exit">${then ? `${icon('play')}Skip to my game` : `${icon('home')}Leave the tutorial`}</button></div>`);
+      v.root.querySelector('.sheet-layer').onclick = (ev) => { if (ev.target.closest('[data-act=toggle-sound]')) { setMuted(!isMuted()); v.o.onMenu(v); ev.stopPropagation(); } };
+    },
+    done: then ? [['Play my move', then, 'go big']] : [['Play against Coach', () => mapPicker('Choose a map', (id) => setupBot(id, 'coach')), 'go big'], ['Main menu', home, 'ghosty']],
+  });
+}
+
 function rules() {
-  screen(`<header class="topbar">${backBtn('home')}<h2>How to play</h2></header>${rulesHTML()}`, 'rules-screen');
+  screen(`<header class="topbar">${backBtn('home')}<h2>How to play</h2></header>
+    <button class="learn" data-nav="learn"><img src="${FACE}" alt=""><span><b>${store.get(LEARNT) ? 'Play the tutorial again' : 'Learn with Coach'}</b><small>A quick game that teaches you to play</small></span><i>${icon('play')}</i></button>${rulesHTML()}`, 'rules-screen');
 }
 
 // --------------------------------------------------------------- navigation
@@ -1415,6 +1436,7 @@ app.addEventListener('click', (ev) => {
   else if (to === 'local-resume') playLocal(store.get('tt.local'));
   else if (to === 'leaders') leaders();
   else if (to === 'rules') rules();
+  else if (to === 'learn') tutorial();
   else if (to === 'settings') settings();
 });
 

@@ -335,7 +335,7 @@ export class GameView {
 
   // ------------------------------------------------------------ rendering
   render() {
-    this.stir();
+    this.stir(); this.o.guide?.tell(this); // (the tutorial: js/tutorial.js)
     const s = this.shown || this.s, m = this.m, me = this.viewer, op = E.other(me);
     const flip = me === 'blue';
     const highlight = this.highlights();
@@ -453,6 +453,7 @@ export class GameView {
     if (!(Math.abs(tray - (this.trayH || 0)) <= 3)) { this.trayH = tray; g.style.setProperty('--tray-h', tray + 'px'); } // ignore pixel-level wobble
     g.style.setProperty('--top-h', Math.max(0, top - 22) + 'px');
     this.fitBoard();
+    this.o.guide?.point();
   }
 
   // Lay the cards out in one row inside the chest: four show in full, the rest wait in a tight stack under the fourth,
@@ -527,15 +528,15 @@ export class GameView {
   }
 
   canSelectCards() {
-    if (!this.myTurn) return false;
+    if (!this.myTurn || (this.o.guide && !this.o.guide.acting())) return false;
     const pd = this.s.pending;
     return !pd || pd.kind === 'extra';
   }
 
-  legalFor(t) { return E.legalNodesForType(this.s, this.viewer, t); }
+  legalFor(t) { const l = E.legalNodesForType(this.s, this.viewer, t); return this.o.guide ? this.o.guide.only(t, l) : l; }
 
   highlights() {
-    const out = [];
+    const out = this.o.guide?.marks() || [];
     if (!this.myTurn) return out;
     const pd = this.s.pending;
     if (this.sel && this.canSelectCards()) for (const n of this.legalFor(E.typeOf(this.sel))) out.push([n, 'place']);
@@ -557,7 +558,7 @@ export class GameView {
     const btn = (act, label, cls = '') => `<button class="msg-btn ${cls}" data-act="${act}">${label}</button>`;
     const panel = (kind, pic, tag, title, text, btns = '', close = '') => `<div class="msg ${kind}">${pic}<div class="msg-txt">${tag ? `<small>${tag}</small>` : ''}<h4>${title}</h4>${text ? `<p>${text}</p>` : ''}</div>${btns ? `<div class="msg-btns">${btns}</div>` : ''}${close ? `<button class="msg-x" data-act="${close}" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>` : ''}</div>`;
     const bare = (t) => { const src = cardArtSrc(t, this.viewer); return src ? `<img src="${src}" alt="" decoding="sync">` : troopArt(t, this.viewer); };
-    if (this.say && !this.say.keep && (this.sel || this.ghost || this.asks)) this.say = null;
+    if (this.say && !this.say.keep && !this.say.stay && (this.sel || this.ghost || this.asks)) this.say = null;
     let html = '', lid = null; // a question with one button goes on the chest's lid with a jewel; anything that needs the board keeps to the low plate
     const bot = this.o.mode === 'bot', told = this.recap;
     if (bot && told && !this.shown && !told.timer) told.timer = setTimeout(() => { // read by now: it makes way, and Replay stays on the chest
@@ -566,8 +567,8 @@ export class GameView {
       msg.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(10px) scale(.96)', opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).onfinish = away;
     }, 3200);
     if (this.shown) html = '';
-    else if (this.say && s.phase !== 'over' && !this.sel && !this.ghost && !this.asks) { // the coach speaks (js/coach.js)
-      const w = this.say; html = panel(`recap says ${w.cls || ''}`, face(this.o.face, E.other(this.viewer)), '', w.title, esc(w.text), w.btns.map(([a, l, c = '']) => btn(a, l, c)).join(''));
+    else if (this.say && s.phase !== 'over' && (this.say.stay || (!this.sel && !this.ghost && !this.asks))) { // the coach speaks (js/coach.js)
+      const w = this.say; html = panel(`recap says ${w.cls || ''}`, face(this.o.face, E.other(this.viewer)), '', w.title, esc(w.text), w.btns.map(([a, l, c = '']) => btn(a, l, c)).join('')) + (w.step ? `<i class="tut-way" style="--way:${w.step.toFixed(3)}"></i>` : '');
     }
     else if (this.recap && !this.ghost) {
       const { color, lines, id } = this.recap;
@@ -635,6 +636,7 @@ export class GameView {
     }
     if (this.shown && !this.replay?.sealed) { if (!layer.querySelector('.sheet')) layer.innerHTML = ''; return; } // the result waits for the move
     if (this.shown || this.winning) { if (!layer.querySelector('.win-cover')) layer.innerHTML = '<div class="win-cover" data-act="skip-win"></div>'; return; }
+    if (s.phase === 'over' && this.o.guide) { if (!layer.querySelector('.overlay')) layer.innerHTML = this.o.guide.over(); return this.o.guide.finish(); }
     if (s.phase === 'over' && !this.dismissedOver) {
       const won = this.o.mode === 'local' ? null : s.winner === this.viewer, tally = this.o.tally?.(), gain = this.o.gain?.();
       const reason = { hq: 'H.Q. captured!', medals: 'Medal objective reached!', stuck: 'A player could not draw or place — most medals wins (ties go against the stuck player).', resign: won === null ? `${esc(this.o.names[E.other(s.winner)])} resigned.` : won ? 'Your opponent resigned.' : 'You resigned.' }[s.reason] || '';
@@ -736,6 +738,7 @@ export class GameView {
     if (this.shown) return this.replay?.end();
     const s = this.s, pd = s.pending;
     if (!this.myTurn) return this.nodeInfo(nodeId);
+    if (this.o.guide?.acting() && !this.o.guide.may('node', nodeId)) return;
     const other = this.ghost && this.ghost.node !== nodeId && this.legalFor(E.typeOf(this.ghost.id)).includes(nodeId); // another base: the toy goes there instead
     if ((this.ghost && !other) || this.asks) { this.ghost = null; this.asks = false; this.render(); return; }
     if (this.sel && this.canSelectCards()) {
@@ -894,6 +897,7 @@ export class GameView {
       this.sheet(`<div class="card-detail">${cardHTML(id)}<div><h3>${TROOPS[E.typeOf(id)].name}</h3><p><i>“${TROOPS[E.typeOf(id)].quote}”</i></p><p>${TROOPS[E.typeOf(id)].effect}</p></div></div>`);
       return;
     }
+    if (this.o.guide && !this.o.guide.may('card', card.dataset.id)) return;
     if (card.classList.contains('locked')) return this.toast('Pinned down this turn.');
     const id = card.dataset.id;
     // tapping a card that is partly out of view slides it in as well
@@ -923,7 +927,7 @@ export class GameView {
   }
 
   onDraw() {
-    if (!this.myTurn || this.s.pending) return;
+    if (!this.myTurn || this.s.pending || (this.o.guide && !this.o.guide.may('draw'))) return;
     if (!E.canDraw(this.s, this.viewer)) return this.toast(this.s.players[this.viewer].rack.length >= E.RACK_MAX ? 'Your rack is full (8).' : 'Your reserve is empty.');
     this.asks = !this.asks || !!this.sel; this.sel = null; this.ghost = null; this.recap = null; sfx('pick'); this.render();
   }
@@ -978,7 +982,9 @@ export class GameView {
     switch (act) {
       case 'confirm': return this.confirmGhost();
       case 'cancel': this.ghost = null; this.asks = false; return this.render();
-      case 'skip': return this.act({ type: 'choose', skip: true });
+      case 'guide-next': return this.o.guide.next();
+      case 'guide-end': return this.o.guide.end(+el.dataset.i);
+      case 'skip': if (this.o.guide) return; return this.act({ type: 'choose', skip: true });
       case 'use': return this.shoot(() => this.act({ type: 'choose', use: true }));
       case 'first': { // tapping a half that needs nothing more to be chosen uses it at once
         const { first } = el.dataset; sfx('tap'); this.act({ type: 'choose', first });
