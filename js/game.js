@@ -91,7 +91,7 @@ export class GameView {
     if (see) this.playTurn(see, null, { wait: 900 });
     this.render();
     // have every portrait ready before a message needs it, and both rings before a toy lands
-    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat(['ask-g', 'ask-r', 'ask-p', 'draw-plate', 'carved', 'chain', 'dust', 'gem-r', 'gem-p', 'slim', 'slim-mid'].map((n) => `assets/ui/${n}.webp`), dressed('assets/ring-r.webp'), dressed('assets/ring-b.webp'), dressed('assets/badge-r.webp'), dressed('assets/badge-b.webp'), 'assets/badge-n.webp').filter(Boolean)
+    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat(['ask-g', 'ask-r', 'ask-p', 'draw-plate', 'carved', 'chain', 'dust', 'gem-r', 'gem-p', 'slim', 'slim-mid'].map((n) => `assets/ui/${n}.webp`), dressed('assets/ring-r.webp'), dressed('assets/ring-b.webp'), dressed('assets/badge-r.webp'), dressed('assets/badge-b.webp')).filter(Boolean)
       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; }); });
     this.stopSprites = playSprites(this.$('.bl-dyn'));
     this.warmTimer = setTimeout(() => this.warm(), 2500);
