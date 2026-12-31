@@ -577,21 +577,14 @@ img.troop-art { width: 100%; height: 100%; object-fit: contain; display: block; 
 .rm-label small { font-size: 12px; color: #fff9; }
 
 /* turn banner */
-/* the chest's plate on two chains: it drops in from under the bar, swings a little, a shine crosses the letters, and it is pulled up again */
+/* the chest's plate on two chains, small as turns come round fast: it only peeks out from under the bar, swings a little, a shine crosses the letters, and it is pulled up again (taps go through it) */
 .turn-banner { position: absolute; inset: var(--top-h, 60px) 0 var(--tray-h, 196px); overflow: hidden; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 15; }
-.turn-sign-big { position: relative; margin-top: -30px; padding: 13px 34px 15px; will-change: transform; transform: translateY(-120vh); transform-origin: 50% -46vh; animation: signIn 2.3s .25s linear both; }
-.turn-sign-big::before { content: ''; position: absolute; z-index: -1; inset: -4px -3px -7px; border: 30px solid #0000; border-image: url(../assets/ui/slim.webp) 90 fill / 30px stretch; }
-.turn-sign-big i { position: absolute; z-index: -2; bottom: calc(100% - 6px); left: 26px; width: 12px; height: 100vh; background: url(../assets/ui/chain.webp) 50% 100% / 12px 32px repeat-y; }
-.turn-sign-big i + i { left: auto; right: 26px; }
-.turn-sign-big b { position: relative; display: block; overflow: hidden; padding: 4px 4px 6px; white-space: nowrap; font: 400 clamp(32px, 10.5vw, 44px)/1 'Lilita One', sans-serif; letter-spacing: .5px; color: #ffcf52; text-shadow: 0 -1px 0 #2a0f02, 0 2px 0 #a5520c, 0 3px 1px #2a0f02, 0 0 14px #ff9d2a66; }
-.turn-sign-big b::after { content: ''; position: absolute; inset: -20% auto -20% 0; width: 30%; background: linear-gradient(90deg, #fff0, #ffffff4d 50%, #fff0); transform: translateX(-130%) skewX(-18deg); will-change: transform; animation: signShine .9s 1s cubic-bezier(.45, .05, .35, 1) both; }
-/* against the bot turns come round fast: a small one that only peeks out from under the bar (taps go through it) */
-.turn-sign-big.quick { align-self: flex-start; margin-top: 9px; padding: 6px 17px 8px; transform: translateY(-80px); transform-origin: 50% -60px; animation: signPeek 1.5s .2s linear both; }
-.turn-sign-big.quick::before { inset: -2px -2px -4px; border-width: 18px; border-image-width: 18px; }
-.turn-sign-big.quick i { left: 18px; bottom: calc(100% - 4px); width: 9px; height: 80px; background-size: 9px 24px; }
-.turn-sign-big.quick i + i { left: auto; right: 18px; }
-.turn-sign-big.quick b { padding: 1px 2px 2px; font-size: 21px; text-shadow: 0 -1px 0 #2a0f02, 0 1px 0 #a5520c, 0 2px 1px #2a0f02; }
-.turn-sign-big.quick b::after { animation-duration: .55s; animation-delay: .55s; }
+.turn-sign-big { position: relative; align-self: flex-start; margin-top: 9px; padding: 6px 17px 8px; will-change: transform; transform: translateY(-80px); transform-origin: 50% -60px; animation: signPeek 1.5s .2s linear both; }
+.turn-sign-big::before { content: ''; position: absolute; z-index: -1; inset: -2px -2px -4px; border: 18px solid #0000; border-image: url(../assets/ui/slim.webp) 90 fill / 18px stretch; }
+.turn-sign-big i { position: absolute; z-index: -2; bottom: calc(100% - 4px); left: 18px; width: 9px; height: 80px; background: url(../assets/ui/chain.webp) 50% 100% / 9px 24px repeat-y; }
+.turn-sign-big i + i { left: auto; right: 18px; }
+.turn-sign-big b { position: relative; display: block; overflow: hidden; padding: 1px 2px 2px; white-space: nowrap; font: 400 21px/1 'Lilita One', sans-serif; letter-spacing: .5px; color: #ffcf52; text-shadow: 0 -1px 0 #2a0f02, 0 1px 0 #a5520c, 0 2px 1px #2a0f02; }
+.turn-sign-big b::after { content: ''; position: absolute; inset: -20% auto -20% 0; width: 30%; background: linear-gradient(90deg, #fff0, #ffffff4d 50%, #fff0); transform: translateX(-130%) skewX(-18deg); will-change: transform; animation: signShine .55s .55s cubic-bezier(.45, .05, .35, 1) both; }
 @keyframes signPeek {
   0% { transform: translateY(-80px); animation-timing-function: cubic-bezier(.3, 0, .6, 1); }
   15% { transform: translateY(6px) rotate(1deg); animation-timing-function: ease-in-out; }
@@ -601,17 +594,6 @@ img.troop-art { width: 100%; height: 100%; object-fit: contain; display: block; 
   78% { transform: none; animation-timing-function: ease-out; }
   84% { transform: translateY(4px); animation-timing-function: cubic-bezier(.6, 0, .9, .6); }
   100% { transform: translateY(-80px); }
-}
-@keyframes signIn {
-  0% { transform: translateY(-60vh); animation-timing-function: cubic-bezier(.3, 0, .7, 1); }
-  17% { transform: translateY(16px) rotate(.9deg); animation-timing-function: ease-in-out; }
-  26% { transform: translateY(-7px) rotate(-1.1deg); animation-timing-function: ease-in-out; }
-  37% { transform: translateY(2px) rotate(.75deg); animation-timing-function: ease-in-out; }
-  50% { transform: rotate(-.45deg); animation-timing-function: ease-in-out; }
-  64% { transform: rotate(.2deg); animation-timing-function: ease-in-out; }
-  79% { transform: none; animation-timing-function: ease-out; }
-  84% { transform: translateY(9px); animation-timing-function: cubic-bezier(.6, 0, .9, .6); }
-  100% { transform: translateY(-60vh); }
 }
 @keyframes signShine { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(400%) skewX(-18deg); } }
 
