@@ -119,29 +119,27 @@ def flutter(n):                                           # leaps, flutters, dro
             if 0 < q < 1: (front if j % 2 == 0 else behind).feather(d * (x + 13 * sin(q * 7 + w)), 8 + (y - 8) * (1 - q), z, .5 * cos(q * 7 + w) * d + .3 * j, (196, 226, 244) if j % 2 else (92, 172, 236), min(1, (1 - q) * 5, q * 8))
     return dict(T=T, pose=pose, fx=fx)
 
-@act('kwak-c', 'kwak', 48, 174)
-def quack(n):                                             # three quacks, then shakes the water off
-    T = base('kwak', n=n, breaths=1, sway=.6, nod=1.2); Q = (5, 10, 15); quiet(T, 3)
-    call = lambda f: max(max(0, min((f - q + 1.6) / 1.6, (q + 2.6 - f) / 2.2, 1)) for q in Q); shake = lambda f: sin(pi * f) * min(1, max(0, (f - 24) / 2)) * max(0, min(1, (36 - f) / 4)) if 24 < f < 36 else 0
-    wag = lambda f: (1 if f % 2 else -1) * max(0, min(1, (f - 23) / 2, (36 - f) / 4))
-    C, W = K(n, *[(f, call(f)) for f in range(n + 1)]), K(n, *[(f, wag(f)) for f in range(n + 1)])
-    for s in SIDE: tell(T, s, 1, 22, W); tell(T, s, 0, 7 * SIDE[s], K(n, *[(f, max(0, abs(wag(f)) * .8 + call(f) * .7)) for f in range(n + 1)])); tell(T, s, 4, 3, W)
-    tell(T, 'back', 3, 17, C)
+def bubble(a, x, y, r, k=1.):                             # of soap: a thin bright rim, a shine on it, hardly anything inside
+    d = np.hypot(Air.x - GX - x, Air.y - GY + y); a.lay((d < r) * .1 * k + .14 * k * np.clip(d / r, 0, 1) ** 3 * (d < r), (244, 240, 250)); a.lay(np.exp(-((d - r) / 1.15) ** 2) * .82 * k, (250, 246, 252))
+    a.arc(x, y, r * .7, 1.9, 2.9, r * .2 + .5, (255, 255, 255), .95 * k); a.glow(x + r * .42, y - r * .42, r * .2 + .4, (255, 255, 255), .6 * k)
+@act('kwak-d', 'kwak', 62, 174)
+def bubbles(n):                                           # rocks as if afloat and blows soap bubbles
+    T = base('kwak', n=n, breaths=2, sway=.6, nod=1); Q = (6, 13, 20, 38, 45); quiet(T, 3)
+    blow = lambda f: max(told([(q - 4, 0), (q, 1), (q + 2, 1), (q + 5, 0)], f) for q in Q)
+    for s in SIDE: tell(T, s, 1, 9 * SIDE[s], K(n, *[(f, sin(4 * pi * f / n)) for f in range(n + 1)])); tell(T, s, 0, 7 * SIDE[s], K(n, *[(f, max(0, sin(4 * pi * f / n))) for f in range(n + 1)]))
     bill = [(560, 470), (600, 488), (640, 503), (680, 511), (720, 512), (760, 506), (800, 493), (850, 474), (900, 458), (956, 450), (962, 480), (912, 526), (850, 552), (760, 558), (680, 548), (610, 528), (556, 500)]
     lips = [(560, 470), (600, 488), (640, 503), (680, 511), (720, 512), (760, 506), (800, 493), (850, 474), (900, 458), (938, 455), (925, 484), (880, 516), (820, 536), (750, 540), (680, 532), (610, 512)]
-    def under(c, a): c, a = paint(c, a, lips, (22, 16, 96)); return paint(c, a, [(640, 520), (700, 522), (780, 512), (840, 496), (800, 528), (720, 536)], (92, 84, 226), 5)
-    piece = dict(sides=('front',), poly=bill, at=(575, 474), under=under, pose=lambda f: dict(deg=19 * call(f)))
-    def pose(f, d): c = call(f); w = wag(f); return dict(tilt=d * (-3.5 * c) + 6.5 * w, high=1 + .045 * c - .05 * abs(w) - .06 * told([(18, 0), (22, 1), (25, 0)], f), wide=1 - .02 * c + .03 * abs(w), hop=3.5 * c)
+    piece = dict(sides=('front',), poly=bill, at=(575, 474), under=lambda c, a: paint(c, a, lips, (22, 16, 96)), pose=lambda f: dict(deg=9 * blow(f)))
+    rock = lambda f: sin(4 * pi * f / n)
+    def pose(f, d): c = blow(f); return dict(tilt=d * (4.2 * rock(f) - 2 * c), move=3 * cos(4 * pi * f / n), hop=2 + 2 * cos(4 * pi * f / n), high=1 + .02 * c, wide=1 - .012 * c)
     def fx(f, side, front, behind, at):
-        d = SIDE[side]
-        for q in Q:
-            v = (f - q) / 5
-            if 0 <= v < 1:
-                x, y = at(955, 440) if side == 'front' else at(175, 365)
-                for w in (-.42, .02, .46): r = 8 + 20 * v; (front if side == 'front' else behind).rays(x, y, r, r + 11 * (1 - v) + 3, [w + .12 if d > 0 else pi - w - .12], (250, 253, 255), 2.3, 1 - v ** 2)
-        for j in range(16):
-            v = (f - 24 - (j * 5 % 9)) / 8
-            if 0 < v < 1: w = pi * (.08 + .84 * (j * .618 % 1)); r = 52 + 62 * (1 - (1 - v) ** 1.7); (front if j % 3 else behind).drop(r * cos(w), 62 + r * .86 * sin(w) - 46 * v * v, 3.4 - (j % 3) * .6, np.arctan2(sin(w) - 1.4 * v, cos(w)), min(1, (1 - v) * 3))
+        d = SIDE[side]; X, Y = (88, 96) if side == 'front' else (-60, 112)
+        for j, q in enumerate(Q):
+            for i in range(2):
+                r = (9.5, 5.5, 11.5, 8, 10.5)[j] if i == 0 else (4, 6, 4.5, 5, 3.6)[j]; long = 31 + 3 * ((j * 2 + i * 3) % 4); v = ((f - q - 2.5 * i) % n) / long
+                if v < 1:
+                    up = 1 - (1 - v) ** 1.5; x = X + d * (20 * (1 - (1 - v) ** 3) - (8 + 27 * ((j + i) % 3)) * v) + 4 * sin(v * 9 + j); y = Y + (52 + 12 * ((j * 2 + i) % 3)) * up; g = r * min(1, .25 + v * 5); (behind if (j + i) % 3 == 2 or side == 'back' and v < .12 else front) and bubble(behind if (j + i) % 3 == 2 or side == 'back' and v < .12 else front, x, min(y, 262), g, min(1, v * 8))
+                elif v * long - long < 3: w = (v * long - long) / 3; x = X + d * (20 - (8 + 27 * ((j + i) % 3))) + 4 * sin(9 + j); y = min(262, Y + 52 + 12 * ((j * 2 + i) % 3)); front.rays(x, y, r * .8 + 3 * w, r * 1.3 + 4 * w, [k * pi / 3 + j for k in range(6)], (255, 252, 252), 1, 1 - w)
     return dict(T=T, pose=pose, fx=fx, piece=piece)
 
 def swordsman(n, lift, wrist, **more):
@@ -168,18 +166,24 @@ def skull(n):                                             # his skull pops off, 
             if 0 <= v < 1: r = 24 + 26 * v; (front if h == 23 else behind).rays(x, y + 4, r, r + 9 * (1 - v) + 3, [w for w in (-.35, .25, pi - .25, pi + .35)], (235, 250, 255), 2.2, 1 - v ** 2)
     return dict(T=T, pose=pose, fx=fx, piece=piece)
 
-@act('skully-c', 'skully2', 44)
-def whirl(n):                                             # whirls round three times, blade out
-    T = swordsman(n, K(n, (0, 0), (5, 0), (10, 26), (13, 18), (26, 18), (30, -10), (35, 0), (n, 0)), K(n, (0, 0), (4, 0), (10, -58), (12, -92), (26, -92), (30, -20), (34, 8), (38, 0), (n, 0)))
-    go = [(11, 0), (15, 160), (25, 960), (29, 1080)]
-    def pose(f, d): s = told([(3, 0), (9, 1), (12, -.4), (26, -.3), (29, .8), (32, -.25), (35, 0)], f); return dict(turn=told(go, f), hop=told([(11, 0), (15, 15), (24, 15), (28, 0)], f), high=1 - .1 * s, wide=1 + .07 * s, tilt=d * told([(4, 0), (9, 8), (13, -3), (26, 0), (29, -6), (33, 2), (36, 0)], f))
+JAW = [(384, 372), (420, 362), (470, 356), (506, 338), (524, 312), (562, 306), (560, 346), (536, 374), (518, 390), (470, 400), (430, 398)]
+@act('skully-d', 'skully2', 58)
+def laugh(n):                                             # a big laugh, his jaw going, then the sword up high
+    T = swordsman(n, K(n, (0, 0), (4, 0), (8, -9), (27, -9), (31, -14), (37, 34), (47, 32), (53, -2), (56, 0), (n, 0)), K(n, (0, 0), (4, 0), (8, -12), (27, -12), (31, -20), (37, -14), (47, -14), (53, 4), (56, 0), (n, 0))); quiet(T, 2); H = (7, 11.5, 16, 20.5, 25)
+    ha = lambda f: max(max(0, 1 - abs(f - h) / 2.3) for h in H)
+    def pose(f, d): c = ha(f); r = told([(28, 0), (32, 1), (36, -1), (47, -.8), (52, .4), (56, 0)], f); return dict(tilt=d * (told([(2, 0), (7, 6), (26, 6), (31, -3), (36, 3.5), (47, 3), (54, 0)], f) + 1.2 * c), hop=5 * c + leap(f, 32, 38, 9), high=1 + .035 * c - .07 * r, wide=1 - .02 * c + .05 * r)
+    piece = dict(sides=('front',), poly=JAW, at=(555, 318), under=lambda c, a: paint(c, a, [(400, 366), (470, 350), (515, 325), (550, 314), (548, 352), (520, 384), (430, 392)], (26, 24, 34), 2), pose=lambda f: dict(up=-44 * max(ha(f), .8 * told([(33, 0), (36, 1), (45, 1), (49, 0)], f)), deg=3 * ha(f)))
     def fx(f, side, front, behind, at):
-        w = np.radians(told(go, f)); fast = (told(go, f + .5) - told(go, f - .5)) / 80; y = 92 + told([(11, 0), (15, 13), (24, 13), (28, 0)], f)
-        if fast > .3:
-            X, Y = Air.x - GX, (GY - Air.y - y) / .27; r, b = np.hypot(X, Y), np.arctan2(Y, X); back = (b + w - (pi if side == 'front' else 0) + .1) % (2 * pi)     # how far behind the blade
-            v = np.clip(1 - back / 2.9, 0, 1); m = v ** 1.6 * np.clip((r - 74 - 24 * (1 - v)) / 7, 0, 1) * np.clip((116 - r) / 5, 0, 1) * .85 * min(1, fast); front.lay(m * (Y < 0), (255, 251, 243)); behind.lay(m * (Y >= 0), (255, 251, 243))
-        dust(front, behind, f, 28, .8); dust(front, behind, f, 13, .55)
-    return dict(T=T, pose=pose, fx=fx)
+        d = SIDE[side]
+        for h in H:
+            v = (f - h + 1) / 5
+            if 0 <= v < 1:
+                x, y = at(500, 200) if side == 'front' else at(440, 170)
+                for w in (.55, .95): (behind if side == 'back' else front).rays(x, y, 50 + 10 * v, 50 + 10 * v + 8 * (1 - v) + 3, [pi / 2 - w, pi / 2 + w], (250, 253, 255), 2, 1 - v ** 2)
+        dust(front, behind, f, 38, .6)
+        v = (f - 37) / 9
+        if 0 <= v < 1: front.glint(*((-57, 211) if side == 'front' else (43, 201)), 26 * sin(pi * v), (255, 255, 255), min(1, 2 * (1 - v)))
+    return dict(T=T, pose=pose, fx=fx, piece=piece)
 
 @act('capn-b', 'capn2', 32)
 def march(n):                                             # left, right, left, right
@@ -385,16 +389,23 @@ def roar(n):
             if 0 <= v < 1: r = 24 + 40 * v; z = .55 + .1 * v; a.arc(x, y, r, way - z, way + z, 4.2 * (1 - v) + 1.6, (250, 253, 255), (1 - v) ** .8)
         dust(front, behind, f, 19, .8); dust(front, behind, f, 25, .5)
     return dict(T=T, pose=pose, fx=fx)
-@act('roxy-c', 'roxy', 56)
-def dizzy(n):                                             # after her own tail, till the stars go round
-    T = base('roxy', n=n, breaths=1, sway=.5, nod=1); go = [(6, 0), (10, 110), (22, 830), (28, 1080)]
-    for s in SIDE: d = SIDE[s]; tell(T, s, 1, 15 * d, K(n, (0, 0), (5, 0), (9, 1), (22, .8), (29, -.9), (34, .4), (38, 0), (n, 0)), bend=230 if s == 'front' else 430); tell(T, s, None, 7 * d, K(n, (0, 0), (29, 0), (33, 1), (39, -1), (45, .8), (51, 0), (n, 0)), T[s]['head'], T[s]['neck'], free=16)
-    def pose(f, d): h = max(0, min(1, (f - 7) / 2, (28 - f) / 2)); w = max(0, min(1, (f - 28) / 3, (52 - f) / 5)); return dict(turn=told(go, f), hop=10 * abs(sin(pi * (f - 7) / 3.5)) * h, tilt=8 * w * sin(2 * pi * (f - 28) / 12), move=5 * w * sin(2 * pi * (f - 28) / 12), high=1 - .09 * told([(1, 0), (5, 1), (9, -.4), (26, 0), (28, .8), (32, 0)], f) + .02 * w * sin(4 * pi * (f - 28) / 12), wide=1 + .06 * told([(1, 0), (5, 1), (9, 0), (28, .8), (32, 0)], f))
+@act('roxy-d', 'roxy', 52)
+def stomps(n):                                            # heavy happy steps, from foot to foot, then down with both
+    T = base('roxy', n=n, breaths=1, sway=.5, nod=1); S = (4, 12, 20, 28); up = lambda f, h: sin(pi * max(0, min(1, (f - h) / 7))) ** .8; one = lambda f: max(up(f, 4), up(f, 20)); two = lambda f: max(up(f, 12), up(f, 28)); g = lambda f: one(f) - two(f)
+    legs = {'front': ([(100, 740), (470, 740), (470, 1080), (100, 1080)], [(500, 720), (960, 720), (960, 1080), (500, 1080)]), 'back': ([(470, 760), (900, 760), (900, 1080), (470, 1080)], [(100, 760), (430, 760), (430, 1080), (100, 1080)])}; F = range(n + 1)
+    for s in SIDE:
+        d = SIDE[s]; tell(T, s, None, (-8 * d, -58), K(n, *[(f, one(f)) for f in F]), legs[s][0], (0, 0), free=24); tell(T, s, None, (10 * d, -58), K(n, *[(f, two(f)) for f in F]), legs[s][1], (0, 0), free=24)
+        tell(T, s, 1, 13 * d, K(n, *[(f, g(f - 1.5) * min(1, f / 4) if f < 38 else 0) for f in F]), bend=230 if s == 'front' else 430); tell(T, s, None, -5 * d, K(n, *[(f, g(f)) for f in F]), T[s]['head'], T[s]['neck'], free=16)
+    def pose(f, d):
+        land = sum(told([(h + 6, 0), (h + 7.5, 1), (h + 10, 0)], f) for h in S); b = told([(35, 0), (38, 1), (40, -.7), (43, -.4), (45, 1.35), (48, -.25), (51, 0)], f)
+        return dict(tilt=d * 6.5 * g(f), move=d * 5 * g(f), hop=leap(f, 38.5, 44.5, 24), high=1 - .05 * land - .09 * b, wide=1 + .035 * land + .07 * b)
     def fx(f, side, front, behind, at):
-        for h in (8, 11.5, 15, 18.5, 22, 25.5): dust(front, behind, f, h, .55, 7, 1)
-        dust(front, behind, f, 28, .8); k = max(0, min(1, (f - 27) / 3, (53 - f) / 4)); x, y = at(290, 40) if side == 'front' else at(620, 20)
-        if k > 0:
-            for j in range(4): orbit(front, behind, y + 4, 40, 11, -f * .42 + j * pi / 2, lambda a, p, q, z: a.star(x + p, q, 8.6 * z * k, f * .2 + j, k=k))
+        d = SIDE[side]
+        for j, h in enumerate(S):                         # each step raises dust under its own foot
+            q = (f - h - 7) / 8; x0 = (-50 if j % 2 == 0 else 44) * d
+            if 0 <= q < 1:
+                for i, (w, z) in enumerate(((-1, 8), (.95, 9.5), (-.45, 5), (.5, 5.5), (1.5, 4), (-1.55, 4.5))): (front if i < 4 else behind).puff(x0 + w * (15 + 17 * (1 - (1 - q) ** 2)), 1 + (4 + 3 * (i % 3)) * (1 - (1 - q) ** 2), z * (1 - q) ** .7, .9 * min(1, (1 - q) * 2.4))
+        dust(front, behind, f, 44, 1.); shock(front, behind, f, 44, 8, 96)
     return dict(T=T, pose=pose, fx=fx)
 
 # ---------- drawing them

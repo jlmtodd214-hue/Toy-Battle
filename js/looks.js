@@ -2,7 +2,7 @@
 // but players can swap which toy plays it and rename it. Saved per device.
 export const LOOKS = {
   bop: { file: 0, name: 'Bop', title: 'Jack-in-the-Box', quote: 'Surprise!' },
-  rattles: { file: 'skully2', frames: 76, rows: 2, rest: [[0, 4], [31, 45], [71, 75]], badges: { front: [-93, -166, 68, -146], back: [-70, -157, 78, -150] }, acts: [{ file: 'skully-b', frames: 48, badges: { front: [-94, -166], back: [-70, -158] } }, { file: 'skully-c', frames: 44, badges: { front: [-94, -166], back: [-70, -158] } }], name: 'Rattles', title: 'Skeleton Warrior', quote: 'I have a bone to pick!' },
+  rattles: { file: 'skully2', frames: 76, rows: 2, rest: [[0, 4], [31, 45], [71, 75]], badges: { front: [-93, -166, 68, -146], back: [-70, -157, 78, -150] }, acts: [{ file: 'skully-b', frames: 48, badges: { front: [-94, -166], back: [-70, -158] } }, { file: 'skully-d', frames: 58, badges: { front: [-96, -166], back: [-78, -160] } }], name: 'Rattles', title: 'Skeleton Warrior', quote: 'I have a bone to pick!' },
   rumble: { file: 2, name: 'Rumble', title: 'Tin Drummer', quote: 'Fall in, troops!' },
   cosmo: { file: 3, name: 'Cosmo', title: 'Toy Astronaut', quote: 'One small step for toys!' },
   dusty: { file: 4, name: 'Dusty', title: 'Toy Cowboy', quote: 'Yee-haw, over the fence!' },
@@ -14,10 +14,10 @@ export const LOOKS = {
   unicorn2: { file: 'star', frames: 32, badges: { front: [-84, -157, 40, -149], back: [-42, -155, 57, -154] }, acts: [{ file: 'star-b', frames: 36, badges: { front: [-90, -158], back: [-50, -164] } }, { file: 'star-c', frames: 52, badges: { front: [-86, -158], back: [-64, -158] } }], name: 'Twinkle', title: 'Classic Toy Unicorn', quote: 'Sparkles never go out of style!' },
   dragon: { file: 'dragon', name: 'Ember', title: 'Toy Dragon', quote: 'Feeling fired up!' },
   trex: { file: 'trex', name: 'Chomper', title: 'Toy T. rex', quote: 'Tiny arms, big roar!' },
-  trex2: { file: 'roxy', frames: 32, badges: { front: [-81, -157, 42, -146], back: [-52, -142, 76, -142] }, acts: [{ file: 'roxy-b', frames: 48, badges: { front: [-82, -158], back: [-52, -142] } }, { file: 'roxy-c', frames: 56, badges: { front: [-84, -158], back: [-68, -170] } }], name: 'Stomper', title: 'Classic Toy T. rex', quote: 'Old school roar!' },
+  trex2: { file: 'roxy', frames: 32, badges: { front: [-81, -157, 42, -146], back: [-52, -142, 76, -142] }, acts: [{ file: 'roxy-b', frames: 48, badges: { front: [-82, -158], back: [-52, -142] } }, { file: 'roxy-d', frames: 52, badges: { front: [-88, -160], back: [-52, -142] } }], name: 'Stomper', title: 'Classic Toy T. rex', quote: 'Old school roar!' },
   dino: { file: 'dino', name: 'Trike', title: 'Toy Triceratops', quote: 'Horns first!' },
   monkey: { file: 'hook', frames: 32, badges: { front: [-75, -163, 87, -168], back: [-89, -163, 74, -149] }, acts: [{ file: 'hook-b', frames: 40, badges: { front: [-70, -174], back: [-100, -184] } }, { file: 'hook-c', frames: 50, badges: { front: [-76, -164], back: [-90, -164] } }], name: 'Cap\'n Banana', title: 'Monkey Pirate', quote: 'Arr, hand over the bananas!' },
-  duck: { file: 'kwak', frames: 32, badges: { front: [-47, -139, 67, -148], back: [-60, -139, 38, -135] }, acts: [{ file: 'kwak-b', frames: 44, badges: { front: [-48, -140], back: [-64, -144] } }, { file: 'kwak-c', frames: 48, badges: { front: [-48, -140], back: [-60, -140] } }], name: 'Mallory', title: 'Toy Mallard', quote: 'Quack attack!' },
+  duck: { file: 'kwak', frames: 32, badges: { front: [-47, -139, 67, -148], back: [-60, -139, 38, -135] }, acts: [{ file: 'kwak-b', frames: 44, badges: { front: [-48, -140], back: [-64, -144] } }, { file: 'kwak-d', frames: 62, badges: { front: [-50, -142], back: [-60, -140] } }], name: 'Mallory', title: 'Toy Mallard', quote: 'Quack attack!' },
   lion: { file: 'lion', name: 'Sunny', title: 'Toy Lion', quote: 'Hear me roar!' },
   commando: { file: 'capn2', frames: 56, badges: { front: [-67, -142, 66, -141], back: [-75, -139, 54, -139] }, acts: [{ file: 'capn-b', frames: 32, badges: { front: [-68, -142], back: [-76, -140] } }, { file: 'capn-c', frames: 50, badges: { front: [-68, -142], back: [-76, -140] } }], name: 'Scout', title: 'Toy Commando', quote: 'Eyes on the prize!' },
   guard: { file: 'guard', name: 'Sarge', title: 'Toy Guard', quote: 'Left, right, left!' },
