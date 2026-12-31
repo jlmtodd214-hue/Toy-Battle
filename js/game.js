@@ -710,7 +710,7 @@ export class GameView {
     const newRegions = next.log.slice(prev.log.length).filter((e) => e.kind === 'region' && e.color === this.viewer);
     if (newRegions.length) { if (calm()) this.toast(`+${newRegions.reduce((a, e) => a + e.medals, 0)} medals!`, 'gold'); } // otherwise the coins tell it (js/moves.js)
     const lines = next.log.slice(prev.log.length).filter((e) => ['smash', 'steal', 'push', 'revive', 'retreat', 'pick', 'jam', 'jammed'].includes(e.kind)); // (what a tower gave you is on the jewel)
-    for (const e of lines) if ((e.kind !== 'steal' || calm()) && !(e.kind === 'pick' && this.s.pending?.src === 'pick')) this.toast(describeEvent(e, this.viewer, this.o.names, this.m));
+    for (const e of lines) if ((e.kind !== 'steal' || calm()) && e.kind !== 'revive' && !(e.kind === 'pick' && this.s.pending?.src === 'pick')) this.toast(describeEvent(e, this.viewer, this.o.names, this.m));
     this.setState(next); this.cast = null;
     if (prev.pending?.src === 'draw' && !action.skip) this.beam(prev.pending.node);
     const turnOver = next.phase === 'over' || next.current !== prev.current;
