@@ -523,17 +523,19 @@ function runBot(v, g) {
     const next = E.apply(s, action);
     if (!flown && v.foePlays(next.log.slice(s.log.length), s, () => { if (v === view && v.s === s) step(action, true); })) return;
     v.hush = next.current === g.human; // its message and Replay wait until all of the move has been seen
-    v.setState(next);
+    const done = next.log.slice(s.log.length), drew = done.filter((e) => e.kind === 'draw'), land = done.some((e) => e.kind === 'place') && !calm() ? 700 : 0; // (after its toy is down)
+    v.noting = drew.length > 0 && next.current === g.human && !calm(); v.setState(next);
+    if (drew.length) setTimeout(() => { if (v === view && !v.shown) drew.forEach((e) => v.drewNote(e)); }, land);
     g.state = next; g.acts?.push(action); saveBot(g);
     if (next.phase === 'over' || next.current === g.human) {
       if (next.phase === 'over') v.endSound();
       // told once it has been seen, and not over a card you have already picked up
-      const tell = () => { if (v !== view || v.s !== next) return; v.hush = false; if (!v.sel && !v.asks && !v.shown) v.showRecapFor(next); if (v.coach) v.coach.before(v); v.render(); };
+      const tell = () => { v.noting = false; if (v !== view || v.s !== next) return; v.hush = false; if (!v.sel && !v.asks && !v.shown) v.showRecapFor(next); if (v.coach) v.coach.before(v); v.render(); };
       if (calm() || next.phase === 'over') return tell();
-      setTimeout(tell, blastedIn(next, next.turn - 1) ? BLAST : 850);
+      setTimeout(tell, blastedIn(next, next.turn - 1) ? BLAST : drew.length ? land + 1200 : 850);
       return;
     }
-    later(750);
+    later(drew.length ? land + 1200 : 750);
   };
   clearTimeout(v.botTimer);
   // the coach leaves a second or two more to read what it said about your move, when it said something

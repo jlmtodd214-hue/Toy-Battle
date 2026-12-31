@@ -219,7 +219,7 @@ export class GameView {
       if (!on()) return;
       const e = events[0], was = this.shown;
       clear();
-      for (const x of events) if (x.kind === 'draw') { if (x.color !== this.viewer) this.toast(`${drewHTML(x.n, x.color)}${describeEvent(x, this.viewer, this.o.names).slice(0, -1)}`, 'cards'); } else if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
+      for (const x of events) if (x.kind === 'draw') this.drewNote(x); else if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
       const go = () => change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
       if (this.foePlays(events, was, () => { if (on()) go(); })) { await pause(this.foeCard.ms + 10); if (!on()) return; } else go();
       if (i === steps.length - 1) run.made = true; // all of it is on the board now
@@ -398,13 +398,13 @@ export class GameView {
 
     // the "Your turn!" sign when the turn comes to you
     const mineNow = this.myTurn && !s.pending;
-    if (mineNow && !this.wasMine) {
+    if (mineNow && !this.wasMine && !this.noting) { // (noting: the bot's cards are being told of first)
       const tb = this.$('.turn-banner'), sign = document.createElement('div');
       sign.className = 'turn-sign-big'; sign.innerHTML = '<i></i><i></i><b>Your turn!</b>';
       sign.addEventListener('animationend', (ev) => { if (ev.target === sign && ev.animationName !== 'signShine') sign.remove(); });
       tb.replaceChildren(sign);
     }
-    if (!this.flying) this.wasMine = mineNow;
+    if (!this.flying && !this.noting) this.wasMine = mineNow;
     this.hear();
 
     // draw button
@@ -709,6 +709,9 @@ export class GameView {
     finish();
   }
 
+  // The opponent drew cards: said as it happens (your own just come into your hand).
+  drewNote(e) { if (e.color !== this.viewer) this.toast(`${drewHTML(e.n, e.color)}${describeEvent(e, this.viewer, this.o.names).slice(0, -1)}`, 'cards'); }
+
   toast(msg, cls = '') {
     const el = document.createElement('div');
     el.className = `toast ${cls}`;
@@ -960,7 +963,10 @@ export class GameView {
       case 'dismiss-recap': this.recap = null; this.recent = new Set(); return this.render();
       case 'do-draw': this.asks = false; return this.act({ type: 'draw' });
       case 'close-sheet': return this.closeSheet();
-      case 'ready': this.passScreen = false; this.showRecapFor(this.s); return this.render();
+      case 'ready': { // the move the other one made is seen being made, as in a message game, and then told
+        this.passScreen = false; const t = !calm() && lastTurn(this.s); this.showRecapFor(this.s, !!t, !!t);
+        return t && this.recap ? this.playTurn(t, null, { wait: 500 }) : this.render();
+      }
       case 'react': return this.reacts();
       case 'see-board': this.dismissedOver = true; return this.render();
       case 'exit': return this.o.onExit?.();
