@@ -1,242 +1,74 @@
-diff --git a/css/style.css b/css/style.css
-index f9dcc17..e5e83b6 100644
---- a/css/style.css
-+++ b/css/style.css
-@@ -392,24 +392,29 @@ svg .bob.t3, .troop-art.t3.idle { animation: stomp 2.2s ease-in-out infinite; }
- @keyframes wiggle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
- @keyframes pulse { 50% { box-shadow: 0 0 0 4px #ffd34d55; } }
- 
--/* board highlights: pads of light on the ground (drawn by padSVG). No blur filters: they redraw every frame */
--.pad circle:not(.pad-fill), .pad path { fill: none; }
--.pad circle, .pad path { stroke-linecap: round; transform-box: fill-box; transform-origin: center; }
--.pad .pad-fill { stroke: none; animation: padGlow 1.8s ease-in-out infinite; }
--.pad .pad-edge { stroke: #0b1024; stroke-opacity: .5; stroke-width: 13; }
--.pad .pad-line { stroke: var(--h); stroke-width: 7.5; }
--.pad .pad-shine { stroke: #fff; stroke-opacity: .85; stroke-width: 2.5; }
--.pad .pad-wave { stroke: var(--h); stroke-width: 6; animation: padWave 1.8s ease-out infinite; }
--.pad-marks { transform-box: fill-box; transform-origin: center; animation: padBreathe 1.8s ease-in-out infinite; }
--.pad-marks path { stroke: #fff; stroke-width: 8; }
--.pad-marks.edge path { stroke: #0b1024; stroke-opacity: .5; stroke-width: 14; }
--.pad-target .pad-marks:not(.edge) path { stroke: #ff3d3d; }
--.hl.picked .pad:not(.pad-on) { opacity: .45; }
--.hl.picked .pad:not(.pad-on) * { animation: none; }
--.hl.picked .pad:not(.pad-on) .pad-wave { display: none; }
--@keyframes padGlow { 50% { opacity: .6; } }
--@keyframes padWave { from { transform: scale(.55); opacity: 0; } 35% { opacity: .75; } to { transform: scale(1.3); opacity: 0; } }
--@keyframes padBreathe { 50% { transform: scale(1.07); } }
-+/* a base that can be played on has a faint ring of wood with gold clasps round it; on the one you choose the real ring drops, and it
-+   comes apart when it goes (renderPads). Only transform and opacity move */
-+.pads { position: absolute; pointer-events: none; background: url(../assets/ui/pad-toy2.webp) 0 0 / 0 0 no-repeat; } /* the picture is fetched before it is needed */
-+.game .board-holder > .pads { inset: auto; }
-+.pad { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%) scaleY(var(--q)); transition: opacity .2s; }
-+.pad div { position: absolute; inset: 0; }
-+.pad .pq, .pad .pc, .pad .pad-shade { background: url(../assets/ui/pad-toy2.webp) 0 0 / 1000% 100% no-repeat; }
-+.pad .q0 { --x: 1; --y: -1; } .pad .q1 { --x: 1; --y: 1; background-position-x: 11.1111%; } .pad .q2 { --x: -1; --y: 1; background-position-x: 22.2222%; } .pad .q3 { --x: -1; --y: -1; background-position-x: 33.3333%; }
-+.pad .pc.c0 { --f: scale(1, 0); transform-origin: 50% 14%; background-position-x: 44.4444%; } .pad .pc.c1 { --f: scale(0, 1); transform-origin: 95% 50%; background-position-x: 55.5556%; }
-+.pad .pc.c2 { --f: scale(1, 0); transform-origin: 50% 88%; background-position-x: 66.6667%; } .pad .pc.c3 { --f: scale(0, 1); transform-origin: 5% 50%; background-position-x: 77.7778%; }
-+.pad .pad-shade { background-position-x: 88.8889%; opacity: 0; } .pad.on .pad-shade { opacity: 1; animation: padShade .27s both; }
-+.pad .pad-ring { opacity: .62; animation: padGhost .25s both; } .pad.on .pad-ring { opacity: 1; animation: padPlop .58s both; }
-+.pad .pad-glow { inset: -11%; transform: scaleY(.78); border-radius: 50%; background: radial-gradient(closest-side, #0000 48%, var(--h) 72%, #0000 100%); opacity: .75; animation: padGhostGlow .25s both; } .pad.on .pad-glow { opacity: .5; animation: padIn .6s .25s both; }
-+.pad.off:not(.on) { opacity: 0; } .pad.off .pad-ring { animation: none; } .pad.off .pad-glow, .pad.off .pad-shade { animation: fadeOut .12s both; }
-+.pad.on.off .pc { animation: padOpen .13s ease-in both; } .pad.on.off .pq { animation: padOff .26s .09s cubic-bezier(.2, .6, .5, 1) both; }
-+@keyframes padGhost { from { opacity: 0; } }
-+@keyframes padGhostGlow { from { opacity: 0; } }
-+@keyframes padOpen { from { transform: none; opacity: 1; } 70% { opacity: 1; } to { transform: var(--f); opacity: 0; } }
-+@keyframes padOff { from { transform: none; opacity: 1; } to { transform: translate(calc(var(--x) * 20%), calc(var(--y) * 20%)) rotate(22deg) scale(.75); opacity: 0; } }
-+@keyframes padIn { 0% { opacity: 0; } 14% { opacity: 1; } 100% { opacity: .5; } }
-+@keyframes padPlop { 0% { transform: translateY(-80%) scale(1.14); opacity: 0; animation-timing-function: cubic-bezier(.5, .1, .95, .6); } 16% { opacity: 1; } 46% { transform: translateY(2%) scale(1.07, .88); opacity: 1; animation-timing-function: cubic-bezier(.2, .7, .5, 1); } 66% { transform: translateY(-8%) scale(.99, 1.02); animation-timing-function: ease-in; } 84% { transform: translateY(.8%) scale(1.02, .97); } 100% { transform: none; opacity: 1; } }
-+@keyframes padShade { from { transform: translateY(5%) scale(1.18); opacity: 0; } to { transform: none; opacity: 1; } }
-+@media (prefers-reduced-motion: reduce) { .pad *, .pad.on .pad-in { animation: none !important; } .pad .pad-glow { opacity: .8; } }
- .recent ellipse { animation: recent 1.4s ease-in-out infinite; }
- .ghost-token { opacity: .8; animation: ghosty 1s ease-in-out infinite; }
- @keyframes recent { 50% { opacity: .25; } }
 diff --git a/js/board.js b/js/board.js
-index 9c06a03..de090b3 100644
+index e5b5abb..2c6fba1 100644
 --- a/js/board.js
 +++ b/js/board.js
-@@ -422,15 +422,16 @@ const signs = (n, [x, y, sx, sy]) => (n.special && n.special !== 'restrict' ? `<
- // Marked bases: a pad of light lying on the ground, drawn as circles in the ground's own perspective.
- // place = you may deploy here, on = the base you picked, target = enemy, own = your troop, dest = push it here
- const HL = { place: '#ffc935', on: '#35d45c', target: '#ff3d3d', own: '#35d6ff', dest: '#ffc935' };
--const HL_DEFS = Object.entries(HL).map(([k, c]) => `<radialGradient id="hl-${k}"><stop offset=".35" stop-color="${c}" stop-opacity=".06"/><stop offset="1" stop-color="${c}" stop-opacity=".5"/></radialGradient>`).join('');
--const arc = (r, mid, half) => { const at = (d) => `${(r * Math.cos(d * Math.PI / 180)).toFixed(1)} ${(r * Math.sin(d * Math.PI / 180)).toFixed(1)}`; return `M${at(mid - half)}A${r} ${r} 0 0 1 ${at(mid + half)}`; };
--function padSVG([x, y0, sx, sy, ry], r, kind, id) {
--  const a = r - 16, b = r + 22;
--  const marks = `<path d="${kind === 'target' ? `M${a} 0H${b}M${-a} 0H${-b}M0 ${a}V${b}M0 ${-a}V${-b}` : [45, 135, 225, 315].map((d) => arc(r + 17, d, 17)).join('')}"/>`;
--  return `<g class="pad pad-${kind}" data-node="${id}" style="--h:${HL[kind]}" transform="translate(${x} ${ry ?? y0}) scale(${sx} ${sy})">
--    <circle class="pad-fill" r="${r}" fill="url(#hl-${kind})"/><circle class="pad-wave" r="${r}"/>
--    <circle class="pad-edge" r="${r}"/><circle class="pad-line" r="${r}"/><circle class="pad-shine" r="${r - 5}"/>
--    <g class="pad-marks edge">${marks}</g><g class="pad-marks">${marks}</g></g>`;
-+// A base that can be played on gets a wooden toy ring clipped round it (tools/render/pads/angle.py): it drops in from above and lies still
-+// (its lengths and clasps are apart in the picture, so that it can come undone when it goes). Plain elements over the ground, under the toys (.pads).
-+const PAD = 108; // how far out it reaches
-+export function renderPads(m, flip, highlight, picked) {
-+  const L = lay(m, flip), pc = (v) => `${(v / 16).toFixed(3)}%`;
-+  return [...(highlight || [])].sort((a, b) => L.nodes[a[0]][1] - L.nodes[b[0]][1]).map(([id, kind]) => {
-+    const [x, y0, sx, sy, ry] = L.nodes[id], w = 2 * PAD * (m.nodes[id].hq ? 1.27 : 1) * sx * 256 / 232, q = Math.min(.84, Math.max(.62, sy / sx)) / .73; // drawn lying down already: as flat as its ground, but never quite seen from straight above
-+    return `<div class="pad pad-${kind}${id === picked ? ' on' : ''}" data-k="${id}-${kind}" style="left:${pc(x)};top:${pc(ry ?? y0)};width:${pc(w)};--q:${q.toFixed(3)};--h:${HL[id === picked ? 'on' : kind]}"><div class="pad-in"><div class="pad-glow"></div><div class="pad-shade"></div>`
-+      + `<div class="pad-ring">${[0, 1, 2, 3].map((k) => `<div class="pq q${k}"></div>`).join('')}${[0, 1, 3, 2].map((k) => `<div class="pc c${k}"></div>`).join('')}</div></div></div>`;
-+  }).join('');
+@@ -387,7 +387,7 @@ const stand = (y, sy) => [y + 18, sy * .74];
+ // A troop stands on its base as a 3D figure, in a ring of its team's colour; covered troops show as disc edges below it.
+ const beatOf = (nodeId) => [...nodeId].reduce((h, c) => h + c.charCodeAt(0), 0); // so the toys do not all move in step
+ const BADGE = 28.5; // how big the number badge is; the places in looks.js are for one of 22.75
+-const COUNT = 23; // and the one that says how many are stacked, placed for 17
++const STEP = 14.5; // how far each ring of a stack shows below the one above it: they tell how many there are, up to 5
+ const EDGE = 8; // how near a badge may come to the board's side
+ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
+   const st = s.stacks[nodeId];
+@@ -398,30 +398,27 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
+   const depth = st.length, k = sx;
+   // The base shows through the ring, so nothing is drawn inside it: covered discs are only the edges that show below
+   // it, and the shadow has a hole where it lies.
+-  const n = Math.min(depth, 4), rx = 56 * sx, ry = 56 * sy, X = 62 * sx + 6, Y = 60 * sy + 6, sh = (10 + (n - 1) * 9) * sy;
++  const n = Math.min(depth, 5), rx = 56 * sx, ry = 56 * sy, X = 62 * sx + 6, Y = 60 * sy + 6, sh = (10 + (n - 1) * STEP) * sy;
+   const oval = (cx, cy, a, b) => `M${cx - a} ${cy}a${a} ${b} 0 1 0 ${2 * a} 0a${a} ${b} 0 1 0 ${-2 * a} 0Z`;
+   // The ring is a picture (tools/render/rings.py); covered toys keep theirs, stacked underneath, the lowest drawn first.
+   const RX = 63 * sx, RY = 63 * sy;
+   let discs = '';
+-  for (let i = n - 1; i >= 0; i--) discs += `<image class="team-ring" href="${dressed(`assets/ring-${ownerOf(st[depth - 1 - i])[0]}.webp`)}" x="${-RX}" y="${i * 9 * sy - RY}" width="${2 * RX}" height="${2 * RY}" preserveAspectRatio="none"/>`;
++  for (let i = n - 1; i >= 0; i--) discs += `<image class="team-ring" href="${dressed(`assets/ring-${ownerOf(st[depth - 1 - i])[0]}.webp`)}" x="${-RX}" y="${i * STEP * sy - RY}" width="${2 * RX}" height="${2 * RY}" preserveAspectRatio="none"/>`;
+   // The badges stand further out round a drawn toy, just clear of it (looks.js), but never past the board's edge.
+   const mine = color === (opts.flip ? 'blue' : 'red'), drawn = LOOKS[slot(t).look].frames;
+-  const [ox, by, px, py] = drawn ? LOOKS[slot(t).look].badges[mine ? 'back' : 'front'] : [-66, -140, 64, -134];
++  const [ox, by] = drawn ? LOOKS[slot(t).look].badges[mine ? 'back' : 'front'] : [-66, -140];
+   const far = (BADGE - 22.75) / Math.hypot(ox, by + 80), ax = ox + ox * far; // a bigger one stands as much further out
+-  const bx = drawn ? Math.max(ax, (EDGE - x) / k + BADGE) : ax, ay = by + (by + 80) * far - (bx - ax) * .8, // kept in at the side, it goes up instead
+-    more = (COUNT - 17) / Math.hypot(px, py + 80), dx = px + px * more,
+-    cx = drawn ? Math.min(dx, (W - EDGE - x) / k - COUNT) : dx, cy = py + (py + 80) * more - (dx - cx) * .8;
++  const bx = drawn ? Math.max(ax, (EDGE - x) / k + BADGE) : ax, ay = by + (by + 80) * far - (bx - ax) * .8; // kept in at the side, it goes up instead
+   const toy = `<g class="token">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, beatOf(nodeId), mine)}</g>`;
+   const badge = `<g transform="translate(${bx * k} ${ay * k}) scale(${k})">
+       <image href="${dressed(`assets/badge-${color[0]}.webp`)}" x="${-BADGE}" y="${-BADGE}" width="${2 * BADGE}" height="${2 * BADGE}"/>
+       ${t === 0 ? `<path d="${DUCK_PATH}" transform="scale(${BADGE / 19}) translate(-12.5 -13.5)" fill="#fff" stroke="${c.dark}" stroke-width="1.8" stroke-linejoin="round"/>`
+         : `<text y="${BADGE * .43}" text-anchor="middle" font-size="${BADGE * 1.24}" font-weight="900" fill="#fff" stroke="${c.dark}" stroke-width="${BADGE * .13}" stroke-linejoin="round" paint-order="stroke" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`}
+     </g>`;
+-  const count = depth > 1 ? `<g transform="translate(${cx * k} ${cy * k}) scale(${k})"><image href="assets/badge-n.webp" x="${-COUNT}" y="${-COUNT}" width="${2 * COUNT}" height="${2 * COUNT}"/><text y="${COUNT * .36}" text-anchor="middle" font-size="${COUNT * (depth > 9 ? .8 : 1.02)}" fill="#fff" font-family="'Lilita One', Nunito, sans-serif">×${depth}</text></g>` : '';
+   return `<g class="stack" data-node="${nodeId}" data-side="${color[0]}" transform="translate(${x} ${y})">
+     <path d="${oval(6 * sx, sh, X, Y)}${oval(0, 0, rx, ry)}" fill-rule="evenodd" fill="url(#tok-shade)"/>
+     ${discs}
+-    ${!drawn ? toy + badge + count : mine ? count + toy + badge : badge + toy + count}
++    ${!drawn || mine ? toy + badge : badge + toy}
+   </g>`;
  }
  
- // Soft shadow under a troop's disc: a gradient that matches a 2px blur, without filtering on every redraw.
-@@ -447,7 +448,7 @@ export function standing(m, flip, node) {
- export function renderDynamic(s, m, opts = {}) {
-   const L = lay(m, !!opts.flip);
-   opts = { ...opts, above: !!m.flat && !m.tilted };
--  let out = `<svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${opts.highlight?.length ? `<defs>${HL_DEFS}</defs>` : ''}`;
-+  let out = `<svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
-   out += '<g class="medals">';
-   m.regions.forEach((r, i) => {
-     const taken = s.taken[i];
-@@ -461,11 +462,7 @@ export function renderDynamic(s, m, opts = {}) {
-   if (opts.recent) for (const id of opts.recent) out += `<g class="recent">${ring(id, 82, '', 'stroke="#0b1024" stroke-opacity=".4" stroke-width="9"')}${ring(id, 82, '', 'stroke="#fff" stroke-width="4.5"')}</g>`;
-   let marked = '';
-   if (opts.highlight) {
--    const picked = opts.ghost?.node;
--    out += `<g class="hl ${picked ? 'picked' : ''}">`;
--    for (const [id, kind] of opts.highlight) out += padSVG(L.nodes[id], m.nodes[id].hq ? 104 : 80, id === picked ? 'on' : kind, id);
-     if (!m.painted) for (const [id] of opts.highlight) marked += signs(m.nodes[id], L.nodes[id]); // keep them readable on top of the pads
--    out += '</g>';
-   }
-   out += `</svg><svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs>${SHADE}</defs>${marked}`;
-   // troops, far to near so nearer figures overlap farther ones
 diff --git a/js/game.js b/js/game.js
-index 30e9bf4..49b480a 100644
+index d1129ff..5a8b291 100644
 --- a/js/game.js
 +++ b/js/game.js
-@@ -2,7 +2,7 @@
- import * as E from './engine.js';
- import { hasWin, playWin, winReady } from './win.js';
- import { MAPS, SPECIALS, specialName } from './maps.js';
--import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, W as IMG_W, H as IMG_H } from './board.js';
-+import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, renderPads, contentBox, flatCardImg, W as IMG_W, H as IMG_H } from './board.js';
- import { playShow } from './show.js';
- import { lastTurn } from './replay.js';
- import { between, change, calm, throwCard, throwFoe } from './moves.js';
-@@ -43,6 +43,9 @@ export function describeEvent(e, viewer, names) {
-   }
- }
- 
-+// what the ring round the base you choose sounds like as it lands and bounces (padPlop in the css): ms, sound, how loud
-+const LANDS = [[262, 'wood', 1.2], [266, 'clamp', .72], [485, 'wood', .36]];
-+
- export class GameView {
-   constructor(root, opts) {
-     this.root = root;
-@@ -99,7 +102,7 @@ export class GameView {
-     return `
-     <div class="game">
-       <header class="hud hud-top"></header>
--      <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div><div class="bl-fx"></div><div class="bl-air"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
-+      <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="pads" aria-hidden="true"></div><div class="bl-dyn"></div><div class="bl-fx"></div><div class="bl-air"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
-       <footer class="hand-area chest">
-         <div class="chest-lid">
-           <div class="prompt"></div>
-@@ -295,6 +298,7 @@ export class GameView {
-       this.stopShow?.(); this.stopShow = null;
-       this.$('.board-wrap').style.setProperty('--board-img', `url(${new URL(`assets/boards/${m.id}-${flip ? 'b' : 'r'}-blur.webp`, document.baseURI).href})`);
-     }
-+    this.renderPads(m, flip, highlight);
-     patch(this.$('.bl-dyn'), renderDynamic(s, m, {
-       flip, highlight, ghost: this.ghost, recent: this.shown ? null : this.recent,
-     }));
-@@ -470,7 +474,7 @@ export class GameView {
-     const vb = `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
-     holder.querySelectorAll('svg.board').forEach((el) => { if (el.getAttribute('viewBox') !== vb) el.setAttribute('viewBox', vb); });
-     const k = cw / w;
--    for (const flow of holder.querySelectorAll('.flow')) Object.assign(flow.style, { left: `${(-x * k).toFixed(1)}px`, top: `${(-y * k).toFixed(1)}px`, width: `${(IMG_W * k).toFixed(1)}px`, height: `${(IMG_H * k).toFixed(1)}px` });
-+    for (const flow of holder.querySelectorAll('.flow, .pads')) Object.assign(flow.style, { left: `${(-x * k).toFixed(1)}px`, top: `${(-y * k).toFixed(1)}px`, width: `${(IMG_W * k).toFixed(1)}px`, height: `${(IMG_H * k).toFixed(1)}px` });
-   }
- 
-   canSelectCards() {
-@@ -481,6 +485,22 @@ export class GameView {
- 
-   legalFor(t) { return E.legalNodesForType(this.s, this.viewer, t); }
- 
-+  // The rings round the bases that can be played on (js/board.js): faint ones, and a real one drops on the base you choose. That one comes apart when it goes.
-+  renderPads(m, flip, highlight) {
-+    const el = this.$('.pads'), had = [...el.children].filter((p) => !p.classList.contains('off'));
-+    const html = renderPads(m, flip, highlight, this.ghost?.node); if (el._pads === html) return; el._pads = html;
-+    const box = document.createElement('div'); box.innerHTML = html;
-+    const next = new Map([...box.children].map((p) => [p.dataset.k, p]));
-+    for (const p of had) {
-+      const n = next.get(p.dataset.k); next.delete(p.dataset.k);
-+      if (n) { p.className = n.className; p.style.setProperty('--h', n.style.getPropertyValue('--h')); } else if (calm()) p.remove(); else { p.classList.add('off'); setTimeout(() => p.remove(), 420); }
-+    }
-+    el.append(...next.values());
-+    const on = highlight.length ? this.ghost?.node : null; if (on === el._on) return;
-+    el._on = on; (this.clicks || []).forEach(clearTimeout); // another base, or put back: no more of the last one's sounds
-+    if (on && !calm()) this.clicks = LANDS.map(([ms, name, soft]) => setTimeout(() => { if (this.root.isConnected) sfx(name, { soft }); }, ms));
-+  }
-+
-   highlights() {
-     const out = [];
-     if (!this.myTurn) return out;
-@@ -663,11 +683,12 @@ export class GameView {
-     if (this.shown) return this.replay?.end();
-     const s = this.s, pd = s.pending;
-     if (!this.myTurn) return this.nodeInfo(nodeId);
--    if (this.ghost || this.asks) { this.ghost = null; this.asks = false; this.render(); return; }
-+    const other = this.ghost && this.ghost.node !== nodeId && this.legalFor(E.typeOf(this.ghost.id)).includes(nodeId); // another base: the toy goes there instead
-+    if ((this.ghost && !other) || this.asks) { this.ghost = null; this.asks = false; this.render(); return; }
-     if (this.sel && this.canSelectCards()) {
-       if (this.legalFor(E.typeOf(this.sel)).includes(nodeId)) {
-         this.ghost = { id: this.sel, node: nodeId };
--        sfx('spot');
-+        if (calm()) sfx('spot'); // otherwise its ring is heard as it lands
-         return this.render();
-       }
-       this.sel = null;
-diff --git a/js/sfx.js b/js/sfx.js
-index db4c530..21e63ff 100644
---- a/js/sfx.js
-+++ b/js/sfx.js
-@@ -6,7 +6,7 @@ export const isMuted = () => muted;
- export function setMuted(v) { muted = v; try { localStorage.setItem('tt.muted', v ? '1' : '0'); } catch { /* ignore */ } }
- 
- // The phone lets a page make sound only once it has been touched, and stops it when you have been in another app.
--const file = fetch('assets/sounds4.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((data) => new Promise((done, no) => { // made ready at once, so the first touch is heard too
-+const file = fetch('assets/sounds5.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((data) => new Promise((done, no) => { // made ready at once, so the first touch is heard too
-   new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100).decodeAudioData(data, done, no);
- })).then((b) => { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.2) i++; first = i / b.sampleRate - MARK; all = b; }).catch(() => {});
- function wake() {
-diff --git a/js/sounds.js b/js/sounds.js
-index 698d6dc..0de6579 100644
---- a/js/sounds.js
-+++ b/js/sounds.js
-@@ -1,4 +1,4 @@
--// Made by tools/sounds.py: where each sound is in assets/sounds4.mp3, in seconds from its beginning: [start, length]. MARK: when the short tone at the front comes.
-+// Made by tools/sounds.py: where each sound is in assets/sounds5.mp3, in seconds from its beginning: [start, length]. MARK: when the short tone at the front comes.
- export const MARK = 0.05;
- export const WHERE = {
-   tap: [[0.105, 0.069]],
-@@ -19,4 +19,7 @@ export const WHERE = {
-   stop: [[12.3649, 0.284]],
-   land: [[12.6991, 0.253], [13.0018, 0.253]],
-   flick: [[13.3045, 0.117], [13.4717, 0.11], [13.6315, 0.123]],
-+  wood: [[13.8046, 0.2]],
-+  clasp: [[14.0546, 0.2]],
-+  clamp: [[14.3046, 0.2]],
- };
+@@ -91,7 +91,7 @@ export class GameView {
+     if (see) this.playTurn(see, null, { wait: 900 });
+     this.render();
+     // have every portrait ready before a message needs it, and both rings before a toy lands
+-    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat(['ask-g', 'ask-r', 'ask-p', 'draw-plate', 'carved', 'chain', 'dust', 'gem-r', 'gem-p', 'slim', 'slim-mid'].map((n) => `assets/ui/${n}.webp`), dressed('assets/ring-r.webp'), dressed('assets/ring-b.webp'), dressed('assets/badge-r.webp'), dressed('assets/badge-b.webp'), 'assets/badge-n.webp').filter(Boolean)
++    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat(['ask-g', 'ask-r', 'ask-p', 'draw-plate', 'carved', 'chain', 'dust', 'gem-r', 'gem-p', 'slim', 'slim-mid'].map((n) => `assets/ui/${n}.webp`), dressed('assets/ring-r.webp'), dressed('assets/ring-b.webp'), dressed('assets/badge-r.webp'), dressed('assets/badge-b.webp')).filter(Boolean)
+       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; }); });
+     this.stopSprites = playSprites(this.$('.bl-dyn'));
+     this.warmTimer = setTimeout(() => this.warm(), 2500);
 diff --git a/sw.js b/sw.js
-index 15442c5..6e483c1 100644
+index 8c20c25..10e5b68 100644
 --- a/sw.js
 +++ b/sw.js
 @@ -1,6 +1,6 @@
  // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
  // phones then fetch the new files in the background and switch over (see the end of js/app.js).
--const VERSION = 'tt-v389';
-+const VERSION = 'tt-v394';
+-const VERSION = 'tt-v454';
++const VERSION = 'tt-v455';
  const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
  const SHELL = [
    './', 'index.html', 'manifest.webmanifest', 'css/style.css',
-@@ -8,7 +8,7 @@ const SHELL = [
-   'js/msg.js', 'js/link.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js',
-   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
-   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
--  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/slim-mid.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
-+  'assets/ui/chest-top.webp', 'assets/ui/pad-toy2.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box.webp', 'assets/ui/hud-rim.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/slim-mid.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds5.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
-   'icons/toybox-192.png', 'icons/toybox-512.png', 'icons/toybox-180.png',
- ];
- const LINKED = /\/(challenged?|result|move|over|turn|new|end)\.html$/; // the same page as index.html, with another preview in Messages
