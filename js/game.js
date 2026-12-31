@@ -727,7 +727,7 @@ export class GameView {
   // How long a move goes on after its last tap, for the phone to be handed over only then: a shot, the coins, or a look at the cards that came
   seenIn(s, prev) {
     const kinds = s.log.slice(prev.log.length).map((e) => e.kind), has = (...k) => kinds.some((x) => k.includes(x));
-    return Math.max(has('steal', 'pick') && !calm() ? BLAST + 500 : 0, has('draw', 'revive', 'retreat') ? 2300 : 1200, (this.coinsDone || 0) - performance.now() + 500);
+    return Math.max(has('steal', 'pick') && !calm() ? BLAST + 500 : 0, has('draw', 'revive', 'retreat') ? 2000 : 1200, (this.coinsDone || 0) - performance.now() + 500);
   }
 
   // The opponent drew cards: said as it happens (your own just come into your hand).
