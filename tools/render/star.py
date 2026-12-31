@@ -34,7 +34,7 @@ def act(q):                                               # gallop and horn magi
 A2 = [a for a in A if a != 'acts']
 if __name__ == '__main__' and 'acts' in A:
     from concurrent.futures import ProcessPoolExecutor
-    with ProcessPoolExecutor(4) as p: list(p.map(act, [(n, b, c) for n in ('star-b', 'star-c') for b in ('front', 'back') for c in A2 or TRIM]))
+    with ProcessPoolExecutor(4) as p: list(p.map(act, [(n, b, c) for n in ('star-d', 'star-c') for b in ('front', 'back') for c in A2 or TRIM]))
 elif __name__ == '__main__':
     for c in A or TRIM:
         for name in ('cards/unicorn-blue', 'cards/unicorn-blue-toon2', 'troops/star-blue', 'troops/star-blue-anim', 'troops/star-blue-back-anim'):

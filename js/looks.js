@@ -11,7 +11,7 @@ export const LOOKS = {
   treads: { file: 7, name: 'Treads', title: 'Wind-up Tank', quote: 'Rolling out!' },
   pegasus: { file: 'pegasus', name: 'Skydancer', title: 'Toy Pegasus', quote: 'Up, up and away!' },
   unicorn: { file: 'unicorn', name: 'Sparkle', title: 'Toy Unicorn', quote: 'Magic on the move!' },
-  unicorn2: { file: 'star', frames: 32, badges: { front: [-84, -157, 40, -149], back: [-42, -155, 57, -154] }, acts: [{ file: 'star-b', frames: 36, badges: { front: [-90, -158], back: [-50, -164] } }], name: 'Twinkle', title: 'Classic Toy Unicorn', quote: 'Sparkles never go out of style!' },
+  unicorn2: { file: 'star', frames: 32, badges: { front: [-84, -157, 40, -149], back: [-42, -155, 57, -154] }, acts: [{ file: 'star-d', frames: 36, badges: { front: [-90, -158], back: [-50, -164] } }], name: 'Twinkle', title: 'Classic Toy Unicorn', quote: 'Sparkles never go out of style!' },
   dragon: { file: 'dragon', name: 'Ember', title: 'Toy Dragon', quote: 'Feeling fired up!' },
   trex: { file: 'trex', name: 'Chomper', title: 'Toy T. rex', quote: 'Tiny arms, big roar!' },
   trex2: { file: 'roxy', frames: 32, badges: { front: [-81, -157, 42, -146], back: [-52, -142, 76, -142] }, acts: [{ file: 'roxy-b', frames: 48, badges: { front: [-82, -158], back: [-52, -142] } }], name: 'Stomper', title: 'Classic Toy T. rex', quote: 'Old school roar!' },

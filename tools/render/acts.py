@@ -333,7 +333,7 @@ def disco(n):                                             # dances the robot, in
         q = f % 12 / 12; behind.lay(np.exp(-(((Air.x - GX) / 84) ** 2 + ((Air.y - GY + 2) / 19) ** 2) ** 2) * (.5 * (1 - q) + .1), hue)
     return dict(T=T, pose=pose, fx=fx)
 
-@act('star-b', 'star', 36)
+@act('star-d', 'star', 36)
 def gallop(n):                                            # runs on the spot
     T = base('star', n=n, breaths=1, sway=.4, nod=1); g = lambda f, late=0.: sin(2 * pi * (f / 12 - late)); fs = range(n + 1); quiet(T, 5, 6)
     for s in SIDE:
@@ -347,9 +347,6 @@ def gallop(n):                                            # runs on the spot
             for z in (0, 2.5):
                 q = (f - h - 6.4 - z) / 9
                 if 0 <= q < 1: [(front if j % 2 else behind).puff(d * (30 + 9 * j + 46 * q), 2 + (5 + 5 * j) * q ** .6, (8 - j) * (1 - q) ** .7, .9 * min(1, 2 * (1 - q))) for j in range(4)]
-        for j in range(9):                                # stars blow away behind
-            q = ((f + j * 4) % n) / 17
-            if q < 1: behind.star(d * (44 + 72 * q + (j % 3) * 5), 52 + (j * 41 % 92) + 7 * sin(q * 6 + j), (6.4 - (j % 3) * 1.1) * sin(pi * min(1, q * 1.05 + .06)) ** .6, q * 4 + j, k=min(1, (1 - q) * 3))
     return dict(T=T, pose=pose, fx=fx)
 @act('star-c', 'star', 52)
 def magic(n):                                             # light gathers in the horn and bursts

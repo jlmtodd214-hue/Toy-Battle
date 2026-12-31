@@ -59,7 +59,7 @@ for n in 'kwak skully2 capn2 jumbo hook robot4 star roxy'.split():
 for n in 'kwak skully2 capn2 jumbo hook robot4 star roxy'.split(): J.append(([(s, f'{T}{n}-{c}-back-anim') for s, c in (('b', 'blue'), ('r', 'red'))], dict(src=f'{T}{n}-blue-back-anim', side='b', toy=n)))
 # what else they do (acts.py; Roxy is the same in every army, XB-42's are made there)
 for n, k in dict(kwak='kwak', skully='skully2', capn='capn2', jumbo='jumbo', hook='hook', robot='robot4', star='star').items():
-    for v in 'bd' if n in ('kwak', 'skully') else 'bc':
+    for v in 'bd' if n in ('kwak', 'skully') else 'dc' if n == 'star' else 'bc':
         for f in ('-anim', '-back-anim'): J.append(([(s, f'{T}{n}-{v}-{c}{f}') for s, c in (('b', 'blue'), ('r', 'red'))], dict(src=f'{T}{n}-{v}-blue{f}', side='b', toy=k)))
 for n in 'skull knight monkey duck capn robot4 unicorn'.split():
     for f in ('', '-toon2'): J.append(([('b', f'{C}{n}-blue{f}'), ('r', f'{C}{n}-red{f}' if n != 'unicorn' else f'{C}{n}{f}')], dict(src=f'{C}{n}-blue{f}', side='b', toy=n)))
