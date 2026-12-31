@@ -766,16 +766,10 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
   view = new GameView(app.firstElementChild, {
     state: g.state, names: g.names, colours: g.colours, avatars: g.av, mode: 'msg', myColor: g.myColor, celebrate, arrive, onReact: (k) => sayTo(g, k), here: () => live?.id === g.id && live.here, tally: () => Msg.tally(g), trophies: () => g.tr?.[E.other(g.myColor)]?.[0], gain: () => g.gain,
     onCommit: (s, v) => {
-      // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
-      const before = [...g.state.players[g.myColor].rack];
-      const drawn = s.players[g.myColor].rack.filter((id) => { const i = before.indexOf(id); if (i >= 0) { before.splice(i, 1); return false; } return true; });
       record(g, g.state, s); g.state = s; g.made = reached(g); Msg.save(g); const sent = putLive(g);
-      const drewThisTurn = s.log.some((e) => e.kind === 'draw' && e.color === g.myColor && e.turn === s.turn - 1 && e.n > 0);
       if (s.phase === 'over') { v.afterResult(() => { if (v === view) deliver(v, g, sent); }); return; }
-      const showDrawn = drewThisTurn && drawn.length;
-      if (showDrawn) v.toast(`You drew: ${drawn.map((id) => TROOPS[E.typeOf(id)].name).join(', ')}`);
       clearTimeout(v.sendTimer);
-      v.sendTimer = setTimeout(() => { if (v === view) deliver(v, g, sent); }, showDrawn ? 2000 : blastedIn(s, s.turn - 1) ? BLAST + 250 : s.log.some((e) => e.kind === 'region' && e.turn === s.turn - 1) ? 1400 : 600); // otherwise just long enough to see the toy land (or the coins, or a card blasted)
+      v.sendTimer = setTimeout(() => { if (v === view) deliver(v, g, sent); }, blastedIn(s, s.turn - 1) ? BLAST + 250 : s.log.some((e) => ['region', 'draw'].includes(e.kind) && e.turn === s.turn - 1) ? 1400 : 600); // just long enough to see the toy land (or the coins, a card blasted, the cards drawn)
     },
     onExit: leaveGame,
     onMenu: (v) => gameMenu(v, {

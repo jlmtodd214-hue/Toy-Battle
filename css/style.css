@@ -1041,6 +1041,12 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .deal .card-back span { display: none; }
 /* pop-up notes over the board, in the same dress */
 .game .toast { background: linear-gradient(#4a210c, #260f04) padding-box, linear-gradient(#ffe38a, #a8651a) border-box; border: 1.5px solid #0000; color: #f6e6c8; border-radius: 14px; box-shadow: 0 0 0 1.5px #2a0f02, 0 5px 12px #0009; }
+/* cards someone drew: their backs, spread out */
+.drew { position: relative; display: flex; justify-content: center; } .drew .card-back { flex: none; width: var(--w); height: calc(var(--w) * 1.335); transform-origin: 50% 110%; filter: drop-shadow(0 2px 2px #0009); } .drew .card-back + .card-back { margin-left: calc(var(--w) * -.52); } .drew .card-back span { display: none; }
+.drew .card-back:first-child:not(:last-child) { transform: rotate(-9deg); } .drew .card-back:last-child:not(:first-child) { transform: rotate(9deg); }
+.game .toast.cards { display: flex; align-items: center; gap: 12px; padding: 7px 20px 7px 13px; font: 400 19px/1.1 'Lilita One', sans-serif; color: #f7c04a; text-shadow: 0 1.5px 0 #1a0600; } .toast.cards .drew { --w: 30px; margin-block: -13px -5px; } .toast.cards .card-back { animation: drewIn .38s .12s cubic-bezier(.2, 1.5, .4, 1) backwards; } .toast.cards .card-back + .card-back { animation-delay: .24s; }
+@keyframes drewIn { from { transform: translateY(-22px) rotate(0); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .toast.cards .card-back { animation: none; } }
+.prompt .msg-pic.hand-pic { left: 9px; width: 68px; height: 60px; display: grid; place-items: center; bottom: 7px; } .hand-pic .drew { --w: 37px; }
 .game .toast.gold { background: linear-gradient(#ffe489, #f0ae2e 55%, #d98f1f); color: #552a02; }
 .game .chest .draw-btn { position: absolute; left: calc(126 * var(--u)); width: calc(150 * var(--u)); bottom: calc(164 * var(--u)); }
 .game .chest .db-card .card-back { width: calc(140 * var(--u)); height: calc(187 * var(--u)); }

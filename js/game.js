@@ -33,12 +33,15 @@ import { ICON_SAY, openTray, react, known } from './react.js';
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const tName = (id) => `${TROOPS[E.typeOf(id)].name} (${badgeHTML(E.typeOf(id))})`;
 
+// the backs of the cards someone drew, spread out
+const drewHTML = (n, color) => `<span class="drew">${Array.from({ length: Math.min(3, n) }, (_, i) => cardBackHTML(color, false, -1, i + 1)).join('')}</span>`;
+
 export function describeEvent(e, viewer, names) {
   const who = e.color === viewer ? 'You' : esc(names[e.color]);
   const your = (id) => (E.ownerOf(id) === viewer ? 'your' : `${esc(names[E.ownerOf(id)])}'s`);
   switch (e.kind) {
     case 'place': return `${who} placed ${tName(e.id)}${e.covered ? ` on top of ${your(e.covered)} ${tName(e.covered)}` : ''}${e.extra ? ' (extra)' : ''}.`;
-    case 'draw': return `${who} drew ${e.n} Troop${e.n > 1 ? 's' : ''}.`;
+    case 'draw': return `${who} drew ${e.n} card${e.n > 1 ? 's' : ''}.`;
     case 'smash': return `${who} smashed ${your(e.id)} ${tName(e.id)}.`;
     case 'steal': return `${who} blasted ${your(e.id)} ${tName(e.id)} from the rack.`;
     case 'retreat': return `${who} pulled ${tName(e.id)} back to the rack.`;
@@ -216,7 +219,7 @@ export class GameView {
       if (!on()) return;
       const e = events[0], was = this.shown;
       clear();
-      for (const x of events) if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
+      for (const x of events) if (x.kind === 'draw') { if (x.color !== this.viewer) this.toast(`${drewHTML(x.n, x.color)}${describeEvent(x, this.viewer, this.o.names).slice(0, -1)}`, 'cards'); } else if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
       const go = () => change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
       if (this.foePlays(events, was, () => { if (on()) go(); })) { await pause(this.foeCard.ms + 10); if (!on()) return; } else go();
       if (i === steps.length - 1) run.made = true; // all of it is on the board now
@@ -309,7 +312,7 @@ export class GameView {
     const name = esc(this.o.names[last.color]) + ' ';
     const lines = evs.map((e) => describeEvent(e, viewer, this.o.names)).filter(Boolean)
       .map((l) => (l.startsWith(name) ? l[name.length].toUpperCase() + l.slice(name.length + 1) : l));
-    this.recap = { color: last.color, lines, id: evs.find((e) => e.kind === 'place')?.id, again: !!lastTurn(s) };
+    this.recap = { color: last.color, lines, id: evs.find((e) => e.kind === 'place')?.id, again: !!lastTurn(s), drew: evs.reduce((a, e) => a + (e.kind === 'draw' ? e.n : 0), 0) };
     if (!initial) sfx('turn');
   }
 
@@ -560,8 +563,8 @@ export class GameView {
       const w = this.say; html = panel(`recap says ${w.cls || ''}`, face(this.o.face, E.other(this.viewer)), '', w.title, esc(w.text), w.btns.map(([a, l, c = '']) => btn(a, l, c)).join(''));
     }
     else if (this.recap && !this.ghost) {
-      const { color, lines, id } = this.recap;
-      html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), (this.recap.again ? `<button class="msg-btn quiet again" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : '') + btn('dismiss-recap', 'OK'));
+      const { color, lines, id, drew } = this.recap;
+      html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : drew ? `<div class="msg-pic hand-pic">${drewHTML(drew, color)}</div>` : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), (this.recap.again ? `<button class="msg-btn quiet again" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : '') + btn('dismiss-recap', 'OK'));
     } else if (this.asks && this.myTurn && !pd && !this.sel && !this.ghost && E.canDraw(s, this.viewer)) {
       const n = E.drawableCount(s, this.viewer, 2);
       lid = { pic: `<div class="mount-deck">${[1, 0].slice(2 - n).map((i) => cardBackHTML(this.viewer, false, -1, s.players[this.viewer].reserve.length + 5 * i)).join('')}</div>`, title: `Draw ${n} Troop${n > 1 ? 's' : ''}?`, text: 'This uses your whole turn.', color: 'p', act: 'do-draw', label: 'Draw', cancel: true };
