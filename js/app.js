@@ -802,8 +802,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
 }
 
 function sendSheet(v, g, invite = false, away = false) { // away: they had it live, and have left since
-  // A new version has arrived: switch to it now (the move is saved) and come straight back here to send.
-  if (updateReady) { sessionStorage.setItem('tt.resend', JSON.stringify({ id: g.id, invite })); return location.reload(); }
+  // (A new version that has arrived meanwhile waits until the menu: opening the page anew here could leave it blank, with the move not sent.)
   const opp = g.names[E.other(g.myColor)], s = g.state;
   const over = s.phase === 'over';
   const title = away ? `${esc(friend(g))} stepped away` : invite ? `Send the invite` : over ? 'Send the result' : 'Send your move';
@@ -1446,6 +1445,7 @@ await Promise.race([Promise.all([Names.loadNames(), Looks.loadCast(), Abil.loadA
 const params = new URLSearchParams(location.search);
 Leaders.onMoved(() => { if (app.querySelector('.hm-stage')) home(); });
 window.addEventListener('hashchange', () => { if (Carry.isMove(location.hash)) return bringPlayer(location.hash); const c = Msg.readHash(); if (c !== null) openFromLink(c); });
+// (set by versions up to 465, which opened the page anew before sending)
 const resend = JSON.parse(sessionStorage.getItem('tt.resend') || 'null'), resendGame = resend && Msg.get(resend.id);
 sessionStorage.removeItem('tt.resend');
 if (resendGame) {
