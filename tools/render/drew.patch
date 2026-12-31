@@ -1,0 +1,101 @@
+diff --git a/css/style.css b/css/style.css
+index cfa504f..b36fd7b 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -1041,6 +1041,12 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .deal .card-back span { display: none; }
+ /* pop-up notes over the board, in the same dress */
+ .game .toast { background: linear-gradient(#4a210c, #260f04) padding-box, linear-gradient(#ffe38a, #a8651a) border-box; border: 1.5px solid #0000; color: #f6e6c8; border-radius: 14px; box-shadow: 0 0 0 1.5px #2a0f02, 0 5px 12px #0009; }
++/* cards someone drew: their backs, spread out */
++.drew { position: relative; display: flex; justify-content: center; } .drew .card-back { flex: none; width: var(--w); height: calc(var(--w) * 1.335); transform-origin: 50% 110%; filter: drop-shadow(0 2px 2px #0009); } .drew .card-back + .card-back { margin-left: calc(var(--w) * -.52); } .drew .card-back span { display: none; }
++.drew .card-back:first-child:not(:last-child) { transform: rotate(-9deg); } .drew .card-back:last-child:not(:first-child) { transform: rotate(9deg); }
++.game .toast.cards { display: flex; align-items: center; gap: 12px; padding: 7px 20px 7px 13px; font: 400 19px/1.1 'Lilita One', sans-serif; color: #f7c04a; text-shadow: 0 1.5px 0 #1a0600; } .toast.cards .drew { --w: 30px; margin-block: -13px -5px; } .toast.cards .card-back { animation: drewIn .38s .12s cubic-bezier(.2, 1.5, .4, 1) backwards; } .toast.cards .card-back + .card-back { animation-delay: .24s; }
++@keyframes drewIn { from { transform: translateY(-22px) rotate(0); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .toast.cards .card-back { animation: none; } }
++.prompt .msg-pic.hand-pic { left: 9px; width: 68px; height: 60px; display: grid; place-items: center; bottom: 7px; } .hand-pic .drew { --w: 37px; }
+ .game .toast.gold { background: linear-gradient(#ffe489, #f0ae2e 55%, #d98f1f); color: #552a02; }
+ .game .chest .draw-btn { position: absolute; left: calc(126 * var(--u)); width: calc(150 * var(--u)); bottom: calc(164 * var(--u)); }
+ .game .chest .db-card .card-back { width: calc(140 * var(--u)); height: calc(187 * var(--u)); }
+diff --git a/js/app.js b/js/app.js
+index f5ee9be..effc827 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -766,16 +766,10 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
+   view = new GameView(app.firstElementChild, {
+     state: g.state, names: g.names, colours: g.colours, avatars: g.av, mode: 'msg', myColor: g.myColor, celebrate, arrive, onReact: (k) => sayTo(g, k), here: () => live?.id === g.id && live.here, tally: () => Msg.tally(g), trophies: () => g.tr?.[E.other(g.myColor)]?.[0], gain: () => g.gain,
+     onCommit: (s, v) => {
+-      // Troops drawn this turn (Draw 2 or a draw effect): show them before the send prompt.
+-      const before = [...g.state.players[g.myColor].rack];
+-      const drawn = s.players[g.myColor].rack.filter((id) => { const i = before.indexOf(id); if (i >= 0) { before.splice(i, 1); return false; } return true; });
+       record(g, g.state, s); g.state = s; g.made = reached(g); Msg.save(g); const sent = putLive(g);
+-      const drewThisTurn = s.log.some((e) => e.kind === 'draw' && e.color === g.myColor && e.turn === s.turn - 1 && e.n > 0);
+       if (s.phase === 'over') { v.afterResult(() => { if (v === view) deliver(v, g, sent); }); return; }
+-      const showDrawn = drewThisTurn && drawn.length;
+-      if (showDrawn) v.toast(`You drew: ${drawn.map((id) => TROOPS[E.typeOf(id)].name).join(', ')}`);
+       clearTimeout(v.sendTimer);
+-      v.sendTimer = setTimeout(() => { if (v === view) deliver(v, g, sent); }, showDrawn ? 2000 : blastedIn(s, s.turn - 1) ? BLAST + 250 : s.log.some((e) => e.kind === 'region' && e.turn === s.turn - 1) ? 1400 : 600); // otherwise just long enough to see the toy land (or the coins, or a card blasted)
++      v.sendTimer = setTimeout(() => { if (v === view) deliver(v, g, sent); }, blastedIn(s, s.turn - 1) ? BLAST + 250 : s.log.some((e) => ['region', 'draw'].includes(e.kind) && e.turn === s.turn - 1) ? 1400 : 600); // just long enough to see the toy land (or the coins, a card blasted, the cards drawn)
+     },
+     onExit: leaveGame,
+     onMenu: (v) => gameMenu(v, {
+diff --git a/js/game.js b/js/game.js
+index 3a96fbf..8af580c 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -33,12 +33,15 @@ import { ICON_SAY, openTray, react, known } from './react.js';
+ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+ const tName = (id) => `${TROOPS[E.typeOf(id)].name} (${badgeHTML(E.typeOf(id))})`;
+ 
++// the backs of the cards someone drew, spread out
++const drewHTML = (n, color) => `<span class="drew">${Array.from({ length: Math.min(3, n) }, (_, i) => cardBackHTML(color, false, -1, i + 1)).join('')}</span>`;
++
+ export function describeEvent(e, viewer, names) {
+   const who = e.color === viewer ? 'You' : esc(names[e.color]);
+   const your = (id) => (E.ownerOf(id) === viewer ? 'your' : `${esc(names[E.ownerOf(id)])}'s`);
+   switch (e.kind) {
+     case 'place': return `${who} placed ${tName(e.id)}${e.covered ? ` on top of ${your(e.covered)} ${tName(e.covered)}` : ''}${e.extra ? ' (extra)' : ''}.`;
+-    case 'draw': return `${who} drew ${e.n} Troop${e.n > 1 ? 's' : ''}.`;
++    case 'draw': return `${who} drew ${e.n} card${e.n > 1 ? 's' : ''}.`;
+     case 'smash': return `${who} smashed ${your(e.id)} ${tName(e.id)}.`;
+     case 'steal': return `${who} blasted ${your(e.id)} ${tName(e.id)} from the rack.`;
+     case 'retreat': return `${who} pulled ${tName(e.id)} back to the rack.`;
+@@ -216,7 +219,7 @@ export class GameView {
+       if (!on()) return;
+       const e = events[0], was = this.shown;
+       clear();
+-      for (const x of events) if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
++      for (const x of events) if (x.kind === 'draw') { if (x.color !== this.viewer) this.toast(`${drewHTML(x.n, x.color)}${describeEvent(x, this.viewer, this.o.names).slice(0, -1)}`, 'cards'); } else if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
+       const go = () => change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
+       if (this.foePlays(events, was, () => { if (on()) go(); })) { await pause(this.foeCard.ms + 10); if (!on()) return; } else go();
+       if (i === steps.length - 1) run.made = true; // all of it is on the board now
+@@ -309,7 +312,7 @@ export class GameView {
+     const name = esc(this.o.names[last.color]) + ' ';
+     const lines = evs.map((e) => describeEvent(e, viewer, this.o.names)).filter(Boolean)
+       .map((l) => (l.startsWith(name) ? l[name.length].toUpperCase() + l.slice(name.length + 1) : l));
+-    this.recap = { color: last.color, lines, id: evs.find((e) => e.kind === 'place')?.id, again: !!lastTurn(s) };
++    this.recap = { color: last.color, lines, id: evs.find((e) => e.kind === 'place')?.id, again: !!lastTurn(s), drew: evs.reduce((a, e) => a + (e.kind === 'draw' ? e.n : 0), 0) };
+     if (!initial) sfx('turn');
+   }
+ 
+@@ -560,8 +563,8 @@ export class GameView {
+       const w = this.say; html = panel(`recap says ${w.cls || ''}`, face(this.o.face, E.other(this.viewer)), '', w.title, esc(w.text), w.btns.map(([a, l, c = '']) => btn(a, l, c)).join(''));
+     }
+     else if (this.recap && !this.ghost) {
+-      const { color, lines, id } = this.recap;
+-      html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), (this.recap.again ? `<button class="msg-btn quiet again" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : '') + btn('dismiss-recap', 'OK'));
++      const { color, lines, id, drew } = this.recap;
++      html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : drew ? `<div class="msg-pic hand-pic">${drewHTML(drew, color)}</div>` : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), (this.recap.again ? `<button class="msg-btn quiet again" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : '') + btn('dismiss-recap', 'OK'));
+     } else if (this.asks && this.myTurn && !pd && !this.sel && !this.ghost && E.canDraw(s, this.viewer)) {
+       const n = E.drawableCount(s, this.viewer, 2);
+       lid = { pic: `<div class="mount-deck">${[1, 0].slice(2 - n).map((i) => cardBackHTML(this.viewer, false, -1, s.players[this.viewer].reserve.length + 5 * i)).join('')}</div>`, title: `Draw ${n} Troop${n > 1 ? 's' : ''}?`, text: 'This uses your whole turn.', color: 'p', act: 'do-draw', label: 'Draw', cancel: true };
+diff --git a/sw.js b/sw.js
+index 0a4d20c..4f937db 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v452';
++const VERSION = 'tt-v453';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
