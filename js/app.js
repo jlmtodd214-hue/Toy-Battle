@@ -94,6 +94,7 @@ function screen(html, cls = '') {
   return app.firstElementChild;
 }
 
+const ICON_LIST = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M9.500 5.500H20.500M9.500 12H20.500M9.500 18.500H20.500M3.800 5.500h.01M3.800 12h.01M3.800 18.500h.01"/></svg>';
 const CUP = '<img src="assets/ui/trophy.webp" alt="" draggable="false">';
 const cups = (n, cls = '') => `<span class="cups ${cls}" role="img" aria-label="${n} trophies">${CUP}${Trophies.show(n)}</span>`;
 const backBtn = (to = 'home') => `<button class="icon-btn" data-nav="${to}" aria-label="Back">${icon('back')}</button>`;
@@ -131,7 +132,7 @@ const running = navigator.serviceWorker && location.protocol !== 'file:' ? new P
   if (navigator.serviceWorker.controller) ask(navigator.serviceWorker.controller); else navigator.serviceWorker.ready.then((reg) => ask(reg.active));
 }) : null;
 let lastMode = 'bot'; // the kind of game chosen on the home screen: vs Bot whenever the app is opened or a game is left
-const leaveGame = () => { lastMode = 'bot'; home(); };
+const leaveGame = () => { if (past && past === playing) return msgHome('history'); lastMode = 'bot'; home(); };
 // A move has gone off to a friend: back to the menu, with a note there that leads to the board. It stays until another game is opened.
 const SENT = 'tt.sent', sentNote = () => JSON.parse(sessionStorage.getItem(SENT) || 'null');
 const afterSending = (v, g, invite) => setTimeout(() => {
@@ -163,9 +164,11 @@ const sentHTML = () => {
 };
 function home() {
   if (updateReady) return reloadNew();
+  past = null;
   const online = !!Net.getConfig(), saved = { bot: store.get('tt.bot'), local: store.get('tt.local') }, choices = ['random', ...MAP_LIST.map((m) => m.id)];
   const modes = [['msg', 'Message'], ['bot', 'vs Bot'], ...(online ? [['online', 'Online']] : []), ['local', 'Pass &amp; Play']];
   const waiting = Object.values(Msg.all()), turns = waiting.filter((g) => g.state.phase !== 'over' && g.state.current === g.myColor).length;
+  const going = waiting.filter((g) => g.state.phase !== 'over').length, mine = turns ? `${turns} your turn` : going ? `${going} active` : Msg.listed().length ? 'See history' : 'None yet';
   let mode = modes.some(([m]) => m === lastMode) ? lastMode : 'bot', at = Math.max(0, choices.indexOf(store.get('tt.map') || 'fort2d'));
   const el = screen(`
     <div class="hm-bg" aria-hidden="true">${snow()}</div>
@@ -173,7 +176,7 @@ function home() {
     <div class="hm-stage">
       <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${ART[id] || id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${ART[id] || id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
       <button class="icon-btn hm-arrow prev" data-step="-1" aria-label="Previous map">${icon('back')}</button><button class="icon-btn hm-arrow next" data-step="1" aria-label="Next map">${icon('back')}</button>
-      <button class="hm-cups" data-nav="leaders" aria-label="${Trophies.total()} trophies. See the leaderboard">${face(Leaders.player()?.pic ?? Avatar.FIRST, Leaders.player() ? '' : 'blank')}<span><b>${esc(Leaders.player()?.name || 'Trophies')}</b><em>${Trophies.show(Trophies.total())}</em></span><i>${CUP}</i></button>${sentHTML()}
+      <button class="hm-cups" data-nav="leaders" aria-label="${Trophies.total()} trophies. See the leaderboard">${face(Leaders.player()?.pic ?? Avatar.FIRST, Leaders.player() ? '' : 'blank')}<span><b>${esc(Leaders.player()?.name || 'Trophies')}</b><em>${Trophies.show(Trophies.total())}</em></span><i>${CUP}</i></button>${sentHTML()}<button class="hm-games" data-nav="msg" aria-label="Your games: ${mine}"><span><b>Games</b><em>${mine}</em></span><i>${ICON_LIST}</i>${turns ? `<b class="hm-badge" aria-hidden="true">${turns}</b>` : ''}</button>
       <button class="hm-hint" aria-label="See the full list of maps"><span>Swipe or tap to see all maps</span><span>Tap to see all maps</span><span>Swipe between maps</span><i class="hm-dots">${choices.map(() => '<b></b>').join('')}</i></button>
     </div>
     <div class="hm-name"><h2 aria-live="polite"></h2><button class="hm-die" aria-label="Roll the die for a map"><i><img src="assets/ui/die.webp" alt="" draggable="false"></i></button></div>
@@ -269,10 +272,11 @@ function home() {
   const drop = (ev) => { if (grab?.id !== ev.pointerId) return; const { on } = grab; grab = null; if (on) choose(Math.max(0, Math.min(last, Math.round(aim)))); };
   bar.addEventListener('pointerup', drop); bar.addEventListener('pointercancel', drop);
   const draw = () => {
+    el.classList.toggle('by-msg', mode === 'msg');
     el.querySelectorAll('.hm-tab').forEach((t) => { const on = t.dataset.mode === mode; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); });
     const open = saved[mode] && saved[mode].state.phase !== 'over';
     el.querySelector('.hm-play').innerHTML = `
-      <div class="hm-opt">${mode === 'bot' ? levelHTML() : mode === 'msg' ? (waiting.length ? `<button class="btn small ${turns ? '' : 'ghosty'}" data-nav="msg">${turns ? `Your move in ${turns} game${turns > 1 ? 's' : ''}` : 'Your games'}</button>` : 'Take turns with a friend over iMessage') : mode === 'local' ? 'Two players on one phone' : 'Play live with a code'}</div>
+      <div class="hm-opt">${mode === 'bot' ? levelHTML() : mode === 'msg' ? (turns ? `<button class="btn small" data-nav="msg">Your move in ${turns} game${turns > 1 ? 's' : ''}</button>` : 'Take turns with a friend over iMessage') : mode === 'local' ? 'Two players on one phone' : 'Play live with a code'}</div>
       <div class="pair"><button class="btn go big war" data-act="start">${mode === 'msg' ? `${icon('chat')}Send Challenge` : mode === 'online' ? 'Go Online' : `${SWORDS}Battle!`}</button>
         ${mode === 'bot' ? `<button class="btn big coach" data-act="coach"><img src="assets/cards/coach.webp" alt="" draggable="false"><span>Coach</span></button>` : ''}
         ${open ? `<button class="btn big resume" data-nav="${mode}-resume">${icon('play')}<span>Resume</span></button>` : ''}</div>`;
@@ -612,29 +616,36 @@ function gameMenu(v, { resign, send = null }) {
 // --------------------------------------------------------------- play by message (links in iMessage)
 function myName() { return store.get('tt.myname') || ''; }
 
-function msgHome() {
-  const games = Msg.listed();
-  const el = screen(`
-    <header class="topbar">${backBtn('home')}<h2>Play by Message</h2></header>
-    <p class="note">Take turns over iMessage, like a message game: play your move, send the link, and your friend taps it to play theirs.</p>
-    <button class="btn go big" data-act="new">${icon('chat')}New game</button>
-    <h3 class="section">Your message games</h3>
-    <div class="game-list">${games.length ? games.map((g) => {
-      const me = g.myColor, op = E.other(me), s = g.state, map = MAPS[s.mapId];
-      const status = s.phase === 'over' ? (s.winner === me ? '<b>You won!</b>' : 'You lost')
-        : s.current === me ? '<b>Your turn!</b>' : `Waiting for ${esc(g.names[op])}`;
-      const hot = s.phase !== 'over' && s.current === me;
-      return `<div class="game-item ${hot ? 'hot' : ''}"><div class="gi-map">${renderPreview(map)}</div>
-        <div class="gi-main"><div class="gi-title">${g.av?.[op] != null ? face(g.av[op]) : ''}<span>vs ${esc(g.names[op])}</span></div><div class="gi-sub">${esc(map.name)} · ${status}</div></div>
-        <div class="gi-btns"><button class="btn small ${hot ? 'go' : ''}" data-act="open" data-id="${g.id}">${hot ? 'Play' : 'View'}</button>
+let past = null; // the finished game opened from History: leaving it leads back there
+const ago = (t) => { const day = (x) => new Date(x).setHours(0, 0, 0, 0), d = Math.round((day(Date.now()) - day(t)) / 864e5); return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : new Date(t).toLocaleDateString('en-US', { weekday: 'long' }); };
+// Your message games: those still going on, and those that ended in the last week
+function msgHome(tab = 'active') {
+  past = null;
+  const games = Msg.listed(), now = games.filter((g) => g.state.phase !== 'over'), done = games.filter((g) => g.state.phase === 'over').sort((a, b) => b.ended - a.ended);
+  const mine = (g) => g.state.current === g.myColor, other = (g) => g.names[E.other(g.myColor)], pic = (g) => { const a = g.av?.[E.other(g.myColor)]; return a != null ? face(a) : ''; };
+  const active = (g) => `<div class="game-item ${mine(g) ? 'hot' : ''}"><div class="gi-map">${renderPreview(MAPS[g.state.mapId])}</div>
+        <div class="gi-main"><div class="gi-title">${pic(g)}<span>vs ${esc(other(g))}</span></div><div class="gi-sub">${esc(MAPS[g.state.mapId].name)} · ${mine(g) ? '<b>Your turn!</b>' : `Waiting for ${esc(other(g))}`}</div></div>
+        <div class="gi-btns"><button class="btn small ${mine(g) ? 'go' : ''}" data-act="open" data-id="${g.id}">${mine(g) ? 'Play' : 'View'}</button>
         <button class="btn small ghosty" data-act="del" data-id="${g.id}">Remove</button></div></div>`;
-    }).join('') : '<p class="note">No message games yet. Start one and send it to a friend.</p>'}</div>`, 'lobby');
+  const ended = (g) => { const won = g.state.winner === g.myColor, d = g.gain?.d; return `<div class="gh-row ${won ? 'won' : ''}">${pic(g) || face(Avatar.FIRST, 'blank')}<div class="gi-main"><div class="gi-title"><span>${esc(other(g))}</span></div><div class="gi-sub">${esc(MAPS[g.state.mapId].name)} · ${ago(g.ended ?? g.updated)}</div></div>
+        <div class="gh-end"><b>${won ? 'Won' : 'Lost'}</b>${d != null ? `<span class="cups" aria-label="${d < 0 ? 'minus' : 'plus'} ${Math.abs(d)} trophies">${d < 0 ? '−' : '+'}${Math.abs(d)}${CUP}</span>` : ''}</div><button class="btn small" data-act="open" data-id="${g.id}">View</button></div>`; };
+  const el = screen(`
+    <header class="topbar">${backBtn('home')}<h2>Your Games</h2></header>
+    <div class="gm-tabs" role="tablist">${[['active', 'Active', now.filter(mine).length], ['history', 'History', 0]].map(([k, name, n]) => `<button role="tab" data-tab="${k}">${name}${n ? `<b class="hm-badge" aria-label="${n} waiting for your move">${n}</b>` : ''}</button>`).join('')}</div>
+    <div class="game-list"></div>`, 'lobby'), list = el.querySelector('.game-list');
+  const show = () => {
+    el.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab)); list.classList.toggle('past', tab === 'history');
+    list.innerHTML = tab === 'active' ? `${[...now.filter(mine), ...now.filter((g) => !mine(g))].map(active).join('') || '<p class="note">No games going on. Start one and send it to a friend.</p>'}<button class="btn go big" data-act="new">${icon('chat')}New game</button>`
+      : done.length ? `${done.map(ended).join('')}<p class="note">Games stay here for a week after they end.</p>` : '<p class="note">No finished games from the last week. They show up here once they end.</p>';
+  };
+  show();
   el.addEventListener('click', (ev) => {
-    const b = ev.target.closest('[data-act]');
-    if (!b) return;
-    if (b.dataset.act === 'new') mapPicker('Choose a map', (id) => newMsgGame(id), { back: 'msg' });
-    if (b.dataset.act === 'open') playMsg(Msg.get(b.dataset.id));
-    if (b.dataset.act === 'del') ask({ title: 'Remove this game?', text: 'It will be gone from this phone.', yes: 'Remove', danger: true }).then((yes) => { if (yes) { Msg.remove(b.dataset.id); msgHome(); } });
+    const b = ev.target.closest('[data-act], [data-tab]'); if (!b) return;
+    const { act, id } = b.dataset;
+    if (b.dataset.tab) { if (b.dataset.tab !== tab) { sfx('tap'); ({ tab } = b.dataset); show(); scrollTo(0, 0); } return; }
+    if (act === 'new') mapPicker('Choose a map', (m) => newMsgGame(m), { back: 'msg' });
+    if (act === 'open') { sfx('tap'); past = tab === 'history' ? id : null; playMsg(Msg.get(id)); }
+    if (act === 'del') ask({ title: 'Remove this game?', text: 'It will be gone from this phone.', yes: 'Remove', danger: true }).then((yes) => { if (yes) { Msg.remove(id); msgHome(); } });
   });
 }
 
