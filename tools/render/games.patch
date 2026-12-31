@@ -1,0 +1,174 @@
+diff --git a/css/style.css b/css/style.css
+index 608cc4c..c3f6587 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -181,7 +181,13 @@ h1, h2, h3, h4 { text-wrap: balance; }
+ .hm-sent span { min-width: 0; white-space: nowrap; } .hm-sent b, .hm-sent em { display: block; overflow: hidden; text-overflow: ellipsis; font-weight: 400; font-style: normal; } .hm-sent em { font-size: 14.5px; line-height: 19px; color: #c9f7b4; }
+ .hm-sent button { position: relative; flex: none; height: 34px; margin-bottom: 5px; padding: 0 10px; border: 0; border-radius: 12px; font: inherit; font-size: 15px; color: #552a02; text-shadow: none; cursor: pointer; background: linear-gradient(#ffe489, #f3b332 60%, #e39c25); box-shadow: 0 0 0 1.5px #2a0f02, inset 0 1.5px 0 #fff6cf, 0 5px 0 #9a5d10, 0 6px 0 1.5px #2a0f02; transition: transform .08s; } .hm-sent button::before { content: ''; position: absolute; inset: -10px -8px; } .hm-sent button:active { transform: translateY(3px); }
+ .rim-name .here, .hm-sent .here { flex: none; align-self: center; display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 40% 32%, #d8ffb0, #55dc3a 45%, #1f9a24); box-shadow: 0 0 0 1.5px #0d3a10, 0 0 7px 2px #6cff4c99; } .hm-sent .here { margin-right: 7px; }
+-.hm-stage:has(.hm-sent) .hm-cups { max-width: 186px; } .hm-stage:has(.hm-sent) .hm-new { top: 66px; }
++/* on the Message page: the way to your games, opposite the trophies (under the note about a move just sent) */
++.hm-games { position: absolute; z-index: 3; right: 16px; top: 6px; display: none; align-items: center; gap: 8px; height: 41px; padding: 0 14px 0 12px; border: 0; border-radius: 14px; cursor: pointer; font: 400 18px/1 'Lilita One', sans-serif; color: #552a02; background: linear-gradient(#ffe489, #f3b332 60%, #e39c25); box-shadow: 0 0 0 1.5px #2a0f02, inset 0 1.5px 0 #fff6cf, 0 5px 0 #9a5d10, 0 6px 0 1.5px #2a0f02, 0 9px 10px #0007; transition: transform .08s; animation: fade .2s both; }
++.by-msg .hm-games { display: flex; } .hm-games::before { content: ''; position: absolute; inset: -8px; } .hm-games:active { transform: translateY(3px); } .hm-games svg { width: 20px; height: 20px; } .hm-games .hm-badge { left: auto; right: -9px; top: -8px; }
++.hm-stage:has(.hm-sent) .hm-games { top: 66px; } .by-msg .hm-new { top: 64px !important; } .by-msg .hm-stage:has(.hm-sent) .hm-new { top: 122px !important; }
++@media (max-width: 400px) { .hm-games { padding: 0 11px; } .hm-games span { display: none; } .by-msg .hm-cups { max-width: calc(100% - 88px); } }
++@media (max-width: 350px) { .hm-stage:has(.hm-sent) .hm-games { top: 6px; right: 88px; } .by-msg .hm-stage:has(.hm-sent) .hm-new { top: 64px !important; } }
++.hm-stage:has(.hm-sent) .hm-cups { max-width: 186px; } @media (max-width: 350px) { .by-msg .hm-stage:has(.hm-sent) .hm-cups { max-width: calc(100% - 156px); } } .hm-stage:has(.hm-sent) .hm-new { top: 66px; }
+ @media (max-width: 400px) { .hm-sent { gap: 6px; padding-left: 9px; max-width: calc(100% - 214px); font-size: 14.5px; } .hm-sent em { font-size: 13px; } .hm-sent button { padding: 0 6px; font-size: 13px; } } @media (max-width: 350px) { .hm-sent span { display: none; } .hm-sent { padding-left: 7px; } }
+ .screen.going { position: fixed; inset: 0; z-index: 30; width: 100%; overflow: hidden; border-radius: 36px; box-shadow: 0 0 0 2px #e9b04a, 0 18px 50px #000b; will-change: transform; pointer-events: none; }
+ .home.came { animation: came .7s cubic-bezier(.2, .7, .3, 1) both; } .home.waits { transform: scale(1.07); } .home.waits .hm-sent { opacity: 0; } .came .hm-sent { animation: sentIn .42s .52s cubic-bezier(.3, 1.6, .5, 1) both; }
+@@ -297,6 +303,11 @@ h1, h2, h3, h4 { text-wrap: balance; }
+ .gi-sub { font-size: 13px; font-weight: 600; line-height: 1.35; color: #f0dcbc; }
+ .gi-sub b { color: #9df08e; font-weight: 800; }
+ .gi-btns { display: flex; flex-direction: column; gap: 8px; }
++.gm-tabs { display: flex; gap: 4px; margin: 2px 0 18px; padding: 4px; border-radius: 17px; background: #210c02; box-shadow: inset 0 2px 5px #000c, 0 1px 0 #ffbf7a66; }
++.gm-tabs button { position: relative; flex: 1; height: 44px; border: 0; border-radius: 13px; background: none; color: #d9b688; font: 400 19px/1 'Lilita One', sans-serif; cursor: pointer; } .gm-tabs [aria-selected=true] { color: #552a02; background: linear-gradient(#ffe489, #f0ae2e 60%, #d98f1f); box-shadow: inset 0 1.5px 0 #fff6cf, 0 1px 3px #000a; } .gm-tabs .hm-badge { left: calc(50% + 34px); top: 2px; }
++.game-list > .go { margin-top: 6px; } .game-list > .note { margin: 6px 4px; text-align: center; } .game-list.past { gap: 9px; }
++.gh-row { display: flex; align-items: center; gap: 11px; padding: 9px 10px 9px 11px; border-radius: 16px; background: #0005; box-shadow: inset 0 0 0 1.5px #ffbf7a2e; } .gh-row > .face { flex: none; width: 42px; height: 42px; } .gh-row .face.blank { filter: grayscale(1) brightness(.75); } .gh-row .gi-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++.gh-end { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; } .gh-end b { font: 400 19px/1.1 'Lilita One', sans-serif; color: #ff9a86; text-shadow: 0 1.5px 0 #0008; } .won .gh-end b { color: #9df08e; } .gh-end .cups { font-size: 15px; gap: 4px; } .gh-end .cups img { height: 17px; }
+ .spinner { width: 46px; height: 46px; border: 5px solid #0006; border-top-color: #ffc94a; border-radius: 50%; animation: spin 1s linear infinite; }
+ .game-list .center { min-height: 120px; }
+ .wait { min-height: 100%; padding: 24px; background: linear-gradient(#0003, #000a), url(../assets/ui/menu-wood.webp) 50% 0 / 175% auto; }
+diff --git a/js/app.js b/js/app.js
+index e3afee3..16bf30b 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -94,6 +94,7 @@ function screen(html, cls = '') {
+   return app.firstElementChild;
+ }
+ 
++const ICON_LIST = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M9.500 5.500H20.500M9.500 12H20.500M9.500 18.500H20.500M3.800 5.500h.01M3.800 12h.01M3.800 18.500h.01"/></svg>';
+ const CUP = '<img src="assets/ui/trophy.webp" alt="" draggable="false">';
+ const cups = (n, cls = '') => `<span class="cups ${cls}" role="img" aria-label="${n} trophies">${CUP}${Trophies.show(n)}</span>`;
+ const backBtn = (to = 'home') => `<button class="icon-btn" data-nav="${to}" aria-label="Back">${icon('back')}</button>`;
+@@ -131,7 +132,7 @@ const running = navigator.serviceWorker && location.protocol !== 'file:' ? new P
+   if (navigator.serviceWorker.controller) ask(navigator.serviceWorker.controller); else navigator.serviceWorker.ready.then((reg) => ask(reg.active));
+ }) : null;
+ let lastMode = 'bot'; // the kind of game chosen on the home screen: vs Bot whenever the app is opened or a game is left
+-const leaveGame = () => { lastMode = 'bot'; home(); };
++const leaveGame = () => { if (past && past === playing) return msgHome('history'); lastMode = 'bot'; home(); };
+ // A move has gone off to a friend: back to the menu, with a note there that leads to the board. It stays until another game is opened.
+ const SENT = 'tt.sent', sentNote = () => JSON.parse(sessionStorage.getItem(SENT) || 'null');
+ const afterSending = (v, g, invite) => setTimeout(() => {
+@@ -163,6 +164,7 @@ const sentHTML = () => {
+ };
+ function home() {
+   if (updateReady) return reloadNew();
++  past = null;
+   const online = !!Net.getConfig(), saved = { bot: store.get('tt.bot'), local: store.get('tt.local') }, choices = ['random', ...MAP_LIST.map((m) => m.id)];
+   const modes = [['msg', 'Message'], ['bot', 'vs Bot'], ...(online ? [['online', 'Online']] : []), ['local', 'Pass &amp; Play']];
+   const waiting = Object.values(Msg.all()), turns = waiting.filter((g) => g.state.phase !== 'over' && g.state.current === g.myColor).length;
+@@ -173,7 +175,7 @@ function home() {
+     <div class="hm-stage">
+       <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${ART[id] || id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${ART[id] || id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
+       <button class="icon-btn hm-arrow prev" data-step="-1" aria-label="Previous map">${icon('back')}</button><button class="icon-btn hm-arrow next" data-step="1" aria-label="Next map">${icon('back')}</button>
+-      <button class="hm-cups" data-nav="leaders" aria-label="${Trophies.total()} trophies. See the leaderboard">${face(Leaders.player()?.pic ?? Avatar.FIRST, Leaders.player() ? '' : 'blank')}<span><b>${esc(Leaders.player()?.name || 'Trophies')}</b><em>${Trophies.show(Trophies.total())}</em></span><i>${CUP}</i></button>${sentHTML()}
++      <button class="hm-cups" data-nav="leaders" aria-label="${Trophies.total()} trophies. See the leaderboard">${face(Leaders.player()?.pic ?? Avatar.FIRST, Leaders.player() ? '' : 'blank')}<span><b>${esc(Leaders.player()?.name || 'Trophies')}</b><em>${Trophies.show(Trophies.total())}</em></span><i>${CUP}</i></button>${sentHTML()}<button class="hm-games" data-nav="msg" aria-label="Your games${turns ? `, ${turns} waiting for your move` : ''}">${ICON_LIST}<span>Games</span>${turns ? `<b class="hm-badge">${turns}</b>` : ''}</button>
+       <button class="hm-hint" aria-label="See the full list of maps"><span>Swipe or tap to see all maps</span><span>Tap to see all maps</span><span>Swipe between maps</span><i class="hm-dots">${choices.map(() => '<b></b>').join('')}</i></button>
+     </div>
+     <div class="hm-name"><h2 aria-live="polite"></h2><button class="hm-die" aria-label="Roll the die for a map"><i><img src="assets/ui/die.webp" alt="" draggable="false"></i></button></div>
+@@ -269,10 +271,11 @@ function home() {
+   const drop = (ev) => { if (grab?.id !== ev.pointerId) return; const { on } = grab; grab = null; if (on) choose(Math.max(0, Math.min(last, Math.round(aim)))); };
+   bar.addEventListener('pointerup', drop); bar.addEventListener('pointercancel', drop);
+   const draw = () => {
++    el.classList.toggle('by-msg', mode === 'msg');
+     el.querySelectorAll('.hm-tab').forEach((t) => { const on = t.dataset.mode === mode; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); });
+     const open = saved[mode] && saved[mode].state.phase !== 'over';
+     el.querySelector('.hm-play').innerHTML = `
+-      <div class="hm-opt">${mode === 'bot' ? levelHTML() : mode === 'msg' ? (waiting.length ? `<button class="btn small ${turns ? '' : 'ghosty'}" data-nav="msg">${turns ? `Your move in ${turns} game${turns > 1 ? 's' : ''}` : 'Your games'}</button>` : 'Take turns with a friend over iMessage') : mode === 'local' ? 'Two players on one phone' : 'Play live with a code'}</div>
++      <div class="hm-opt">${mode === 'bot' ? levelHTML() : mode === 'msg' ? (turns ? `<button class="btn small" data-nav="msg">Your move in ${turns} game${turns > 1 ? 's' : ''}</button>` : 'Take turns with a friend over iMessage') : mode === 'local' ? 'Two players on one phone' : 'Play live with a code'}</div>
+       <div class="pair"><button class="btn go big war" data-act="start">${mode === 'msg' ? `${icon('chat')}Send Challenge` : mode === 'online' ? 'Go Online' : `${SWORDS}Battle!`}</button>
+         ${mode === 'bot' ? `<button class="btn big coach" data-act="coach"><img src="assets/cards/coach.webp" alt="" draggable="false"><span>Coach</span></button>` : ''}
+         ${open ? `<button class="btn big resume" data-nav="${mode}-resume">${icon('play')}<span>Resume</span></button>` : ''}</div>`;
+@@ -612,29 +615,36 @@ function gameMenu(v, { resign, send = null }) {
+ // --------------------------------------------------------------- play by message (links in iMessage)
+ function myName() { return store.get('tt.myname') || ''; }
+ 
+-function msgHome() {
+-  const games = Msg.listed();
+-  const el = screen(`
+-    <header class="topbar">${backBtn('home')}<h2>Play by Message</h2></header>
+-    <p class="note">Take turns over iMessage, like a message game: play your move, send the link, and your friend taps it to play theirs.</p>
+-    <button class="btn go big" data-act="new">${icon('chat')}New game</button>
+-    <h3 class="section">Your message games</h3>
+-    <div class="game-list">${games.length ? games.map((g) => {
+-      const me = g.myColor, op = E.other(me), s = g.state, map = MAPS[s.mapId];
+-      const status = s.phase === 'over' ? (s.winner === me ? '<b>You won!</b>' : 'You lost')
+-        : s.current === me ? '<b>Your turn!</b>' : `Waiting for ${esc(g.names[op])}`;
+-      const hot = s.phase !== 'over' && s.current === me;
+-      return `<div class="game-item ${hot ? 'hot' : ''}"><div class="gi-map">${renderPreview(map)}</div>
+-        <div class="gi-main"><div class="gi-title">${g.av?.[op] != null ? face(g.av[op]) : ''}<span>vs ${esc(g.names[op])}</span></div><div class="gi-sub">${esc(map.name)} · ${status}</div></div>
+-        <div class="gi-btns"><button class="btn small ${hot ? 'go' : ''}" data-act="open" data-id="${g.id}">${hot ? 'Play' : 'View'}</button>
++let past = null; // the finished game opened from History: leaving it leads back there
++const ago = (t) => { const day = (x) => new Date(x).setHours(0, 0, 0, 0), d = Math.round((day(Date.now()) - day(t)) / 864e5); return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : new Date(t).toLocaleDateString('en-US', { weekday: 'long' }); };
++// Your message games: those still going on, and those that ended in the last week
++function msgHome(tab = 'active') {
++  past = null;
++  const games = Msg.listed(), now = games.filter((g) => g.state.phase !== 'over'), done = games.filter((g) => g.state.phase === 'over').sort((a, b) => b.ended - a.ended);
++  const mine = (g) => g.state.current === g.myColor, other = (g) => g.names[E.other(g.myColor)], pic = (g) => { const a = g.av?.[E.other(g.myColor)]; return a != null ? face(a) : ''; };
++  const active = (g) => `<div class="game-item ${mine(g) ? 'hot' : ''}"><div class="gi-map">${renderPreview(MAPS[g.state.mapId])}</div>
++        <div class="gi-main"><div class="gi-title">${pic(g)}<span>vs ${esc(other(g))}</span></div><div class="gi-sub">${esc(MAPS[g.state.mapId].name)} · ${mine(g) ? '<b>Your turn!</b>' : `Waiting for ${esc(other(g))}`}</div></div>
++        <div class="gi-btns"><button class="btn small ${mine(g) ? 'go' : ''}" data-act="open" data-id="${g.id}">${mine(g) ? 'Play' : 'View'}</button>
+         <button class="btn small ghosty" data-act="del" data-id="${g.id}">Remove</button></div></div>`;
+-    }).join('') : '<p class="note">No message games yet. Start one and send it to a friend.</p>'}</div>`, 'lobby');
++  const ended = (g) => { const won = g.state.winner === g.myColor, d = g.gain?.d; return `<div class="gh-row ${won ? 'won' : ''}">${pic(g) || face(Avatar.FIRST, 'blank')}<div class="gi-main"><div class="gi-title"><span>${esc(other(g))}</span></div><div class="gi-sub">${esc(MAPS[g.state.mapId].name)} · ${ago(g.ended ?? g.updated)}</div></div>
++        <div class="gh-end"><b>${won ? 'Won' : 'Lost'}</b>${d != null ? `<span class="cups" aria-label="${d < 0 ? 'minus' : 'plus'} ${Math.abs(d)} trophies">${d < 0 ? '−' : '+'}${Math.abs(d)}${CUP}</span>` : ''}</div><button class="btn small" data-act="open" data-id="${g.id}">View</button></div>`; };
++  const el = screen(`
++    <header class="topbar">${backBtn('home')}<h2>Your Games</h2></header>
++    <div class="gm-tabs" role="tablist">${[['active', 'Active', now.filter(mine).length], ['history', 'History', 0]].map(([k, name, n]) => `<button role="tab" data-tab="${k}">${name}${n ? `<b class="hm-badge" aria-label="${n} waiting for your move">${n}</b>` : ''}</button>`).join('')}</div>
++    <div class="game-list"></div>`, 'lobby'), list = el.querySelector('.game-list');
++  const show = () => {
++    el.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab)); list.classList.toggle('past', tab === 'history');
++    list.innerHTML = tab === 'active' ? `${[...now.filter(mine), ...now.filter((g) => !mine(g))].map(active).join('') || '<p class="note">No games going on. Start one and send it to a friend.</p>'}<button class="btn go big" data-act="new">${icon('chat')}New game</button>`
++      : done.length ? `${done.map(ended).join('')}<p class="note">Games stay here for a week after they end.</p>` : '<p class="note">No finished games from the last week. They show up here once they end.</p>';
++  };
++  show();
+   el.addEventListener('click', (ev) => {
+-    const b = ev.target.closest('[data-act]');
+-    if (!b) return;
+-    if (b.dataset.act === 'new') mapPicker('Choose a map', (id) => newMsgGame(id), { back: 'msg' });
+-    if (b.dataset.act === 'open') playMsg(Msg.get(b.dataset.id));
+-    if (b.dataset.act === 'del') ask({ title: 'Remove this game?', text: 'It will be gone from this phone.', yes: 'Remove', danger: true }).then((yes) => { if (yes) { Msg.remove(b.dataset.id); msgHome(); } });
++    const b = ev.target.closest('[data-act], [data-tab]'); if (!b) return;
++    const { act, id } = b.dataset;
++    if (b.dataset.tab) { if (b.dataset.tab !== tab) { sfx('tap'); ({ tab } = b.dataset); show(); scrollTo(0, 0); } return; }
++    if (act === 'new') mapPicker('Choose a map', (m) => newMsgGame(m), { back: 'msg' });
++    if (act === 'open') { sfx('tap'); past = tab === 'history' ? id : null; playMsg(Msg.get(id)); }
++    if (act === 'del') ask({ title: 'Remove this game?', text: 'It will be gone from this phone.', yes: 'Remove', danger: true }).then((yes) => { if (yes) { Msg.remove(id); msgHome(); } });
+   });
+ }
+ 
+diff --git a/js/msg.js b/js/msg.js
+index fc95d9e..3eb630a 100644
+--- a/js/msg.js
++++ b/js/msg.js
+@@ -84,13 +84,13 @@ function candidates(data, n) {
+ export function all() {
+   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
+ }
+-const DAY = 864e5, endOf = (g) => g.ended ?? g.updated;
+-// The games to list, latest first: a finished one leaves the list 3 days after it ended. It stays on the phone for 60 days
++const DAY = 864e5, WEEK = 7, endOf = (g) => g.ended ?? g.updated;
++// The games to list, latest first: a finished one leaves the list a week after it ended. It stays on the phone for 60 days
+ // though, so that tapping one of its old links shows how it ended and does not start it again from that move.
+ export function listed(now = Date.now()) {
+   const games = Object.values(all()), age = (g) => (g.state.phase === 'over' ? (now - endOf(g)) / DAY : 0);
+-  for (const g of games) if (age(g) >= 60) { count(g); remove(g.id); } else if (age(g) >= 3 && g.start) { const all = JSON.parse(localStorage.getItem(KEY)); for (const k of ['start', 'acts', 'review']) delete all[g.id][k]; try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* ignore */ } } // (its review goes with it)
+-  return games.filter((g) => age(g) < 3).sort((a, b) => b.updated - a.updated);
++  for (const g of games) if (age(g) >= 60) { count(g); remove(g.id); } else if (age(g) >= WEEK && g.start) { const all = JSON.parse(localStorage.getItem(KEY)); for (const k of ['start', 'acts', 'review']) delete all[g.id][k]; try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* ignore */ } } // (its review goes with it)
++  return games.filter((g) => age(g) < WEEK).sort((a, b) => b.updated - a.updated);
+ }
+ export function get(id) { return all()[id] || null; }
+ export function save(game) {
+diff --git a/sw.js b/sw.js
+index 36160e7..22a1938 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v457';
++const VERSION = 'tt-v458';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
