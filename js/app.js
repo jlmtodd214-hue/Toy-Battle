@@ -457,7 +457,7 @@ function playBot(g) {
   let turn = []; // what you have done this turn; kept with the game once the turn is over
   view = new GameView(app.firstElementChild, {
     state: g.state, names: g.names, mode: 'bot', avatars: { [g.human]: mine?.pic, [E.other(g.human)]: BOT_FACE(levelOf(g.level)) }, coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
-    get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; view = openReview(app.firstElementChild, g, { save, close: () => playBot(g) }); } : null; }, // (asked at the end: a new game has no moves yet)
+    get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; try { view = openReview(app.firstElementChild, g, { save, close: () => playBot(g) }); } catch { delete g.acts; save(); playBot(g); } } : null; }, // (asked at the end: a new game has no moves yet)
     onCommit: (s, v) => {
       const was = g.state, mine = turn; g.state = s; g.moved = true; g.acts?.push(...turn); turn = []; save();
       if (coach && s.phase !== 'over') coach.after(v, was, mine).then((on) => { if (on && v === view) runBot(v, g); }); else runBot(v, g);
@@ -790,7 +790,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
     }),
     get onReview() { return g.acts?.length ? () => { // (the friend can still be there meanwhile, and ask for a rematch)
       if (live?.id === g.id) live.keep = true; cleanup(); playing = g.id; app.innerHTML = '<div class="screen game-screen"></div>';
-      view = openReview(app.firstElementChild, { ...g, human: g.myColor, friend: friend(g) }, { save: (list) => { g.review = list; Msg.save(g); }, close: () => playMsg(g) });
+      try { view = openReview(app.firstElementChild, { ...g, human: g.myColor, friend: friend(g) }, { save: (list) => { g.review = list; Msg.save(g); }, close: () => playMsg(g) }); } catch { delete g.acts; Msg.save(g); playMsg(g); } // (from before the rules of its board changed)
     } : null; },
     onRematch: () => { if (live?.id === g.id) live.keep = true; mapPicker('Rematch: choose a map', (id) => liveRematch(g, id), { back: 'msg', colourPick: colourFor() }); },
   });
@@ -1391,7 +1391,6 @@ function rulesHTML(map = null) {
     <h3>Special bases</h3>
     <p class="note">You may only interact with visible (top) Troops. If a special base would put you over 8 Troops on your rack, you can't apply it.</p>
     <ul>${Object.values(SPECIALS).map((sp) => `<li><b>${sp.name}:</b> ${sp.text}</li>`).join('')}
-    <li><b>Pantry Burrow</b> (${esc(MAPS.hills.name)}): works like a Cloud Temple.</li>
     <li><b>Viewing Tower</b> (${esc(MAPS.stadium.name)}): works like a Lookout Post.</li>
     <li><b>Bathtub Bay:</b> no special bases, but Blue has two H.Q. and Red has one. Capturing any enemy H.Q. wins.</li></ul>
   </div>`;

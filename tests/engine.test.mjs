@@ -295,6 +295,19 @@ test('the bot\'s packed rules agree with the real ones on every map', () => {
   }
 });
 
+test('the ring of the Shire: see the hand, discard the card you choose, or leave it', () => {
+  let s = bare('hills', { red: ['r7a'], blue: ['b1a', 'b6a', 'b0a'] }); s.stacks.l = ['r3a'];
+  s = E.apply(s, { type: 'place', id: 'r7a', node: 'i' });
+  assert.equal(s.pending.kind, 'pick'); assert.equal(s.pending.src, 'pick'); assert.deepEqual(s.pending.cards, ['b1a', 'b6a', 'b0a']);
+  const t = E.apply(s, { type: 'choose', index: 1 });
+  assert.deepEqual(t.players.blue.rack, ['b1a', 'b0a']); assert.ok(t.discard.includes('b6a')); assert.equal(t.current, 'blue');
+  assert.deepEqual(E.apply(s, { type: 'choose', skip: true }).players.blue.rack.length, 3);
+  let none = bare('hills', { red: ['r7a', 'r1a'], blue: [] }); none.stacks.l = ['r3a'];
+  none = E.apply(none, { type: 'place', id: 'r7a', node: 'i' }); assert.equal(none.pending, null);
+  let two = bare('hills', { red: ['r5a'], blue: ['b1a', 'b6a'] }); two.stacks.l = ['r3a'];
+  two = E.apply(two, { type: 'place', id: 'r5a', node: 'i' }); assert.equal(two.pending.kind, 'order'); assert.equal(two.pending.special, 'pick');
+});
+
 test('games begun on a 3D board carry on on its 2D one', () => {
   for (const id of ['fort', 'attic', 'winter', 'trenches', 'rocket', 'bay', 'pool', 'hills', 'stadium', 'clouds', 'lava']) {
     assert.equal(MAPS[id].id, id + '2d'); assert.ok(MAP_LIST.includes(MAPS[id]));

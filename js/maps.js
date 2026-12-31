@@ -3,7 +3,7 @@
 // rotated for the blue player so everyone sees their own H.Q. at the bottom.
 //
 // node: { x, y, hq?: 'red'|'blue', special?: string, allow?: number[] }
-//   special: 'retreat' | 'draw' | 'push' | 'revive' | 'snipe' | 'mystery' | 'shield' | 'restrict'
+//   special: 'retreat' | 'draw' | 'push' | 'revive' | 'snipe' | 'mystery' | 'pick' | 'shield' | 'restrict'
 //   allow:   strengths allowed on a restricted base / H.Q. (the joker is always allowed)
 // regions: { ring: [nodeIds around the closed zone, in order], medals }
 
@@ -14,6 +14,7 @@ export const SPECIALS = {
   revive: { name: 'Jack-o\'-Lantern', text: 'You may return 1 of your Troops from the discard to your rack.' },
   snipe: { name: 'Lookout Post', text: 'Point to 1 Troop on your opponent\'s rack. They cannot place it on their next turn.' },
   mystery: { name: 'Mystery Tower', text: 'Gives you 1 of 3 random abilities.' },
+  pick: { name: 'Pantry Burrow', text: 'A gold ring waits here. You may use it to see your opponent\'s hand and choose 1 Troop to discard.' },
   shield: { name: 'Force Field', text: 'Troop effects are not applied on this base.' },
   restrict: { name: 'Float Ring', text: 'Only Troops with the listed strengths (or the joker) can be placed here.' },
 };
@@ -291,15 +292,14 @@ M.push({
 // 9. Burrow Hollow (cozy hill country) -------------------------------------------
 M.push({
   id: 'hills', name: 'Burrow Hollow', theme: 'hills', objective: 7,
-  blurb: 'Pantry Burrows let you draw an extra Troop.',
-  specialNames: { draw: 'Pantry Burrow' },
+  blurb: 'Pantry Burrows hold a gold ring: see your opponent\'s hand and discard a Troop.',
   nodes: {
     HB: { x: 500, y: 110, hq: 'blue' },
     a: { x: 200, y: 270 }, b: { x: 800, y: 270 },
     c: { x: 500, y: 400 },
-    d: { x: 160, y: 600, special: 'draw' }, e: { x: 840, y: 600 },
+    d: { x: 160, y: 600, special: 'pick' }, e: { x: 840, y: 600 },
     f: { x: 380, y: 800 }, g: { x: 620, y: 800 },
-    h: { x: 160, y: 1000 }, i: { x: 840, y: 1000, special: 'draw' },
+    h: { x: 160, y: 1000 }, i: { x: 840, y: 1000, special: 'pick' },
     j: { x: 500, y: 1200 },
     k: { x: 200, y: 1330 }, l: { x: 800, y: 1330 },
     HR: { x: 500, y: 1490, hq: 'red' },

@@ -905,6 +905,15 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .mount.p .mount-gem b { -webkit-text-stroke-color: #2f0b73; text-shadow: 0 2px 0 #1c0549; }
 .mount.c .mount-gem b { -webkit-text-stroke-color: #053a63; text-shadow: 0 2px 0 #032642; }
 .mount.spelt .mount-gem b { white-space: pre; text-align: center; -webkit-text-stroke-width: .24em; }
+.mount:is(.two, .ring) .mount-gem b { white-space: pre; text-align: center; font-size: calc(50 * var(--u)); -webkit-text-stroke-width: .24em; }
+.mount.ring .mount-gem img { background: radial-gradient(circle at 50% 44%, #5a2b10, #2a1005 62%, #170802); clip-path: polygon(29% 1%, 71% 1%, 99% 29%, 99% 71%, 71% 99%, 29% 99%, 1% 71%, 1% 29%); }
+.mount.ring .mount-gem b { top: 0; font-size: calc(56 * var(--u)); -webkit-text-stroke-color: #3a1703; text-shadow: 0 2px 0 #1f0b01; color: #ffe9a8; }
+.mount.bare .mount-gem img { object-position: 999px 0; } .mount.bare :is(.mount-gem b, .mount-gem i, .mount-skip) { visibility: hidden; }
+.mount.ring { --spark: #ffd75e; }
+.ring-show { position: absolute; inset: 0; z-index: 60; overflow: hidden; touch-action: none; } .ring-show canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ring-flat { position: absolute; left: 0; top: 0; width: 200px; height: 200px; will-change: transform; }
+.ring-dark { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 44%, #1a0c0480, #0a0402e0 78%); will-change: opacity; }
+.ring-glow { position: absolute; left: -150px; top: -150px; width: 300px; height: 300px; opacity: 0; background: radial-gradient(closest-side, #ffd97a70, #ffb03a38 42%, #ff9a2000); will-change: transform, opacity; }
 .mount.long .mount-gem b { font-size: calc(54 * var(--u)); }
 .mount.tagged .mount-txt { top: calc(139 * var(--u)); }
 .mount.tagged .mount-txt h4 { line-height: 1; }

@@ -129,6 +129,7 @@ export class Sim {
       case 'push': for (let b = this.foesBy(e.i); b; b &= b - 1) if (this.M.adj[low(b)] & ~this.M.hqs) return K.push; return 0;
       case 'revive': return room && this.back(c) ? K.revive : 0;
       case 'snipe': return this.rn(o) > (o ? this.ln1 : this.ln0) ? K.snipe : 0;
+      case 'pick': return this.rn(o) ? K.pick : 0;
       case 'mystery': return -1;
     }
     return 0;

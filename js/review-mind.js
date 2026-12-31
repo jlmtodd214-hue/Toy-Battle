@@ -9,6 +9,9 @@ export function turnsOf(start, acts) {
   const turns = []; let s = start;
   for (const action of acts) {
     if (s.pending?.kind === 'jam' && !action.use) s = E.apply(s, { type: 'choose', use: true }); // (a game from when it was cast by itself)
+    if (s.pending?.kind === 'order' && s.pending.special === 'pick' && !action.first) s = E.apply(s, { type: 'choose', first: 'troop' }); // (three for games on the Shire from when its burrows let you draw a card)
+    if (s.pending?.src === 'pick' && action.type !== 'choose') s = E.apply(s, { type: 'choose', skip: true });
+    if (s.pending?.src === 'pick' && action.use) s = { ...s, pending: { kind: 'draw', src: 'draw', node: s.pending.node, n: 1 } };
     const after = E.apply(s, action); let n = after.log.length - s.log.length;
     if (n <= 0) { const last = s.log.at(-1); n = after.log.length - 1 - after.log.findLastIndex((e) => JSON.stringify(e) === JSON.stringify(last)); } // (an old game's log is cut short)
     if (turns.at(-1)?.turn !== s.turn) turns.push({ turn: s.turn, color: s.current, before: s, steps: [] });

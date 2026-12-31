@@ -188,7 +188,7 @@ function doPlace(s, color, id, nodeId, extra) {
   if (node.special !== 'shield' && [1, 2, 3, 5, 6].includes(t)) {
     s.queue.troop.unshift({ t, node: nodeId, id });
   }
-  if (['retreat', 'draw', 'push', 'revive', 'snipe', 'mystery'].includes(node.special)) {
+  if (['retreat', 'draw', 'push', 'revive', 'snipe', 'pick', 'mystery'].includes(node.special)) {
     s.queue.base.push({ special: node.special, node: nodeId, id });
   }
 }
@@ -261,6 +261,7 @@ function baseEffect(s, e) {
       return targets.length ? { kind: 'revive', src, node, targets } : null;
     }
     case 'snipe': return opp.rack.length > opp.locked.length ? { kind: 'snipe', src, node, mandatory: true } : null;
+    case 'pick': return opp.rack.length ? { kind: 'pick', src, node, cards: [...opp.rack] } : null;
     case 'mystery': return { kind: 'mystery' };
   }
   return null;
