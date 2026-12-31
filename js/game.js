@@ -205,7 +205,7 @@ export class GameView {
   async playTurn({ start, steps }, then, { wait = 600, sealed = false } = {}) {
     const run = this.replay = { sealed }, on = () => this.replay === run && this.root.isConnected, pause = (ms) => new Promise((r) => { setTimeout(r, ms); run.skip = r; });
     const clear = () => { for (const el of this.$('.toast-layer').children) el.animate([{ opacity: 1 }, { opacity: 0 }], 180).onfinish = () => el.remove(); }; // one note at a time
-    run.end = () => { clear(); this.stopReplay(); then?.(); this.render(); };
+    run.end = () => { if (!run.tail) clear(); this.stopReplay(); then?.(); this.render(); };
     this.sel = null; this.ghost = null; this.pushFrom = null; this.shown = start; this.render();
     const toys = [...new Set(steps.flatMap(({ events }) => events.filter((e) => e.kind === 'place' || e.kind === 'push').map((e) => e.id)))];
     const urls = [...this.root.querySelectorAll('.bl-static image, .bl-dyn image')].map((im) => im.getAttribute('href')).concat(toys.map((id) => (E.ownerOf(id) === this.viewer ? backSheetSrc : sheetSrc)(E.typeOf(id), E.ownerOf(id))));
@@ -228,6 +228,7 @@ export class GameView {
       await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : ['steal', 'pick'].includes(e.kind) ? 2200 : 1300);
     }
     if (!on()) return;
+    if (steps.at(-1).events.every((e) => e.kind === 'draw')) run.tail = true; // (what was drawn can still be read as you go on)
     run.end();
   }
 
@@ -312,8 +313,13 @@ export class GameView {
     const name = esc(this.o.names[last.color]) + ' ';
     const lines = evs.map((e) => describeEvent(e, viewer, this.o.names)).filter(Boolean)
       .map((l) => (l.startsWith(name) ? l[name.length].toUpperCase() + l.slice(name.length + 1) : l));
-    this.recap = { color: last.color, lines, id: evs.find((e) => e.kind === 'place')?.id, again: !!lastTurn(s), drew: evs.reduce((a, e) => a + (e.kind === 'draw' ? e.n : 0), 0) };
     if (!initial) sfx('turn');
+    this.recap = null;
+    if (evs.every((e) => e.kind === 'draw')) { // only cards drawn: the note on the board says it all (unless it is still to come, or a bot's, which has been)
+      if (!seen && (initial || this.o.mode !== 'bot')) Promise.resolve().then(() => this.standing).then(() => { if (this.root.isConnected && this.s === s) evs.forEach((e) => this.drewNote(e)); });
+      return;
+    }
+    this.recap = { color: last.color, lines, id: evs.find((e) => e.kind === 'place')?.id, again: !!lastTurn(s) };
   }
 
   // Ground and toys appear together: no toys over the blurred backdrop, no empty rings that fill one by one. On a very slow line they come as they are.
@@ -563,8 +569,8 @@ export class GameView {
       const w = this.say; html = panel(`recap says ${w.cls || ''}`, face(this.o.face, E.other(this.viewer)), '', w.title, esc(w.text), w.btns.map(([a, l, c = '']) => btn(a, l, c)).join(''));
     }
     else if (this.recap && !this.ghost) {
-      const { color, lines, id, drew } = this.recap;
-      html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : drew ? `<div class="msg-pic hand-pic">${drewHTML(drew, color)}</div>` : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), (this.recap.again ? `<button class="msg-btn quiet again" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : '') + btn('dismiss-recap', 'OK'));
+      const { color, lines, id } = this.recap;
+      html = panel('recap', id ? face(E.typeOf(id), E.ownerOf(id)) : icon('draw'), `${esc(this.o.names[color])}'s move`, lines[0].replace(/\.$/, ''), lines.slice(1).join(' '), (this.recap.again ? `<button class="msg-btn quiet again" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : '') + btn('dismiss-recap', 'OK'));
     } else if (this.asks && this.myTurn && !pd && !this.sel && !this.ghost && E.canDraw(s, this.viewer)) {
       const n = E.drawableCount(s, this.viewer, 2);
       lid = { pic: `<div class="mount-deck">${[1, 0].slice(2 - n).map((i) => cardBackHTML(this.viewer, false, -1, s.players[this.viewer].reserve.length + 5 * i)).join('')}</div>`, title: `Draw ${n} Troop${n > 1 ? 's' : ''}?`, text: 'This uses your whole turn.', color: 'p', act: 'do-draw', label: 'Draw', cancel: true };
@@ -965,7 +971,7 @@ export class GameView {
       case 'close-sheet': return this.closeSheet();
       case 'ready': { // the move the other one made is seen being made, as in a message game, and then told
         this.passScreen = false; const t = !calm() && lastTurn(this.s); this.showRecapFor(this.s, !!t, !!t);
-        return t && this.recap ? this.playTurn(t, null, { wait: 500 }) : this.render();
+        return t && t.color !== this.viewer ? this.playTurn(t, null, { wait: 500 }) : this.render();
       }
       case 'react': return this.reacts();
       case 'see-board': this.dismissedOver = true; return this.render();
