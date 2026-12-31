@@ -102,7 +102,7 @@ export class GameView {
     await this.ground;
     if (hasWin(this.m)) winReady(this.m);
     const me = this.viewer;
-    for (const act of [0, 1, 2]) for (const t of [0, 1, 2, 3, 4, 5, 6, 7]) for (const url of actsOf(t).length < act ? [] : [actSrc(t, me, act, true), actSrc(t, E.other(me), act)]) {
+    for (const act of [0, 1]) for (const t of [0, 1, 2, 3, 4, 5, 6, 7]) for (const url of actsOf(t).length < act ? [] : [actSrc(t, me, act, true), actSrc(t, E.other(me), act)]) {
       if (!this.root.isConnected || !this.$('.bl-dyn')) return;
       try { const r = await fetch(url); await r.blob(); if (r.ok) got(url); } catch { return; }
     }
