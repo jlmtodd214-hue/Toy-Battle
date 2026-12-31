@@ -594,7 +594,7 @@ function playLocal(g, fresh = false) {
     state: g.state, names: g.names, colours: g.colours, mode: 'local',
     onCommit: (s) => { g.state = s; store.set('tt.local', g); },
     onExit: leaveGame,
-    onMenu: (v) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, v.s.current); store.set('tt.local', g); v.setState(g.state); } }),
+    onMenu: (v, me = v.viewer) => gameMenu(v, { resign: () => { g.state = forfeit(v.s, me); v.held = null; v.passScreen = false; store.set('tt.local', g); v.setState(g.state); } }),
     onRematch: () => mapPicker('Rematch: choose a map', (id) => { const n = { state: E.newGame({ mapId: id }), names: g.names, colours: g.colours }; store.set('tt.local', n); playLocal(n, true); }),
   });
   if (g.state.phase !== 'over') { view.passScreen = true; view.render(); }

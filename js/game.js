@@ -6,7 +6,7 @@ import { ringReady, flyRing } from './ring.js';
 import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, W as IMG_W, H as IMG_H } from './board.js';
 import { playShow } from './show.js';
 import { lastTurn } from './replay.js';
-import { between, change, calm, throwCard, throwFoe, spell } from './moves.js';
+import { between, change, calm, throwCard, throwFoe, spell, BLAST } from './moves.js';
 import { setArmies, wearArmies, dressed, dressAll, tone } from './army.js';
 import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, actsOf, actSrc, sheetFor, got } from './troops.js';
 import { patch } from './morph.js';
@@ -109,7 +109,7 @@ export class GameView {
     }
   }
 
-  get viewer() { return this.o.mode === 'local' ? this.s.current : this.o.myColor; }
+  get viewer() { return this.o.mode === 'local' ? this.held || this.s.current : this.o.myColor; } // held: whoever has just moved, until all of it has been seen
   get myTurn() { return this.s.phase !== 'over' && this.s.current === this.viewer && !this.busy && !this.passScreen && !this.shown && !this.counting && !this.flying; }
 
   shell() {
@@ -711,16 +711,23 @@ export class GameView {
     if (newRegions.length) { if (calm()) this.toast(`+${newRegions.reduce((a, e) => a + e.medals, 0)} medals!`, 'gold'); } // otherwise the coins tell it (js/moves.js)
     const lines = next.log.slice(prev.log.length).filter((e) => ['smash', 'steal', 'push', 'revive', 'retreat', 'pick', 'jam', 'jammed'].includes(e.kind)); // (what a tower gave you is on the jewel)
     for (const e of lines) if ((e.kind !== 'steal' || calm()) && e.kind !== 'revive' && !(e.kind === 'pick' && this.s.pending?.src === 'pick')) this.toast(describeEvent(e, this.viewer, this.o.names, this.m));
+    const passes = this.o.mode === 'local' && next.phase !== 'over' && next.current !== prev.current; if (passes) this.held = prev.current;
     this.setState(next); this.cast = null;
     if (prev.pending?.src === 'draw' && !action.skip) this.beam(prev.pending.node);
     const turnOver = next.phase === 'over' || next.current !== prev.current;
     const finish = () => {
       if (next.phase === 'over') this.endSound();
-      if (this.o.mode === 'local' && next.phase !== 'over') { this.passScreen = true; this.render(); }
+      if (passes) setTimeout(() => { if (!this.root.isConnected || this.s !== next) return; this.held = null; this.passScreen = true; this.render(); }, this.seenIn(next, prev));
       this.o.onCommit?.(next, this);
     };
     if (!turnOver) return;
     finish();
+  }
+
+  // How long a move goes on after its last tap, for the phone to be handed over only then: a shot, the coins, or a look at the cards that came
+  seenIn(s, prev) {
+    const kinds = s.log.slice(prev.log.length).map((e) => e.kind), has = (...k) => kinds.some((x) => k.includes(x));
+    return Math.max(has('steal', 'pick') && !calm() ? BLAST + 500 : 0, has('draw', 'revive', 'retreat') ? 2300 : 1200, (this.coinsDone || 0) - performance.now() + 500);
   }
 
   // The opponent drew cards: said as it happens (your own just come into your hand).
