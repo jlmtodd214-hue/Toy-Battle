@@ -3,7 +3,7 @@
 //  - dynamic: medals, troops, highlights and tap targets — re-rendered every update
 import { LOOKS, slot } from './looks.js';
 import { dressed, nearBase, tone } from './army.js';
-import { TEAM, TROOPS, troopSpriteSVG, src, DUCK_PATH, cardArtInfo, effectIconInner, piece } from './troops.js';
+import { TEAM, TROOPS, troopSpriteSVG, actsOf, actNow, settle, src, DUCK_PATH, cardArtInfo, effectIconInner, piece } from './troops.js';
 import { topOf, ownerOf, typeOf } from './engine.js';
 import { C, P } from './paint.js';
 import { LAYOUT } from './layout.js';
@@ -406,10 +406,10 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   for (let i = n - 1; i >= 0; i--) discs += `<image class="team-ring" href="${dressed(`assets/ring-${ownerOf(st[depth - 1 - i])[0]}.webp`)}" x="${-RX}" y="${i * STEP * sy - RY}" width="${2 * RX}" height="${2 * RY}" preserveAspectRatio="none"/>`;
   // The badges stand further out round a drawn toy, just clear of it (looks.js), but never past the board's edge.
   const mine = color === (opts.flip ? 'blue' : 'red'), drawn = LOOKS[slot(t).look].frames;
-  const [ox, by] = drawn ? LOOKS[slot(t).look].badges[mine ? 'back' : 'front'] : [-66, -140];
+  const act = actNow(top), [ox, by] = drawn ? (act ? actsOf(t)[act - 1] : LOOKS[slot(t).look]).badges[mine ? 'back' : 'front'] : [-66, -140];
   const far = (BADGE - 22.75) / Math.hypot(ox, by + 80), ax = ox + ox * far; // a bigger one stands as much further out
   const bx = drawn ? Math.max(ax, (EDGE - x) / k + BADGE) : ax, ay = by + (by + 80) * far - (bx - ax) * .8; // kept in at the side, it goes up instead
-  const toy = `<g class="token">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, beatOf(nodeId), mine)}</g>`;
+  const toy = `<g class="token" data-card="${top}">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, beatOf(nodeId), mine, act)}</g>`;
   const badge = `<g transform="translate(${bx * k} ${ay * k}) scale(${k})">
       <image href="${dressed(`assets/badge-${color[0]}.webp`)}" x="${-BADGE}" y="${-BADGE}" width="${2 * BADGE}" height="${2 * BADGE}"/>
       ${t === 0 ? `<path d="${DUCK_PATH}" transform="scale(${BADGE / 19}) translate(-12.5 -13.5)" fill="#fff" stroke="${c.dark}" stroke-width="1.8" stroke-linejoin="round"/>`
@@ -477,6 +477,7 @@ export function renderDynamic(s, m, opts = {}) {
   out += `</svg><svg class="board board-dyn" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs>${SHADE}</defs>${marked}`;
   // troops, far to near so nearer figures overlap farther ones
   const ids = Object.keys(s.stacks).filter((id) => s.stacks[id].length).sort((a, b) => L.nodes[a][1] - L.nodes[b][1]);
+  settle([...ids.map((id) => topOf(s, id)), ...(opts.ghost && !ids.some((id) => topOf(s, id) === opts.ghost.id) ? [opts.ghost.id] : [])], opts.flip);
   out += '<g class="tokens">';
   for (const id of ids) out += tokenSVG(s, id, L.nodes[id], opts);
   out += '</g>';
@@ -484,7 +485,7 @@ export function renderDynamic(s, m, opts = {}) {
     let [x, y, sx, sy] = L.nodes[opts.ghost.node]; if (opts.above) [y, sy] = stand(y, sy);
     const t = typeOf(opts.ghost.id), color = ownerOf(opts.ghost.id), c = tone(color, PAINT[color]);
     out += `<g class="ghost-token" transform="translate(${x} ${y})"><ellipse rx="${56 * sx}" ry="${56 * sy}" fill="${c.main}" stroke="#fff" stroke-width="5"/>
-      ${troopSpriteSVG(t, color, -110 * sx, -186 * sx, 220 * sx, beatOf(opts.ghost.node), color === (opts.flip ? 'blue' : 'red'))}</g>`; // just as it will stand there
+      ${troopSpriteSVG(t, color, -110 * sx, -186 * sx, 220 * sx, beatOf(opts.ghost.node), color === (opts.flip ? 'blue' : 'red'), actNow(opts.ghost.id))}</g>`; // just as it will stand there
   }
   // tap targets: base footprint plus the space a standing figure occupies, nearest on top. A tower (foot = how far it
   // reaches down) is tappable all over; its toy may stand in front of an H.Q., so marked bases go above the others there

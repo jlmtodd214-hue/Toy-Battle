@@ -341,8 +341,8 @@ def alight(c, T, u):                                      # what shines on the t
     own = lambda q: lamp([q], T.get('shot', T['team']))[0]
     if 'visor' in T:
         glass = cv2.GaussianBlur(cv2.fillPoly(np.zeros((H, W), np.float32), [np.array(T['visor'], np.int32) + [PX, 60]], 1), (0, 0), 2)
-        if .02 < u < .4: c = lay(c, glass * np.exp(-((x - 425 - 95 * told(SCAN, u - .015)) / 20) ** 2) * .55, own((235, 215, 90)))
-        how = [k for q, k in EYES if q <= u][-1]; m = np.zeros((H * 2, W * 2), np.uint8)
+        if .02 < u < .4 and 'eyed' not in T: c = lay(c, glass * np.exp(-((x - 425 - 95 * told(SCAN, u - .015)) / 20) ** 2) * .55, own((235, 215, 90)))
+        how = [k for q, k in T.get('eyed', EYES) if q <= u][-1]; m = np.zeros((H * 2, W * 2), np.uint8)
         for n, ((ex, ey), w, h, tilt) in enumerate(T['eyes']):
             q = np.radians(tilt); e = lambda px, py: [int(round(2 * (ex + PX + px * np.cos(q) - py * np.sin(q)) * 8)), int(round(2 * (ey + 60 + px * np.sin(q) + py * np.cos(q)) * 8))]
             if how == 'happy':
@@ -352,7 +352,7 @@ def alight(c, T, u):                                      # what shines on the t
         m = cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
         c = lay(c, cv2.GaussianBlur(m, (0, 0), 9) * .75 * glass, own((225, 185, 40))); c = lay(c, cv2.GaussianBlur(m, (0, 0), 1.2) * glass, own((255, 250, 150)))
     if 'lens' in T:
-        p, (rx, ry) = T['lens']; k = told(LOAD, u); r = np.hypot((x - p[0]) / rx, (y - p[1]) / ry); on = np.clip((1.12 - r) * 7, 0, 1)
+        p, (rx, ry) = T['lens']; k = told(T.get('load', LOAD), u); r = np.hypot((x - p[0]) / rx, (y - p[1]) / ry); on = np.clip((1.12 - r) * 7, 0, 1)
         c = lay(c, on * max(0, -k), own((70, 60, 40))); c = lay(c, on * max(0, k) * .9, pale); c = lay(c, np.clip(1.2 - r * 1.3, 0, 1) * max(0, k), (255, 255, 255))
     return c
 
@@ -525,6 +525,7 @@ def frames(c, a, T):
     bend_by = lambda q, dx, dy: cv2.remap(q, (xx - dx).astype(np.float32), (yy - dy).astype(np.float32), cv2.INTER_LINEAR)
     over = lambda q, p: q + p * (1 - q[..., 3:])
     for i in range(T.get('n', N)):
+        if 'only' in T and i not in T['only']: continue
         u = i / T.get('n', N); t = 2 * np.pi * u * T.get('breaths', 1); c = base + (np.array([255, 250, 190], np.float32) - base) * lit * (.5 + .5 * np.sin(t - 1)); c = alight(c, T, u) if 'blasts' in T else c; up = np.clip((F[1] - Y) / F[1], 0, 1)
         rise = np.clip((T['hip'] - Y) / 300, 0, 1); dx = 9 * T.get('sway', 1) * np.sin(t) * up ** 1.4; dy = -11 * T.get('sway', 1) * np.sin(t - .3) * rise
         if 'lean' in T: k = told(T.get('leans', RECOIL), u); dx = dx + T['lean'][0] * k * up ** 1.2; dy = dy + T['lean'][1] * k * rise
@@ -535,7 +536,7 @@ def frames(c, a, T):
         x, y = turn(T['neck'], T.get('nod', 1.9) * np.sin(t - .8)); nod = (head * x, head * y); pull = []
         for w, p, deg, late, bend, snap in parts:
             d = np.hypot(X - p[0], Y - p[1]); s = np.clip(d / bend, 0, 1.3) if bend else 1
-            x, y = swing(p, deg * told(late, u)) if isinstance(late, list) else turn(p, deg * ((.5 - .5 * np.cos(snap * t - late)) ** 1.5 if snap else np.sin(t - late - (1.3 * s if bend else 0)) * (s if bend else 1))); pull.append((w * x, w * y))
+            x, y = (deg[0] * told(late, u), deg[1] * told(late, u)) if isinstance(deg, tuple) else swing(p, deg * told(late, u)) if isinstance(late, list) else turn(p, deg * ((.5 - .5 * np.cos(snap * t - late)) ** 1.5 if snap else np.sin(t - late - (1.3 * s if bend else 0)) * (s if bend else 1))); pull.append((w * x, w * y))
         total = lambda free=(): [d + (0 if -1 in free else nod[k]) + sum(q[k] for n, q in enumerate(pull) if n not in free) for k, d in enumerate((dx, dy))]
         p = bend_by(np.dstack([c if under is None else under, np.ones_like(a)]) * body[..., None], *total(T.get('still', ())))
         for pa, src, free, behind in pieces:
@@ -544,6 +545,7 @@ def frames(c, a, T):
             sx, sy = T['sword']['at']; q = total(); by = np.float32([q[0][sy + 60, sx + PX], q[1][sy + 60, sx + PX]]); idle = 2.2 * np.sin(t + .6); rest = p[..., 3]; stab = None
             if jab and STAB[0] <= u < STAB[1]: p, tip, way = jab(u, dx, dy); stab = (tip, way, {26: .75, 27: 1, 28: -1, 29: -.4}.get(i, 0))
             else: p = steel(p, u, idle, by)
+        if 'then' in T: out.append(T['then'](p, i, u, total)); continue     # acts.py does the rest its own way
         k = T.get('tall', TALL) / 1000; wide = T.get('cell', CELL); gx, gy = wide / 2, 218          # where the feet stand in the cell
         toy = cv2.warpAffine(cv2.GaussianBlur(p, (0, 0), 1.6), np.float32([[k, 0, gx - (F[0] + PX) * k], [0, k, gy - (F[1] + 60) * k]]), (wide, CELL), flags=cv2.INTER_LINEAR)
         # its shadow lies on the ground, away to the left like the others'
@@ -566,26 +568,30 @@ def frames(c, a, T):
         out.append(np.dstack([col, al * 255]).clip(0, 255).astype(np.uint8))
     return out
 
+def drawing(T, side, color):                              # a toy's drawing in Red's or Blue's colour, cut out: colours and how solid
+    art = T['art'][side]; i = cv2.imread(art.format(color).replace('unicorn-red', 'unicorn'), -1)
+    if T.get('swap') and side == 'front' and color == 'blue':  # laid exactly over the red one, which the outlines were drawn on
+        j = cv2.imread(art.format('red').replace('unicorn-red', 'unicorn'), -1); box = lambda q: cv2.boundingRect((q[..., 3] > 128).astype(np.uint8))
+        x, y, w, h = box(j); u, v, g, k = box(i); i = cv2.warpAffine(i, np.float32([[w / g, 0, x - u * w / g], [0, h / k, y - v * h / k]]), (j.shape[1], j.shape[0]))
+    elif T.get('fit') and side == 'front' and color == 'blue':  # drawn a little differently: laid over the red one as closely as it goes
+        j = cv2.imread(art.format('red'), -1); i = cv2.resize(i, (j.shape[1], j.shape[0])); on = lambda q: cv2.GaussianBlur(q[..., 1].astype(np.float32) * (q[..., 3] / 255.), (0, 0), 1.5).astype(np.float32)
+        M = cv2.findTransformECC(on(j), on(i), np.eye(2, 3, dtype=np.float32), cv2.MOTION_AFFINE, (3, 200, 1e-6), None, 5)[1]; print('laid over', M.round(3).tolist())
+        i = cv2.warpAffine(i, M, (j.shape[1], j.shape[0]), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
+    elif '{}' in art and color == 'blue': i = cv2.resize(i, (cv2.imread(art.format('red'), -1).shape[1] * i.shape[0] // 420, i.shape[0]))
+    c, a = clean(i, T[side]['holes']); was = c
+    if '{}' not in art and color != T.get('drawn', color): c = blue(c, T.get('swap')) + (red(c) - c if T.get('swap') else 0) if color == 'blue' else red(c, *([T['paint']] if 'paint' in T else []))
+    if 'cloth' in T[side] and color != T['drawn']:
+        k = np.zeros(a.shape, np.float32); [cv2.fillPoly(k, [np.array(q, np.int32) + [PX, 60]], 1) for q in T[side]['cloth']]; k = cv2.GaussianBlur(k, (0, 0), 1.5)[..., None]
+        q = cv2.cvtColor(was.astype(np.uint8), cv2.COLOR_BGR2HSV).astype(np.float32); m = (q[..., 0] > 88) & (q[..., 0] < 150); q[..., 1] = np.where(m, np.minimum(q[..., 1] * .5, 70), q[..., 1])
+        c = c * k + cv2.cvtColor(q.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32) * (1 - k)
+    return c, a
+
 if __name__ == '__main__':
     for name in [q for q in sys.argv[1:] if q[0] != '-'] or TOYS:
         T = TOYS[name]
         for color in [q for q in ('red', 'blue') if f'--{q}' in sys.argv] or ('red', 'blue'):
             for side in [q for q in ('front', 'back') if f'--{q}' in sys.argv] or ('front', 'back'):
-                art = T['art'][side]; i = cv2.imread(art.format(color).replace('unicorn-red', 'unicorn'), -1)
-                if T.get('swap') and side == 'front' and color == 'blue':  # laid exactly over the red one, which the outlines were drawn on
-                    j = cv2.imread(art.format('red').replace('unicorn-red', 'unicorn'), -1); box = lambda q: cv2.boundingRect((q[..., 3] > 128).astype(np.uint8))
-                    x, y, w, h = box(j); u, v, g, k = box(i); i = cv2.warpAffine(i, np.float32([[w / g, 0, x - u * w / g], [0, h / k, y - v * h / k]]), (j.shape[1], j.shape[0]))
-                elif T.get('fit') and side == 'front' and color == 'blue':  # drawn a little differently: laid over the red one as closely as it goes
-                    j = cv2.imread(art.format('red'), -1); i = cv2.resize(i, (j.shape[1], j.shape[0])); on = lambda q: cv2.GaussianBlur(q[..., 1].astype(np.float32) * (q[..., 3] / 255.), (0, 0), 1.5).astype(np.float32)
-                    M = cv2.findTransformECC(on(j), on(i), np.eye(2, 3, dtype=np.float32), cv2.MOTION_AFFINE, (3, 200, 1e-6), None, 5)[1]; print('laid over', M.round(3).tolist())
-                    i = cv2.warpAffine(i, M, (j.shape[1], j.shape[0]), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
-                elif '{}' in art and color == 'blue': i = cv2.resize(i, (cv2.imread(art.format('red'), -1).shape[1] * i.shape[0] // 420, i.shape[0]))
-                c, a = clean(i, T[side]['holes']); was = c
-                if '{}' not in art and color != T.get('drawn', color): c = blue(c, T.get('swap')) + (red(c) - c if T.get('swap') else 0) if color == 'blue' else red(c, *([T['paint']] if 'paint' in T else []))
-                if 'cloth' in T[side] and color != T['drawn']:
-                    k = np.zeros(a.shape, np.float32); [cv2.fillPoly(k, [np.array(q, np.int32) + [PX, 60]], 1) for q in T[side]['cloth']]; k = cv2.GaussianBlur(k, (0, 0), 1.5)[..., None]
-                    q = cv2.cvtColor(was.astype(np.uint8), cv2.COLOR_BGR2HSV).astype(np.float32); m = (q[..., 0] > 88) & (q[..., 0] < 150); q[..., 1] = np.where(m, np.minimum(q[..., 1] * .5, 70), q[..., 1])
-                    c = c * k + cv2.cvtColor(q.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32) * (1 - k)
+                c, a = drawing(T, side, color)
                 f = frames(c, a, dict(T[side], hair=color if T.get('swap') else None, team=color)); b = '-back' if side == 'back' else ''
                 still = f[0]
                 rows = 2 if len(f) * f[0].shape[1] > 16383 else 1; m = len(f) // rows; f = [np.hstack(f[q * m:q * m + m]) for q in range(rows)] if rows > 1 else [np.hstack(f)]  # a long loop goes in two rows (looks.js: rows)

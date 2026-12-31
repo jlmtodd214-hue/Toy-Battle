@@ -1,4 +1,4 @@
-"""Star's horn and harness in the colours that go best with each army (Blue's are red): python3 tools/render/star.py [colour ...]
+"""Star's horn and harness in the colours that go best with each army (Blue's are red): python3 tools/render/star.py [acts] [colour ...]
 Paints Blue's pictures like armies.py does, then the red parts too; makes assets/armies/<colour>-star/... (js/army.js: BETTER says whose are used)."""
 import sys, os, cv2, numpy as np
 sys.path.insert(0, os.path.dirname(__file__)); A = sys.argv[1:]; import armies
@@ -25,7 +25,17 @@ def trim(im, ref, how, ear, span=None):
     m, h = reds(ref, ear); H, S, V = how; p = cv2.cvtColor(im[..., :3].astype(np.float32) / 255, cv2.COLOR_BGR2HSV)
     n = np.dstack([(H + h * .5) % 360, np.clip(p[..., 1] * S, 0, 1), np.clip(p[..., 2] * V, 0, 1)]).astype(np.float32); m = m[..., None]
     out = im.copy(); out[..., :3] = (im[..., :3] * (1 - m) + cv2.cvtColor(n, cv2.COLOR_HSV2BGR) * 255 * m).clip(0, 255); return out
-if __name__ == '__main__':
+def act(q):                                               # gallop and horn magic (acts.py), in every colour: here her drawing is painted, before it moves
+    import acts; name, side, c = q; cv2.setNumThreads(1); both = {}
+    for s in ('front', 'back'):
+        o, a = acts.t.drawing(acts.t.TOYS['star'], s, 'blue'); ref = o.clip(0, 255).astype(np.uint8)
+        im = armies.paint(ref, c, armies.mask(ref, dict(src='star', side='b', toy='star'), {}), 'b'); both[s] = trim(im, ref, TRIM[c], (300, 990 - 520 + acts.t.PX) if s == 'front' else (0, 9999)).astype(np.float32), a
+    acts.save(acts.draw(name, side, *both[side], both['back' if side == 'front' else 'front'], 'blue'), f'assets/armies/{c}-star{"3" if c == "gold3" else ""}/troops/{name}-blue{"-back" if side == "back" else ""}-anim.webp')
+A2 = [a for a in A if a != 'acts']
+if __name__ == '__main__' and 'acts' in A:
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(4) as p: list(p.map(act, [(n, b, c) for n in ('star-b', 'star-c') for b in ('front', 'back') for c in A2 or TRIM]))
+elif __name__ == '__main__':
     for c in A or TRIM:
         for name in ('cards/unicorn-blue', 'cards/unicorn-blue-toon2', 'troops/star-blue', 'troops/star-blue-anim', 'troops/star-blue-back-anim'):
             ref = armies.read(name); im = armies.paint(ref, c, armies.mask(ref, dict(src=name, side='b', toy='star'), {}), 'b'); H, W = ref.shape[:2]

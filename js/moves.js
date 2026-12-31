@@ -4,7 +4,7 @@ import { ownerOf, topOf, typeOf } from './engine.js';
 import { lay, flatCardImg, groundPatch, standing } from './board.js';
 import { sfx, buzz } from './sfx.js';
 import { bolt, STRIKE, RED, CYAN } from './bolt.js';
-import { cardBackHTML, wear, sheetSrc, backSheetSrc, fireToy } from './troops.js';
+import { cardBackHTML, wear, sheetFor, fireToy } from './troops.js';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NS = 'http://www.w3.org/2000/svg', soft = 'ease-in-out';
@@ -50,7 +50,7 @@ export function change(view, events, a, b, draw) {
   const lost = events.filter((e) => e.kind === 'steal' || e.kind === 'pick').map((e) => ({ e, from: cardAt(view, e.id, a) }));
   const hand = view.shownHand, spells = view.cast ? [] : events.filter((e) => ['pick', 'revive', 'jam'].includes(e.kind)).map((e) => ({ e, node: towerOf(view, b, e) })).filter((x) => x.node);
   // have the toys underneath ready for when the ones above them go
-  if (['smash', 'retreat', 'push'].includes(b.pending?.kind)) view.under = b.pending.targets.map((n) => b.stacks[n].at(-2)).filter(Boolean).map((id) => { const im = new Image(); im.src = (ownerOf(id) === me ? backSheetSrc : sheetSrc)(typeOf(id), ownerOf(id)); im.decode().catch(() => {}); return im; });
+  if (['smash', 'retreat', 'push'].includes(b.pending?.kind)) view.under = b.pending.targets.map((n) => b.stacks[n].at(-2)).filter(Boolean).map((id) => { const im = new Image(); im.src = sheetFor(id, ownerOf(id) === me); im.decode().catch(() => {}); return im; });
   draw(placed);
   if (view.viewer !== me) return; // one phone for two: the board turned round, behind the "pass the phone" screen
   for (const { how } of leaving) sfx(how === 'smash' ? 'smash' : 'lift', { wait: 60 });

@@ -7,7 +7,7 @@ import { playShow } from './show.js';
 import { lastTurn } from './replay.js';
 import { between, change, calm, throwCard, throwFoe, spell } from './moves.js';
 import { setArmies, wearArmies, dressed, dressAll, tone } from './army.js';
-import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, sheetSrc, backSheetSrc } from './troops.js';
+import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, actsOf, actSrc, sheetFor, got } from './troops.js';
 import { patch } from './morph.js';
 import { show as cupCount } from './trophies.js';
 import { face as avatar, art as avatarArt, unpack } from './avatar.js';
@@ -102,9 +102,9 @@ export class GameView {
     await this.ground;
     if (hasWin(this.m)) winReady(this.m);
     const me = this.viewer;
-    for (const t of [0, 1, 2, 3, 4, 5, 6, 7]) for (const url of [backSheetSrc(t, me), sheetSrc(t, E.other(me))]) {
+    for (const act of [0, 1, 2]) for (const t of [0, 1, 2, 3, 4, 5, 6, 7]) for (const url of actsOf(t).length < act ? [] : [actSrc(t, me, act, true), actSrc(t, E.other(me), act)]) {
       if (!this.root.isConnected || !this.$('.bl-dyn')) return;
-      try { await (await fetch(url)).blob(); } catch { return; }
+      try { const r = await fetch(url); await r.blob(); if (r.ok) got(url); } catch { return; }
     }
   }
 
@@ -208,7 +208,7 @@ export class GameView {
     run.end = () => { if (!run.tail) clear(); this.stopReplay(); then?.(); this.render(); };
     this.sel = null; this.ghost = null; this.pushFrom = null; this.shown = start; this.render();
     const toys = [...new Set(steps.flatMap(({ events }) => events.filter((e) => e.kind === 'place' || e.kind === 'push').map((e) => e.id)))];
-    const urls = [...this.root.querySelectorAll('.bl-static image, .bl-dyn image')].map((im) => im.getAttribute('href')).concat(toys.map((id) => (E.ownerOf(id) === this.viewer ? backSheetSrc : sheetSrc)(E.typeOf(id), E.ownerOf(id))));
+    const urls = [...this.root.querySelectorAll('.bl-static image, .bl-dyn image')].map((im) => im.getAttribute('href')).concat(toys.map((id) => sheetFor(id, E.ownerOf(id) === this.viewer)));
     const pics = Promise.all([...new Set(urls)].map((src) => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); }));
     this.standing = Promise.all([this.ground, Promise.race([pics, new Promise((r) => setTimeout(r, 5000))])]); // the ground and every toy on it
     await this.standing; if (!on()) return;

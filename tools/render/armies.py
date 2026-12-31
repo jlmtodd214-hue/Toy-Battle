@@ -57,6 +57,10 @@ def both(name, **k): one(name, 'b', **k); one(name, 'r', **k)                   
 for n in 'kwak skully2 capn2 jumbo hook robot4 star roxy'.split():
     for f in ('-anim', ''): J.append(([(s, f'{T}{n}-{c}{f}') for s, c in (('b', 'blue'), ('r', 'red'))], dict(src=f'{T}{n}-blue{f}', side='b', toy=n)))
 for n in 'kwak skully2 capn2 jumbo hook robot4 star roxy'.split(): J.append(([(s, f'{T}{n}-{c}-back-anim') for s, c in (('b', 'blue'), ('r', 'red'))], dict(src=f'{T}{n}-blue-back-anim', side='b', toy=n)))
+# what else they do (acts.py; Roxy is the same in every army, XB-42's are made there)
+for n, k in dict(kwak='kwak', skully='skully2', capn='capn2', jumbo='jumbo', hook='hook', robot='robot4', star='star').items():
+    for v in 'bc':
+        for f in ('-anim', '-back-anim'): J.append(([(s, f'{T}{n}-{v}-{c}{f}') for s, c in (('b', 'blue'), ('r', 'red'))], dict(src=f'{T}{n}-{v}-blue{f}', side='b', toy=k)))
 for n in 'skull knight monkey duck capn robot4 unicorn'.split():
     for f in ('', '-toon2'): J.append(([('b', f'{C}{n}-blue{f}'), ('r', f'{C}{n}-red{f}' if n != 'unicorn' else f'{C}{n}{f}')], dict(src=f'{C}{n}-blue{f}', side='b', toy=n)))
 for n in ('ring', 'badge'): J.append(([('b', f'{n}-b'), ('r', f'{n}-r')], dict(src=f'{n}-b', side='b')))
@@ -157,7 +161,7 @@ def start(nb): NB.update(nb)
 if __name__ == '__main__':
     A = sys.argv[1:]; get = lambda n, d: next((a.split('=', 1)[1] for a in A if a.startswith(n + '=')), d); out = get('out', 'assets/armies'); only = get('only', ''); cs = [a for a in A if '=' not in a] or list(PAINT)
     own = lambda j, c: c in ('red', 'blue') and len(j[0]) == 2                          # (Blue worn by Red: the picture there is of Blue's)
-    q = [(j, c, out) for c in cs for j in J if re.search(only, j[0][0][1]) and not own(j, c) and 'robot4' not in j[0][0][1]]; size = 0
+    q = [(j, c, out) for c in cs for j in J if re.search(only, j[0][0][1]) and not own(j, c) and j[1].get('toy') != 'robot4']; size = 0
     with ProcessPoolExecutor(4) as p:
         for z, n, box in p.map(cut, [(n, c, out) for c in cs for n in N if re.search(only, n[0] + '-near') or re.search(only, 'crowd') and 'stadium2d-' in n[0]]): size += z; NB[n] = box
         size += sum(p.map(make, [x for x in q if 'crowd' not in x[0][1]]))
@@ -166,4 +170,5 @@ if __name__ == '__main__':
     M = {'b': {}, 'r': {}}
     for j in J:
         for s, n in j[0]: M[s][n] = file_of(j)
-    if not only: open('js/armies.js', 'w').write('// Made by tools/render/armies.py: which of the pictures in assets/armies/<colour>/ stands for which, for Blue\'s (b) and Red\'s (r) army in another\n// colour; and the near bases, cut-outs to lay over their boards: x, y, width and height as parts of the board.\nexport const PICTURES = ' + json.dumps(M, separators=(',', ':')) + ';\nexport const NEAR = ' + json.dumps(NB, separators=(',', ':')) + ';\n')
+    if only: s = open('js/armies.js').read(); a = s.index('PICTURES = ') + 11; open('js/armies.js', 'w').write(s[:a] + json.dumps(M, separators=(',', ':')) + s[s.index(';', a):])
+    else: open('js/armies.js', 'w').write('// Made by tools/render/armies.py: which of the pictures in assets/armies/<colour>/ stands for which, for Blue\'s (b) and Red\'s (r) army in another\n// colour; and the near bases, cut-outs to lay over their boards: x, y, width and height as parts of the board.\nexport const PICTURES = ' + json.dumps(M, separators=(',', ':')) + ';\nexport const NEAR = ' + json.dumps(NB, separators=(',', ':')) + ';\n')

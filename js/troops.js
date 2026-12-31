@@ -1,4 +1,5 @@
 import { LOOKS, slot, fileFor } from './looks.js';
+import { typeOf, ownerOf } from './engine.js';
 import { dressed, inColour } from './army.js';
 
 // Original toy characters. All art is inline SVG (viewBox 0 0 100 100), tinted by team.
@@ -44,8 +45,11 @@ export const src = (type, color) => dressed(`assets/troops/${fileFor(type)}-${co
 export const sheetSrc = (type, color) => dressed(`assets/troops/${fileFor(type)}-${color}-anim.webp`);
 // Same toy seen from behind: used for the viewer's own pieces on the board (they face the opponent).
 export const backSheetSrc = (type, color) => dressed(`assets/troops/${fileFor(type)}-${color}-back-anim.webp`);
+// The other things a toy may be seen doing (looks.js: acts), number 1 on; 0 is what it usually does. Drawn by tools/render/acts.py.
+export const actsOf = (type) => LOOKS[slot(type).look].acts || [];
+export const actSrc = (type, color, act, back) => (act ? dressed(`assets/troops/${actsOf(type)[act - 1].file}-${color}${back ? '-back' : ''}-anim.webp`) : (back ? backSheetSrc : sheetSrc)(type, color));
 export const lookSrc = (look, color, anim = false) => `assets/troops/${LOOKS[look].file}-${color}${anim ? '-anim.webp' : '.webp'}`;
-export const FRAMES = 20, LOOP_S = 1.6, FRAME_PX = 384;
+export const FRAMES = 20, LOOP_S = 1.6, FRAME_PX = 384, TALL = 1.25;
 // Phase offset tied to a shared clock, so a redraw continues the loop instead of restarting it.
 const phase = (seed = 0) => -(((typeof performance !== 'undefined' ? performance.now() / 1000 : 0) + seed * 0.37) % LOOP_S).toFixed(2);
 
@@ -108,10 +112,53 @@ export function fireToy(token, type, back) {
   const gun = LOOKS[slot(type).look].gun, im = token.querySelector('.flip'); if (!gun || !im) return null;
   const now = performance.now(), at = Math.floor(now / BEAT), [from, shot, on] = gun.frames;
   im.frameNow = (n) => { const f = Math.floor(performance.now() / BEAT) - at; return (from + f < shot ? from + f : on + f - (shot - from)) % n; };
+  // one that is doing something else stops doing it, and goes on with that afterwards
+  const id = token.dataset.card;
+  if (doing.get(id)) {
+    shooting.add(id); wearAct(token, id, 0, back);
+    setTimeout(() => { shooting.delete(id); if (token.isConnected && token.dataset.card === id && im.isConnected) { const b = Math.floor(performance.now() / BEAT); im.frameNow = (n) => (Math.floor(performance.now() / BEAT) - b) % n; wearAct(token, id, doing.get(id) || 0, back); drawSprites(token); } }, (at + gun.frames[1] - from + LOOKS[slot(type).look].frames - on) * BEAT - now);
+  }
   drawSprites(token);
   return { at: gun[back ? 'back' : 'front'], ms: (at + shot - from) * BEAT - now };
 }
-export function troopSpriteSVG(type, color, x, y, size, seed = 0, back = false) {
+// Which of its acts each toy on the board is doing: toys of a kind that can be seen together do different things as far as
+// there are any left, and a toy goes on with its own for as long as it can be seen.
+const guns = {}, doing = new Map(), shooting = new Set(), have = new Set(); let seen = new Set();
+export const actNow = (id) => (shooting.has(id) ? 0 : doing.get(id) || 0);
+export const got = (url) => have.add(url); // this sheet is on the phone already
+function choose(id, others, back, any) {
+  const t = typeOf(id), used = [0, ...actsOf(t).map(() => 0)]; for (const o of others) if (o !== id && typeOf(o) === t) used[doing.get(o) || 0]++;
+  const may = used.map((_, k) => !k || any || have.has(actSrc(t, ownerOf(id), k, back))), least = Math.min(...used.filter((_, k) => may[k])), was = doing.get(id);
+  if (!(was < used.length && used[was] <= least)) doing.set(id, used.findIndex((q, k) => may[k] && q === least));
+}
+// tops: the toys that can be seen now. One that has just come does nothing that would still have to be fetched, or it would
+// not be seen at first; but a board that is shown for the first time waits for its toys.
+export function settle(tops, flip) {
+  const old = tops.filter((id) => seen.has(id)), any = !old.length, there = [...old];
+  for (const id of tops) if (!seen.has(id)) { choose(id, there, ownerOf(id) === (flip ? 'blue' : 'red'), any); there.push(id); }
+  seen = new Set(tops);
+  for (const id of tops) if (actNow(id) && LOOKS[slot(typeOf(id)).look].gun) { const url = actSrc(typeOf(id), ownerOf(id), 0, ownerOf(id) === (flip ? 'blue' : 'red')); if (!guns[url]) { (guns[url] = new Image()).src = url; guns[url].decode().catch(() => {}); } } // it may have to shoot any moment
+}
+// The sheet a toy will be seen in once it comes to the top, to fetch it before that.
+export function sheetFor(id, back) {
+  if (!seen.has(id)) choose(id, seen, back, true);
+  return actSrc(typeOf(id), ownerOf(id), actNow(id), back);
+}
+function wearAct(token, id, act, back) {
+  const svg = token.querySelector('svg'), box = document.createElement('div'), size = +svg.getAttribute('width'), top = +svg.getAttribute('y') + +svg.getAttribute('height') - size;
+  box.innerHTML = troopSpriteSVG(typeOf(id), ownerOf(id), svg.getAttribute('x'), top, size, 0, back, act);
+  for (const [to, from] of [[svg, box.firstChild], [svg.querySelector('.flip'), box.querySelector('.flip')]]) {
+    for (const { name } of [...to.attributes]) if (!from.hasAttribute(name)) to.removeAttribute(name);
+    for (const { name, value } of from.attributes) to.setAttribute(name, value);
+  }
+}
+// act: which of the things it can do; those are drawn in taller pictures, with room above it to jump.
+export function troopSpriteSVG(type, color, x, y, size, seed = 0, back = false, act = 0) {
+  if (act) {
+    const { frames: n } = actsOf(type)[act - 1], h = FRAME_PX * TALL;
+    return `<svg x="${x}" y="${y - size * (TALL - 1)}" width="${size}" height="${size * TALL}" viewBox="0 0 ${FRAME_PX} ${h}" overflow="hidden">
+    <image class="flip" data-o="${Math.round(seed * 0.37 / LOOP_S * FRAMES) % n}" data-n="${n}" data-row="${n}" href="${actSrc(type, color, act, back)}" width="${FRAME_PX * n}" height="${h}"/></svg>`;
+  }
   const { look } = slot(type), { frames: n = FRAMES, rows = 1 } = LOOKS[look], rest = restOf(look).length; // toys drawn in 2D (tools/render/toy2d.py) have a longer loop, a very long one lies in two rows
   return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 ${FRAME_PX} ${FRAME_PX}" overflow="hidden">
     <image class="flip" data-o="${Math.round(seed * 0.37 / LOOP_S * FRAMES) % (n + rest)}" data-n="${n}"${rest ? ` data-rest="${look}"` : ''} data-row="${n / rows}" href="${back ? backSheetSrc(type, color) : sheetSrc(type, color)}" width="${FRAME_PX * n / rows}" height="${FRAME_PX * rows}"/></svg>`;

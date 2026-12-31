@@ -61,7 +61,7 @@ export function wearArmies(el) {
 }
 // What every map needs of an army, its cards and toys, fetched one by one as soon as its card is tapped; another card tapped,
 // and the rest is left. Your own are seen from behind.
-const TOYS = Object.keys(PICTURES.b).filter((k) => /^troops\/.*-anim$/.test(k)), calling = {};
+const TOYS = Object.keys(PICTURES.b).filter((k) => /^troops\/.*-anim$/.test(k) && !/-[bc]-/.test(k)) /* (what else a toy may do is fetched when a game is on) */, calling = {};
 export async function callArmy(c, mine = false) {
   calling[mine] = c; if (!COLOURS[c]) return;
   for (const n of ['cards', 'wear', 'ring-b', 'badge-b', ...TOYS.filter((k) => k.includes('-back-') === mine)]) {
