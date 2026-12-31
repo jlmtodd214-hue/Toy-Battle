@@ -90,13 +90,25 @@ const DAY = 864e5, WEEK = 7, endOf = (g) => g.ended ?? g.updated;
 export function listed(now = Date.now()) {
   const games = Object.values(all()), age = (g) => (g.state.phase === 'over' ? (now - endOf(g)) / DAY : 0);
   for (const g of games) if (age(g) >= 60) { count(g); remove(g.id); } else if (age(g) >= WEEK && g.start) { const all = JSON.parse(localStorage.getItem(KEY)); for (const k of ['start', 'acts', 'review']) delete all[g.id][k]; try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* ignore */ } } // (its review goes with it)
-  return games.filter((g) => age(g) < WEEK).sort((a, b) => b.updated - a.updated);
+  const idle = (g) => (now - movedOf(g)) / DAY;
+  for (const g of games) if (g.state.phase !== 'over' && idle(g) >= 60) remove(g.id);
+  return games.filter((g) => (g.state.phase === 'over' ? age(g) < WEEK : !untouched(g) && (isInvite(g) ? idle(g) < 3 : g.state.current === g.myColor ? idle(g) < 60 : idle(g) < 14))).sort((a, b) => movedOf(b) - movedOf(a));
+}
+// Off the list, but still on the phone: an invite nobody has answered in 3 days, and a game whose friend has not moved for two weeks.
+// (Their move brings it back.) A game begun and left again before anything was played is not listed at all.
+const movedOf = (g) => g.moved ?? g.updated;
+export const isInvite = (g) => g.state.phase !== 'over' && g.names[g.myColor === 'red' ? 'blue' : 'red'] === 'Friend';
+const untouched = (g) => isInvite(g) && g.state.turn === 1 && g.state.current === g.myColor;
+// writes one thing down in a saved game, without it counting as news
+export function mark(id, k, v) {
+  const games = all(); if (!games[id]) return;
+  games[id][k] = v; try { localStorage.setItem(KEY, JSON.stringify(games)); } catch { /* ignore */ }
 }
 export function get(id) { return all()[id] || null; }
 export function save(game) {
   if (game.state.phase === 'over' && game.tr?.red && game.tr.blue && !game.gain) { const me = game.myColor; game.gain = settleFriend(game.id, game.tr[me], game.tr[me === 'red' ? 'blue' : 'red'], game.state.winner === me); }
   const games = all(), was = games[game.id], now = Date.now();
-  games[game.id] = { ...game, updated: now, ended: game.state.phase !== 'over' ? undefined : was?.state.phase === 'over' ? endOf(was) : now }; // (opening it again later does not change when it ended)
+  games[game.id] = { ...game, updated: now, moved: was && progress(was.state) === progress(game.state) ? movedOf(was) : now, ended: game.state.phase !== 'over' ? undefined : was?.state.phase === 'over' ? endOf(was) : now }; // (opening it again later does not change when it ended)
   try { localStorage.setItem(KEY, JSON.stringify(games)); } catch { /* storage full or blocked */ }
   if (game.state.phase === 'over') count(game);
 }

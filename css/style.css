@@ -1754,3 +1754,6 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .rules-screen > .learn { margin: 4px 0 14px; flex: none; }
 @media (prefers-reduced-motion: reduce) { .tut-arrow svg { animation: none; } }
 .modal .asker { display: block; height: 128px; margin: -74px auto -6px; filter: drop-shadow(0 4px 5px #000a); }
+.gi-head { display: flex; align-items: baseline; justify-content: space-between; margin: 20px 6px -5px; } .gi-head h3 { margin: 0; font: 400 19px/1.2 'Lilita One', sans-serif; color: #ffd66b; text-shadow: 0 1.5px 0 #0008; } .gi-head button { border: 0; padding: 10px 4px; margin: -10px -4px; background: none; color: #f0dcbc; font: 800 14px/1 'Nunito', sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gi-invite .gi-map { width: 38px; height: 47px; border-radius: 8px; } .gi-invite .gi-title { font-size: 17px; }
+.gi-x { position: relative; flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin: 0 -2px 0 -3px; padding: 0; border: 0; border-radius: 50%; background: #0006; color: #f0dcbc; cursor: pointer; } .gi-x svg { width: 15px; } .gi-x::before { content: ''; position: absolute; inset: -8px -8px -8px -3px; }

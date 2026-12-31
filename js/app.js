@@ -163,13 +163,18 @@ const sentHTML = () => {
   if (live?.id === g.id && live.here) return note(`<i class="here"></i>${esc(friend(g))}`, 'is playing now', 'Board');
   return `<div class="hm-sent" role="status"><span><b>${n.invite ? 'Game' : 'Move'} sent!</b><em>${who === 'Friend' ? 'Their turn' : `${esc(who)}'s turn`}</em></span><button data-nav="sent" aria-label="See the board">Board</button></div>`;
 };
+const myTurns = () => Msg.listed().filter((g) => g.state.phase !== 'over' && g.state.current === g.myColor).length;
+function gamesHTML() {
+  const games = Msg.listed(), on = games.filter((g) => g.state.phase !== 'over' && !Msg.isInvite(g)), turns = myTurns(), asked = games.filter(Msg.isInvite).length;
+  const mine = turns ? `${turns} your turn` : on.length ? `${on.length} active` : asked ? `${asked} invite${asked > 1 ? 's' : ''}` : games.length ? 'See history' : 'None yet';
+  return `<button class="hm-games" data-nav="msg" aria-label="Your games: ${mine}"><span><b>Games</b><em>${mine}</em></span><i>${ICON_LIST}</i>${turns ? `<b class="hm-badge" aria-hidden="true">${turns}</b>` : ''}</button>`;
+}
 function home() {
   if (updateReady) return reloadNew();
+  let turns = myTurns();
   past = null;
   const online = !!Net.getConfig(), saved = { bot: store.get('tt.bot'), local: store.get('tt.local') }, choices = ['random', ...MAP_LIST.map((m) => m.id)];
   const modes = [['msg', 'Message'], ['bot', 'vs Bot'], ...(online ? [['online', 'Online']] : []), ['local', 'Pass &amp; Play']];
-  const waiting = Object.values(Msg.all()), turns = waiting.filter((g) => g.state.phase !== 'over' && g.state.current === g.myColor).length;
-  const going = waiting.filter((g) => g.state.phase !== 'over').length, mine = turns ? `${turns} your turn` : going ? `${going} active` : Msg.listed().length ? 'See history' : 'None yet';
   let mode = modes.some(([m]) => m === lastMode) ? lastMode : 'bot', at = Math.max(0, choices.indexOf(store.get('tt.map') || 'fort2d'));
   const el = screen(`
     <div class="hm-bg" aria-hidden="true">${snow()}</div>
@@ -177,7 +182,7 @@ function home() {
     <div class="hm-stage">
       <div class="hm-strip">${choices.map((id, i) => `<div class="hm-slide" data-i="${i}"><div class="hm-model"><img data-src="assets/home/${ART[id] || id}.webp" alt="" draggable="false">${MODELS[id].map(([how, x, y, w, pw, ph], k) => `<img class="${how}" data-src="assets/home/${ART[id] || id}-${k + 1}.webp" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:${pw}/${ph}">`).join('')}</div></div>`).join('')}</div>
       <button class="icon-btn hm-arrow prev" data-step="-1" aria-label="Previous map">${icon('back')}</button><button class="icon-btn hm-arrow next" data-step="1" aria-label="Next map">${icon('back')}</button>
-      <button class="hm-cups" data-nav="leaders" aria-label="${Trophies.total()} trophies. See the leaderboard">${face(Leaders.player()?.pic ?? Avatar.FIRST, Leaders.player() ? '' : 'blank')}<span><b>${esc(Leaders.player()?.name || 'Trophies')}</b><em>${Trophies.show(Trophies.total())}</em></span><i>${CUP}</i></button>${sentHTML()}<button class="hm-games" data-nav="msg" aria-label="Your games: ${mine}"><span><b>Games</b><em>${mine}</em></span><i>${ICON_LIST}</i>${turns ? `<b class="hm-badge" aria-hidden="true">${turns}</b>` : ''}</button>
+      <button class="hm-cups" data-nav="leaders" aria-label="${Trophies.total()} trophies. See the leaderboard">${face(Leaders.player()?.pic ?? Avatar.FIRST, Leaders.player() ? '' : 'blank')}<span><b>${esc(Leaders.player()?.name || 'Trophies')}</b><em>${Trophies.show(Trophies.total())}</em></span><i>${CUP}</i></button>${sentHTML()}${gamesHTML()}
       <button class="hm-hint" aria-label="See the full list of maps"><span>Swipe or tap to see all maps</span><span>Tap to see all maps</span><span>Swipe between maps</span><i class="hm-dots">${choices.map(() => '<b></b>').join('')}</i></button>
     </div>
     <div class="hm-name"><h2 aria-live="polite"></h2><button class="hm-die" aria-label="Roll the die for a map"><i><img src="assets/ui/die.webp" alt="" draggable="false"></i></button></div>
@@ -284,6 +289,11 @@ function home() {
   named(); draw(); lay(); go(at, false); settle();
   if (live) live.keep = false;
   if (el.querySelector('.hm-sent')) followGame(live?.id === sentNote().id ? live.g : Msg.get(sentNote().id)); // the friend's move can come in here too
+  el.addEventListener('news', () => {
+    turns = myTurns(); el.querySelector('.hm-games').outerHTML = gamesHTML(); el.querySelector('.hm-cups em').innerHTML = Trophies.show(Trophies.total()); if (mode === 'msg') draw();
+    const tab = el.querySelector('[data-mode=msg]'); tab.querySelector('.hm-badge')?.remove(); if (turns) tab.insertAdjacentHTML('beforeend', `<b class="hm-badge" aria-label="${turns} waiting for your move">${turns}</b>`);
+  });
+  catchUpAll();
   // should a swipe ever come to rest beside a map's middle, it glides the rest of the way
   let held = false, rest = 0;
   const centre = () => { clearTimeout(rest); if (!held) rest = setTimeout(() => { if (strip.isConnected && !held && Math.abs(strip.scrollLeft - at * step()) > 1.5) go(at); }, 160); };
@@ -621,12 +631,16 @@ const ago = (t) => { const day = (x) => new Date(x).setHours(0, 0, 0, 0), d = Ma
 // Your message games: those still going on, and those that ended in the last week
 function msgHome(tab = 'active') {
   past = null;
-  const games = Msg.listed(), now = games.filter((g) => g.state.phase !== 'over'), done = games.filter((g) => g.state.phase === 'over').sort((a, b) => b.ended - a.ended);
+  let now, invites, done;
+  const read = () => { const games = Msg.listed(), on = games.filter((g) => g.state.phase !== 'over'); now = on.filter((g) => !Msg.isInvite(g)); invites = on.filter(Msg.isInvite); done = games.filter((g) => g.state.phase === 'over').sort((a, b) => b.ended - a.ended); };
+  read();
   const mine = (g) => g.state.current === g.myColor, other = (g) => g.names[E.other(g.myColor)], pic = (g) => { const a = g.av?.[E.other(g.myColor)]; return a != null ? face(a) : ''; };
   const active = (g) => `<div class="game-item ${mine(g) ? 'hot' : ''}"><div class="gi-map">${renderPreview(MAPS[g.state.mapId])}</div>
         <div class="gi-main"><div class="gi-title">${pic(g)}<span>vs ${esc(other(g))}</span></div><div class="gi-sub">${esc(MAPS[g.state.mapId].name)} · ${mine(g) ? '<b>Your turn!</b>' : `Waiting for ${esc(other(g))}`}</div></div>
         <div class="gi-btns"><button class="btn small ${mine(g) ? 'go' : ''}" data-act="open" data-id="${g.id}">${mine(g) ? 'Play' : 'View'}</button>
         <button class="btn small ghosty" data-act="del" data-id="${g.id}">Remove</button></div></div>`;
+  const unsent = (g) => g.moved && !g.sent, invite = (g) => `<div class="gh-row gi-invite">${`<div class="gi-map">${renderPreview(MAPS[g.state.mapId])}</div>`}<div class="gi-main"><div class="gi-title"><span>${g.to ? `Invite to ${esc(g.to)}` : 'Invite'}</span></div><div class="gi-sub">${esc(MAPS[g.state.mapId].name)} · ${unsent(g) ? 'Not sent yet' : ago(g.moved ?? g.updated)}</div></div>
+        <button class="btn small ${unsent(g) ? 'go' : ''}" data-act="open" data-id="${g.id}">${unsent(g) ? 'Send' : 'View'}</button><button class="gi-x" data-act="drop" data-id="${g.id}" aria-label="Remove"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button></div>`;
   const ended = (g) => { const won = g.state.winner === g.myColor, d = g.gain?.d; return `<div class="gh-row ${won ? 'won' : ''}">${pic(g) || face(Avatar.FIRST, 'blank')}<div class="gi-main"><div class="gi-title"><span>${esc(other(g))}</span></div><div class="gi-sub">${esc(MAPS[g.state.mapId].name)} · ${ago(g.ended ?? g.updated)}</div></div>
         <div class="gh-end"><b>${won ? 'Won' : 'Lost'}</b>${d != null ? `<span class="cups" aria-label="${d < 0 ? 'minus' : 'plus'} ${Math.abs(d)} trophies">${d < 0 ? '−' : '+'}${Math.abs(d)}${CUP}</span>` : ''}</div><button class="btn small" data-act="open" data-id="${g.id}">View</button></div>`; };
   const el = screen(`
@@ -635,16 +649,19 @@ function msgHome(tab = 'active') {
     <div class="game-list"></div>`, 'lobby'), list = el.querySelector('.game-list');
   const show = () => {
     el.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab)); list.classList.toggle('past', tab === 'history');
-    list.innerHTML = tab === 'active' ? `${[...now.filter(mine), ...now.filter((g) => !mine(g))].map(active).join('') || '<p class="note">No games going on. Start one and send it to a friend.</p>'}<button class="btn go big" data-act="new">${icon('chat')}New game</button>`
+    list.innerHTML = tab === 'active' ? `${[...now.filter(mine), ...now.filter((g) => !mine(g))].map(active).join('') || '<p class="note">No games going on. Start one and send it to a friend.</p>'}<button class="btn go big" data-act="new">${icon('chat')}New game</button>${invites.length ? `<div class="gi-head"><h3>Not answered yet</h3>${invites.length > 1 ? '<button data-act="drop-all">Remove all</button>' : ''}</div>${invites.map(invite).join('')}` : ''}`
       : done.length ? `${done.map(ended).join('')}<p class="note">Games stay here for a week after they end.</p>` : '<p class="note">No finished games from the last week. They show up here once they end.</p>';
   };
-  show();
+  show(); catchUpAll();
+  list.addEventListener('news', () => { read(); show(); const t = el.querySelector('[data-tab=active]'), n = now.filter(mine).length; t.innerHTML = `Active${n ? `<b class="hm-badge" aria-label="${n} waiting for your move">${n}</b>` : ''}`; });
   el.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-act], [data-tab]'); if (!b) return;
     const { act, id } = b.dataset;
     if (b.dataset.tab) { if (b.dataset.tab !== tab) { sfx('tap'); ({ tab } = b.dataset); show(); scrollTo(0, 0); } return; }
     if (act === 'new') mapPicker('Choose a map', (m) => newMsgGame(m), { back: 'msg' });
-    if (act === 'open') { sfx('tap'); past = tab === 'history' ? id : null; playMsg(Msg.get(id)); }
+    if (act === 'open') { const g = Msg.get(id); sfx('tap'); past = tab === 'history' ? id : null; playMsg(g, Msg.isInvite(g) && unsent(g) ? { invite: g.state.turn === 1, send: true } : {}); }
+    if (act === 'drop') { sfx('tap'); Msg.remove(id); read(); show(); }
+    if (act === 'drop-all') ask({ title: 'Remove all invites?', text: 'If someone answers one later, that game still opens from their message.', yes: 'Remove', danger: true }).then((yes) => { if (yes) { for (const g of invites) Msg.remove(g.id); read(); show(); } });
     if (act === 'del') ask({ title: 'Remove this game?', text: 'It will be gone from this phone.', yes: 'Remove', danger: true }).then((yes) => { if (yes) { Msg.remove(id); msgHome(); } });
   });
 }
@@ -661,6 +678,32 @@ function followGame(g) {
   if (live) { live.line.stop(); clearTimeout(live.timer); }
   const l = live = { id: g.id, g, here: false, there: -1, straight: -1 }, on = (f) => (...a) => { if (live === l) f(l, ...a); };
   l.line = Live.follow(g.id, g.myColor, { move: on(liveMove), here: on(liveHere), next: on(liveNext), say: on(liveSay) });
+}
+// The friend's last move, or the end of the game, may never have come in a message. The games in the database are looked through when the
+// menu or the list of games opens: what is further there comes in here, and what is further here goes there, for the friend's phone.
+let looked = 0;
+async function catchUpAll() {
+  if (Date.now() - looked < 60000 || navigator.onLine === false) return; looked = Date.now();
+  const busy = (id) => id === playing || id === live?.id, todo = Object.values(Msg.all()).filter((g) => !busy(g.id) && !(g.told === reached(g) && g.state.phase === 'over')).sort((a, b) => b.updated - a.updated).slice(0, 40);
+  let news = false, lost = 0;
+  const one = async (id) => {
+    let m; try { m = await Live.peek(id); } catch { lost++; return; }
+    let g = Msg.get(id); if (!g || busy(id)) return;
+    if (!m || m.p < reached(g)) { const p = reached(g); if (!Msg.isInvite(g) && await Live.leave(id, await Msg.codeFor(g), p)) Msg.mark(id, 'told', p); return; }
+    if (g.state.phase === 'over') return Msg.mark(id, 'told', reached(g));
+    if (m.p === reached(g) && !Msg.isInvite(g)) return;
+    let env; try { env = await Msg.decodeLink(m.c); } catch { return; }
+    g = Msg.get(id); if (!g || busy(id) || env.id !== id) return;
+    const s = env.s, fresh = Msg.progress(s) > reached(g); if (!fresh && env.n[E.other(g.myColor)] === 'Friend') return;
+    if (fresh) g.unseen = { celebrate: s.phase === 'over', arrive: true, said: env.r || null };
+    takeIn(g, env, fresh ? s : g.state, fresh); news = true;
+  };
+  while (todo.length && lost < 3) await Promise.all(todo.splice(0, 5).map((g) => one(g.id)));
+  if (lost >= 3) looked = 0;
+  if (news) gamesNews();
+}
+function gamesNews() {
+  (app.querySelector('.home') || app.querySelector('.game-list'))?.dispatchEvent(new Event('news'));
 }
 // Puts this phone's copy of the game in the database: true once it is there
 async function putLive(g) {
@@ -726,7 +769,7 @@ async function deliver(v, g, sent) {
 async function liveRematch(old, mapId) {
   const l = live?.id === old.id ? live : null, together = l && !l.refused && (l.here || Date.now() - l.left < 5000); // (just left: perhaps for a rematch of their own)
   if (l?.asked && !l.refused) return joinNext(old, l.asked);
-  if (!together) return createMsgGame(mapId, old.names[old.myColor]);
+  if (!together) { const g = createMsgGame(mapId, old.names[old.myColor]), to = old.names[E.other(old.myColor)]; if (to !== 'Friend') { g.to = to; Msg.save(g); } return g; }
   const g = createMsgGame(mapId, old.names[old.myColor], old.names[E.other(old.myColor)], old.av?.[E.other(old.myColor)], old.colours?.[E.other(old.myColor)]);
   live.straight = reached(g); live.met = true; waitFor(live, 20000); toast(`Asking ${friend(old)} for a rematch…`);
   const theirs = await Live.rematch(old.id, await Msg.codeFor(g)); if (theirs && playing === g.id) { Msg.remove(g.id); joinNext(old, theirs); } // (both asked at once: the first one counts)
@@ -774,6 +817,7 @@ function createMsgGame(mapId, name, known = null, pic = null, theirs = null) { /
 }
 
 function playMsg(g, { invite = false, send = invite, celebrate = false, arrive = false, said = null } = {}) {
+  if (g.unseen) { if (!arrive) ({ celebrate, arrive, said } = g.unseen); delete g.unseen; } // (it came in by itself, and is seen now for the first time)
   cleanup(); sessionStorage.removeItem(SENT); Msg.wear(g, Leaders.player()); Msg.save(g); playing = g.id;
   app.innerHTML = '<div class="screen game-screen"></div>';
   view = new GameView(app.firstElementChild, {

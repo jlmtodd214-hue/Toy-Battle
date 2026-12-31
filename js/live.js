@@ -21,6 +21,10 @@ export async function rematch(id, code) {
   try { await call(`${id}/next`, code); return null; } catch (e) { return refused(e) ? call(`${id}/next`).catch(() => null) : null; }
 }
 
+// The newest move of game `id` without following it: { c, p }, or null. And puts a move there, when it is further than what is there.
+export const peek = (id) => call(`${id}/m`).then((m) => m && { c: bare(m.c), p: m.p });
+export const leave = (id, code, p) => call(`${id}/m`, { c: code, p, by: ME }).then(() => true, refused);
+
 // Follows game `id` as the player on side `me`. on.move(code, p) is the newest move of the other phone, or null when there is none yet;
 // on.here(yes) says whether the friend has the game open; on.next(code) is their rematch;
 // on.say(k) is a reaction of theirs, just now.
