@@ -272,7 +272,6 @@ function home() {
   const drop = (ev) => { if (grab?.id !== ev.pointerId) return; const { on } = grab; grab = null; if (on) choose(Math.max(0, Math.min(last, Math.round(aim)))); };
   bar.addEventListener('pointerup', drop); bar.addEventListener('pointercancel', drop);
   const draw = () => {
-    el.classList.toggle('by-msg', mode === 'msg');
     el.querySelectorAll('.hm-tab').forEach((t) => { const on = t.dataset.mode === mode; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); });
     const open = saved[mode] && saved[mode].state.phase !== 'over';
     el.querySelector('.hm-play').innerHTML = `
