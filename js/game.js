@@ -703,7 +703,8 @@ export class GameView {
   act(action) {
     let next;
     try { next = E.apply(this.s, action); } catch (e) { this.toast(e.message); return; }
-    this.o.onMove?.(action); this.say = null;
+    this.o.onMove?.(action); this.say = null; this.sure = null; this.actedAt = performance.now();
+    for (const b of this.root.querySelectorAll('[data-act=skip].sure')) { b.textContent = 'Skip'; b.classList.remove('sure'); }
     const prev = this.s;
     this.sel = null; this.ghost = null; this.asks = false; this.pushFrom = null; this.recap = null; this.recent = new Set();
     const newRegions = next.log.slice(prev.log.length).filter((e) => e.kind === 'region' && e.color === this.viewer);
@@ -984,7 +985,13 @@ export class GameView {
       case 'cancel': this.ghost = null; this.asks = false; return this.render();
       case 'guide-next': return this.o.guide.next();
       case 'guide-end': return this.o.guide.end(+el.dataset.i);
-      case 'skip': if (this.o.guide) return; return this.act({ type: 'choose', skip: true });
+      case 'skip': { // An ability given away can't be taken back: Skip asks once, and a second tap on what was there before does not count.
+        if (this.o.guide || performance.now() - this.actedAt < 500) return;
+        if (this.sure === this.s) return this.act({ type: 'choose', skip: true });
+        const s = this.sure = this.s, was = el.textContent; el.textContent = 'Confirm'; el.classList.add('sure'); sfx('tap');
+        setTimeout(() => { if (this.sure === s) this.sure = null; if (el.textContent === 'Confirm') el.textContent = was; el.classList.remove('sure'); }, 2500);
+        return;
+      }
       case 'use': return this.shoot(() => this.act({ type: 'choose', use: true }));
       case 'first': { // tapping a half that needs nothing more to be chosen uses it at once
         const { first } = el.dataset; sfx('tap'); this.act({ type: 'choose', first });

@@ -918,7 +918,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .mount.tagged .mount-txt { top: calc(139 * var(--u)); }
 .mount.tagged .mount-txt h4 { line-height: 1; }
 .mount-skip { position: absolute; left: calc(655 * var(--u)); top: calc(261 * var(--u)); width: calc(205 * var(--u)); height: calc(68 * var(--u)); padding: 0; border: 0; background: none; font: 400 max(13px, calc(41 * var(--u)))/1 'Lilita One', sans-serif; color: #5a2a04; text-shadow: 0 1px 0 #ffe9a0aa; cursor: pointer; }
-.mount-skip::before { content: ''; position: absolute; inset: -5px 0 -14px -16px; }
+.mount-skip::before { content: ''; position: absolute; inset: -5px 6px -14px -16px; }
+.mount-skip.sure { color: #b3140c; }
 .mount-skip:active { transform: translateY(1px); color: #7a3c08; }
 .mounted .mount-skip { pointer-events: auto; }
 .mount-pic .msg-pic { left: calc(62 * var(--u)); top: calc(125 * var(--u)); bottom: auto; width: calc(166 * var(--u)); height: calc(166 * var(--u)); }
