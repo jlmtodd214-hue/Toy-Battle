@@ -22,6 +22,18 @@ service cloud.firestore {
         && request.resource.data.n <= resource.data.n + 64 * (request.resource.data.g - resource.data.g);
       allow delete: if request.auth != null && request.auth.uid == id;
     }
+    // bug reports: anyone may send one, and only the owner's player can read or delete them
+    match /bugs/{id} {
+      function small(k, n) { return request.resource.data[k] is string && request.resource.data[k].size() <= n; }
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['text', 'who', 'v', 'where', 'game', 'games', 'phone', 'errors', 'shot', 'at'])
+        && request.resource.data.keys().hasAll(['text', 'who', 'v', 'where', 'game', 'games', 'phone', 'errors', 'shot', 'at'])
+        && small('text', 1000) && request.resource.data.text.size() >= 1
+        && small('who', 16) && small('v', 12) && small('where', 80) && small('game', 9000) && small('games', 3000)
+        && small('phone', 400) && small('errors', 2000) && small('shot', 500000)
+        && request.resource.data.at == request.time;
+      allow read, delete: if request.auth != null && request.auth.uid == 'kQgPG1XVu5fdbnDIhguyaoah05y2';
+    }
     match /users/{uid} {
       allow read: if request.auth != null;
       allow write: if request.auth != null && request.auth.uid == uid;

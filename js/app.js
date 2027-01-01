@@ -9,6 +9,7 @@ import { GameView } from './game.js';
 import { botAction, together } from './bot.js';
 import { openReview } from './review.js';
 import { openTutorial } from './tutorial.js';
+import * as Bug from './bug.js';
 import { record } from './record.js';
 import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
 import { makeCoach, FACE, STRENGTHS } from './coach.js';
@@ -467,7 +468,7 @@ function playBot(g) {
   app.innerHTML = '<div class="screen game-screen"></div>';
   let turn = []; // what you have done this turn; kept with the game once the turn is over
   view = new GameView(app.firstElementChild, {
-    state: g.state, names: g.names, mode: 'bot', avatars: { [g.human]: mine?.pic, [E.other(g.human)]: BOT_FACE(levelOf(g.level)) }, coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
+    state: g.state, names: g.names, mode: 'bot', level: g.level, avatars: { [g.human]: mine?.pic, [E.other(g.human)]: BOT_FACE(levelOf(g.level)) }, coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
     get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; try { view = openReview(app.firstElementChild, g, { save, close: () => playBot(g) }); } catch { delete g.acts; save(); playBot(g); } } : null; }, // (asked at the end: a new game has no moves yet)
     onCommit: (s, v) => {
       const was = g.state, mine = turn; g.state = s; g.moved = true; g.acts?.push(...turn); turn = []; save();
@@ -601,6 +602,50 @@ function playLocal(g, fresh = false) {
   void fresh;
 }
 
+// --------------------------------------------------------------- bug reports (js/bug.js)
+async function reportBug(v = null) { // v: the game on the screen, whose state goes along
+  const s = v?.s, stood = s && { v: 1, id: 'bugreport', names: v.o.names, myColor: v.viewer, colours: v.o.colours, state: s };
+  const el = document.createElement('div'); el.className = 'modal bug'; let pic = '';
+  el.innerHTML = `<form class="panel" role="dialog" aria-modal="true" aria-label="Report a bug"><button type="button" class="bug-x" data-no aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button>
+    <h2>Report a bug</h2><textarea name="text" rows="4" maxlength="1000" placeholder="What happened?" aria-label="What happened?" required></textarea>
+    <label class="bug-pic"><input type="file" accept="image/*" aria-label="Add a screenshot"><span>${icon('link')}Add a screenshot</span><img alt="Your screenshot" hidden></label>
+    <p class="note">Your name, phone type${s ? ', this game' : ''} and a list of your games are sent too, to help find the bug.</p>
+    <div class="err" role="alert"></div><button class="btn go big">Send</button></form>`;
+  const end = () => el.remove(), say = (m) => { el.querySelector('.err').textContent = m; }, img = el.querySelector('img'), word = el.querySelector('.bug-pic span');
+  el.addEventListener('click', (ev) => { ev.stopPropagation(); if (ev.target.closest('[data-no]')) { sfx('tap'); end(); } });
+  el.querySelector('[type=file]').addEventListener('change', async (ev) => {
+    const file = ev.target.files[0]; if (!file) return; say('');
+    try { pic = await Bug.shrink(file); img.src = pic; img.hidden = false; word.textContent = 'Change screenshot'; } catch { pic = ''; img.hidden = true; say('That picture could not be added.'); }
+  });
+  el.querySelector('form').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); const text = el.querySelector('textarea').value.trim(); if (!text) return say('Say what happened first.');
+    const btn = el.querySelector('.go'); btn.disabled = true; btn.innerHTML = '<i class="spin"></i>'; sfx('tap');
+    const old = (g) => Math.round((Date.now() - (g.moved ?? g.updated)) / 36e5), ver = await Promise.race([running, new Promise((r) => setTimeout(r, 800))]).catch(() => null);
+    const games = Object.values(Msg.all()).sort((a, b) => b.updated - a.updated).map((g) => `${g.id.slice(0, 5)} ${g.state.mapId} ${g.state.phase === 'over' ? `over:${g.state.reason}` : g.state.current === g.myColor ? 'mine' : 'theirs'} turn ${g.state.turn} ${old(g)}h${g.shelved ? ' shelved' : ''}${g.finished ? ' finished' : ''}${Msg.isInvite(g) ? ' invite' : ''}`).join('\n');
+    const where = s ? `${{ msg: 'Message game', bot: `vs Bot${v.o.level ? ` (${v.o.level})` : ''}`, local: 'Pass & Play' }[v.o.mode] || v.o.mode} on ${MAPS[s.mapId].name}, turn ${s.turn}` : 'Settings';
+    try {
+      const there = await Bug.send({ text, who: Leaders.player()?.name || '', v: ver?.replace(/^tt-/, ''), where, game: stood ? await Msg.codeFor(stood).catch(() => '') : '', games, shot: pic });
+      end(); toast(there ? 'Thanks! Your report was sent.' : "Saved. It will send by itself when you're online.");
+    } catch { btn.disabled = false; btn.textContent = 'Send'; say('It could not be sent. Please try again.'); }
+  });
+  document.body.appendChild(el);
+}
+// The owner's page: every report, newest first
+async function bugList(back) {
+  const el = screen(`<header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${icon('back')}</button><h2>Bug reports</h2></header><div class="bugs"><div class="lb-wait"><div class="spinner"></div></div></div>`), box = el.querySelector('.bugs'); let all = [];
+  const row = (r) => `<div class="bug-row" data-id="${esc(r.id)}"><b>${esc(r.who || 'No name')}<small>${ago(r.at)}, ${new Date(r.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} · ${esc(r.v || 'version unknown')}</small></b><p>${esc(r.text)}</p><small>${esc(r.where)}</small><div class="bug-shot" hidden></div>
+    <div class="bug-do"><button class="btn small" data-act="copy">${icon('link')}Copy</button><button class="btn small" data-act="shot">Screenshot</button><button class="btn small ghosty" data-act="del">Delete</button></div></div>`;
+  const show = () => { box.innerHTML = all.length ? all.map(row).join('') : '<p class="note">No bug reports. Nice!</p>'; };
+  el.addEventListener('click', async (ev) => {
+    const b = ev.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, card = b.closest('.bug-row'), r = all.find((x) => x.id === card?.dataset.id); sfx('tap');
+    if (a === 'back') return back(); if (a === 'again') return bugList(back);
+    if (a === 'copy') { const t = `Bug report from ${r.who || 'a player'} (${r.at}, ${r.v})\n${r.text}\n\nWhere: ${r.where}\nPhone: ${r.phone}\nErrors: ${r.errors || 'none'}\nGame: ${r.game || 'none'}\nTheir games:\n${r.games || 'none'}`; try { await navigator.clipboard.writeText(t); toast('Copied. Paste it to Claude.'); } catch { prompt('Copy this report:', t); } }
+    if (a === 'shot') { const to = card.querySelector('.bug-shot'); if (!to.hidden) { to.hidden = true; return; } to.hidden = false; to.innerHTML = '<div class="spinner"></div>'; const src = await Bug.shot(r.id).catch(() => null); to.innerHTML = src ? `<img src="${src}" alt="Screenshot">` : `<p class="note">${src === '' ? 'No screenshot with this one.' : 'It could not be loaded.'}</p>`; }
+    if (a === 'del' && await ask({ title: 'Delete this report?', yes: 'Delete', danger: true })) { try { await Bug.remove(r.id); all = all.filter((x) => x !== r); show(); } catch { toast('It could not be deleted.'); } }
+  });
+  try { all = await Bug.list(); if (el.isConnected) show(); } catch { if (el.isConnected) box.innerHTML = '<p class="note">The reports could not be loaded.</p><button class="btn go big" data-act="again">Try again</button>'; }
+}
+
 function gameMenu(v, { resign, send = null }) {
   v.sheet(`<h3>Menu</h3>
     <div class="menu">
@@ -609,6 +654,7 @@ function gameMenu(v, { resign, send = null }) {
       <button class="btn tile" data-act="toggle-sound">${isMuted() ? `${icon('mute')}Sound off` : `${icon('sound')}Sound on`}</button>
       <button class="btn tile" data-act="exit">${icon('home')}Home</button>
       ${v.s.phase !== 'over' ? `<button class="btn danger tile" data-act="resign">${icon('flag')}Resign</button>` : ''}
+      <button class="btn bug-btn" data-act="bug">${icon('bug')}Report a bug</button>
     </div>`);
   const layer = v.root.querySelector('.sheet-layer');
   layer.onclick = (ev) => {
@@ -619,6 +665,7 @@ function gameMenu(v, { resign, send = null }) {
       ev.stopPropagation();
       ask({ title: 'Resign this game?', text: 'Your opponent wins.', yes: 'Resign', no: 'Keep playing', danger: true }).then((yes) => { if (yes && v === view) { layer.innerHTML = ''; resign(); } });
     }
+    if (a === 'bug') { ev.stopPropagation(); reportBug(v); }
     if (a === 'rules-sheet') { v.sheet(rulesHTML(MAPS[v.s.mapId])); ev.stopPropagation(); }
   };
 }
@@ -1258,6 +1305,8 @@ function settings(fromOnline = false) {
       <button class="btn" data-act="cast">${icon('bear')}Edit characters</button>
       <button class="btn" data-act="abilities">${icon('spark')}Name tower abilities</button>
       <label class="toggle">${icon('sound')}<span>Sound effects</span><input type="checkbox" role="switch" name="mute" ${isMuted() ? '' : 'checked'}></label>
+      <button class="btn" data-act="bug">${icon('bug')}Report a bug</button>
+      ${Bug.isOwner() ? `<button class="btn" data-act="bugs">${icon('book')}Bug reports</button>` : ''}
       <div class="ver" hidden><span></span><b role="status"></b></div>
     </div>
     <div class="form">
@@ -1296,6 +1345,8 @@ function settings(fromOnline = false) {
   el.addEventListener('click', (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
     if (a === 'player') { sfx('tap'); playerScreen(() => settings(fromOnline)); return; }
+    if (a === 'bug') { sfx('tap'); reportBug(); return; }
+    if (a === 'bugs') { sfx('tap'); bugList(() => settings(fromOnline)); return; }
     if (a === 'carry') { sfx('tap'); moveScreen(() => settings(fromOnline)); return; }
     if (a === 'cast') { sfx('tap'); castEditor(() => settings(fromOnline)); return; }
     if (a === 'abilities') { sfx('tap'); abilityEditor(() => settings(fromOnline)); return; }
@@ -1507,6 +1558,7 @@ if (resendGame) {
   home();
 }
 
+setTimeout(Bug.retry, 4000);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   // The app opens from its saved copy. When a new version has been fetched, switch to it as soon as no game is open.
   const updating = !!navigator.serviceWorker.controller;
