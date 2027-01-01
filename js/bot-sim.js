@@ -73,7 +73,7 @@ export class Sim {
       case K.revive: for (let t = 0; t < 8; t++) if (this.dis[c * 8 + t]) out.push(REVIVE + t); break;
       case K.pick: for (let t = 0; t < 8; t++) if (this.rack[(1 - c) * 8 + t]) out.push(PICK + t); break;
       case K.jam: out.push(USE); return out;
-      case K.order: out.push(TROOP1ST, BASE1ST); return out;
+      case K.order: out.push(TROOP1ST, BASE1ST); return out; // (only in turns from before version 477, for their review)
       case K.snipe: out.push(SNIPE); return out; // must be used; which hidden card it pins is luck
     }
     out.push(SKIP);
@@ -144,13 +144,7 @@ export class Sim {
   advance() {
     while (!this.pk && this.win < 0) {
       if (this.tq.length) {
-        const e = this.tq[0], c = this.cur, T = this.troopKind(e);
-        if (!e.asked && !(this.jam >> c & 1) && this.st[e.i] === e.l) {
-          const k = this.bq.findIndex((b) => b.l === e.l), B = k < 0 ? 0 : this.baseKind(this.bq[k]);
-          if (B && !T) { this.baseFirst(k); continue; }
-          if (B && !(T === K.draw && B === K.draw)) { this.pk = K.order; this.pn = e.i; return; }
-        }
-        this.tq.shift(); this.pn = e.i; this.pk = T;
+        const e = this.tq.shift(), c = this.cur, T = this.troopKind(e); this.pn = e.i; this.pk = T;
         if (T === K.draw) this.pc = this.drawable(c, e.t === 1 ? 2 : 1);
         if (T && (this.jam >> c & 1)) { this.pk = 0; this.jam &= ~(1 << c); }
       } else if (this.bq.length) this.startBase(this.bq.shift());
@@ -168,7 +162,7 @@ export class Sim {
     if (a === DRAW) { this.drawInto(c, 2); this.endTurn(); return this; }
     this.pk = 0;
     if (a === SKIP) { /* nothing */ }
-    else if (a === TROOP1ST) this.tq[0] = { ...this.tq[0], asked: true };
+    else if (a === TROOP1ST) { /* it goes first anyway */ }
     else if (a === BASE1ST) this.baseFirst(this.bq.findIndex((b) => b.l === this.tq[0].l));
     else if (a === USE) {
       if (pk === K.draw) this.drawInto(c, this.pc); else if (pk === K.jam) this.jam |= 1 << o; else { const t = this.anyCard(o); this.lose(o, t); this.dis[o * 8 + t]++; }
@@ -201,7 +195,7 @@ export function toSim(s) {
   const pd = s.pending; x.pk = pd ? K[pd.kind] : 0; x.pn = pd ? M.at[pd.node] : 0; x.pc = pd?.n || 0;
   // (also under another Troop: when that one leaves, the ability counts again)
   const link = (e) => { const st = s.stacks[e.node] || [], k = st.indexOf(e.id); let l = x.st[M.at[e.node]]; if (k < 0) return 0; for (let n = st.length - 1; n > k; n--) l = l.u; return l; };
-  x.tq = s.queue.troop.map((e) => ({ t: e.t, i: M.at[e.node], l: link(e), asked: e.asked })); x.bq = s.queue.base.map((e) => ({ t: e.special, i: M.at[e.node], l: link(e) }));
+  x.tq = s.queue.troop.map((e) => ({ t: e.t, i: M.at[e.node], l: link(e) })); x.bq = s.queue.base.map((e) => ({ t: e.special, i: M.at[e.node], l: link(e) }));
   return x;
 }
 

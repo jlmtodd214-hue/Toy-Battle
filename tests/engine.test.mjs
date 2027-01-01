@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { MAP_LIST, MAPS } from '../js/maps.js';
 import * as E from '../js/engine.js';
 import { lay } from '../js/board.js';
+import { between } from '../js/record.js';
 import * as Msg from '../js/msg.js';
 import { pack, unpack } from '../js/link.js';
 import * as T from '../js/trophies.js';
@@ -119,7 +120,6 @@ test('drummer extra placement resolves troop effects before base effects', () =>
   let s = bare('clouds', { red: ['r2a', 'r6a'] });
   s.stacks.L4 = ['r1a'];
   s = E.apply(s, { type: 'place', id: 'r2a', node: 'S4' });
-  s = E.apply(s, { type: 'choose', first: 'troop' });
   assert.equal(s.pending.kind, 'extra');
   s = E.apply(s, { type: 'choose', id: 'r6a', node: 'L3' });
   assert.equal(s.pending.kind, 'draw');
@@ -139,26 +139,30 @@ test('bricks smashes an adjacent enemy', () => {
   assert.deepEqual(s.discard, ['b2a']);
 });
 
-test('a character with an ability on a special base: its player chooses which goes first', () => {
-  const start = () => { const s = bare('trenches', { red: ['r5a', 'r1a'], blue: ['b7a', 'b6a'] }); s.stacks.k = ['r3a']; s.stacks.i = ['r7a']; return E.apply(s, { type: 'place', id: 'r5a', node: 's2' }); };
-  const s = start(); assert.equal(s.pending.kind, 'order'); assert.equal(s.pending.special, 'snipe');
-  assert.throws(() => E.apply(s, { type: 'choose', skip: true })); assert.throws(() => E.apply(s, { type: 'choose', use: true }));
-  let t = E.apply(s, { type: 'choose', first: 'troop' }); assert.equal(t.pending.kind, 'steal');
-  t = E.apply(t, { type: 'choose', use: true }); assert.equal(t.pending.kind, 'snipe');
+test("a character's ability always goes before the special base's", () => {
+  const begin = () => { const s = bare('trenches', { red: ['r5a', 'r1a'], blue: ['b7a', 'b6a'] }); s.stacks.k = ['r3a']; s.stacks.i = ['r7a']; return s; };
+  let s = E.apply(begin(), { type: 'place', id: 'r5a', node: 's2' }); assert.equal(s.pending.kind, 'steal');
+  s = E.apply(s, { type: 'choose', use: true }); assert.equal(s.pending.kind, 'snipe');
+  s = E.apply(s, { type: 'choose', index: 0 }); assert.equal(s.current, 'blue');
+  // never a question which goes first, on any map
+  for (const { id } of MAP_LIST) for (let seed = 1; seed <= 4; seed++) { let g = E.newGame({ mapId: id, seed }), n = 0; while (g.phase !== 'over' && n++ < 400) { g = E.apply(g, botAction(g, 'easy')); assert.notEqual(g.pending?.kind, 'order'); assert.equal(g.free, undefined); } }
+});
+
+test('turns from when a player chose which goes first can still be gone through', () => {
+  const s0 = bare('trenches', { red: ['r5a', 'r1a'], blue: ['b7a', 'b6a'] }); s0.stacks.k = ['r3a']; s0.stacks.i = ['r7a'];
+  const s = E.apply(s0, { type: 'place', id: 'r5a', node: 's2', old: true }); assert.equal(s.pending.kind, 'order');
   let b = E.apply(s, { type: 'choose', first: 'base' }); assert.equal(b.pending.kind, 'snipe');
   b = E.apply(b, { type: 'choose', index: 0 }); assert.equal(b.pending.kind, 'steal', 'and then the character');
-  b = E.apply(b, { type: 'choose', use: true }); assert.equal(b.current, 'blue');
-  // nothing to smash yet: the base goes first by itself, without asking
-  const m = MAPS.lava, spot = Object.keys(m.nodes).find((n) => m.nodes[n].special === 'push'); assert.ok(spot);
-  let q = bare('lava', { red: ['r3a'] }); for (const n of m.adj[spot]) if (!m.nodes[n].hq) q.stacks[n] = ['r7a']; for (const h of m.hqs.red) for (const n of m.adj[h]) if (!m.nodes[n].hq && n !== spot) q.stacks[n] = ['r7b'];
-  q = E.apply(q, { type: 'place', id: 'r3a', node: spot }); assert.equal(q.current, 'blue');
+  b = E.apply(b, { type: 'choose', use: true }); assert.equal(b.current, 'blue'); assert.equal(b.free, undefined, 'the next turn is played by the rules of now');
+  assert.ok(between(s0, b)?.[0].old, 'a friend on an older version'); 
+  let t = E.apply(s0, { type: 'place', id: 'r5a', node: 's2' }); t = E.apply(t, { type: 'choose', use: true }); t = E.apply(t, { type: 'choose', index: 0 });
+  assert.equal(between(s0, t)?.[0].old, undefined);
 });
 
 test('magnet steals from rack, lookout pins a troop', () => {
   let s = bare('trenches', { red: ['r5a', 'r1a'], blue: ['b7a', 'b6a'] });
   s.stacks.k = ['r3a']; s.stacks.i = ['r7a'];
   s = E.apply(s, { type: 'place', id: 'r5a', node: 's2' });
-  s = E.apply(s, { type: 'choose', first: 'troop' });
   assert.equal(s.pending.kind, 'steal');
   s = E.apply(s, { type: 'choose', use: true });
   assert.equal(s.players.blue.rack.length, 1);
@@ -176,7 +180,6 @@ test('fort tower retreat and ghost trunk revive and volcano push', () => {
   let s = bare('fort', { red: ['r6a'] });
   s.stacks.L4 = ['r1a']; s.stacks.M3 = ['r1b']; s.stacks.L2 = ['r2b'];
   s = E.apply(s, { type: 'place', id: 'r6a', node: 'L1' });
-  s = E.apply(s, { type: 'choose', first: 'troop' });
   s = E.apply(s, { type: 'choose', skip: true }); // teddy draw
   assert.equal(s.pending.kind, 'retreat');
   s = E.apply(s, { type: 'choose', node: 'L2' });
@@ -306,7 +309,7 @@ test('the ring of the Shire: see the hand, discard the card you choose, or leave
   let none = bare('hills', { red: ['r7a', 'r1a'], blue: [] }); none.stacks.l = ['r3a'];
   none = E.apply(none, { type: 'place', id: 'r7a', node: 'i' }); assert.equal(none.pending, null);
   let two = bare('hills', { red: ['r5a'], blue: ['b1a', 'b6a'] }); two.stacks.l = ['r3a'];
-  two = E.apply(two, { type: 'place', id: 'r5a', node: 'i' }); assert.equal(two.pending.kind, 'order'); assert.equal(two.pending.special, 'pick');
+  two = E.apply(two, { type: 'place', id: 'r5a', node: 'i' }); assert.equal(two.pending.kind, 'steal'); two = E.apply(two, { type: 'choose', use: true }); assert.equal(two.pending.kind, 'pick');
 });
 
 test('games begun on a 3D board carry on on its 2D one', () => {
@@ -415,7 +418,6 @@ test('the last turn can be undone and played again, on every map and through a l
       const c = s.current, pd = s.pending, acts = [];
       if (!pd) { before = s; if (E.canDraw(s, c)) acts.push({ type: 'draw' }); for (const id of E.placeableRack(s, c)) for (const node of E.legalNodesForType(s, c, E.typeOf(id))) acts.push({ type: 'place', id, node }, { type: 'place', id, node }); }
       else {
-        if (pd.kind === 'order') acts.push({ first: 'troop' }, { first: 'base' });
         if (['draw', 'steal', 'jam'].includes(pd.kind)) acts.push({ use: true });
         if (pd.kind === 'extra') for (const id of E.placeableRack(s, c)) for (const node of E.legalNodesForType(s, c, E.typeOf(id))) acts.push({ id, node });
         if (pd.kind === 'smash' || pd.kind === 'retreat') for (const node of pd.targets) acts.push({ node });

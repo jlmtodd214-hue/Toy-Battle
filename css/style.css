@@ -963,17 +963,10 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .sheet .sheet-x { left: auto; right: -18px; top: -18px; width: 30px; height: 30px; padding: 7px; pointer-events: auto; }
 .sheet .sheet-x::before { inset: -10px; }
 @media (prefers-reduced-motion: reduce) { .mount, .mount * { transition: none !important; } }
-/* choosing which of two abilities goes first: the message in two halves, each a button */
-.which { animation: msgIn .26s cubic-bezier(.22, .8, .36, 1); }
-.which > b { display: block; width: max-content; margin: 0 auto 7px; padding: 4px 14px 5px; border-radius: 12px; font: 400 15px/1.15 'Lilita One', sans-serif; color: #ffd66b; text-shadow: 0 1.5px 0 #0008; background: #2a0f02; box-shadow: 0 0 0 1.5px #c47f1c, 0 4px 10px #0009; }
-.which > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.msg.half { width: 100%; min-height: 76px; padding: 8px 8px 8px 74px; text-align: left; cursor: pointer; animation: none; }
-.msg.half h4 { margin-top: 2px; }
-.msg.half:active { transform: translateY(2px) scale(.98); filter: brightness(1.15); }
 /* the low plate: the same wood and gold, cut in nine so it fits any size; it leaves the bottom row of bases in sight */
 .game .chest .prompt { bottom: 43px; }
 .prompt .msg { isolation: isolate; padding: 7px 18px 7px 86px; background: none; border: 0; box-shadow: none; min-height: 70px; }
-.prompt .msg:not(.half)::before, .which > div::before { content: ''; position: absolute; z-index: -1; inset: -4px -3px -7px; border: 30px solid #0000; border-image: url(../assets/ui/slim.webp) 90 fill / 30px stretch; }
+.prompt .msg::before { content: ''; position: absolute; z-index: -1; inset: -4px -3px -7px; border: 30px solid #0000; border-image: url(../assets/ui/slim.webp) 90 fill / 30px stretch; }
 .prompt .msg-pic:not(.base) { left: 4px; width: 68px; }
 .prompt .msg-pic:not(.base)::before { display: none; }
 .prompt .msg-pic:not(.base) img { height: 74px; bottom: 2px; filter: drop-shadow(0 3px 3px #0009); }
@@ -986,16 +979,11 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .prompt .msg-btn.again { color: #f3d9ae; text-shadow: 0 1px 2px #1a0600; background: #ffffff14; box-shadow: inset 0 0 0 1.5px #f3d9ae66; }
 .prompt .msg-btn:not(:only-child) { height: 27px; font-size: 14px; }
 @media (max-width: 400px) {
-  .prompt .msg:not(.half) { gap: 7px; padding: 7px 14px 7px 78px; }
+  .prompt .msg { gap: 7px; padding: 7px 14px 7px 78px; }
   .prompt .msg h4 { font-size: 16px; }
   .prompt .msg p { font-size: 12px; }
   .prompt .msg-btn { min-width: 58px; padding: 0 10px; }
 }
-.which { position: relative; }
-.which > b { position: absolute; z-index: 2; left: 0; right: 0; top: -17px; width: auto; margin: 0; padding: 0; font-size: 15px; line-height: 20px; text-align: center; color: #5a2a04; text-shadow: 0 1px 0 #ffe9a0aa; background: none; box-shadow: none; pointer-events: none; }
-.which > div { position: relative; isolation: isolate; }
-.which > div::after { content: ''; position: absolute; z-index: -1; left: calc(50% - 100px); top: -24px; width: 200px; height: 101px; background: url(../assets/ui/slim-mid.webp) 0 0 / 100% 100%; -webkit-mask: linear-gradient(90deg, #0000, #000 14px calc(100% - 14px), #0000); mask: linear-gradient(90deg, #0000, #000 14px calc(100% - 14px), #0000); }
-.prompt .msg.half { height: 70px; min-height: 0; padding: 7px 10px 7px 80px; }
 /* things on their way (js/moves.js): toys leaving the board, coins to the sockets, cards from the pile */
 .bl-fx, .fx-layer, .deal { pointer-events: none; }
 .bl-fx svg.board { position: absolute; inset: 0; }

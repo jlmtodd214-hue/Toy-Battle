@@ -18,7 +18,6 @@ const HAND_SHOWN = 4, CARD_STEP = 203; // cards shown in full; card spacing in c
 const ICON_MENU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H20M4 12H20M4 18H20" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
 const ICON_HINT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5a7.500 7.500 0 0 0-4.500 13.500c.8.7 1.200 1.500 1.300 2.500h6.400c.1-1 .5-1.800 1.300-2.500A7.500 7.500 0 0 0 12 1.500zM8.800 19h6.400v1.500a2 2 0 0 1-2 2h-2.400a2 2 0 0 1-2-2z" fill="currentColor"/></svg>';
 const ICON_REPLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 9.2A7.6 7.6 0 1 1 4.6 14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M3.2 3.6L4.4 10.6L11 8.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-// each ability in two or three words, for choosing which goes first
 // How big the name of a random ability can be on the jewel (its owner may have renamed it), in units of the chest.
 const spellSizes = new Map();
 function spellSize(name) {
@@ -26,7 +25,6 @@ function spellSize(name) {
   if (!spellSizes.has(name + ready)) spellSizes.set(name + ready, Math.min(58, 150 / lines.length, 21000 / Math.max(...lines.map((l) => g.measureText(l).width))).toFixed(1));
   return spellSizes.get(name + ready);
 }
-const DOES = { 1: 'Draw 2', 2: 'Place 1 more', 3: 'Smash 1', 5: 'Blast 1', 6: 'Draw 1', retreat: 'Bring 1 back', draw: 'Draw 1', push: 'Push 1 away', revive: 'Revive 1', snipe: 'Pin a card', pick: 'Discard', mystery: 'Random ability' };
 const LID_OVERLAP = 12; // px of the chest lid that may cover the bottom edge of the board
 import { sfx, buzz } from './sfx.js';
 import { ICON_SAY, openTray, react, known } from './react.js';
@@ -92,7 +90,7 @@ export class GameView {
     if (see) this.playTurn(see, null, { wait: 900 });
     this.render();
     // have every portrait ready before a message needs it, and both rings before a toy lands
-    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat(['ask-g', 'ask-r', 'ask-p', 'draw-plate', 'carved', 'chain', 'dust', 'gem-r', 'gem-p', 'ring', 'slim', 'slim-mid'].map((n) => `assets/ui/${n}.webp`), dressed('assets/ring-r.webp'), dressed('assets/ring-b.webp'), dressed('assets/badge-r.webp'), dressed('assets/badge-b.webp')).filter(Boolean)
+    this.standing.then(() => { if (!this.root.isConnected) return; if (lost && hasWin(this.m)) winReady(this.m); this.faces = ['red', 'blue'].flatMap((c) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((t) => [cardArtSrc(t, c), paintedSrc(t, c)])).concat(['ask-g', 'ask-r', 'ask-p', 'draw-plate', 'carved', 'chain', 'dust', 'gem-r', 'gem-p', 'ring', 'slim'].map((n) => `assets/ui/${n}.webp`), dressed('assets/ring-r.webp'), dressed('assets/ring-b.webp'), dressed('assets/badge-r.webp'), dressed('assets/badge-b.webp')).filter(Boolean)
       .map((src) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return im; }); });
     this.stopSprites = playSprites(this.$('.bl-dyn'));
     this.warmTimer = setTimeout(() => this.warm(), 2500);
@@ -588,10 +586,6 @@ export class GameView {
       const jewel = (color, act, label, title, text, short = text, long = text) => { if (pd.ability) lid = { pic, spell: abilityName(pd.ability), title, text: long, color: pd.ability === 'revive' ? 'c' : 'r', act, skip: !pd.mandatory }; else lid = { pic: typeof pd.src === 'number' ? bare(pd.src) : pic, tag: toy ? '' : src, title, text: toy ? text : short, color, act, label, skip: !pd.mandatory }; };
       const ask = (title, text, btns = '', skip = true) => panel('effect', pic, toy ? '' : src, title, text, btns + (skip && !pd.mandatory ? btn('skip', 'Skip', 'quiet') : ''));
       switch (pd.kind) {
-        case 'order': { // two halves: tap the ability that goes first
-          const half = (first, pic, name, does) => `<button class="msg half" data-act="first" data-first="${first}">${pic}<div class="msg-txt"><small>${name}</small><h4>${does}</h4></div></button>`;
-          html = `<div class="which"><b>Which goes first?</b><div>${half('troop', face(pd.src, this.viewer), TROOPS[pd.src].name, DOES[pd.src])}${half('base', icon(pd.special), specialName(this.m, pd.special), DOES[pd.special])}</div></div>`; break;
-        }
         case 'draw': jewel('p', 'use', 'Draw', `Draw ${pd.n} Troop${pd.n > 1 ? 's' : ''}?`, 'From your reserve.'); break;
         case 'steal': jewel('r', 'use', 'Blast!', 'Blast a Troop?', "Discards 1 random Troop from your opponent's rack.", 'Discards 1 at random.'); break;
         case 'extra': html = ask('Place 1 extra Troop', 'Pick a card, then a base.'); break;
@@ -1005,11 +999,6 @@ export class GameView {
         return;
       }
       case 'use': return this.shoot(() => this.act({ type: 'choose', use: true }));
-      case 'first': { // tapping a half that needs nothing more to be chosen uses it at once
-        const { first } = el.dataset; sfx('tap'); this.act({ type: 'choose', first });
-        const now = this.s.pending, src = first === 'troop' ? 'number' : 'string';
-        return now?.kind && ['draw', 'steal'].includes(now.kind) && typeof now.src === src && now.src !== 'mystery' ? this.act({ type: 'choose', use: true }) : undefined;
-      }
       case 'push-back': this.pushFrom = null; return this.render();
       case 'replay': { const t = lastTurn(this.s); return t && this.playTurn(t, () => { this.wasMine = true; }); } // no second "Your turn!"
       case 'dismiss-recap': this.recap = null; this.recent = new Set(); return this.render();

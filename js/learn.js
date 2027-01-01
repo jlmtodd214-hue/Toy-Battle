@@ -16,7 +16,7 @@ export function story(g) {
   try {
     let s = start; for (const a of acts) s = E.apply(s, a);
     if (state.reason !== 'resign' && (s.phase !== 'over' || s.winner !== state.winner)) return null;
-    const out = JSON.stringify({ s: start, a: acts, w: state.winner, r: state.reason }); return out.length <= MOST ? out : null;
+    const out = JSON.stringify({ v: 2, s: start, a: acts, w: state.winner, r: state.reason }); return out.length <= MOST ? out : null;
   } catch { return null; }
 }
 let busy = false, again = false;

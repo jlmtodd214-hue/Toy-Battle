@@ -1,4 +1,4 @@
-// What decides each map, counted over 14,680 games Master's eye played against itself (tools/bot/maps.mjs). {4} is that character's name.
+// What decides each map, counted over 14,680 games Master's eye played against itself (tools/bot/maps.mjs), and again over 5,831 when the character's ability went first for good. {4} is that character's name.
 export const TIPS = {
   bay2d: 'Three in four games here end at an H.Q., so guard your path from the start.',
   hills2d: 'Two in three games here end at an H.Q., and they end fast. Guard your path.',
@@ -10,5 +10,5 @@ export const TIPS = {
   clouds2d: 'Hardly anyone takes an H.Q. here. Go for the coins, and spend your cards with care.',
   winter2d: 'Coins decide most games here. Finish an area before you race for my H.Q.',
   attic2d: 'Coins decide most games here. Finish an area before you race for my H.Q.',
-  rocket2d: "It's coins here, and patience: one in three games ends when somebody runs out of moves.",
+  rocket2d: "It's coins here, and patience: two in five games end when somebody runs out of moves.",
 };

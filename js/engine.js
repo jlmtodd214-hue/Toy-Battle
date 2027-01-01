@@ -159,6 +159,7 @@ function finish(s, winner, reason) {
   s.reason = reason;
   s.phase = 'over';
   s.pending = null;
+  delete s.free;
   log(s, { kind: 'win', color: winner, reason });
 }
 
@@ -284,8 +285,8 @@ function startBaseEffect(s, e) {
   else s.pending = { kind: 'jam', src: 'mystery', ability, node: e.node, mandatory: true }; // (nothing to choose, only to be cast)
 }
 
-// A character with an ability on a special base: its player says which of the two goes first. When only the base can do
-// something now it goes first by itself, as it may give the character something to do. (Drawing twice needs no order.)
+// The character's ability always goes first, then the special base's. Only in turns played until version 476 (`free`: their place action
+// is marked `old`) did the player choose, and the base went first by itself when only it could do something: kept to go through those again.
 function chooseOrder(s) {
   const e = s.queue.troop[0], b = baseOf(s, e);
   if (!b || e.asked || s.players[s.current].jam) return false;
@@ -301,7 +302,7 @@ function baseFirst(s, b) { s.queue.base.splice(s.queue.base.indexOf(b), 1); star
 
 function advance(s) {
   while (!s.pending && s.phase !== 'over') {
-    if (s.queue.troop.length) { if (!chooseOrder(s)) startTroopEffect(s, s.queue.troop.shift()); continue; }
+    if (s.queue.troop.length) { if (!s.free || !chooseOrder(s)) startTroopEffect(s, s.queue.troop.shift()); continue; }
     if (s.queue.base.length) { startBaseEffect(s, s.queue.base.shift()); continue; }
     endTurn(s);
     return;
@@ -311,6 +312,7 @@ function advance(s) {
 function endTurn(s) {
   s.players[s.current].locked = []; // a pinned Troop is available again at the end of its owner's turn
   log(s, { kind: 'end', color: s.current });
+  delete s.free;
   s.current = other(s.current);
   s.turn += 1;
   s.phase = 'action';
@@ -324,7 +326,7 @@ function endTurn(s) {
 
 // ---------------------------------------------------------------- public API
 // action: { type: 'draw' }
-//       | { type: 'place', id, node }
+//       | { type: 'place', id, node, old? }
 //       | { type: 'choose', skip?, use?, first?: 'troop' | 'base', node?, dest?, id?, index? }
 export function apply(state, action) {
   const s = clone(state);
@@ -346,6 +348,7 @@ export function apply(state, action) {
     if (!placeableRack(s, c).includes(action.id)) throw new Error('Troop not available');
     if (!canPlaceType(s, c, typeOf(action.id), action.node)) throw new Error('Illegal placement');
     s.phase = 'resolving';
+    if (action.old) s.free = true;
     doPlace(s, c, action.id, action.node, false);
     advance(s);
     return s;

@@ -1,3 +1,4 @@
+import './oldrules.js';
 import * as E from './engine.js';
 import { MAP_LIST, MAPS, SPECIALS } from './maps.js';
 import { MODELS, ART } from './models.js';
@@ -1553,7 +1554,7 @@ function rulesHTML(map = null) {
     <p>Each player has 24 Troops (3 copies of strengths 1–7 and the ★ joker). 4 random Troops are removed unseen. The first player starts with 3 Troops on their rack, the other with 4.</p>
     <h3>Your turn: do ONE</h3>
     <ul><li><b>Draw 2</b> Troops from your reserve (rack max 8; draw 1 if only 1 fits or is left).</li>
-    <li><b>Place 1 Troop</b>, then apply its effect, then the special base's effect.</li></ul>
+    <li><b>Place 1 Troop.</b> Its effect always goes first, then the special base's.</li></ul>
     <h3>Where can I place?</h3>
     <ul><li>An empty base, a base with your own Troop on top, or a base whose top enemy Troop is <b>strictly weaker</b>. Place on top: only the top Troop occupies the base.</li>
     <li>The enemy H.Q. (never your own). The H.Q. is <b>not</b> a base.</li>

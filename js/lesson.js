@@ -34,7 +34,7 @@ export const LESSON = () => [
   { talk: ['Win coins', 'Hold every base around an area and its coins are yours for good.'], at: ['L4', 'M3', 'C2', 'N3', 'R4'], marks: ['N3', 'R4'] },
   { put: ['r2a', 'R4'], card: ['Two bases to go', `${name(2)} lets you place an extra Troop. Tap him.`], base: ['Start here', 'Then you get one more.'], more: ['r3a', 'N3'], moreCard: ['One more!', `Now tap ${name(3)}.`], moreBase: ['Close the area', 'This is the last base around those 3 coins.'] },
   { foe: [{ type: 'place', id: 'b3a', node: 'L1' }, { type: 'choose', node: 'L2' }] },
-  { talk: ['Special bases', `Bases with a sign have a power. Mine just took ${name(1)} back to my hand.`], at: ['L1'] },
+  { talk: ['Special bases', `Bases with a sign have a power. Mine just took ${name(1)} back to my hand. A Troop's own ability always goes first.`], at: ['L1'] },
   { put: ['r4a', 'R0'], card: ['Go for my castle', `${name(4)} is the only one who can land without a path.`], base: ['Jump!', 'Put him right beside my castle.'] },
   { foe: [{ type: 'draw' }] },
   { put: ['r5a', 'N1'], card: ['Connect the path', `Taking a castle always needs a path. Fill the gap with ${name(5)}.`], base: ['Fill the gap', 'This links all your Troops together.'],

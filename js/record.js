@@ -10,10 +10,11 @@ const turnLog = (s, turn) => s.log.filter((e) => e.turn === turn && e.kind !== '
 const core = (s) => JSON.stringify([s.turn, s.current, s.rng, s.players.red, s.players.blue].map((p) => (p?.rack ? [p.rack, p.reserve, p.medals, p.locked, !!p.jam] : p))
   .concat([s.discard, Object.entries(s.stacks).filter(([, l]) => l.length).sort(([a], [b]) => (a < b ? -1 : 1)), Object.entries(s.taken).sort()]));
 
-function* choices(s) {
+// old: as a phone with a version before 477 plays, where the special base may go first (see js/engine.js)
+function* choices(s, old) {
   const c = s.current, me = s.players[c], pd = s.pending, foe = s.players[E.other(c)];
   const place = function* (type) { for (const id of new Set(E.placeableRack(s, c))) for (const node of E.legalNodesForType(s, c, E.typeOf(id))) yield { type, id, node }; };
-  if (!pd) { yield* place('place'); yield { type: 'draw' }; return; }
+  if (!pd) { for (const a of place('place')) yield old ? { ...a, old } : a; yield { type: 'draw' }; return; }
   const to = (a) => ({ type: 'choose', ...a });
   switch (pd.kind) {
     case 'order': yield to({ first: 'troop' }); yield to({ first: 'base' }); return;
@@ -28,13 +29,14 @@ function* choices(s) {
 }
 
 // The moves of one turn that lead from game `a` to game `b`, or null when there are none
-export function between(a, b) {
+export const between = (a, b) => path(a, b) || path(a, b, true);
+function path(a, b, old) {
   const goal = core(b), log = turnLog(b, a.turn), fled = b.reason === 'resign'; let left = 4000;
   const put = new Set(b.log.filter((e) => e.turn === a.turn && e.id && e.node).map((e) => e.id + e.node));
   const look = (s, done) => {
     if (core(s) === goal && (fled || s.phase === b.phase)) return done;
     if (s.turn !== a.turn || s.phase === 'over') return null;
-    for (const act of choices(s)) {
+    for (const act of choices(s, old)) {
       if (act.id && act.node && !put.has(act.id + act.node)) continue;
       if (left-- <= 0) return null;
       let n; try { n = E.apply(s, act); } catch { continue; }
