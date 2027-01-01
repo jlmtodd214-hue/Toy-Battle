@@ -3,7 +3,8 @@
 // Anyone can send one; only the owner's player can read them, in the game (Settings, Bug reports).
 import { token, myId } from './leaders.js';
 
-const ROOT = 'projects/toybox-tactics/databases/(default)/documents', DB = `https://firestore.googleapis.com/v1/${ROOT}`;
+export const ROOT = 'projects/toybox-tactics/databases/(default)/documents';
+export const DB = `https://firestore.googleapis.com/v1/${ROOT}`;
 const OWNER = 'kQgPG1XVu5fdbnDIhguyaoah05y2'; // the same as in the rules, which are what really decides
 const WAIT = 'tt.bugs', MOST = 1000, SHOT = 480000;
 export const isOwner = () => myId() === OWNER;
@@ -13,7 +14,7 @@ addEventListener('error', (e) => note(e.error?.stack || e.message || 'error'));
 addEventListener('unhandledrejection', (e) => note(e.reason?.stack || e.reason || 'rejected'));
 
 const str = (v) => ({ stringValue: v });
-async function call(url, { method = 'POST', body } = {}) {
+export async function call(url, { method = 'POST', body } = {}) {
   const a = await token(), res = await fetch(url, { method, headers: { Authorization: `Bearer ${a.token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout?.(25000) });
   const out = await res.json().catch(() => ({})); if (!res.ok) throw new Error(out.error?.message || `Error ${res.status}`);
   return out;

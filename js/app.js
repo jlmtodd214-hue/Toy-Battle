@@ -11,6 +11,7 @@ import { openReview } from './review.js';
 import { openTutorial } from './tutorial.js';
 import * as Bug from './bug.js';
 import * as Stats from './stats.js';
+import * as Learn from './learn.js';
 import { record } from './record.js';
 import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
 import { makeCoach, FACE, STRENGTHS } from './coach.js';
@@ -676,6 +677,26 @@ async function bugList(back) {
   try { all = await Bug.list(); if (el.isConnected) show(); } catch { if (el.isConnected) box.innerHTML = '<p class="note">The reports could not be loaded.</p><button class="btn go big" data-act="again">Try again</button>'; }
 }
 
+// For the owner: the friend games saved so far (js/learn.js), to hand on in one file
+async function playList(back) {
+  const el = screen(`<header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${icon('back')}</button><h2>Saved games</h2></header><div class="bugs"><div class="lb-wait"><div class="spinner"></div></div></div>`), box = el.querySelector('.bugs'); let file;
+  el.addEventListener('click', async (ev) => {
+    const a = ev.target.closest('[data-act]')?.dataset.act; if (!a) return; sfx('tap');
+    if (a === 'back') back(); else if (a === 'again') playList(back);
+    else if (a === 'file') {
+      if (navigator.canShare?.({ files: [file] })) try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return; }
+      const l = document.createElement('a'), url = URL.createObjectURL(file); l.href = url; l.download = file.name; l.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+  });
+  try {
+    const all = await Learn.saved(), maps = {}; for (const { map } of all) maps[map] = (maps[map] || 0) + 1; if (!el.isConnected) return;
+    if (!all.length) { box.innerHTML = '<p class="note">No games saved yet. They show up here as friend games finish.</p>'; return; }
+    file = new File([all.map((p) => JSON.stringify({ at: p.at, ...JSON.parse(p.game) })).join('\n')], 'toybox-games.txt', { type: 'text/plain' });
+    box.innerHTML = `<div class="bug-row plays"><h3>${all.length} game${all.length === 1 ? '' : 's'}</h3>${Object.entries(maps).sort((a, b) => b[1] - a[1]).map(([m, n]) => `<div><span>${esc(MAPS[m]?.name || m)}</span><b>${n}</b></div>`).join('')}</div>
+      <button class="btn go big" data-act="file">Share the file</button><p class="note">Save it, then add it to your chat with Claude.</p>`;
+  } catch { if (el.isConnected) box.innerHTML = '<p class="note">The games could not be loaded.</p><button class="btn go big" data-act="again">Try again</button>'; }
+}
+
 function gameMenu(v, { resign, send = null }) {
   v.sheet(`<h3>Menu</h3>
     <div class="menu">
@@ -863,7 +884,7 @@ function liveNext(l, code) {
 async function joinNext(old, code) {
   const env = await Msg.decodeLink(code), myColor = E.other(env.f), theirs = env.c?.[env.f] || env.f, mine = old.colours?.[old.myColor];
   const g = { id: env.id, myColor, names: { ...env.n, [myColor]: old.names[old.myColor] }, state: env.s, colours: { [env.f]: theirs, [myColor]: env.c?.[myColor] || (mine && mine !== theirs ? mine : colourFor([theirs])) } };
-  record(g, null, g.state); Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); playMsg(g); if (live) live.met = true;
+  record(g, null, g.state); if (env.q) g.quiet = true; Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); playMsg(g); if (live) live.met = true;
 }
 
 function newMsgGame(mapId, back = 'msg') {
@@ -969,6 +990,7 @@ function cutLink() {
 // What a link, or a live move, says about a game this phone has already: `s` its state from now on, and the friend's name, colour and avatar
 function takeIn(g, env, s, arrive) {
   const before = g.names; record(g, g.state, s); g.state = s;
+  if (env.q) g.quiet = true;
   g.names = { ...env.n, [g.myColor]: before[g.myColor] };
   if (g.names[E.other(g.myColor)] === 'Friend') g.names[E.other(g.myColor)] = before[E.other(g.myColor)];
   if (arrive && g.react) { if (known(g.react.next)) g.react = { r: [g.react.next, null] }; else delete g.react; } // (they have had the others)
@@ -1017,7 +1039,7 @@ async function openFromLink(code) {
     }
     const colours = env.c && { ...env.c }; // (a link from an older version of the game has none)
     const g = { id: env.id, myColor, names, state: s, colours: choose && !watch ? { [env.f]: env.f, ...colours, [mover]: colourFor([theirs]) } : colours };
-    record(g, null, s); Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
+    record(g, null, s); if (env.q) g.quiet = true; Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
     const play = () => playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch, said: watch ? null : env.r });
     if (!fresh || watch) return play();
     ask({ pic: FACE, title: 'First time playing?', text: 'I can teach you in about 2 minutes. Then you play your move.', yes: 'Teach me', no: 'I know how' }).then((yes) => (yes ? tutorial(play) : play()));
@@ -1356,8 +1378,9 @@ function settings(fromOnline = false) {
       <button class="btn" data-act="cast">${icon('bear')}Edit characters</button>
       <button class="btn" data-act="abilities">${icon('spark')}Name tower abilities</button>
       <label class="toggle">${icon('sound')}<span>Sound effects</span><input type="checkbox" role="switch" name="mute" ${isMuted() ? '' : 'checked'}></label>
+      <label class="toggle">${icon('book')}<span>Help the Coach learn<small>Saves your finished friend games, without names, so the bots and the Coach can get better.</small></span><input type="checkbox" role="switch" name="learn" ${Msg.quiet() ? '' : 'checked'}></label>
       <button class="btn" data-act="bug">${icon('bug')}Report a bug</button>
-      ${Bug.isOwner() ? `<button class="btn" data-act="bugs">${icon('book')}Bug reports</button>` : ''}
+      ${Bug.isOwner() ? `<button class="btn" data-act="bugs">${icon('bug')}Bug reports</button><button class="btn" data-act="plays">${icon('book')}Saved games</button>` : ''}
       <div class="ver" hidden><span></span><b role="status"></b></div>
     </div>
     <div class="form">
@@ -1392,12 +1415,14 @@ function settings(fromOnline = false) {
     const ok = await reg.update().then(() => true, () => false);
     if (!updateBusy && !updateReady) say.innerHTML = ok ? `${TICK}Up to date` : 'No connection to check';
   });
+  el.querySelector('[name=learn]').onchange = (e) => { Msg.setQuiet(!e.target.checked); Learn.gather(); };
   el.querySelector('[name=mute]').onchange = (e) => setMuted(!e.target.checked);
   el.addEventListener('click', (ev) => {
     const a = ev.target.closest('[data-act]')?.dataset.act;
     if (a === 'player') { sfx('tap'); playerScreen(() => settings(fromOnline)); return; }
     if (a === 'bug') { sfx('tap'); reportBug(); return; }
     if (a === 'bugs') { sfx('tap'); bugList(() => settings(fromOnline)); return; }
+    if (a === 'plays') { sfx('tap'); playList(() => settings(fromOnline)); return; }
     if (a === 'carry') { sfx('tap'); moveScreen(() => settings(fromOnline)); return; }
     if (a === 'cast') { sfx('tap'); castEditor(() => settings(fromOnline)); return; }
     if (a === 'abilities') { sfx('tap'); abilityEditor(() => settings(fromOnline)); return; }
@@ -1597,6 +1622,7 @@ function freshen() {
 document.addEventListener('visibilitychange', freshen); addEventListener('pageshow', (ev) => { if (ev.persisted) freshen(); });
 addEventListener('storage', (ev) => { if (ev.key === 'tt.msg.games') freshen(); });
 
+setTimeout(Learn.gather, 4000); // (finished games not sent yet)
 Leaders.sync().catch(() => {}); // anything that could not be sent before
 // Game links: #g=... (play by message) and ?join=CODE (online invites)
 await Promise.race([Promise.all([Names.loadNames(), Looks.loadCast(), Abil.loadAbilities()]), new Promise((r) => setTimeout(r, 2500))]);

@@ -258,7 +258,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 /* a switch: a carved groove with a gold knob */
 .form .toggle { flex-direction: row; align-items: center; gap: 10px; min-height: 40px; font-size: 17px; cursor: pointer; }
 .toggle .ico { color: var(--gold); }
-.toggle span { flex: 1; }
+.toggle span { flex: 1; } .form .toggle small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.3; font-weight: 600; color: #f0dcbc; } .plays h3 { margin: 0 0 2px; } .plays div { display: flex; justify-content: space-between; font-weight: 700; }
 .toggle input { appearance: none; -webkit-appearance: none; position: relative; width: 58px; height: 32px; margin: 0; flex: none; border-radius: 99px; background: #2a0f02; box-shadow: inset 0 3px 5px #000c, 0 1px 0 #ffbf7a66; cursor: pointer; transition: background .2s; }
 .toggle input::before { content: ''; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff3bd, #f0ae2e 55%, #b06f12); box-shadow: 0 2px 4px #000a; transition: transform .2s; }
 .toggle input:checked { background: #2f9e44; }

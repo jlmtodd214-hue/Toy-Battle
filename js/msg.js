@@ -32,6 +32,13 @@ export async function decode(str) {
   return JSON.parse(new TextDecoder().decode(raw));
 }
 
+// This player wants none of their games kept for the bots and the Coach to learn from (js/learn.js)
+const QUIET = 'tt.quiet';
+export const quiet = () => { try { return localStorage.getItem(QUIET) === '1'; } catch { return false; } };
+export const setQuiet = (on) => { if (on) localStorage.setItem(QUIET, '1'); else localStorage.removeItem(QUIET); };
+let over = () => {};
+export const whenOver = (fn) => { over = fn; };
+
 // Keep links short: only recent log entries are needed (for the move recap).
 function slim(state) {
   const s = JSON.parse(JSON.stringify(state));
@@ -44,6 +51,7 @@ function slim(state) {
 // "9", its length (three base-36 digits), then the data with - _ Q written as Q0 Q1 Q2.
 export async function linkFor(game, fromColor, page = 'turn.html') {
   const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: game.state, w: linkTally(game), ...(game.react?.r ? { r: game.react.r } : {}), ...(game.colours ? { c: { red: null, blue: null, ...game.colours }, ...(game.tr || game.av ? { t: { red: null, blue: null, ...game.tr } } : {}), ...(game.av ? { a: { red: null, blue: null, ...game.av } } : {}) } : {}) };
+  if (quiet() && env.c) { env.q = 1; env.r ||= [null, null]; env.t ||= { red: null, blue: null }; env.a ||= { red: null, blue: null }; } // (each part only fits behind all those before it)
   const to = new URL(`./${page}`, location.href.split(/[?#]/)[0]), small = pack(env);
   if (small) return `${to}#${small}`;
   const data = (await encode({ ...env, s: slim(game.state) })).replace(/[-_Q]/g, (c) => `Q${'-_Q'.indexOf(c)}`);
@@ -136,7 +144,7 @@ export function save(game) {
   if (was && progress(was.state) !== progress(game.state)) { delete game.shelved; delete game.finished; }
   games[game.id] = { ...game, updated: now, moved: was && progress(was.state) === progress(game.state) ? movedOf(was) : now, ended: game.state.phase !== 'over' ? undefined : was?.state.phase === 'over' ? endOf(was) : now }; // (opening it again later does not change when it ended)
   try { localStorage.setItem(KEY, JSON.stringify(games)); } catch { /* storage full or blocked */ }
-  if (game.state.phase === 'over') count(game);
+  if (game.state.phase === 'over') { count(game); over(); }
 }
 export function remove(id) {
   const games = all();
