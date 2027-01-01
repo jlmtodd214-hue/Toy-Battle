@@ -218,7 +218,7 @@ export class GameView {
       if (!on()) return;
       const e = events[0], was = this.shown;
       clear();
-      for (const x of events) if (x.kind === 'draw') this.drewNote(x); else if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names), x.kind === 'region' ? 'gold' : '');
+      for (const x of events) if (x.kind === 'draw') this.drewNote(x); else if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names, this.m), x.kind === 'region' ? 'gold' : '');
       const go = () => change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
       if (this.foePlays(events, was, () => { if (on()) go(); })) { await pause(this.foeCard.ms + 10); if (!on()) return; } else go();
       if (i === steps.length - 1) run.made = true; // all of it is on the board now
