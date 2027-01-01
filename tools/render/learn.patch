@@ -1,0 +1,381 @@
+diff --git a/challenge.html b/challenge.html
+index f46c27d..18eec1c 100644
+--- a/challenge.html
++++ b/challenge.html
+@@ -37,6 +37,7 @@
+   <link rel="modulepreload" href="js/tutorial.js">
+   <link rel="modulepreload" href="js/bug.js">
+   <link rel="modulepreload" href="js/stats.js">
++  <link rel="modulepreload" href="js/learn.js">
+   <link rel="modulepreload" href="js/record.js">
+   <link rel="modulepreload" href="js/army.js">
+   <link rel="modulepreload" href="js/coach.js">
+diff --git a/challenged.html b/challenged.html
+index 1736af3..fc0c2b9 100644
+--- a/challenged.html
++++ b/challenged.html
+@@ -37,6 +37,7 @@
+   <link rel="modulepreload" href="js/tutorial.js">
+   <link rel="modulepreload" href="js/bug.js">
+   <link rel="modulepreload" href="js/stats.js">
++  <link rel="modulepreload" href="js/learn.js">
+   <link rel="modulepreload" href="js/record.js">
+   <link rel="modulepreload" href="js/army.js">
+   <link rel="modulepreload" href="js/coach.js">
+diff --git a/css/style.css b/css/style.css
+index 7f0e988..ba5396a 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -258,7 +258,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
+ /* a switch: a carved groove with a gold knob */
+ .form .toggle { flex-direction: row; align-items: center; gap: 10px; min-height: 40px; font-size: 17px; cursor: pointer; }
+ .toggle .ico { color: var(--gold); }
+-.toggle span { flex: 1; }
++.toggle span { flex: 1; } .form .toggle small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.3; font-weight: 600; color: #f0dcbc; } .plays h3 { margin: 0 0 2px; } .plays div { display: flex; justify-content: space-between; font-weight: 700; }
+ .toggle input { appearance: none; -webkit-appearance: none; position: relative; width: 58px; height: 32px; margin: 0; flex: none; border-radius: 99px; background: #2a0f02; box-shadow: inset 0 3px 5px #000c, 0 1px 0 #ffbf7a66; cursor: pointer; transition: background .2s; }
+ .toggle input::before { content: ''; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff3bd, #f0ae2e 55%, #b06f12); box-shadow: 0 2px 4px #000a; transition: transform .2s; }
+ .toggle input:checked { background: #2f9e44; }
+diff --git a/end.html b/end.html
+index 48b23fd..26141d0 100644
+--- a/end.html
++++ b/end.html
+@@ -37,6 +37,7 @@
+   <link rel="modulepreload" href="js/tutorial.js">
+   <link rel="modulepreload" href="js/bug.js">
+   <link rel="modulepreload" href="js/stats.js">
++  <link rel="modulepreload" href="js/learn.js">
+   <link rel="modulepreload" href="js/record.js">
+   <link rel="modulepreload" href="js/army.js">
+   <link rel="modulepreload" href="js/coach.js">
+diff --git a/firestore.rules b/firestore.rules
+index 39c249d..d581929 100644
+--- a/firestore.rules
++++ b/firestore.rules
+@@ -35,6 +35,15 @@ service cloud.firestore {
+         && request.resource.data.at == request.time;
+       allow read, delete: if request.auth != null && request.auth.uid == 'kQgPG1XVu5fdbnDIhguyaoah05y2';
+     }
++    // finished games with friends, without names, for the bots and the Coach to learn from: only the owner's player can read them
++    match /plays/{id} {
++      allow create, update: if request.auth != null && id.matches('[0-9a-f]{32}')
++        && request.resource.data.keys().hasOnly(['map', 'game', 'at']) && request.resource.data.keys().hasAll(['map', 'game', 'at'])
++        && request.resource.data.map is string && request.resource.data.map.size() <= 16
++        && request.resource.data.game is string && request.resource.data.game.size() <= 20000
++        && request.resource.data.at == request.time;
++      allow read, delete: if request.auth != null && request.auth.uid == 'kQgPG1XVu5fdbnDIhguyaoah05y2';
++    }
+     match /users/{uid} {
+       allow read: if request.auth != null;
+       allow write: if request.auth != null && request.auth.uid == uid;
+diff --git a/index.html b/index.html
+index 2e06cfe..c580f6c 100644
+--- a/index.html
++++ b/index.html
+@@ -37,6 +37,7 @@
+   <link rel="modulepreload" href="js/tutorial.js">
+   <link rel="modulepreload" href="js/bug.js">
+   <link rel="modulepreload" href="js/stats.js">
++  <link rel="modulepreload" href="js/learn.js">
+   <link rel="modulepreload" href="js/record.js">
+   <link rel="modulepreload" href="js/army.js">
+   <link rel="modulepreload" href="js/coach.js">
+diff --git a/js/app.js b/js/app.js
+index 519a30f..fa65201 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -11,6 +11,7 @@ import { openReview } from './review.js';
+ import { openTutorial } from './tutorial.js';
+ import * as Bug from './bug.js';
+ import * as Stats from './stats.js';
++import * as Learn from './learn.js';
+ import { record } from './record.js';
+ import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
+ import { makeCoach, FACE, STRENGTHS } from './coach.js';
+@@ -676,6 +677,26 @@ async function bugList(back) {
+   try { all = await Bug.list(); if (el.isConnected) show(); } catch { if (el.isConnected) box.innerHTML = '<p class="note">The reports could not be loaded.</p><button class="btn go big" data-act="again">Try again</button>'; }
+ }
+ 
++// For the owner: the friend games saved so far (js/learn.js), to hand on in one file
++async function playList(back) {
++  const el = screen(`<header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${icon('back')}</button><h2>Saved games</h2></header><div class="bugs"><div class="lb-wait"><div class="spinner"></div></div></div>`), box = el.querySelector('.bugs'); let file;
++  el.addEventListener('click', async (ev) => {
++    const a = ev.target.closest('[data-act]')?.dataset.act; if (!a) return; sfx('tap');
++    if (a === 'back') back(); else if (a === 'again') playList(back);
++    else if (a === 'file') {
++      if (navigator.canShare?.({ files: [file] })) try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return; }
++      const l = document.createElement('a'), url = URL.createObjectURL(file); l.href = url; l.download = file.name; l.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
++    }
++  });
++  try {
++    const all = await Learn.saved(), maps = {}; for (const { map } of all) maps[map] = (maps[map] || 0) + 1; if (!el.isConnected) return;
++    if (!all.length) { box.innerHTML = '<p class="note">No games saved yet. They show up here as friend games finish.</p>'; return; }
++    file = new File([all.map((p) => JSON.stringify({ at: p.at, ...JSON.parse(p.game) })).join('\n')], 'toybox-games.txt', { type: 'text/plain' });
++    box.innerHTML = `<div class="bug-row plays"><h3>${all.length} game${all.length === 1 ? '' : 's'}</h3>${Object.entries(maps).sort((a, b) => b[1] - a[1]).map(([m, n]) => `<div><span>${esc(MAPS[m]?.name || m)}</span><b>${n}</b></div>`).join('')}</div>
++      <button class="btn go big" data-act="file">Share the file</button><p class="note">Save it, then add it to your chat with Claude.</p>`;
++  } catch { if (el.isConnected) box.innerHTML = '<p class="note">The games could not be loaded.</p><button class="btn go big" data-act="again">Try again</button>'; }
++}
++
+ function gameMenu(v, { resign, send = null }) {
+   v.sheet(`<h3>Menu</h3>
+     <div class="menu">
+@@ -863,7 +884,7 @@ function liveNext(l, code) {
+ async function joinNext(old, code) {
+   const env = await Msg.decodeLink(code), myColor = E.other(env.f), theirs = env.c?.[env.f] || env.f, mine = old.colours?.[old.myColor];
+   const g = { id: env.id, myColor, names: { ...env.n, [myColor]: old.names[old.myColor] }, state: env.s, colours: { [env.f]: theirs, [myColor]: env.c?.[myColor] || (mine && mine !== theirs ? mine : colourFor([theirs])) } };
+-  record(g, null, g.state); Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); playMsg(g); if (live) live.met = true;
++  record(g, null, g.state); if (env.q) g.quiet = true; Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); playMsg(g); if (live) live.met = true;
+ }
+ 
+ function newMsgGame(mapId, back = 'msg') {
+@@ -969,6 +990,7 @@ function cutLink() {
+ // What a link, or a live move, says about a game this phone has already: `s` its state from now on, and the friend's name, colour and avatar
+ function takeIn(g, env, s, arrive) {
+   const before = g.names; record(g, g.state, s); g.state = s;
++  if (env.q) g.quiet = true;
+   g.names = { ...env.n, [g.myColor]: before[g.myColor] };
+   if (g.names[E.other(g.myColor)] === 'Friend') g.names[E.other(g.myColor)] = before[E.other(g.myColor)];
+   if (arrive && g.react) { if (known(g.react.next)) g.react = { r: [g.react.next, null] }; else delete g.react; } // (they have had the others)
+@@ -1017,7 +1039,7 @@ async function openFromLink(code) {
+     }
+     const colours = env.c && { ...env.c }; // (a link from an older version of the game has none)
+     const g = { id: env.id, myColor, names, state: s, colours: choose && !watch ? { [env.f]: env.f, ...colours, [mover]: colourFor([theirs]) } : colours };
+-    record(g, null, s); Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
++    record(g, null, s); if (env.q) g.quiet = true; Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
+     const play = () => playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch, said: watch ? null : env.r });
+     if (!fresh || watch) return play();
+     ask({ pic: FACE, title: 'First time playing?', text: 'I can teach you in about 2 minutes. Then you play your move.', yes: 'Teach me', no: 'I know how' }).then((yes) => (yes ? tutorial(play) : play()));
+@@ -1356,8 +1378,9 @@ function settings(fromOnline = false) {
+       <button class="btn" data-act="cast">${icon('bear')}Edit characters</button>
+       <button class="btn" data-act="abilities">${icon('spark')}Name tower abilities</button>
+       <label class="toggle">${icon('sound')}<span>Sound effects</span><input type="checkbox" role="switch" name="mute" ${isMuted() ? '' : 'checked'}></label>
++      <label class="toggle">${icon('book')}<span>Help the Coach learn<small>Saves your finished friend games, without names, so the bots and the Coach can get better.</small></span><input type="checkbox" role="switch" name="learn" ${Msg.quiet() ? '' : 'checked'}></label>
+       <button class="btn" data-act="bug">${icon('bug')}Report a bug</button>
+-      ${Bug.isOwner() ? `<button class="btn" data-act="bugs">${icon('book')}Bug reports</button>` : ''}
++      ${Bug.isOwner() ? `<button class="btn" data-act="bugs">${icon('bug')}Bug reports</button><button class="btn" data-act="plays">${icon('book')}Saved games</button>` : ''}
+       <div class="ver" hidden><span></span><b role="status"></b></div>
+     </div>
+     <div class="form">
+@@ -1392,12 +1415,14 @@ function settings(fromOnline = false) {
+     const ok = await reg.update().then(() => true, () => false);
+     if (!updateBusy && !updateReady) say.innerHTML = ok ? `${TICK}Up to date` : 'No connection to check';
+   });
++  el.querySelector('[name=learn]').onchange = (e) => { Msg.setQuiet(!e.target.checked); Learn.gather(); };
+   el.querySelector('[name=mute]').onchange = (e) => setMuted(!e.target.checked);
+   el.addEventListener('click', (ev) => {
+     const a = ev.target.closest('[data-act]')?.dataset.act;
+     if (a === 'player') { sfx('tap'); playerScreen(() => settings(fromOnline)); return; }
+     if (a === 'bug') { sfx('tap'); reportBug(); return; }
+     if (a === 'bugs') { sfx('tap'); bugList(() => settings(fromOnline)); return; }
++    if (a === 'plays') { sfx('tap'); playList(() => settings(fromOnline)); return; }
+     if (a === 'carry') { sfx('tap'); moveScreen(() => settings(fromOnline)); return; }
+     if (a === 'cast') { sfx('tap'); castEditor(() => settings(fromOnline)); return; }
+     if (a === 'abilities') { sfx('tap'); abilityEditor(() => settings(fromOnline)); return; }
+@@ -1597,6 +1622,7 @@ function freshen() {
+ document.addEventListener('visibilitychange', freshen); addEventListener('pageshow', (ev) => { if (ev.persisted) freshen(); });
+ addEventListener('storage', (ev) => { if (ev.key === 'tt.msg.games') freshen(); });
+ 
++setTimeout(Learn.gather, 4000); // (finished games not sent yet)
+ Leaders.sync().catch(() => {}); // anything that could not be sent before
+ // Game links: #g=... (play by message) and ?join=CODE (online invites)
+ await Promise.race([Promise.all([Names.loadNames(), Looks.loadCast(), Abil.loadAbilities()]), new Promise((r) => setTimeout(r, 2500))]);
+diff --git a/js/bug.js b/js/bug.js
+index f9644ba..fa7de57 100644
+--- a/js/bug.js
++++ b/js/bug.js
+@@ -3,7 +3,8 @@
+ // Anyone can send one; only the owner's player can read them, in the game (Settings, Bug reports).
+ import { token, myId } from './leaders.js';
+ 
+-const ROOT = 'projects/toybox-tactics/databases/(default)/documents', DB = `https://firestore.googleapis.com/v1/${ROOT}`;
++export const ROOT = 'projects/toybox-tactics/databases/(default)/documents';
++export const DB = `https://firestore.googleapis.com/v1/${ROOT}`;
+ const OWNER = 'kQgPG1XVu5fdbnDIhguyaoah05y2'; // the same as in the rules, which are what really decides
+ const WAIT = 'tt.bugs', MOST = 1000, SHOT = 480000;
+ export const isOwner = () => myId() === OWNER;
+@@ -13,7 +14,7 @@ addEventListener('error', (e) => note(e.error?.stack || e.message || 'error'));
+ addEventListener('unhandledrejection', (e) => note(e.reason?.stack || e.reason || 'rejected'));
+ 
+ const str = (v) => ({ stringValue: v });
+-async function call(url, { method = 'POST', body } = {}) {
++export async function call(url, { method = 'POST', body } = {}) {
+   const a = await token(), res = await fetch(url, { method, headers: { Authorization: `Bearer ${a.token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout?.(25000) });
+   const out = await res.json().catch(() => ({})); if (!res.ok) throw new Error(out.error?.message || `Error ${res.status}`);
+   return out;
+diff --git a/js/learn.js b/js/learn.js
+new file mode 100644
+index 0000000..df404d3
+--- /dev/null
++++ b/js/learn.js
+@@ -0,0 +1,45 @@
++// Finished games with friends, kept for the bots and the Coach to learn from: the deal and every move, with no names, in the game's
++// free database (collection `plays`, rules in firestore.rules). Only the owner's player can read them (Settings, Saved games).
++// Nothing is kept of a game when either of its players has switched this off: their links say so (`quiet`, js/msg.js).
++import * as E from './engine.js';
++import * as Msg from './msg.js';
++import { call, DB, ROOT } from './bug.js';
++
++const DONE = 'tt.learn.sent', MOST = 20000;
++const sent = () => { try { return JSON.parse(localStorage.getItem(DONE)) || []; } catch { return []; } };
++// the same on both phones, and no way back to the game it was
++const hidden = async (id) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`play ${id}`)))].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
++
++// A game from its first deal to its end as text, or null when this phone did not see all of it
++export function story(g) {
++  const { start, acts, state } = g; if (state?.phase !== 'over' || start?.turn !== 1 || !acts?.length) return null;
++  try {
++    let s = start; for (const a of acts) s = E.apply(s, a);
++    if (state.reason !== 'resign' && (s.phase !== 'over' || s.winner !== state.winner)) return null;
++    const out = JSON.stringify({ s: start, a: acts, w: state.winner, r: state.reason }); return out.length <= MOST ? out : null;
++  } catch { return null; }
++}
++let busy = false, again = false;
++export async function gather() {
++  if (busy) { again = true; return; } if (Msg.quiet() || navigator.onLine === false) return; busy = true;
++  try {
++    for (const g of Object.values(Msg.all())) {
++      if (g.state?.phase !== 'over' || g.quiet || !g.start || sent().includes(g.id)) continue;
++      const game = story(g);
++      if (game) await call(`${DB}:commit`, { body: { writes: [{ update: { name: `${ROOT}/plays/${await hidden(g.id)}`, fields: { map: { stringValue: g.state.mapId }, game: { stringValue: game } } }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }] } });
++      localStorage.setItem(DONE, JSON.stringify([...sent(), g.id].slice(-300)));
++    }
++  } catch { /* the next time */ } finally { busy = false; if (again) { again = false; gather(); } }
++}
++Msg.whenOver(() => setTimeout(gather, 1500)); // (after the end of the game has been shown)
++addEventListener('online', gather);
++
++// For the owner: every game saved so far, oldest first
++export async function saved() {
++  const out = []; let from = null;
++  for (;;) {
++    const got = (await call(`${DB}:runQuery`, { body: { structuredQuery: { from: [{ collectionId: 'plays' }], orderBy: [{ field: { fieldPath: 'at' } }, { field: { fieldPath: '__name__' } }], limit: 200, ...(from ? { startAt: { values: [{ timestampValue: from.fields.at.timestampValue }, { referenceValue: from.name }], before: false } } : {}) } } })).filter((x) => x.document).map((x) => x.document);
++    out.push(...got); if (got.length < 200) break; from = got.at(-1);
++  }
++  return out.map((d) => ({ at: d.fields.at.timestampValue, map: d.fields.map.stringValue, game: d.fields.game.stringValue }));
++}
+diff --git a/js/link.js b/js/link.js
+index 585c6e3..e5a56ad 100644
+--- a/js/link.js
++++ b/js/link.js
+@@ -54,7 +54,9 @@ function game(io, e) {
+   // and the sender's reactions: one for before the move, one for after it (js/react.js)
+   if (e ? e.r && e.a && e.t && e.c : out.a && io.more()) out.r = [0, 1].map((i) => { const k = e?.r[i]; return io(+Number.isInteger(k), 2) ? io(k, 64) : null; });
+   // those of them that are words they typed themselves
+-  if (e ? out.r && e.r.some((k) => typeof k === 'string') : out.r && io.more()) out.r = out.r.map((k, i) => (io(+(typeof e?.r[i] === 'string'), 2) ? text(io, e?.r[i]) : k));
++  if (e ? out.r && (e.q || e.r.some((k) => typeof k === 'string')) : out.r && io.more()) out.r = out.r.map((k, i) => (io(+(typeof e?.r[i] === 'string'), 2) ? text(io, e?.r[i]) : k));
++  // and that they want nothing kept of the game (js/learn.js)
++  if (e ? out.r && e.q : out.r && io.more()) out.q = io(1, 2);
+   return out;
+ }
+ 
+diff --git a/js/msg.js b/js/msg.js
+index 0d6983f..c54c657 100644
+--- a/js/msg.js
++++ b/js/msg.js
+@@ -32,6 +32,13 @@ export async function decode(str) {
+   return JSON.parse(new TextDecoder().decode(raw));
+ }
+ 
++// This player wants none of their games kept for the bots and the Coach to learn from (js/learn.js)
++const QUIET = 'tt.quiet';
++export const quiet = () => { try { return localStorage.getItem(QUIET) === '1'; } catch { return false; } };
++export const setQuiet = (on) => { if (on) localStorage.setItem(QUIET, '1'); else localStorage.removeItem(QUIET); };
++let over = () => {};
++export const whenOver = (fn) => { over = fn; };
++
+ // Keep links short: only recent log entries are needed (for the move recap).
+ function slim(state) {
+   const s = JSON.parse(JSON.stringify(state));
+@@ -44,6 +51,7 @@ function slim(state) {
+ // "9", its length (three base-36 digits), then the data with - _ Q written as Q0 Q1 Q2.
+ export async function linkFor(game, fromColor, page = 'turn.html') {
+   const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: game.state, w: linkTally(game), ...(game.react?.r ? { r: game.react.r } : {}), ...(game.colours ? { c: { red: null, blue: null, ...game.colours }, ...(game.tr || game.av ? { t: { red: null, blue: null, ...game.tr } } : {}), ...(game.av ? { a: { red: null, blue: null, ...game.av } } : {}) } : {}) };
++  if (quiet() && env.c) { env.q = 1; env.r ||= [null, null]; env.t ||= { red: null, blue: null }; env.a ||= { red: null, blue: null }; } // (each part only fits behind all those before it)
+   const to = new URL(`./${page}`, location.href.split(/[?#]/)[0]), small = pack(env);
+   if (small) return `${to}#${small}`;
+   const data = (await encode({ ...env, s: slim(game.state) })).replace(/[-_Q]/g, (c) => `Q${'-_Q'.indexOf(c)}`);
+@@ -136,7 +144,7 @@ export function save(game) {
+   if (was && progress(was.state) !== progress(game.state)) { delete game.shelved; delete game.finished; }
+   games[game.id] = { ...game, updated: now, moved: was && progress(was.state) === progress(game.state) ? movedOf(was) : now, ended: game.state.phase !== 'over' ? undefined : was?.state.phase === 'over' ? endOf(was) : now }; // (opening it again later does not change when it ended)
+   try { localStorage.setItem(KEY, JSON.stringify(games)); } catch { /* storage full or blocked */ }
+-  if (game.state.phase === 'over') count(game);
++  if (game.state.phase === 'over') { count(game); over(); }
+ }
+ export function remove(id) {
+   const games = all();
+diff --git a/move.html b/move.html
+index 73e659f..3fda4e8 100644
+--- a/move.html
++++ b/move.html
+@@ -37,6 +37,7 @@
+   <link rel="modulepreload" href="js/tutorial.js">
+   <link rel="modulepreload" href="js/bug.js">
+   <link rel="modulepreload" href="js/stats.js">
++  <link rel="modulepreload" href="js/learn.js">
+   <link rel="modulepreload" href="js/record.js">
+   <link rel="modulepreload" href="js/army.js">
+   <link rel="modulepreload" href="js/coach.js">
+diff --git a/new.html b/new.html
+index 1736af3..fc0c2b9 100644
+--- a/new.html
++++ b/new.html
+@@ -37,6 +37,7 @@
+   <link rel="modulepreload" href="js/tutorial.js">
+   <link rel="modulepreload" href="js/bug.js">
+   <link rel="modulepreload" href="js/stats.js">
++  <link rel="modulepreload" href="js/learn.js">
+   <link rel="modulepreload" href="js/record.js">
+   <link rel="modulepreload" href="js/army.js">
+   <link rel="modulepreload" href="js/coach.js">
+diff --git a/over.html b/over.html
+index 48b23fd..26141d0 100644
+--- a/over.html
++++ b/over.html
+@@ -37,6 +37,7 @@
+   <link rel="modulepreload" href="js/tutorial.js">
+   <link rel="modulepreload" href="js/bug.js">
+   <link rel="modulepreload" href="js/stats.js">
++  <link rel="modulepreload" href="js/learn.js">
+   <link rel="modulepreload" href="js/record.js">
+   <link rel="modulepreload" href="js/army.js">
+   <link rel="modulepreload" href="js/coach.js">
+diff --git a/result.html b/result.html
+index 59a5eb5..07e2fd3 100644
+--- a/result.html
++++ b/result.html
+@@ -37,6 +37,7 @@
+   <link rel="modulepreload" href="js/tutorial.js">
+   <link rel="modulepreload" href="js/bug.js">
+   <link rel="modulepreload" href="js/stats.js">
++  <link rel="modulepreload" href="js/learn.js">
+   <link rel="modulepreload" href="js/record.js">
+   <link rel="modulepreload" href="js/army.js">
+   <link rel="modulepreload" href="js/coach.js">
+diff --git a/sw.js b/sw.js
+index 7c9a427..2376b35 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,10 +1,10 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v475';
++const VERSION = 'tt-v476';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+-  'js/app.js', 'js/models.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/army.js', 'js/armies.js', 'js/game.js', 'js/tutorial.js', 'js/lesson.js', 'js/bug.js', 'js/stats.js', 'js/ring.js', 'js/net.js', 'js/config.js',
++  'js/app.js', 'js/models.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/army.js', 'js/armies.js', 'js/game.js', 'js/tutorial.js', 'js/lesson.js', 'js/bug.js', 'js/stats.js', 'js/learn.js', 'js/ring.js', 'js/net.js', 'js/config.js',
+   'js/msg.js', 'js/trophies.js', 'js/leaders.js', 'js/avatar.js', 'js/carry.js', 'js/link.js', 'js/live.js', 'js/react.js', 'js/record.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/bolt.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+diff --git a/turn.html b/turn.html
+index 73e659f..3fda4e8 100644
+--- a/turn.html
++++ b/turn.html
+@@ -37,6 +37,7 @@
+   <link rel="modulepreload" href="js/tutorial.js">
+   <link rel="modulepreload" href="js/bug.js">
+   <link rel="modulepreload" href="js/stats.js">
++  <link rel="modulepreload" href="js/learn.js">
+   <link rel="modulepreload" href="js/record.js">
+   <link rel="modulepreload" href="js/army.js">
+   <link rel="modulepreload" href="js/coach.js">
