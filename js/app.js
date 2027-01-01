@@ -166,15 +166,17 @@ const afterSending = (v, g, invite) => setTimeout(() => {
 async function sentAway(v) {
   const old = v.root.closest('.screen'); if (calm() || !old || updateReady) return leaveGame();
   old.querySelector('.game')?.classList.add('resting'); old.classList.add('going'); old.inert = true;
+  const rim = document.createElement('div'); rim.className = 'going-rim'; rim.style.opacity = 0; old.append(rim);
   passing = old; try { leaveGame(); } finally { passing = null; }
   const el = app.querySelector('.home'), note = el?.querySelector('.hm-sent'); if (!note) return old.remove();
   const n = note.getBoundingClientRect(), W = innerWidth, H = innerHeight, x = n.x + n.width / 2 - W / 2, y = n.y + n.height / 2 - H / 2; el.classList.add('waits');
-  const night = new Image(); night.src = 'assets/ui/menu-night.webp';
-  await Promise.race([Promise.all([night, ...el.querySelectorAll('.hm-slide.on img, .level-pick img')].map((im) => im.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 700))]);
+  const [night, wood] = ['menu-night', 'rim'].map((n) => { const im = new Image(); im.src = `assets/ui/${n}.webp`; return im; });
+  await Promise.race([Promise.all([night, wood, ...el.querySelectorAll('.hm-slide.on img, .level-pick img')].map((im) => im.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 700))]);
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // (drawn once, so that nothing is left to do while it moves)
   if (!old.isConnected) return; // (gone on to something else)
   el.classList.replace('waits', 'came');
   old.animate([{ opacity: 1 }, { offset: .78, opacity: 1 }, { opacity: 0 }], { duration: 720, fill: 'forwards' });
+  rim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170, fill: 'forwards' });
   const go = old.animate([{ transform: 'none' }, { transform: `translate(${x}px, ${y}px) scale(.09)` }], { duration: 720, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'forwards' });
   go.onfinish = go.oncancel = () => old.remove();
 }
