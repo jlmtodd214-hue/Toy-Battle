@@ -12,6 +12,7 @@ export const MODELS = {
   trenches2d: [['glide', 21.2, 8.6, 24.45, 313, 210], ['glide2', 56.6, 7, 22.03, 282, 193]],
   hills2d: [['ember2', 15.94, 45.29, 67.89, 869, 121]],
   pool2d: [['rock', 20.52, 51.96, 16.25, 208, 179], ['rock2', 63.26, 51.96, 16.33, 209, 179], ['rock', 43.89, 53.73, 12.19, 156, 128]],
+  princess2d: [],
   random: [['still', 38.12, 57.23, 24.06, 308, 188], ['bob', 41.09, 37.06, 18.59, 238, 326]],
 };
 // Maps whose model is the player's own picture, under a name of its own: phones keep the old pictures

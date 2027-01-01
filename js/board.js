@@ -30,6 +30,8 @@ export const SPECIAL_ICON = {
   revive: '<rect x="5" y="9" width="12" height="12" rx="2" fill="#fff" stroke="#1d1d1d" stroke-width="1.5"/><path d="M12 8c-2-4-8-1-4 3l4 3 4-3c4-4-2-7-4-3z" fill="#ff5c7a" stroke="#1d1d1d" stroke-width="1.2"/>',
   pick: '<g transform="rotate(-22 12 12)"><ellipse cx="12" cy="13.6" rx="8.6" ry="5.6" fill="none" stroke="#4d2900" stroke-width="5.6"/><ellipse cx="12" cy="11.4" rx="8.6" ry="5.6" fill="none" stroke="#4d2900" stroke-width="5.6"/><ellipse cx="12" cy="13.6" rx="8.6" ry="5.6" fill="none" stroke="#d98a10" stroke-width="3.2"/><ellipse cx="12" cy="11.4" rx="8.6" ry="5.6" fill="none" stroke="#ffc22e" stroke-width="2.8"/><path d="M4 9.6A8.6 5.6 0 0 1 12.5 5.8" fill="none" stroke="#fff6c8" stroke-width="1.4" stroke-linecap="round"/></g>',
   snipe: '<circle cx="12" cy="12" r="7" fill="none" stroke="#1d1d1d" stroke-width="2"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="#1d1d1d" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="#e5484d"/>',
+  ice: '<g fill="none" stroke-linecap="round"><g stroke="#0b4f9e" stroke-width="4.4"><path d="M12 2.4v19.2M3.7 7.2l16.6 9.6M20.3 7.2L3.7 16.8M9.4 3.8L12 6.4l2.6-2.6M9.4 20.2l2.6-2.6 2.6 2.6M3.6 10.6l3.5-1-1-3.4M20.4 13.4l-3.5 1 1 3.4M20.4 10.6l-3.5-1 1-3.4M3.6 13.4l3.5 1-1 3.4"/></g><path d="M12 2.4v19.2M3.7 7.2l16.6 9.6M20.3 7.2L3.7 16.8M9.4 3.8L12 6.4l2.6-2.6M9.4 20.2l2.6-2.6 2.6 2.6M3.6 10.6l3.5-1-1-3.4M20.4 13.4l-3.5 1 1 3.4M20.4 10.6l-3.5-1 1-3.4M3.6 13.4l3.5 1-1 3.4" stroke="#7fe6ff" stroke-width="1.9"/></g>',
+  hair: '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 14.4c-5 .6-9-1.4-9-5 0-3.500 4-6.200 8.700-6.200s8.300 2.600 8.300 5.800c0 3-3.400 5.200-8 5.400-1.500 2.800 1.700 3.500 1 6.400" stroke="#6b3600" stroke-width="5"/><path d="M12.6 14.4c-5 .6-9-1.4-9-5 0-3.500 4-6.200 8.700-6.200s8.300 2.600 8.300 5.800c0 3-3.400 5.200-8 5.400-1.500 2.800 1.700 3.500 1 6.400" stroke="#ffc638" stroke-width="2.700"/></g>',
   mystery: '<rect x="4" y="4" width="16" height="16" rx="4" fill="#ffd23f" stroke="#1d1d1d" stroke-width="1.5"/><text x="12" y="17.5" font-size="14" font-weight="900" text-anchor="middle" fill="#1d1d1d" font-family="Nunito, sans-serif">?</text>',
   shield: '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#7df9ff" stroke="#1d1d1d" stroke-width="1.5"/><path d="M9 9l6 6M15 9l-6 6" stroke="#e5484d" stroke-width="2.2" stroke-linecap="round"/>',
 };
@@ -424,7 +426,7 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
 }
 
 // What a base does (its symbol) and who may land on it (its tag).
-const signs = (n, [x, y, sx, sy]) => (n.special && n.special !== 'restrict' ? `<g transform="translate(${x + 60 * sx} ${y + 50 * sy}) scale(${sx})">${badge(0, 0, n.special)}</g>` : '')
+const signs = (n, [x, y, sx, sy]) => (n.special && n.special !== 'restrict' ? `<g transform="translate(${x + 60 * sx} ${y + 50 * sy}) scale(${sx})">${badge(0, 0, n.look || n.special)}</g>` : '')
   + (n.allow ? `<g transform="translate(${x} ${y + (n.hq ? 92 : 80) * sy}) scale(${sx})">${allowTag(0, 0, n.allow)}</g>` : '');
 
 // Marked bases: a pad of light lying on the ground, drawn as circles in the ground's own perspective.

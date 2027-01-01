@@ -22,7 +22,8 @@ function* choices(s, old) {
     case 'smash': case 'retreat': for (const node of pd.targets) yield to({ node }); break;
     case 'push': for (const node of pd.targets) for (const dest of E.pushDestinations(s, node)) yield to({ node, dest }); break;
     case 'revive': for (const id of s.discard) if (E.ownerOf(id) === c) yield to({ id }); break;
-    case 'pick': case 'snipe': for (let index = 0; index < foe.rack.length; index++) yield to({ index }); break;
+    case 'snipe': if (E.mapOf(s).freeze) { yield to({ use: true }); break; } // (falls through)
+    case 'pick': for (let index = 0; index < foe.rack.length; index++) yield to({ index }); break;
     default: yield to({ use: true });
   }
   if (!pd.mandatory && me) yield to({ skip: true });

@@ -4,7 +4,7 @@ import { pop } from './bot-sim.js';
 import { features } from './bot-mind.js';
 import { MAP_LIST } from './maps.js';
 
-const MAPNO = Object.fromEntries(MAP_LIST.map((m, i) => [m.id, i]));
+const MAPNO = Object.fromEntries(MAP_LIST.map((m, i) => [m.id, i])); MAPNO.princess2d = MAPNO.fort2d; // (newer than the network; the same bases and paths)
 const low = (x) => 31 - Math.clz32(x & -x);
 export const SIZE = 16 + 32 + 6 + 14 + 2 + 11 + 12;
 export function facts(x, out = new Float32Array(SIZE)) {

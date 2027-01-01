@@ -10,5 +10,6 @@ export const TIPS = {
   clouds2d: 'Hardly anyone takes an H.Q. here. Go for the coins, and spend your cards with care.',
   winter2d: 'Coins decide most games here. Finish an area before you race for my H.Q.',
   attic2d: 'Coins decide most games here. Finish an area before you race for my H.Q.',
+  princess2d: 'Nearly as many games here end because somebody runs out of moves as at an H.Q. Spend your cards with care.',
   rocket2d: "It's coins here, and patience: two in five games end when somebody runs out of moves.",
 };

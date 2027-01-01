@@ -6,7 +6,7 @@ export const isMuted = () => muted;
 export function setMuted(v) { muted = v; try { localStorage.setItem('tt.muted', v ? '1' : '0'); } catch { /* ignore */ } }
 
 // The phone lets a page make sound only once it has been touched, and stops it when you have been in another app.
-const file = fetch('assets/sounds4.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((data) => new Promise((done, no) => { // made ready at once, so the first touch is heard too
+const file = fetch('assets/sounds6.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((data) => new Promise((done, no) => { // made ready at once, so the first touch is heard too
   new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100).decodeAudioData(data, done, no);
 })).then((b) => { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.2) i++; first = i / b.sampleRate - MARK; all = b; }).catch(() => {});
 function wake() {

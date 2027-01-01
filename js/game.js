@@ -1,12 +1,14 @@
 // The in-game screen: board, HUD, hand (tap a card, then a base, to deploy), effect prompts.
 import * as E from './engine.js';
 import { hasWin, playWin, winReady } from './win.js';
-import { MAPS, SPECIALS, specialName } from './maps.js';
+import { MAPS, SPECIALS, specialName, lookOf } from './maps.js';
 import { ringReady, flyRing } from './ring.js';
 import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, W as IMG_W, H as IMG_H } from './board.js';
 import { playShow } from './show.js';
 import { lastTurn } from './replay.js';
-import { between, change, calm, throwCard, throwFoe, spell, BLAST } from './moves.js';
+import { between, change, calm, throwCard, throwFoe, spell, comesBack, BLAST } from './moves.js';
+import { ICE } from './ice.js';
+import { hairReady, windowOf, CARD, LASSO } from './hair.js';
 import { setArmies, wearArmies, dressed, dressAll, tone } from './army.js';
 import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, actsOf, actSrc, sheetFor, got } from './troops.js';
 import { patch } from './morph.js';
@@ -46,7 +48,8 @@ export function describeEvent(e, viewer, names, m) {
     case 'retreat': return `${who} pulled ${tName(e.id)} back to the rack.`;
     case 'push': return `${who} pushed ${your(e.id)} ${tName(e.id)}.`;
     case 'revive': return `${who} revived ${tName(e.id)}.`;
-    case 'snipe': return `${who} pinned down a Troop on ${e.color === viewer ? "the opponent's" : 'your'} rack.`;
+    case 'snipe': if (m?.freeze) return `${who} ${m.nodes[e.node]?.look === 'hair' ? 'lassoed' : 'froze'} ${e.color === viewer ? "one of the opponent's cards" : 'one of your cards'}.`;
+      return `${who} pinned down a Troop on ${e.color === viewer ? "the opponent's" : 'your'} rack.`;
     case 'mystery': return `${who} landed on a tower and got <b>${esc(abilityName(e.ability))}</b>!`;
     case 'pick': return `${who} used ${m && Object.values(m.nodes).some((n) => n.special === 'pick') ? 'the ring' : esc(abilityName('pick'))} to discard ${your(e.id)} ${tName(e.id)}.`;
     case 'jam': return `${who} cast ${esc(abilityName('jam'))}: ${e.color === viewer ? "your opponent's" : 'your'} next character ability won't work.`;
@@ -114,7 +117,7 @@ export class GameView {
     return `
     <div class="game">
       <header class="hud hud-top"></header>
-      <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div><div class="bl-fx"></div><div class="bl-air"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
+      <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div><div class="bl-held"></div><div class="bl-fx"></div><div class="bl-air"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
       <footer class="hand-area chest">
         <div class="chest-lid">
           <div class="prompt"></div>
@@ -218,13 +221,13 @@ export class GameView {
       if (!on()) return;
       const e = events[0], was = this.shown;
       clear();
-      for (const x of events) if (x.kind === 'draw') this.drewNote(x); else if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names, this.m), x.kind === 'region' ? 'gold' : '');
+      for (const x of events) if (x.kind === 'draw') this.drewNote(x); else if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'snipe' && this.m.freeze) && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names, this.m), x.kind === 'region' ? 'gold' : '');
       const go = () => change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
       if (this.foePlays(events, was, () => { if (on()) go(); })) { await pause(this.foeCard.ms + 10); if (!on()) return; } else go();
       if (i === steps.length - 1) run.made = true; // all of it is on the board now
       if (e.kind === 'place') at = e.node;
       if (e.kind === 'draw' && e.src === 'draw' && at) this.beam(at);
-      await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : ['steal', 'pick'].includes(e.kind) ? 2200 : 1300);
+      await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : ['steal', 'pick'].includes(e.kind) || (e.kind === 'snipe' && this.m.freeze) ? 2200 : 1300);
     }
     if (!on()) return;
     if (steps.at(-1).events.every((e) => e.kind === 'draw')) run.tail = true; // (what was drawn can still be read as you go on)
@@ -353,8 +356,8 @@ export class GameView {
 
     // top HUD (opponent)
     const P = s.players;
-    const lockedOp = E.lockedSlots(s, op);
-    const sniping = this.myTurn && s.pending?.kind === 'snipe';
+    const lockedOp = E.lockedSlots(s, op), heldOp = E.heldCards(s, op), heldMe = E.heldCards(s, me); // (held: in the tower, not in the hand; one on its way there still is: `pulling`)
+    const sniping = this.myTurn && s.pending?.kind === 'snipe' && !this.m.freeze;
     this.$('.game').dataset.theme = m.theme;
     // The opponent's side is built into a wooden rim that matches your chest: portrait, inlaid name, carved
     // coin sockets with the total, and their cards face down over the number still in their reserve.
@@ -369,7 +372,7 @@ export class GameView {
         <div class="rim-coins" role="img" aria-label="${P[op].medals} of ${m.objective} medals">${sock(op)}<span class="coin-count" aria-hidden="true">${P[op].medals}<small>/${m.objective}</small></span></div>
       </div>
       <div class="rim-cards" aria-label="${held} cards in hand, ${P[op].reserve.length} in reserve">
-        <div class="op-rack ${sniping ? 'sniping' : ''}" style="--step:${Math.min(14, 74 / Math.max(1, held - 1)).toFixed(1)}px">${P[op].rack.map((_, i) => cardBackHTML(op, lockedOp[i], i)).join('')}</div>
+        <div class="op-rack ${sniping ? 'sniping' : ''}" style="--step:${Math.min(14, 74 / Math.max(1, held - 1)).toFixed(1)}px">${P[op].rack.map((id, i) => cardBackHTML(op, heldOp.includes(id) ? id !== this.pulling && 'away' : lockedOp[i], i)).join('')}</div>
         <small>${P[op].reserve.length} left</small>
       </div>`);
 
@@ -433,8 +436,8 @@ export class GameView {
         const li = lockedIds.indexOf(id);
         const locked = li >= 0;
         if (locked) lockedIds.splice(li, 1);
-        return { id, t: E.typeOf(id), locked };
-      }).reverse();
+        return { id, t: E.typeOf(id), locked: locked && !(heldMe.includes(id) && id === this.pulling) };
+      }).filter((c) => !heldMe.includes(c.id) || c.id === this.pulling).reverse();
       const selectable = this.canSelectCards();
       const lay = [...hand.querySelectorAll('.card')].map((c) => [c, ['--x', '--y', '--r', '--z'].map((k) => [k, c.style.getPropertyValue(k)])]);
       patch(hand, cards.map((c) => cardHTML(c.id, {
@@ -443,7 +446,8 @@ export class GameView {
       })).join('') || '<div class="empty-hand">No Troops in your chest — draw!</div>');
       for (const [c, at] of lay) for (const [k, v] of at) c.style.setProperty(k, v); // each still lies where it did, and slides from there
     }
-    this.layoutHand();
+    const ice = this.m.freeze && !this.passScreen && P[me].locked.length ? s.turn + P[me].locked.join() : ''; if (ice && ice !== this.ice) { const i = [...hand.querySelectorAll('.card')].findLastIndex((c) => c.classList.contains('locked') || c.dataset.id === this.pulling); this.handPos = Math.min(Math.max(0, i), Math.max(i - HAND_SHOWN + 1, this.handPos || 0)); } this.ice = ice; // a card that has just been frozen is not left under the others
+    this.layoutHand(); if (m.freeze) this.tower([...heldMe, ...heldOp]);
     this.shownHand = this.passScreen ? null : { color: me, ids: [...P[me].rack] };
 
     this.renderPrompt();
@@ -527,13 +531,23 @@ export class GameView {
     const vb = `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
     holder.querySelectorAll('svg.board').forEach((el) => { if (el.getAttribute('viewBox') !== vb) el.setAttribute('viewBox', vb); });
     const k = cw / w;
-    for (const flow of holder.querySelectorAll('.flow')) Object.assign(flow.style, { left: `${(-x * k).toFixed(1)}px`, top: `${(-y * k).toFixed(1)}px`, width: `${(IMG_W * k).toFixed(1)}px`, height: `${(IMG_H * k).toFixed(1)}px` });
+    for (const flow of holder.querySelectorAll('.flow, .bl-held')) Object.assign(flow.style, { left: `${(-x * k).toFixed(1)}px`, top: `${(-y * k).toFixed(1)}px`, width: `${(IMG_W * k).toFixed(1)}px`, height: `${(IMG_H * k).toFixed(1)}px` });
   }
 
   canSelectCards() {
     if (!this.myTurn || (this.o.guide && !this.o.guide.acting())) return false;
     const pd = this.s.pending;
     return !pd || pd.kind === 'extra';
+  }
+
+  // The cards in Rapunzel's tower look out of its window: yours shows who it is, theirs only its back. One that is let go flies home.
+  tower(held) {
+    const box = this.$('.bl-held');
+    if (this.haired !== this.viewer) { this.haired = this.viewer; hairReady(this.viewer === 'blue'); }
+    const s = this.s, me = this.viewer, [x, y, k] = windowOf(me === 'blue'), p = (v) => `${+(v / 16).toFixed(3)}%`, w = CARD * k, was = this.kept; held = held.filter((id) => id !== this.pulling);
+    patch(box, held.map((id, i) => `<div class="kept" data-k="${id}" style="left:${p(x - w / 2 + 7 * k * i)};top:${p(y - w * .67)};width:${p(w)};height:${p(w * 1.335)}">${E.ownerOf(id) === me ? `<div class="dcard ${me}" style="--v:${wear(id)}">${flatCardImg(id)}</div>` : cardBackHTML(E.ownerOf(id), false, 0, wear(id))}</div>`).join(''));
+    this.kept = { ids: held, me, turn: s.turn, shown: !!this.shown };
+    if (was && was.me === me && !this.passScreen && !calm() && !this.shown && (was.shown || was.turn < s.turn)) for (const id of was.ids) if (!held.includes(id) && s.players[E.ownerOf(id)].rack.includes(id)) comesBack(this, id);
   }
 
   legalFor(t) { const l = E.legalNodesForType(this.s, this.viewer, t); return this.o.guide ? this.o.guide.only(t, l) : l; }
@@ -583,8 +597,8 @@ export class GameView {
       const t = E.typeOf(this.ghost.id);
       lid = { pic: bare(t), title: `Deploy ${TROOPS[t].name}?`, text: this.blocked(t) || TROOPS[t].brief, act: 'confirm', label: 'Deploy', cancel: true, hexed: !!this.blocked(t) };
     } else if ((this.myTurn || this.ringing) && pd) {
-      const src = pd.ability ? esc(abilityName(pd.ability)) : typeof pd.src === 'number' ? TROOPS[pd.src].name : specialName(this.m, pd.src);
-      const pic = typeof pd.src === 'number' ? face(pd.src, this.viewer) : icon(pd.src);
+      const src = pd.ability ? esc(abilityName(pd.ability)) : typeof pd.src === 'number' ? TROOPS[pd.src].name : specialName(this.m, pd.src, pd.node);
+      const pic = typeof pd.src === 'number' ? face(pd.src, this.viewer) : icon(lookOf(this.m, pd.src, pd.node));
       const toy = typeof pd.src === 'number' && !pd.ability;
       // the toy in the picture needs no name; a base or a random ability does, and then the text is one short line
       const jewel = (color, act, label, title, text, short = text, long = text) => { if (pd.ability) lid = { pic, spell: abilityName(pd.ability), title, text: long, color: pd.ability === 'revive' ? 'c' : 'r', act, skip: !pd.mandatory }; else lid = { pic: typeof pd.src === 'number' ? bare(pd.src) : pic, tag: toy ? '' : src, title, text: toy ? text : short, color, act, label, skip: !pd.mandatory }; };
@@ -604,7 +618,9 @@ export class GameView {
         }
           jewel('r', 'pick', 'Discard', 'Discard a Troop?', "Choose 1 from your opponent's hand.", 'Pick 1 from their hand.', 'See their hand and choose one.'); break;
         case 'jam': jewel('r', 'use', '', 'Block an ability?', '', '', "Your opponent's next Troop ability won't work."); break;
-        case 'snipe': html = ask('Pin down a card', "Tap a card on your opponent's rack (top). They can't place it next turn.", '', false); break;
+        case 'snipe': if (lookOf(this.m, '', pd.node) === 'hair') { jewel('y', 'use', 'Lasso!', 'Lasso a card?', 'Takes 1 at random.'); break; }
+          if (this.m.freeze) { jewel('c', 'use', 'Freeze!', 'Freeze a card?', 'Freezes 1 at random.'); break; }
+          html = ask('Pin down a card', "Tap a card on your opponent's rack (top). They can't place it next turn.", '', false); break;
       }
     } else if (this.sel && this.myTurn) {
       const t = E.typeOf(this.sel), legal = this.legalFor(t).length;
@@ -615,7 +631,7 @@ export class GameView {
       const put = (sel, k, v) => { const e = this.$(sel); if (e[k] !== v) e[k] = v; }, src = (sel, v) => { const e = this.$(sel); if (e.getAttribute('src') !== v) e.setAttribute('src', v); };
       const deploy = lid.act === 'confirm', c = lid.color || 'g';
       patch(this.$('.mount-pic'), lid.pic); put('.mount-txt small', 'textContent', lid.tag || ''); put('.mount-txt h4', 'textContent', lid.title); put('.mount-txt p', 'textContent', lid.text);
-      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : lid.cancel ? 'assets/ui/draw-plate.webp' : `assets/ui/ask-${c}${lid.spell && !lid.skip ? 2 : ''}.webp`); src('.mount-gem img', lid.ring === 'ring' ? 'assets/ui/ring.webp' : c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
+      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : lid.cancel ? 'assets/ui/draw-plate.webp' : `assets/ui/ask-${c === 'y' ? 'r' : c}${(lid.spell || c === 'y' || c === 'c') && !lid.skip ? 2 : ''}.webp`); src('.mount-gem img', lid.ring === 'ring' ? 'assets/ui/ring.webp' : c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
       const said = lid.spell ? lid.spell.replace(/ /g, '\n') : lid.label, b = this.$('.mount-gem b'); put('.mount-gem b', 'textContent', said); b.style.fontSize = lid.spell ? `calc(${spellSize(said)} * var(--u))` : ''; this.$('.mount-gem').dataset.act = lid.act;
       this.$('.mount').className = `mount ${c}${lid.cancel ? ' deploy' : ''}${lid.skip ? ' skips' : ''}${lid.spell ? ' spelt' : lid.label.length > 6 ? ' long' : ''}${lid.tag ? ' tagged' : ''}${lid.ring ? ` ${lid.ring}` : ''}${lid.hexed ? ' hexed' : ''}`;
     }
@@ -689,8 +705,8 @@ export class GameView {
   nodeInfo(nodeId) {
     const n = this.m.nodes[nodeId];
     const st = this.s.stacks[nodeId] || [];
-    let title = n.hq ? `${tone(n.hq, TEAM[n.hq]).name} H.Q.` : n.special ? specialName(this.m, n.special) : 'Base';
-    let text = n.hq ? 'Place a Troop on the enemy H.Q. to win instantly. It must be connected to your H.Q.' : n.special === 'mystery' ? mysteryText() : n.special ? SPECIALS[n.special].text : 'An ordinary base.';
+    let title = n.hq ? `${tone(n.hq, TEAM[n.hq]).name} H.Q.` : n.special ? specialName(this.m, n.special, nodeId) : 'Base';
+    let text = n.hq ? 'Place a Troop on the enemy H.Q. to win instantly. It must be connected to your H.Q.' : n.special === 'mystery' ? mysteryText() : n.special ? SPECIALS[lookOf(this.m, n.special, nodeId)].text : 'An ordinary base.';
     if (n.allow) text += ` Allowed: ${badgeHTML(0)} ${n.allow.join(', ')}.`;
     this.sheet(`<h3>${title}</h3><p>${text}</p>
       ${st.length ? `<h4>Stack (top first)</h4><div class="stack-list">${[...st].reverse().map((id) => cardHTML(id)).join('')}</div>` : ''}`);
@@ -730,7 +746,7 @@ export class GameView {
   // How long a move goes on after its last tap, for the phone to be handed over only then: a shot, the coins, or a look at the cards that came
   seenIn(s, prev) {
     const kinds = s.log.slice(prev.log.length).map((e) => e.kind), has = (...k) => kinds.some((x) => k.includes(x));
-    return Math.max(has('steal', 'pick') && !calm() ? BLAST + 500 : 0, has('draw', 'revive', 'retreat') ? 2000 : 1200, (this.coinsDone || 0) - performance.now() + 500);
+    return Math.max(has('steal', 'pick') && !calm() ? BLAST + 500 : has('snipe') && this.m.freeze && !calm() ? Math.max(ICE, LASSO) + 500 : 0, has('draw', 'revive', 'retreat') ? 2000 : 1200, (this.coinsDone || 0) - performance.now() + 500);
   }
 
   // The opponent drew cards: said as it happens (your own just come into your hand).
@@ -807,7 +823,7 @@ export class GameView {
       const hit = ev.target.closest('.hit[data-node]'); // (the chest itself is .hit for a moment when the jewel is pressed)
       if (hit) return this.tapNode(hit.dataset.node);
       const back = ev.target.closest('.op-rack .card-back');
-      if (back && this.myTurn && this.s.pending?.kind === 'snipe') {
+      if (back && this.myTurn && this.s.pending?.kind === 'snipe' && !this.m.freeze) {
         if (back.classList.contains('locked')) return this.toast('Already pinned.');
         return this.act({ type: 'choose', index: +back.dataset.index });
       }
@@ -914,7 +930,7 @@ export class GameView {
       return;
     }
     if (this.o.guide && !this.o.guide.may('card', card.dataset.id)) return;
-    if (card.classList.contains('locked')) return this.toast('Pinned down this turn.');
+    if (card.classList.contains('locked')) return this.toast(this.m.freeze ? 'Frozen this turn.' : 'Pinned down this turn.');
     const id = card.dataset.id;
     // tapping a card that is partly out of view slides it in as well
     const i = [...card.parentNode.querySelectorAll('.card')].indexOf(card);

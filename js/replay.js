@@ -39,6 +39,8 @@ export function lastTurn(state) {
       if (steps[0]?.open) { steps[0].events.unshift(e); steps[0].open = WITH.has(e.kind); } else steps.unshift({ events: [e], after: s, open: WITH.has(e.kind) });
       s = JSON.parse(JSON.stringify(s)); UNDO[e.kind](s, e, s.players[e.color]);
     }
+    const over = state.log[end], kept = win || !over ? [] : [over.id, over.covered].filter(Boolean); // (Princesses: what was in the tower or in ice until the turn was over)
+    for (const x of [s, ...steps.map((q) => q.after)]) x.players[color].locked = kept.filter((id) => x.players[color].rack.includes(id));
     return { color, start: s, steps: steps.map(({ events, after }) => ({ events, after })) };
   } catch { return null; }
 }

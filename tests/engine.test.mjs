@@ -159,6 +159,34 @@ test('turns from when a player chose which goes first can still be gone through'
   assert.equal(between(s0, t)?.[0].old, undefined);
 });
 
+test('the Ice Castle freezes a card picked by luck', () => {
+  const hit = new Set();
+  for (let rng = 1; rng < 60; rng++) {
+    let s = bare('princess2d', { red: ['r7a', 'r1a'], blue: ['b7a', 'b6a', 'b4a'] }); s.rng = rng * 7919;
+    Object.assign(s.stacks, { R4: ['r2a'], N3: ['r3a'], R3: ['r0a'], R2: ['r6a'] });
+    s = E.apply(s, { type: 'place', id: 'r7a', node: 'R1' }); assert.equal(s.pending.kind, 'snipe');
+    assert.throws(() => E.apply(s, { type: 'choose', skip: true }));
+    const a = E.apply(s, { type: 'choose', use: true }), b = E.apply(s, { type: 'choose', index: 0 }); assert.deepEqual(a, b); // no choosing
+    assert.equal(a.players.blue.locked.length, 1); assert.equal(E.placeableRack(a, 'blue').length, 2); hit.add(a.players.blue.locked[0]);
+    assert.equal(a.players.blue.rack[a.log.find((e) => e.kind === 'snipe').index], a.players.blue.locked[0]);
+  }
+  assert.equal(hit.size, 3);
+});
+
+test('Rapunzel\'s Tower keeps a card for one turn', async () => {
+  const { lastTurn } = await import('../js/replay.js'), hit = new Set();
+  for (let rng = 1; rng < 60; rng++) {
+    let s = bare('princess2d', { red: ['r7a', 'r1a'], blue: ['b7a', 'b6a', 'b4a'] }); s.rng = rng * 7919;
+    Object.assign(s.stacks, { L4: ['r2a'], M3: ['r3a'] }); s.players.blue.reserve = ['b0a', 'b0b', 'b1a'];
+    s = E.apply(s, { type: 'place', id: 'r7a', node: 'L3' }); assert.equal(s.pending.kind, 'snipe');
+    s = E.apply(s, { type: 'choose', use: true }); const [id] = s.players.blue.locked; hit.add(id);
+    assert.deepEqual(E.heldCards(s, 'blue'), [id]); assert.equal(E.placeableRack(s, 'blue').length, 2); assert.equal(s.current, 'blue');
+    s = E.apply(s, { type: 'draw' }); assert.deepEqual(E.heldCards(s, 'blue'), []); assert.equal(E.placeableRack(s, 'blue').length, 5);
+    assert.deepEqual(E.heldCards(lastTurn(s).start, 'blue'), [id]); // seen again, it is in there
+  }
+  assert.equal(hit.size, 3);
+});
+
 test('magnet steals from rack, lookout pins a troop', () => {
   let s = bare('trenches', { red: ['r5a', 'r1a'], blue: ['b7a', 'b6a'] });
   s.stacks.k = ['r3a']; s.stacks.i = ['r7a'];
@@ -313,13 +341,13 @@ test('the ring of the Shire: see the hand, discard the card you choose, or leave
 });
 
 test('games begun on a 3D board carry on on its 2D one', () => {
-  for (const id of ['fort', 'attic', 'winter', 'trenches', 'rocket', 'bay', 'pool', 'hills', 'stadium', 'clouds', 'lava']) {
+  for (const id of ['fort', 'attic', 'winter', 'trenches', 'rocket', 'bay', 'pool', 'hills', 'stadium', 'clouds', 'lava', 'princess']) {
     assert.equal(MAPS[id].id, id + '2d'); assert.ok(MAP_LIST.includes(MAPS[id]));
     let s = E.newGame({ mapId: id, seed: 8 }), n = 0; s.mapId = id; // as saved before the change
     while (s.phase !== 'over' && n++ < 400) s = E.apply(s, botAction(s));
     assert.equal(s.phase, 'over'); assert.equal(E.mapOf(s).flat, true);
   }
-  assert.equal(new Set(MAP_LIST).size, 11);
+  assert.equal(new Set(MAP_LIST).size, 12);
 });
 
 test('the bot never reads hidden Troops', () => {

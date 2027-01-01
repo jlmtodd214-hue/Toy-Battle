@@ -560,7 +560,7 @@ function think(s, level) {
   }).then((a) => a || botAction(s, level));
 }
 
-const blastedIn = (s, turn) => !calm() && s.log.some((e) => ['steal', 'pick'].includes(e.kind) && e.turn === turn);
+const blastedIn = (s, turn) => !calm() && s.log.some((e) => (['steal', 'pick'].includes(e.kind) || (e.kind === 'snipe' && MAPS[s.mapId]?.freeze)) && e.turn === turn);
 function runBot(v, g) {
   // the bot starts thinking right away; the pause only keeps its moves easy to follow
   const later = (ms) => {

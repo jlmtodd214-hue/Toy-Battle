@@ -4,6 +4,8 @@ import { ownerOf, topOf, typeOf } from './engine.js';
 import { lay, flatCardImg, groundPatch, standing } from './board.js';
 import { sfx, buzz } from './sfx.js';
 import { bolt, STRIKE, RED, CYAN } from './bolt.js';
+import { iceBurst, FROZEN, ICE } from './ice.js';
+import { throwHair, windowOf, CARD, CAUGHT, TAKEN, INSIDE, LASSO } from './hair.js';
 import { cardBackHTML, wear, sheetFor, fireToy } from './troops.js';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -25,7 +27,7 @@ export function between(a, b) {
 // With no movement there is still something to hear.
 function heard(events, me) {
   for (const e of events) {
-    if (e.kind === 'draw') sfx('deal'); else if (e.kind === 'steal' || e.kind === 'pick') sfx('hit'); else if (e.kind === 'retreat') sfx('lift'); else if (e.kind === 'smash' || e.kind === 'push') sfx(e.kind);
+    if (e.kind === 'draw') sfx('deal'); else if (e.kind === 'steal' || e.kind === 'pick') sfx('hit'); else if (e.kind === 'snipe') sfx('freeze'); else if (e.kind === 'retreat') sfx('lift'); else if (e.kind === 'smash' || e.kind === 'push') sfx(e.kind);
     if (e.kind === 'region') sfx('coin', { wait: 160, soft: e.color === me ? 1 : .6 });
   }
 }
@@ -51,8 +53,9 @@ export function change(view, events, a, b, draw) {
   const hand = view.shownHand, spells = view.cast ? [] : events.filter((e) => ['pick', 'revive', 'jam'].includes(e.kind)).map((e) => ({ e, node: towerOf(view, b, e) })).filter((x) => x.node);
   // have the toys underneath ready for when the ones above them go
   if (['smash', 'retreat', 'push'].includes(b.pending?.kind)) view.under = b.pending.targets.map((n) => b.stacks[n].at(-2)).filter(Boolean).map((id) => { const im = new Image(); im.src = sheetFor(id, ownerOf(id) === me); im.decode().catch(() => {}); return im; });
+  const roped = view.m.freeze && events.find((e) => e.kind === 'snipe' && view.m.nodes[e.node].look === 'hair'); if (roped) view.pulling = roped.id; // it lies in the hand until it is pulled out
   draw(placed);
-  if (view.viewer !== me) return; // one phone for two: the board turned round, behind the "pass the phone" screen
+  if (view.viewer !== me) { view.pulling = null; return; } // one phone for two: the board turned round, behind the "pass the phone" screen
   for (const { how } of leaving) sfx(how === 'smash' ? 'smash' : 'lift', { wait: 60 });
   for (const e of events) if (e.kind === 'smash' && leaving.length) jolt(view, e.node, stack(e.node));
   if (slid.length) sfx('push');
@@ -73,6 +76,7 @@ export function change(view, events, a, b, draw) {
   }
   for (const c of ['red', 'blue']) coins(view, events.filter((e) => e.kind === 'region' && e.color === c), L, c, b);
   for (const { e, from } of lost) if (from) blasted(view, e, from, b, stack, spells.some((x) => x.e === e) ? STRIKE - HIT : 0);
+  if (view.m.freeze) for (const e of events) if (e.kind === 'snipe') (e === roped ? lassoed : frozen)(view, e);
   let late = 0;
   for (const { e, node } of spells) { spell(view, node, e.kind, e.color, e.kind === 'pick' ? lost.find((x) => x.e === e)?.from : null); if (e.kind === 'revive' && e.color !== me) { risen(view, e); late = STRIKE + 420; } }
   if (view.shownHand && hand && view.shownHand.color === hand.color) dealt(view, hand, events);
@@ -289,6 +293,50 @@ export function spell(view, node, ability, color, card = null, wait = 0) {
   if (back) for (const [i, c] of [...col.children].entries()) c.animate([{ filter: 'none', translate: '0 0' }, { offset: .2, filter: 'brightness(2) saturate(.7)', translate: `${own ? -3 : 3}px 4px` }, { offset: .55, translate: '1px -2px' }, { filter: 'none', translate: '0 0' }], { duration: 460, delay: at + i * 30 });
   else view.root.querySelectorAll(own ? '.op-rack .card-back' : '.hand .card').forEach((c, i, all) => { const off = i - (all.length - 1) / 2; c.animate([{ transform: 'none', easing: 'cubic-bezier(.1, .7, .3, 1)' }, { offset: .16, transform: `translate(${off * 2.5}px, ${push * (own ? 5 : 9)}px) rotate(${off * 4}deg)`, easing: soft }, { offset: .45, transform: `translate(${-off}px, ${-push * 2}px) rotate(${-off * 1.6}deg)`, easing: soft }, { transform: 'none' }], { duration: 620, delay: at + Math.abs(off) * 28, composite: 'add' }); });
   return at;
+}
+// The Ice Castle's burst, and the card it strikes: covered in ice from that moment.
+function frozen(view, e) {
+  const mine = e.color !== view.viewer, id = e.id;
+  const card = mine ? view.$(`.hand .card[data-id="${id}"]`) : view.root.querySelectorAll('.op-rack .card-back')[e.index], at = view.$('.bl-dyn svg.board')?.getScreenCTM(); if (!card || !at) return;
+  const o = view.$('.fx-layer').getBoundingClientRect(), r = card.getBoundingClientRect(), win = view.$('.hand-win').getBoundingClientRect(), [x, y, k] = lay(view.m, view.viewer === 'blue').nodes[e.node];
+  const at0 = mine && view.$('.hand').getBoundingClientRect().x + 10 + view.handSpot([...view.root.querySelectorAll('.hand .card')].indexOf(card) - view.handPos).x + card.offsetWidth / 2, X = mine ? at0 : r.x + r.width / 2, from = [at.a * x + at.e - o.x, at.d * (y - 190 * k) + at.f - o.y], to = [(mine ? Math.min(win.right - 34, Math.max(win.x + 34, X)) : X) - o.x, r.y + r.height / 2 - o.y];
+  iceBurst(view.$('.fx-layer'), from, to); if (mine) buzz(45, FROZEN);
+  card.querySelector('.ice')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: FROZEN + 30, easing: 'ease-out', fill: 'backwards' });
+  const push = Math.sign(to[1] - from[1]) || 1; card.animate([{ transform: 'none', easing: 'cubic-bezier(.1, .7, .3, 1)' }, { offset: .25, transform: `translateY(${push * (mine ? 9 : 4)}px) scale(.96)`, easing: soft }, { transform: 'none' }], { duration: 480, delay: FROZEN, composite: 'add' });
+  signAfter(view, ICE);
+}
+function signAfter(view, ms) { // "Your turn!" comes after it
+  const sign = view.$('.turn-sign-big'), now = view.s; if (!sign) return;
+  sign.remove(); setTimeout(() => { if (view.s === now && view.wasMine && view.root.isConnected) view.$('.turn-banner').replaceChildren(sign); }, ms);
+}
+// Rapunzel's hair takes a card: it stays where it lies until the loop is round it, and goes with the hair.
+const flying = (view, id, x, y, w) => { const mine = ownerOf(id) === view.viewer, el = document.createElement('div'); el.className = `blast-card by-${ownerOf(id)}`; el.style.cssText = `left:${x - w / 2}px;top:${y - w * .667}px;width:${w}px;height:${w * 1.335}px`; el.innerHTML = mine ? `<div class="card-up"><div class="dcard ${ownerOf(id)}" style="--v:${wear(id)}">${flatCardImg(id)}</div></div>` : `<div class="back">${cardBackHTML(ownerOf(id), false, 0, wear(id))}</div>`; view.$('.fx-layer').append(el); return el; };
+const boardIn = (view) => { const o = view.$('.fx-layer').getBoundingClientRect(), m = view.$('.bl-dyn svg.board').getScreenCTM(); return { a: m.a, d: m.d, e: m.e - o.x, f: m.f - o.y }; };
+const inHand = (view, card) => { // where a card of yours comes to lie, though it may still be sliding there
+  const o = view.$('.fx-layer').getBoundingClientRect(), r = card.getBoundingClientRect(), win = view.$('.hand-win').getBoundingClientRect(), x = view.$('.hand').getBoundingClientRect().x + 10 + view.handSpot([...view.root.querySelectorAll('.hand .card')].indexOf(card) - view.handPos).x + card.offsetWidth / 2;
+  return [Math.min(win.right - 34, Math.max(win.x + 34, x)) - o.x, r.y + r.height / 2 - o.y];
+};
+function lassoed(view, e) {
+  const mine = ownerOf(e.id) === view.viewer, find = () => (mine ? view.$(`.hand .card[data-id="${e.id}"]`) : view.root.querySelectorAll('.op-rack .card-back')[e.index]), card = find(), flip = view.viewer === 'blue';
+  const free = () => { if (view.pulling !== e.id) return; view.pulling = null; if (view.root.isConnected) view.render(); }; if (!card) return free();
+  const o = view.$('.fx-layer').getBoundingClientRect(), r = card.getBoundingClientRect(), to = mine ? inHand(view, card) : [r.x + r.width / 2 - o.x, r.y + r.height / 2 - o.y], w = card.offsetWidth;
+  const way = throwHair(view.$('.fx-layer'), view.$('.bl-static'), boardIn(view), flip, to, [w, w * 1.3]), rope = view.$('.fx-layer').lastElementChild; if (mine) buzz(45, CAUGHT);
+  card.animate([{ transform: 'none', easing: 'cubic-bezier(.1, .7, .3, 1)' }, { offset: .5, transform: `translateY(${mine ? 5 : 2}px) scale(.95)`, easing: soft }, { transform: 'none' }], { duration: TAKEN - CAUGHT, delay: CAUGHT - 20, composite: 'add' });
+  setTimeout(() => {
+    if (!view.root.isConnected || view.viewer !== (flip ? 'blue' : 'red')) return free();
+    const el = flying(view, e.id, to[0], to[1], w); rope.before(el); gone(el.animate(way, { duration: INSIDE - TAKEN, fill: 'forwards' }), el); free();
+    view.$(`.kept[data-k="${e.id}"]`)?.animate([{ opacity: 0 }, { opacity: 0 }], INSIDE - TAKEN - 20);
+  }, TAKEN);
+  signAfter(view, LASSO - 150);
+}
+// And lets it go: out of the window and back into its owner's hand.
+export function comesBack(view, id) {
+  const mine = ownerOf(id) === view.viewer, card = mine ? view.$(`.hand .card[data-id="${id}"]`) : view.root.querySelectorAll('.op-rack .card-back')[view.s.players[ownerOf(id)].rack.indexOf(id)]; if (!card) return;
+  if (mine) { const i = [...view.root.querySelectorAll('.hand .card')].indexOf(card); view.reveal(i, i); }
+  const b = boardIn(view), [wx, wy, k] = windowOf(view.viewer === 'blue'), o = view.$('.fx-layer').getBoundingClientRect(), r = card.getBoundingClientRect(), to = mine ? inHand(view, card) : [r.x + r.width / 2 - o.x, r.y + r.height / 2 - o.y], x = b.a * wx + b.e, y = b.d * wy + b.f, w = card.offsetWidth, s = CARD * k * b.a / w, wait = 420, long = 640;
+  const el = flying(view, id, to[0], to[1], w), dx = x - to[0], dy = y - to[1], lean = dx > 0 ? 8 : -8;
+  gone(el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})`, easing: 'cubic-bezier(.3, 0, .6, 1)' }, { offset: .28, transform: `translate(${dx * .96}px, ${dy - 34}px) rotate(${lean}deg) scale(${Math.max(s * 1.35, s + .1)})`, easing: 'cubic-bezier(.5, 0, .7, 1)' }, { transform: 'none' }], { duration: long, delay: wait, fill: 'both' }), el);
+  card.animate([{ opacity: 0 }, { opacity: 0 }], wait + long - 10); sfx('lift', { wait }); sfx(mine ? 'land' : 'deal', { wait: wait + long - 30 });
 }
 // Where the first of the discards lies beside the board (or would: the Quidditch pitch shows none).
 function pileSpot(view, own) {

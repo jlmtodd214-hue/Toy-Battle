@@ -217,11 +217,11 @@ export function cardHTML(id, { count = 1, locked = false, extraClass = '', still
     <div class="card-name">${tr.name}</div>
     ${t === 7 ? '' : `<div class="card-fx">${effectIcon(t)}</div>`}
     ${count > 1 ? `<div class="card-count">×${count}</div>` : ''}
-    ${locked ? '<div class="card-lock">📌</div>' : ''}
+    ${locked ? '<div class="card-lock">📌</div><i class="cboard ice"><i></i></i>' : ''}
   </div>`;
 }
 
 // v: which of the six pieces
 export function cardBackHTML(color, locked = false, idx = -1, v = Math.max(0, idx)) {
-  return `<div class="card-back ${color} ${locked ? 'locked' : ''}" data-index="${idx}" style="--v:${v % 6}">${piece()}</div>`;
+  return `<div class="card-back ${color} ${locked ? 'locked' : ''} ${locked === 'away' ? 'away' : ''}" data-index="${idx}" style="--v:${v % 6}">${piece()}${locked === 'away' || !locked ? '' : piece('ice')}</div>`;
 }

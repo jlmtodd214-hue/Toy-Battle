@@ -391,7 +391,8 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .card-count { position: absolute; bottom: -8px; right: -8px; background: var(--gold); color: var(--ink); border: 2px solid var(--ink); border-radius: 99px; font-weight: 900; font-size: 12px; padding: 0 6px; z-index: 2; }
 .card.selected { transform: translateY(-14px) scale(1.06); box-shadow: 0 0 0 3px var(--gold), 0 0 16px #ffd34daa, 0 10px 12px #000a; }
 .card.ready:not(.selected) { animation: ready 2.4s ease-in-out infinite; }
-.card.locked { filter: grayscale(.8) brightness(.7); transform: rotate(-6deg); }
+.card.locked { filter: grayscale(.8) brightness(.7); }
+.game:not([data-theme="princess"]) .card.locked { transform: rotate(-6deg); }
 .card-lock { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; }
 .card-back { width: 40px; height: 54px; border-radius: 8px; border: 3px solid var(--ink); display: flex; align-items: center; justify-content: center; color: #fff9; font-size: 18px;
   background: linear-gradient(#e9646a 8%, #e5484d 42%, #c7363c); flex: none; transition: transform .2s; }
@@ -551,6 +552,7 @@ img.troop-art { width: 100%; height: 100%; object-fit: contain; display: block; 
 .game[data-theme="rocket"] { background: #181c2d; }
 .game[data-theme="hills"] { background: #3f7a26; }
 .game[data-theme="stadium"] { background: #5b4a3a; }
+.game[data-theme="princess"] { background: #4f8f1c; }
 .game[data-theme="winter"] { background: #dfe7f3; }
 .game .board-wrap { position: absolute; inset: 0; z-index: 0; }
 .game .board-holder > div { inset: 0; }
@@ -1059,7 +1061,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
   clip-path: polygon(-16px 0, calc(1128 * var(--u) + var(--x0)) 0, calc(1128 * var(--u) + var(--x0)) calc(var(--y0) - 449 * var(--u)), calc(1124 * var(--u) + var(--x0)) calc(var(--y0) - 449 * var(--u)), calc(1124 * var(--u) + var(--x0)) calc(var(--y0) - 211 * var(--u)), calc(1137 * var(--u) + var(--x0)) 100%, -16px 100%); }
 .game .chest .hand > .card { position: absolute; left: 10px; bottom: 0; pointer-events: auto; touch-action: none; z-index: var(--z, 1); transform: translateX(var(--x, 0)) translateY(var(--y, 0)) rotate(var(--r, 0deg)); transform-origin: 50% 88%; transition: transform .28s cubic-bezier(.2, .8, .3, 1); }
 .game .chest .hand.many > .card:not(.selected) { will-change: transform; } .game .chest .hand.sliding > .card { transition: none; }
-.game .chest .hand > .card.locked { transform: translateX(var(--x, 0)) translateY(var(--y, 0)) rotate(-6deg) !important; }
+.game:not([data-theme="princess"]) .chest .hand > .card.locked { transform: translateX(var(--x, 0)) translateY(var(--y, 0)) rotate(-6deg) !important; }
 /* a picked card: it dips, springs up at a tilt and settles, bigger and with a shadow, while its neighbours make room */
 .game .chest .hand > .card.selected { z-index: 4; transform: translateX(var(--x, 0)) translateY(calc(-15px + var(--low, 0px))) scale(1.12) rotate(-3deg); animation: pick-up .52s; }
 /* swiped back onto the stack it lies flat like the others, and is picked up again when it comes off */
@@ -1784,3 +1786,16 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .bubble { flex: none; width: 43px; height: 37px; margin: -6px 0; filter: drop-shadow(0 1.5px 1.5px #1f7f2e99); }
 @media (max-width: 350px) { :is(.sheet, .hm-play, .panel, .form) .btn.msgs { gap: 9px; padding-left: 8px; padding-right: 8px; font-size: 20px; } .bubble { width: 36px; height: 31px; } }
 .btn.msgs::before { display: none; }
+
+/* a card frozen by the Ice Castle: ice in the card's own shape over all of it */
+.ice { display: none; }
+.game[data-theme="princess"] .locked > .ice { display: block; z-index: 6 !important; }
+.ice > i { background: url(../assets/ui/ice.webp) 0 0 / 100% 100%; -webkit-mask: var(--sheet) calc(var(--v, 0) * 20%) 0 / 600% 100% no-repeat; mask: var(--sheet) calc(var(--v, 0) * 20%) 0 / 600% 100% no-repeat; }
+.game[data-theme="princess"] .card-lock { display: none; }
+.game[data-theme="princess"] .card.locked { filter: none; }
+.game[data-theme="princess"] .op-rack .card-back.locked { transform: none; opacity: 1; }
+/* and one in Rapunzel's tower: gone from the hand, it looks out of her window */
+.op-rack .card-back.away { display: none; }
+.bl-held { pointer-events: none; } .kept { position: absolute; transform: rotate(-5deg); clip-path: inset(-30% -20% 26%); filter: drop-shadow(0 1px 1px #0009); }
+.kept > .dcard, .kept > .card-back { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; margin: 0 !important; }
+.mount.y .mount-gem b { -webkit-text-stroke-color: #7a3a00; text-shadow: 0 2px 0 #4f2500; } .mount.y { --spark: #ffe27a; }

@@ -55,9 +55,9 @@ const join = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 // The choice in a few words. a: what unpack in js/review-mind.js gives; s: the game as it was
 export function told(s, a, name) {
-  const kind = s.pending?.kind, top = (n) => { const id = E.topOf(s, n); return id ? name(E.typeOf(id)) : ''; };
+  const kind = s.pending?.kind, look = E.mapOf(s).nodes[s.pending?.node]?.look, top = (n) => { const id = E.topOf(s, n); return id ? name(E.typeOf(id)) : ''; };
   if (a.draw) return 'draw cards'; if (a.skip) return 'leave the ability unused'; if (a.first) return a.first === 'base' ? "use the base's ability first" : "use the character's ability first";
-  if (a.use) return kind === 'draw' ? 'draw with the ability' : kind === 'snipe' ? 'pin a card' : kind === 'jam' ? 'cast it' : 'use the blast';
+  if (a.use) return kind === 'draw' ? 'draw with the ability' : kind === 'snipe' ? (look === 'ice' ? 'freeze a card' : look === 'hair' ? 'lasso a card' : 'pin a card') : kind === 'jam' ? 'cast it' : 'use the blast';
   if (a.dest) return `push ${top(a.node)}`; if (kind === 'smash') return `smash ${top(a.node)}`; if (kind === 'retreat') return `bring ${top(a.node)} back`; if (kind === 'revive') return `revive ${name(a.t)}`; if (kind === 'pick') return `discard ${name(a.t)}`;
   const hq = E.mapOf(s).nodes[a.node].hq; return `play ${name(a.t)}${hq ? ' on the H.Q.' : ''}`;
 }

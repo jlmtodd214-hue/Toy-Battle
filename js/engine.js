@@ -309,9 +309,14 @@ function advance(s) {
   }
 }
 
+// Of the cards a player cannot use, those in the tower (the others are in ice): the map Princesses.
+export const heldCards = (s, color) => (mapOf(s).freeze ? s.players[color].locked.filter((id) => { const e = s.log.findLast((x) => (x.kind === 'snipe' && x.id === id) || (x.kind === 'end' && (x.id === id || x.covered === id))); return e?.kind === 'end' ? e.id === id : mapOf(s).nodes[e?.node]?.look === 'hair'; }) : []);
+
 function endTurn(s) {
-  s.players[s.current].locked = []; // a pinned Troop is available again at the end of its owner's turn
-  log(s, { kind: 'end', color: s.current });
+  const p = s.players[s.current], held = heldCards(s, s.current), ice = p.locked.filter((id) => !held.includes(id)), end = { kind: 'end', color: s.current };
+  if (mapOf(s).freeze) { if (held.length) end.id = held.at(-1); if (ice.length) end.covered = ice.at(-1); } // (for the turn to be seen again: js/replay.js)
+  p.locked = []; // a pinned Troop is available again at the end of its owner's turn
+  log(s, end);
   delete s.free;
   s.current = other(s.current);
   s.turn += 1;
@@ -436,13 +441,14 @@ export function apply(state, action) {
       case 'jam': s.players[other(c)].jam = true; log(s, { kind: 'jam', color: c }); break;
       case 'snipe': {
         const opp = s.players[other(c)];
+        if (mapOf(s).freeze) { const free = lockedSlots(s, other(c)).map((x, i) => (x ? -1 : i)).filter((i) => i >= 0); action = { index: free[Math.floor(rand(s) * free.length)] }; } // the Ice Castle: luck decides
         const id = opp.rack[action.index];
         if (!id) throw new Error('Bad target');
         const lockedCount = opp.locked.filter((x) => x === id).length;
         const total = opp.rack.filter((x) => x === id).length;
         if (lockedCount >= total) throw new Error('Already pinned');
         opp.locked.push(id);
-        log(s, { kind: 'snipe', color: c, index: action.index });
+        log(s, mapOf(s).freeze ? { kind: 'snipe', color: c, id, node: pd.node, index: action.index } : { kind: 'snipe', color: c, index: action.index });
         break;
       }
       default:

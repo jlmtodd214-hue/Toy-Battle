@@ -13,6 +13,8 @@ export const SPECIALS = {
   push: { name: 'Toy Volcano', text: 'You may push 1 visible enemy Troop adjacent to this base onto a base adjacent to where it stood (placement rules ignored).' },
   revive: { name: 'Jack-o\'-Lantern', text: 'You may return 1 of your Troops from the discard to your rack.' },
   snipe: { name: 'Lookout Post', text: 'Point to 1 Troop on your opponent\'s rack. They cannot place it on their next turn.' },
+  ice: { name: 'Ice Castle', text: 'Freezes 1 random card in your opponent\'s hand. They cannot play it on their next turn.' }, // (a Lookout Post that picks by luck: `freeze`)
+  hair: { name: 'Rapunzel\'s Tower', text: 'Lassoes 1 random card from your opponent\'s hand into the tower. They get it back after their next turn.' },
   mystery: { name: 'Mystery Tower', text: 'Gives you 1 of 3 random abilities.' },
   pick: { name: 'Pantry Burrow', text: 'A gold ring waits here. You may use it to see your opponent\'s hand and choose 1 Troop to discard.' },
   shield: { name: 'Force Field', text: 'Troop effects are not applied on this base.' },
@@ -416,8 +418,15 @@ M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'pool'))), id: 'poo
 // The Volcanic Jungle's; its arrow signs are part of the picture.
 M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'lava'))), id: 'lava2d', art: '-2', flat: true, tilted: true, painted: true, tall: [-55, 1560], room: [100, 1500], hidden: true });
 
+// Princesses: Castle Field's bases, paths and areas; the four Towers are princesses' castles. From either end each castle keeps its base.
+M.push({ ...JSON.parse(JSON.stringify(M[0])), id: 'princess', name: 'Princesses', theme: 'princess', blurb: 'The Ice Castle freezes a card, the tower lassoes one. The other castles draw 1 Troop.', specialNames: { draw: 'Princess Castle' }, freeze: true });
+for (const n of ['L1', 'R1', 'L3', 'R3']) M.at(-1).nodes[n].special = 'draw';
+Object.assign(M.at(-1).nodes.R1, { special: 'snipe', look: 'ice' }); Object.assign(M.at(-1).nodes.L3, { special: 'snipe', look: 'hair' }); // both keep a card from being played; `freeze`: luck decides which
+M.push({ ...JSON.parse(JSON.stringify(M.at(-1))), id: 'princess2d', flat: true, tilted: true, tall: [-32, 1592], hidden: true });
+
 // A map can give its special bases a themed name (same effect).
-export const specialName = (m, type) => m?.specialNames?.[type] || SPECIALS[type]?.name;
+export const lookOf = (m, type, node) => m?.nodes[node]?.look || type;
+export const specialName = (m, t, node, type = lookOf(m, t, node)) => m?.specialNames?.[type] || SPECIALS[type]?.name;
 
 // Derived data ----------------------------------------------------------------
 for (const m of M) {
