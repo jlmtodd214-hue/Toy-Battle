@@ -1,0 +1,965 @@
+diff --git a/challenge.html b/challenge.html
+index 2eb307f..c779593 100644
+--- a/challenge.html
++++ b/challenge.html
+@@ -20,27 +20,64 @@
+   <link rel="manifest" href="manifest.webmanifest">
+   <link rel="icon" href="icons/toybox-192.png">
+   <link rel="apple-touch-icon" href="icons/toybox-180.png">
+-  <link rel="stylesheet" href="css/style.css">
++  <style>html { background: #1f0d04; }</style>
+   <link rel="preload" href="assets/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="preload" href="assets/fonts/nunito-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="modulepreload" href="js/app.js">
+   <link rel="modulepreload" href="js/engine.js">
+   <link rel="modulepreload" href="js/maps.js">
++  <link rel="modulepreload" href="js/models.js">
+   <link rel="modulepreload" href="js/board.js">
++  <link rel="modulepreload" href="js/win.js">
+   <link rel="modulepreload" href="js/troops.js">
+   <link rel="modulepreload" href="js/looks.js">
+   <link rel="modulepreload" href="js/game.js">
++  <link rel="modulepreload" href="js/bot.js">
++  <link rel="modulepreload" href="js/review.js">
++  <link rel="modulepreload" href="js/tutorial.js">
++  <link rel="modulepreload" href="js/bug.js">
++  <link rel="modulepreload" href="js/record.js">
++  <link rel="modulepreload" href="js/army.js">
++  <link rel="modulepreload" href="js/coach.js">
++  <link rel="modulepreload" href="js/moves.js">
++  <link rel="modulepreload" href="js/trophies.js">
++  <link rel="modulepreload" href="js/leaders.js">
++  <link rel="modulepreload" href="js/carry.js">
++  <link rel="modulepreload" href="js/avatar.js">
+   <link rel="modulepreload" href="js/net.js">
+-  <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/msg.js">
++  <link rel="modulepreload" href="js/live.js">
++  <link rel="modulepreload" href="js/react.js">
+   <link rel="modulepreload" href="js/names.js">
+   <link rel="modulepreload" href="js/abilities.js">
++  <link rel="modulepreload" href="js/icons.js">
+   <link rel="modulepreload" href="js/sfx.js">
+   <link rel="modulepreload" href="js/paint.js">
+   <link rel="modulepreload" href="js/layout.js">
++  <link rel="modulepreload" href="js/flow.js">
++  <link rel="modulepreload" href="js/glow.js">
++  <link rel="modulepreload" href="js/pitch.js">
++  <link rel="modulepreload" href="js/pool.js">
++  <link rel="modulepreload" href="js/wind.js">
++  <link rel="modulepreload" href="js/lava.js">
+   <link rel="modulepreload" href="js/layout-flat.js">
++  <link rel="modulepreload" href="js/show.js">
++  <link rel="modulepreload" href="js/sparks.js">
++  <link rel="modulepreload" href="js/kraken.js">
++  <link rel="modulepreload" href="js/ring.js">
++  <link rel="modulepreload" href="js/replay.js">
+   <link rel="modulepreload" href="js/morph.js">
+-  <link rel="modulepreload" href="js/icons.js">
++  <link rel="modulepreload" href="js/bot-mind.js">
++  <link rel="modulepreload" href="js/bot-sim.js">
++  <link rel="modulepreload" href="js/review-mind.js">
++  <link rel="modulepreload" href="js/review-words.js">
++  <link rel="modulepreload" href="js/lesson.js">
++  <link rel="modulepreload" href="js/armies.js">
++  <link rel="modulepreload" href="js/coach-tips.js">
++  <link rel="modulepreload" href="js/bolt.js">
++  <link rel="modulepreload" href="js/config.js">
++  <link rel="modulepreload" href="js/link.js">
++  <link rel="modulepreload" href="js/sounds.js">
+ </head>
+ <body>
+   <div id="app"><div id="boot" style="position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:#1f0d04;color:#ffd76a;font:800 18px Nunito,system-ui,sans-serif"></div></div>
+@@ -60,6 +97,7 @@
+       done();
+     })();
+   </script>
++  <link rel="stylesheet" href="css/style.css">
+   <script type="module" src="js/app.js"></script>
+ </body>
+ </html>
+diff --git a/challenged.html b/challenged.html
+index 995ea5c..3d6e293 100644
+--- a/challenged.html
++++ b/challenged.html
+@@ -20,27 +20,64 @@
+   <link rel="manifest" href="manifest.webmanifest">
+   <link rel="icon" href="icons/toybox-192.png">
+   <link rel="apple-touch-icon" href="icons/toybox-180.png">
+-  <link rel="stylesheet" href="css/style.css">
++  <style>html { background: #1f0d04; }</style>
+   <link rel="preload" href="assets/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="preload" href="assets/fonts/nunito-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="modulepreload" href="js/app.js">
+   <link rel="modulepreload" href="js/engine.js">
+   <link rel="modulepreload" href="js/maps.js">
++  <link rel="modulepreload" href="js/models.js">
+   <link rel="modulepreload" href="js/board.js">
++  <link rel="modulepreload" href="js/win.js">
+   <link rel="modulepreload" href="js/troops.js">
+   <link rel="modulepreload" href="js/looks.js">
+   <link rel="modulepreload" href="js/game.js">
++  <link rel="modulepreload" href="js/bot.js">
++  <link rel="modulepreload" href="js/review.js">
++  <link rel="modulepreload" href="js/tutorial.js">
++  <link rel="modulepreload" href="js/bug.js">
++  <link rel="modulepreload" href="js/record.js">
++  <link rel="modulepreload" href="js/army.js">
++  <link rel="modulepreload" href="js/coach.js">
++  <link rel="modulepreload" href="js/moves.js">
++  <link rel="modulepreload" href="js/trophies.js">
++  <link rel="modulepreload" href="js/leaders.js">
++  <link rel="modulepreload" href="js/carry.js">
++  <link rel="modulepreload" href="js/avatar.js">
+   <link rel="modulepreload" href="js/net.js">
+-  <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/msg.js">
++  <link rel="modulepreload" href="js/live.js">
++  <link rel="modulepreload" href="js/react.js">
+   <link rel="modulepreload" href="js/names.js">
+   <link rel="modulepreload" href="js/abilities.js">
++  <link rel="modulepreload" href="js/icons.js">
+   <link rel="modulepreload" href="js/sfx.js">
+   <link rel="modulepreload" href="js/paint.js">
+   <link rel="modulepreload" href="js/layout.js">
++  <link rel="modulepreload" href="js/flow.js">
++  <link rel="modulepreload" href="js/glow.js">
++  <link rel="modulepreload" href="js/pitch.js">
++  <link rel="modulepreload" href="js/pool.js">
++  <link rel="modulepreload" href="js/wind.js">
++  <link rel="modulepreload" href="js/lava.js">
+   <link rel="modulepreload" href="js/layout-flat.js">
++  <link rel="modulepreload" href="js/show.js">
++  <link rel="modulepreload" href="js/sparks.js">
++  <link rel="modulepreload" href="js/kraken.js">
++  <link rel="modulepreload" href="js/ring.js">
++  <link rel="modulepreload" href="js/replay.js">
+   <link rel="modulepreload" href="js/morph.js">
+-  <link rel="modulepreload" href="js/icons.js">
++  <link rel="modulepreload" href="js/bot-mind.js">
++  <link rel="modulepreload" href="js/bot-sim.js">
++  <link rel="modulepreload" href="js/review-mind.js">
++  <link rel="modulepreload" href="js/review-words.js">
++  <link rel="modulepreload" href="js/lesson.js">
++  <link rel="modulepreload" href="js/armies.js">
++  <link rel="modulepreload" href="js/coach-tips.js">
++  <link rel="modulepreload" href="js/bolt.js">
++  <link rel="modulepreload" href="js/config.js">
++  <link rel="modulepreload" href="js/link.js">
++  <link rel="modulepreload" href="js/sounds.js">
+ </head>
+ <body>
+   <div id="app"><div id="boot" style="position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:#1f0d04;color:#ffd76a;font:800 18px Nunito,system-ui,sans-serif"></div></div>
+@@ -60,6 +97,7 @@
+       done();
+     })();
+   </script>
++  <link rel="stylesheet" href="css/style.css">
+   <script type="module">import { forOlder } from "./js/link.js"; forOlder(); import("./js/app.js");</script>
+ </body>
+ </html>
+diff --git a/css/style.css b/css/style.css
+index 4d4046e..b9b36b4 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -1765,3 +1765,10 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .modal.bug .note { margin: 0; font-size: 13.5px; } .modal.bug .err:empty { display: none; }
+ .bugs { display: flex; flex-direction: column; gap: 13px; } .bugs > .note { text-align: center; } .bug-row { display: flex; flex-direction: column; gap: 7px; padding: 13px 14px; border-radius: 16px; background: #0006; box-shadow: inset 0 0 0 1.5px #ffbf7a3c; } .bug-row > b { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font: 400 19px 'Lilita One', sans-serif; color: #ffd66b; } .bug-row small { font: 600 12.5px Nunito, sans-serif; color: #e6c9a0; } .bug-row p { margin: 0; font-size: 15.5px; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; } .bug-do { display: flex; gap: 8px; } .bug-do .btn { flex: 1; padding-inline: 4px; } .bug-shot img { display: block; max-width: 100%; max-height: 70vh; margin: 4px auto; border-radius: 10px; }
+ .bug-x { position: absolute; z-index: 1; right: 0; top: -2px; width: 40px; height: 40px; padding: 10px; border: 0; border-radius: 50%; color: #fff; background: radial-gradient(circle at 40% 28%, #ff8b80, #d5323a 55%, #8f1520); box-shadow: 0 0 0 2px #2a0f02, 0 3px 6px #0009; cursor: pointer; } .bug-x svg { display: block; width: 100%; height: 100%; } .bug-x::before { content: ''; position: absolute; inset: -6px; }
++/* how pop-ups and pages come and go */
++.sheet-layer.swap .sheet-bg, .sheet-layer.still:not(.sending) .sheet { animation: none; } .sheet-layer.swap:not(.still, .sending, .leaving) .sheet { animation: swapIn .24s cubic-bezier(.22, .8, .36, 1); } @keyframes swapIn { from { transform: translateY(var(--up, 0)); } } /* (from as high as the last one stood) */
++.sheet-layer.leaving:not(.sending) .sheet { animation: sheetOut .2s cubic-bezier(.5, 0, .9, .6) forwards; } .sheet-layer.leaving .sheet-bg { animation: fadeOut .2s forwards; }
++.sheet-layer.leaving .overlay { animation: fadeOut .19s forwards; } .sheet-layer.leaving .overlay .panel { animation: fallOut .19s ease-in forwards; }
++.modal.out { pointer-events: none; animation: fadeOut .17s forwards; } .modal.out .panel { animation: fallOut .17s ease-in forwards; } @keyframes fallOut { to { transform: translateY(14px); opacity: 0; } }
++.app-toast.out { animation: fadeOut .25s forwards; }
++.screen:not(.home, .game-screen) > :not(.topbar) { animation: pageIn .2s ease-out; } @keyframes pageIn { from { transform: translateY(10px); opacity: 0; } }
+diff --git a/end.html b/end.html
+index 9b0fe6c..5811a77 100644
+--- a/end.html
++++ b/end.html
+@@ -20,27 +20,64 @@
+   <link rel="manifest" href="manifest.webmanifest">
+   <link rel="icon" href="icons/toybox-192.png">
+   <link rel="apple-touch-icon" href="icons/toybox-180.png">
+-  <link rel="stylesheet" href="css/style.css">
++  <style>html { background: #1f0d04; }</style>
+   <link rel="preload" href="assets/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="preload" href="assets/fonts/nunito-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="modulepreload" href="js/app.js">
+   <link rel="modulepreload" href="js/engine.js">
+   <link rel="modulepreload" href="js/maps.js">
++  <link rel="modulepreload" href="js/models.js">
+   <link rel="modulepreload" href="js/board.js">
++  <link rel="modulepreload" href="js/win.js">
+   <link rel="modulepreload" href="js/troops.js">
+   <link rel="modulepreload" href="js/looks.js">
+   <link rel="modulepreload" href="js/game.js">
++  <link rel="modulepreload" href="js/bot.js">
++  <link rel="modulepreload" href="js/review.js">
++  <link rel="modulepreload" href="js/tutorial.js">
++  <link rel="modulepreload" href="js/bug.js">
++  <link rel="modulepreload" href="js/record.js">
++  <link rel="modulepreload" href="js/army.js">
++  <link rel="modulepreload" href="js/coach.js">
++  <link rel="modulepreload" href="js/moves.js">
++  <link rel="modulepreload" href="js/trophies.js">
++  <link rel="modulepreload" href="js/leaders.js">
++  <link rel="modulepreload" href="js/carry.js">
++  <link rel="modulepreload" href="js/avatar.js">
+   <link rel="modulepreload" href="js/net.js">
+-  <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/msg.js">
++  <link rel="modulepreload" href="js/live.js">
++  <link rel="modulepreload" href="js/react.js">
+   <link rel="modulepreload" href="js/names.js">
+   <link rel="modulepreload" href="js/abilities.js">
++  <link rel="modulepreload" href="js/icons.js">
+   <link rel="modulepreload" href="js/sfx.js">
+   <link rel="modulepreload" href="js/paint.js">
+   <link rel="modulepreload" href="js/layout.js">
++  <link rel="modulepreload" href="js/flow.js">
++  <link rel="modulepreload" href="js/glow.js">
++  <link rel="modulepreload" href="js/pitch.js">
++  <link rel="modulepreload" href="js/pool.js">
++  <link rel="modulepreload" href="js/wind.js">
++  <link rel="modulepreload" href="js/lava.js">
+   <link rel="modulepreload" href="js/layout-flat.js">
++  <link rel="modulepreload" href="js/show.js">
++  <link rel="modulepreload" href="js/sparks.js">
++  <link rel="modulepreload" href="js/kraken.js">
++  <link rel="modulepreload" href="js/ring.js">
++  <link rel="modulepreload" href="js/replay.js">
+   <link rel="modulepreload" href="js/morph.js">
+-  <link rel="modulepreload" href="js/icons.js">
++  <link rel="modulepreload" href="js/bot-mind.js">
++  <link rel="modulepreload" href="js/bot-sim.js">
++  <link rel="modulepreload" href="js/review-mind.js">
++  <link rel="modulepreload" href="js/review-words.js">
++  <link rel="modulepreload" href="js/lesson.js">
++  <link rel="modulepreload" href="js/armies.js">
++  <link rel="modulepreload" href="js/coach-tips.js">
++  <link rel="modulepreload" href="js/bolt.js">
++  <link rel="modulepreload" href="js/config.js">
++  <link rel="modulepreload" href="js/link.js">
++  <link rel="modulepreload" href="js/sounds.js">
+ </head>
+ <body>
+   <div id="app"><div id="boot" style="position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:#1f0d04;color:#ffd76a;font:800 18px Nunito,system-ui,sans-serif"></div></div>
+@@ -60,6 +97,7 @@
+       done();
+     })();
+   </script>
++  <link rel="stylesheet" href="css/style.css">
+   <script type="module">import { forOlder } from "./js/link.js"; forOlder(); import("./js/app.js");</script>
+ </body>
+ </html>
+diff --git a/index.html b/index.html
+index 67be358..dbd79ed 100644
+--- a/index.html
++++ b/index.html
+@@ -20,27 +20,64 @@
+   <link rel="manifest" href="manifest.webmanifest">
+   <link rel="icon" href="icons/toybox-192.png">
+   <link rel="apple-touch-icon" href="icons/toybox-180.png">
+-  <link rel="stylesheet" href="css/style.css">
++  <style>html { background: #1f0d04; }</style>
+   <link rel="preload" href="assets/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="preload" href="assets/fonts/nunito-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="modulepreload" href="js/app.js">
+   <link rel="modulepreload" href="js/engine.js">
+   <link rel="modulepreload" href="js/maps.js">
++  <link rel="modulepreload" href="js/models.js">
+   <link rel="modulepreload" href="js/board.js">
++  <link rel="modulepreload" href="js/win.js">
+   <link rel="modulepreload" href="js/troops.js">
+   <link rel="modulepreload" href="js/looks.js">
+   <link rel="modulepreload" href="js/game.js">
++  <link rel="modulepreload" href="js/bot.js">
++  <link rel="modulepreload" href="js/review.js">
++  <link rel="modulepreload" href="js/tutorial.js">
++  <link rel="modulepreload" href="js/bug.js">
++  <link rel="modulepreload" href="js/record.js">
++  <link rel="modulepreload" href="js/army.js">
++  <link rel="modulepreload" href="js/coach.js">
++  <link rel="modulepreload" href="js/moves.js">
++  <link rel="modulepreload" href="js/trophies.js">
++  <link rel="modulepreload" href="js/leaders.js">
++  <link rel="modulepreload" href="js/carry.js">
++  <link rel="modulepreload" href="js/avatar.js">
+   <link rel="modulepreload" href="js/net.js">
+-  <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/msg.js">
++  <link rel="modulepreload" href="js/live.js">
++  <link rel="modulepreload" href="js/react.js">
+   <link rel="modulepreload" href="js/names.js">
+   <link rel="modulepreload" href="js/abilities.js">
++  <link rel="modulepreload" href="js/icons.js">
+   <link rel="modulepreload" href="js/sfx.js">
+   <link rel="modulepreload" href="js/paint.js">
+   <link rel="modulepreload" href="js/layout.js">
++  <link rel="modulepreload" href="js/flow.js">
++  <link rel="modulepreload" href="js/glow.js">
++  <link rel="modulepreload" href="js/pitch.js">
++  <link rel="modulepreload" href="js/pool.js">
++  <link rel="modulepreload" href="js/wind.js">
++  <link rel="modulepreload" href="js/lava.js">
+   <link rel="modulepreload" href="js/layout-flat.js">
++  <link rel="modulepreload" href="js/show.js">
++  <link rel="modulepreload" href="js/sparks.js">
++  <link rel="modulepreload" href="js/kraken.js">
++  <link rel="modulepreload" href="js/ring.js">
++  <link rel="modulepreload" href="js/replay.js">
+   <link rel="modulepreload" href="js/morph.js">
+-  <link rel="modulepreload" href="js/icons.js">
++  <link rel="modulepreload" href="js/bot-mind.js">
++  <link rel="modulepreload" href="js/bot-sim.js">
++  <link rel="modulepreload" href="js/review-mind.js">
++  <link rel="modulepreload" href="js/review-words.js">
++  <link rel="modulepreload" href="js/lesson.js">
++  <link rel="modulepreload" href="js/armies.js">
++  <link rel="modulepreload" href="js/coach-tips.js">
++  <link rel="modulepreload" href="js/bolt.js">
++  <link rel="modulepreload" href="js/config.js">
++  <link rel="modulepreload" href="js/link.js">
++  <link rel="modulepreload" href="js/sounds.js">
+ </head>
+ <body>
+   <div id="app"><div id="boot" style="position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:#1f0d04;color:#ffd76a;font:800 18px Nunito,system-ui,sans-serif"></div></div>
+@@ -60,6 +97,7 @@
+       done();
+     })();
+   </script>
++  <link rel="stylesheet" href="css/style.css">
+   <script type="module" src="js/app.js"></script>
+ </body>
+ </html>
+diff --git a/js/app.js b/js/app.js
+index c3d6fe0..72e22e5 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -65,11 +65,29 @@ const store = {
+ };
+ 
+ function toast(msg) {
++  document.querySelectorAll('.app-toast').forEach((x) => x.remove()); // one at a time
+   const el = document.createElement('div');
+   el.className = 'app-toast';
+   el.textContent = msg;
+   document.body.appendChild(el);
+-  setTimeout(() => el.remove(), 3200);
++  setTimeout(() => el.classList.add('out'), 3000); setTimeout(() => el.remove(), 3250);
++}
++
++// a pop-up goes the way it came, and is out of reach at once
++const fadeAway = (el) => { el.classList.add('out'); el.inert = true; setTimeout(() => el.remove(), calm() ? 0 : 170); };
++const OPEN = '.modal:not(.out)';
++
++// The second tap of a double tap does not count when the first one has already opened another screen: it was not meant for what lies there now.
++{
++  let last = null, echo = false;
++  document.addEventListener('pointerdown', (ev) => {
++    echo = !!last && ev.timeStamp - last.t < 300 && last.screen !== app.firstElementChild && Math.hypot(ev.clientX - last.x, ev.clientY - last.y) < 30;
++    if (echo) ev.stopPropagation();
++  }, true);
++  document.addEventListener('click', (ev) => {
++    if (echo && ev.isTrusted) { echo = false; ev.stopPropagation(); ev.preventDefault(); return; }
++    if (ev.isTrusted && ev.detail) last = { t: ev.timeStamp, x: ev.clientX, y: ev.clientY, screen: app.firstElementChild };
++  }, true);
+ }
+ 
+ // A question in the game's own look instead of the phone's grey box. Gives back true/false, or the typed text / null.
+@@ -80,7 +98,7 @@ function ask({ title, text = '', yes = 'OK', no = 'Cancel', danger = false, inpu
+     el.innerHTML = `<form class="panel" role="dialog" aria-modal="true" aria-label="${esc(title)}">${pic ? `<img class="asker" src="${pic}" alt="">` : ''}<h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}
+       ${input ? `<input name="v" autocomplete="off" autocapitalize="characters" maxlength="${input.max}" placeholder="${esc(input.placeholder)}" aria-label="${esc(title)}">` : ''}
+       <div class="row"><button type="button" class="btn ghosty" data-no>${no}</button><button class="btn ${danger ? 'danger' : 'go'}">${yes}</button></div></form>`;
+-    const end = (v) => { el.remove(); done(v); };
++    let over = false; const end = (v) => { if (over) return; over = true; fadeAway(el); done(v); };
+     el.addEventListener('click', (ev) => { if (ev.target === el || ev.target.closest('[data-no]')) end(input ? null : false); });
+     el.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); end(input ? el.querySelector('input').value.trim() : true); });
+     document.body.appendChild(el);
+@@ -138,7 +156,7 @@ const leaveGame = () => { if (past && past === playing) return msgHome('history'
+ // A move has gone off to a friend: back to the menu, with a note there that leads to the board. It stays until another game is opened.
+ const SENT = 'tt.sent', sentNote = () => JSON.parse(sessionStorage.getItem(SENT) || 'null');
+ const afterSending = (v, g, invite) => setTimeout(() => {
+-  if (v !== view || v.root.querySelector('.sheet, .overlay') || document.querySelector('.modal')) return; // (doing something else by now)
++  if (v !== view || v.root.querySelector('.sheet-layer:not(.leaving) :is(.sheet, .overlay)') || document.querySelector(OPEN)) return; // (doing something else by now)
+   sessionStorage.setItem(SENT, JSON.stringify({ id: g.id, invite })); sentAway(v);
+ }, 1300);
+ // The menu lies ready behind the board, which shrinks away over it and into the note.
+@@ -268,7 +286,18 @@ function home() {
+     lay(); running = still || !bar.isConnected ? 0 : requestAnimationFrame(slide);
+   };
+   const glide = () => { if (calm()) { gx = aim; gv = 0; big = 1; lay(); } else if (!running) { then = performance.now(); running = requestAnimationFrame(slide); } };
+-  const choose = (i) => { aim = i; if (modes[i][0] !== mode) { sfx('tap'); mode = lastMode = modes[i][0]; draw(); } glide(); };
++  // there is less room for the map over the bots: it grows or shrinks there with what stands around it, and does not jump
++  const around = [...el.querySelectorAll('.hm-hint, .hm-name')], mid = (x) => { const r = x.getBoundingClientRect(); return r.y + r.height / 2; };
++  const places = () => (calm() ? null : { y: mid(slides[at]), w: slides[at].offsetWidth, step: step(), at: around.map(mid), arrow: mid(el.querySelector('.hm-arrow')) });
++  const ease = (was) => {
++    if (!was) return; const o = { duration: 260, easing: 'cubic-bezier(.3, .7, .3, 1)' }, k = was.w / slides[at].offsetWidth, d = was.y - mid(slides[at]), wide = was.step - step();
++    el.querySelector('.hm-play').animate([{ opacity: .5, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
++    if (Math.abs(k - 1) < .004 && Math.abs(d) < 1) return;
++    slides.forEach((sl, i) => { if (Math.abs(i - at) < 3) sl.firstChild.animate([{ translate: `${(i - at) * wide}px ${d}px`, scale: k }, { translate: '0px 0px', scale: 1 }], o); });
++    around.forEach((x, i) => x.animate([{ translate: `0 ${was.at[i] - mid(x)}px` }, { translate: '0 0' }], o));
++    el.querySelectorAll('.hm-arrow').forEach((x) => x.animate([{ transform: `translateY(${was.arrow - mid(x)}px)`, composite: 'add' }, { transform: 'none', composite: 'add' }], o));
++  };
++  const choose = (i) => { aim = i; if (modes[i][0] !== mode) { sfx('tap'); mode = lastMode = modes[i][0]; const was = places(); draw(); ease(was); } glide(); };
+   bar.addEventListener('pointerdown', (ev) => { dragged = false; grab = { id: ev.pointerId, x: ev.clientX, on: false }; });
+   bar.addEventListener('pointermove', (ev) => {
+     if (grab?.id !== ev.pointerId) return;
+@@ -611,7 +640,7 @@ async function reportBug(v = null) { // v: the game on the screen, whose state g
+     <label class="bug-pic"><input type="file" accept="image/*" aria-label="Add a screenshot"><span>${icon('link')}Add a screenshot</span><img alt="Your screenshot" hidden></label>
+     <p class="note">Your name, phone type${s ? ', this game' : ''} and a list of your games are sent too, to help find the bug.</p>
+     <div class="err" role="alert"></div><button class="btn go big">Send</button></form>`;
+-  const end = () => el.remove(), say = (m) => { el.querySelector('.err').textContent = m; }, img = el.querySelector('img'), word = el.querySelector('.bug-pic span');
++  const end = () => fadeAway(el), say = (m) => { el.querySelector('.err').textContent = m; }, img = el.querySelector('img'), word = el.querySelector('.bug-pic span');
+   el.addEventListener('click', (ev) => { ev.stopPropagation(); if (ev.target.closest('[data-no]')) { sfx('tap'); end(); } });
+   el.querySelector('[type=file]').addEventListener('change', async (ev) => {
+     const file = ev.target.files[0]; if (!file) return; say('');
+@@ -805,7 +834,7 @@ function liveHere(l, yes) {
+ // Your last move went to them live, but they have left: after a moment, offer to send it in Messages, so that they hear of it.
+ function waitFor(l, ms) {
+   clearTimeout(l.timer);
+-  l.timer = setTimeout(() => { const { g } = l; if (live === l && !l.here && view && playing === g.id && g.state.phase !== 'over' && g.state.current !== g.myColor && l.straight === reached(g) && !view.root.querySelector('.sheet') && !document.querySelector('.modal')) sendSheet(view, g, false, true); }, ms);
++  l.timer = setTimeout(() => { const { g } = l; if (live === l && !l.here && view && playing === g.id && g.state.phase !== 'over' && g.state.current !== g.myColor && l.straight === reached(g) && !view.root.querySelector('.sheet') && !document.querySelector(OPEN)) sendSheet(view, g, false, true); }, ms);
+ }
+ // A move is done and seen: it has gone to the friend if they are here; if not, ask for it to be sent.
+ async function deliver(v, g, sent) {
+@@ -890,7 +919,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
+   if (said) view.reacted(said[1], said[0]);
+   followGame(g);
+   if (send) sendSheet(view, g, invite);
+-  else if (g.state.phase !== 'over' && g.state.current !== g.myColor) { const v = view; setTimeout(() => { if (v === view && !live?.here && live?.straight < 0 && g.state.current !== g.myColor) toast(`Waiting for ${g.names[E.other(g.myColor)]} to send their move back.`); }, 2000); } // (unless they turn out to be there)
++  else if (g.state.phase !== 'over' && g.state.current !== g.myColor) { const v = view; setTimeout(() => { if (v === view && !live?.here && live?.straight < 0 && g.state.current !== g.myColor && !v.root.querySelector('.sheet')) toast(`Waiting for ${g.names[E.other(g.myColor)]} to send their move back.`); }, 2000); } // (unless they turn out to be there)
+ }
+ 
+ function sendSheet(v, g, invite = false, away = false) { // away: they had it live, and have left since
+@@ -913,10 +942,12 @@ function sendSheet(v, g, invite = false, away = false) { // away: they had it li
+     const url = await Msg.linkFor(g, g.myColor, over ? 'end.html' : opp === 'Friend' ? 'new.html' : 'turn.html'); // (still 'Friend' = they have not answered yet)
+     // Only the link: Messages turns any words sent with it into a second bubble, and its preview says what it is.
+     if (a === 'msg-send' && navigator.share) {
+-      try { await navigator.share({ url }); } catch { return; } // (cancelled)
+-      gone();
+-      v.closeSheet(); if (!over) afterSending(v, g, invite); // (after the last move you stay with the result, and Rematch)
+-      return;
++      let sent = true; try { await navigator.share({ url }); } catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return; sent = false; } // (cancelled, or open already; anything else: the phone would not, so the link is copied instead)
++      if (sent) {
++        gone();
++        v.closeSheet(); if (!over) afterSending(v, g, invite); // (after the last move you stay with the result, and Rematch)
++        return;
++      }
+     }
+     try { await navigator.clipboard.writeText(url); gone(); toast('Link copied. Paste it into Messages.'); } catch { prompt('Copy this link and send it:', url); }
+   };
+@@ -1535,6 +1566,17 @@ app.addEventListener('click', (ev) => {
+   else if (to === 'settings') settings();
+ });
+ 
++// Every link from Messages opens in a tab of its own, so an older tab can be left behind with a game as it was. Seen again, it catches up.
++function freshen() {
++  if (document.hidden) return;
++  if (view instanceof GameView && view.o.mode === 'msg' && playing) { const g = Msg.get(playing); if (g && reached(g) > Msg.progress(view.s)) playMsg(g); return; }
++  const n = sentNote(), g = n && Msg.get(n.id);
++  if (g && !n.came && (g.state.phase === 'over' || g.state.current === g.myColor)) { sessionStorage.setItem(SENT, JSON.stringify({ ...n, came: {} })); showNote(); }
++  if (app.querySelector('.home, .game-list')) { gamesNews(); catchUpAll(); }
++}
++document.addEventListener('visibilitychange', freshen); addEventListener('pageshow', (ev) => { if (ev.persisted) freshen(); });
++addEventListener('storage', (ev) => { if (ev.key === 'tt.msg.games') freshen(); });
++
+ Leaders.sync().catch(() => {}); // anything that could not be sent before
+ // Game links: #g=... (play by message) and ?join=CODE (online invites)
+ await Promise.race([Promise.all([Names.loadNames(), Looks.loadCast(), Abil.loadAbilities()]), new Promise((r) => setTimeout(r, 2500))]);
+@@ -1559,6 +1601,7 @@ if (resendGame) {
+ }
+ 
+ setTimeout(Bug.retry, 4000);
++setTimeout(() => { for (const f of ['chest-top', 'chest-mid', 'chest-box2', 'hud-rim', 'carved', 'menu-wood']) new Image().src = `assets/ui/${f}.webp`; for (const [, src] of colourHTML().matchAll(/src="([^"]+)"/g)) new Image().src = src; }, 300); // the chest and the pop-ups stand there whole the first time they are seen
+ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+   // The app opens from its saved copy. When a new version has been fetched, switch to it as soon as no game is open.
+   const updating = !!navigator.serviceWorker.controller;
+diff --git a/js/game.js b/js/game.js
+index b2a1b03..40b777d 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -464,6 +464,7 @@ export class GameView {
+     this.handEnd = Math.max(0, cards.length - HAND_SHOWN);
+     this.handStep = CARD_STEP * u;
+     hand.classList.toggle('many', this.handEnd > 0);
++    if (!this.laid && cards.length) { this.laid = true; hand.classList.add('sliding'); requestAnimationFrame(() => requestAnimationFrame(() => { if (!this.swipe?.sliding) hand.classList.remove('sliding'); })); } // the first time they lie there, and do not slide into place
+     this.slideHand(this.handPos);
+   }
+ 
+@@ -661,9 +662,10 @@ export class GameView {
+   closeSheet() {
+     const layer = this.$('.sheet-layer'), el = layer.querySelector('.sheet');
+     const done = () => { layer.classList.remove('sending', 'leaving'); layer.innerHTML = ''; this.renderOverlay(); };
+-    if (!el || !layer.classList.contains('sending') || calm()) return done();
++    if (!el || calm()) return done();
++    if (layer.classList.contains('leaving')) return;
+     layer.classList.add('leaving');
+-    setTimeout(() => { if (el.isConnected) done(); else layer.classList.remove('leaving'); }, 260);
++    setTimeout(() => { if (el.isConnected) done(); }, layer.classList.contains('sending') ? 260 : 200);
+   }
+   // the trophies run up (or down) to the new total, once
+   countCups(el, { n, d }) {
+@@ -679,8 +681,11 @@ export class GameView {
+   }
+ 
+   sheet(html) {
+-    this.$('.sheet-layer').classList.remove('sending', 'leaving');
+-    this.$('.sheet-layer').innerHTML = `<div class="sheet-bg" data-act="close-sheet"></div><div class="sheet carved">${html}<button class="mount-x sheet-x" data-act="close-sheet" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></svg></button></div>`;
++    // over one that is open already it only changes what is on it; the same one again does not move at all
++    const layer = this.$('.sheet-layer'), was = !layer.classList.contains('leaving') && layer.querySelector('.sheet'), name = was && was.querySelector('h3')?.textContent, high = was ? was.offsetHeight : 0;
++    layer.classList.remove('sending', 'leaving');
++    layer.innerHTML = `<div class="sheet-bg" data-act="close-sheet"></div><div class="sheet carved">${html}<button class="mount-x sheet-x" data-act="close-sheet" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></svg></button></div>`;
++    if (was) layer.style.setProperty('--up', `${Math.max(0, layer.querySelector('.sheet').offsetHeight - high)}px`); layer.classList.toggle('swap', !!was); layer.classList.toggle('still', !!was && name === layer.querySelector('.sheet h3')?.textContent);
+   }
+ 
+   nodeInfo(nodeId) {
+@@ -1015,7 +1020,10 @@ export class GameView {
+         return t && t.color !== this.viewer ? this.playTurn(t, null, { wait: 500 }) : this.render();
+       }
+       case 'react': return this.reacts();
+-      case 'see-board': this.dismissedOver = true; return this.render();
++      case 'see-board': {
++        this.dismissedOver = true; const layer = this.$('.sheet-layer'), el = layer.querySelector('.overlay'); if (!el || calm()) return this.render();
++        layer.classList.add('leaving'); return setTimeout(() => { layer.classList.remove('leaving'); if (el.isConnected) this.render(); }, 190);
++      }
+       case 'exit': return this.o.onExit?.();
+       case 'skip-win': return this.skipWin?.();
+       case 'coach-hint': return this.o.coach?.hint(this);
+@@ -1034,12 +1042,12 @@ export class GameView {
+       });
+       case 'ring': return this.fetchRing();
+       case 'pick-card': {
+-        this.$('.sheet-layer').innerHTML = '';
++        this.closeSheet();
+         return this.act({ type: 'choose', index: +el.dataset.index });
+       }
+       case 'revive-pick': {
+         const id = el.dataset.id;
+-        this.$('.sheet-layer').innerHTML = '';
++        this.closeSheet();
+         return this.act({ type: 'choose', id });
+       }
+       case 'menu': return this.o.onMenu ? this.o.onMenu(this) : this.o.onExit?.();
+diff --git a/move.html b/move.html
+index 963a843..f2852b3 100644
+--- a/move.html
++++ b/move.html
+@@ -20,27 +20,64 @@
+   <link rel="manifest" href="manifest.webmanifest">
+   <link rel="icon" href="icons/toybox-192.png">
+   <link rel="apple-touch-icon" href="icons/toybox-180.png">
+-  <link rel="stylesheet" href="css/style.css">
++  <style>html { background: #1f0d04; }</style>
+   <link rel="preload" href="assets/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="preload" href="assets/fonts/nunito-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="modulepreload" href="js/app.js">
+   <link rel="modulepreload" href="js/engine.js">
+   <link rel="modulepreload" href="js/maps.js">
++  <link rel="modulepreload" href="js/models.js">
+   <link rel="modulepreload" href="js/board.js">
++  <link rel="modulepreload" href="js/win.js">
+   <link rel="modulepreload" href="js/troops.js">
+   <link rel="modulepreload" href="js/looks.js">
+   <link rel="modulepreload" href="js/game.js">
++  <link rel="modulepreload" href="js/bot.js">
++  <link rel="modulepreload" href="js/review.js">
++  <link rel="modulepreload" href="js/tutorial.js">
++  <link rel="modulepreload" href="js/bug.js">
++  <link rel="modulepreload" href="js/record.js">
++  <link rel="modulepreload" href="js/army.js">
++  <link rel="modulepreload" href="js/coach.js">
++  <link rel="modulepreload" href="js/moves.js">
++  <link rel="modulepreload" href="js/trophies.js">
++  <link rel="modulepreload" href="js/leaders.js">
++  <link rel="modulepreload" href="js/carry.js">
++  <link rel="modulepreload" href="js/avatar.js">
+   <link rel="modulepreload" href="js/net.js">
+-  <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/msg.js">
++  <link rel="modulepreload" href="js/live.js">
++  <link rel="modulepreload" href="js/react.js">
+   <link rel="modulepreload" href="js/names.js">
+   <link rel="modulepreload" href="js/abilities.js">
++  <link rel="modulepreload" href="js/icons.js">
+   <link rel="modulepreload" href="js/sfx.js">
+   <link rel="modulepreload" href="js/paint.js">
+   <link rel="modulepreload" href="js/layout.js">
++  <link rel="modulepreload" href="js/flow.js">
++  <link rel="modulepreload" href="js/glow.js">
++  <link rel="modulepreload" href="js/pitch.js">
++  <link rel="modulepreload" href="js/pool.js">
++  <link rel="modulepreload" href="js/wind.js">
++  <link rel="modulepreload" href="js/lava.js">
+   <link rel="modulepreload" href="js/layout-flat.js">
++  <link rel="modulepreload" href="js/show.js">
++  <link rel="modulepreload" href="js/sparks.js">
++  <link rel="modulepreload" href="js/kraken.js">
++  <link rel="modulepreload" href="js/ring.js">
++  <link rel="modulepreload" href="js/replay.js">
+   <link rel="modulepreload" href="js/morph.js">
+-  <link rel="modulepreload" href="js/icons.js">
++  <link rel="modulepreload" href="js/bot-mind.js">
++  <link rel="modulepreload" href="js/bot-sim.js">
++  <link rel="modulepreload" href="js/review-mind.js">
++  <link rel="modulepreload" href="js/review-words.js">
++  <link rel="modulepreload" href="js/lesson.js">
++  <link rel="modulepreload" href="js/armies.js">
++  <link rel="modulepreload" href="js/coach-tips.js">
++  <link rel="modulepreload" href="js/bolt.js">
++  <link rel="modulepreload" href="js/config.js">
++  <link rel="modulepreload" href="js/link.js">
++  <link rel="modulepreload" href="js/sounds.js">
+ </head>
+ <body>
+   <div id="app"><div id="boot" style="position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:#1f0d04;color:#ffd76a;font:800 18px Nunito,system-ui,sans-serif"></div></div>
+@@ -60,6 +97,7 @@
+       done();
+     })();
+   </script>
++  <link rel="stylesheet" href="css/style.css">
+   <script type="module">import { forOlder } from "./js/link.js"; forOlder(); import("./js/app.js");</script>
+ </body>
+ </html>
+diff --git a/new.html b/new.html
+index 995ea5c..3d6e293 100644
+--- a/new.html
++++ b/new.html
+@@ -20,27 +20,64 @@
+   <link rel="manifest" href="manifest.webmanifest">
+   <link rel="icon" href="icons/toybox-192.png">
+   <link rel="apple-touch-icon" href="icons/toybox-180.png">
+-  <link rel="stylesheet" href="css/style.css">
++  <style>html { background: #1f0d04; }</style>
+   <link rel="preload" href="assets/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="preload" href="assets/fonts/nunito-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="modulepreload" href="js/app.js">
+   <link rel="modulepreload" href="js/engine.js">
+   <link rel="modulepreload" href="js/maps.js">
++  <link rel="modulepreload" href="js/models.js">
+   <link rel="modulepreload" href="js/board.js">
++  <link rel="modulepreload" href="js/win.js">
+   <link rel="modulepreload" href="js/troops.js">
+   <link rel="modulepreload" href="js/looks.js">
+   <link rel="modulepreload" href="js/game.js">
++  <link rel="modulepreload" href="js/bot.js">
++  <link rel="modulepreload" href="js/review.js">
++  <link rel="modulepreload" href="js/tutorial.js">
++  <link rel="modulepreload" href="js/bug.js">
++  <link rel="modulepreload" href="js/record.js">
++  <link rel="modulepreload" href="js/army.js">
++  <link rel="modulepreload" href="js/coach.js">
++  <link rel="modulepreload" href="js/moves.js">
++  <link rel="modulepreload" href="js/trophies.js">
++  <link rel="modulepreload" href="js/leaders.js">
++  <link rel="modulepreload" href="js/carry.js">
++  <link rel="modulepreload" href="js/avatar.js">
+   <link rel="modulepreload" href="js/net.js">
+-  <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/msg.js">
++  <link rel="modulepreload" href="js/live.js">
++  <link rel="modulepreload" href="js/react.js">
+   <link rel="modulepreload" href="js/names.js">
+   <link rel="modulepreload" href="js/abilities.js">
++  <link rel="modulepreload" href="js/icons.js">
+   <link rel="modulepreload" href="js/sfx.js">
+   <link rel="modulepreload" href="js/paint.js">
+   <link rel="modulepreload" href="js/layout.js">
++  <link rel="modulepreload" href="js/flow.js">
++  <link rel="modulepreload" href="js/glow.js">
++  <link rel="modulepreload" href="js/pitch.js">
++  <link rel="modulepreload" href="js/pool.js">
++  <link rel="modulepreload" href="js/wind.js">
++  <link rel="modulepreload" href="js/lava.js">
+   <link rel="modulepreload" href="js/layout-flat.js">
++  <link rel="modulepreload" href="js/show.js">
++  <link rel="modulepreload" href="js/sparks.js">
++  <link rel="modulepreload" href="js/kraken.js">
++  <link rel="modulepreload" href="js/ring.js">
++  <link rel="modulepreload" href="js/replay.js">
+   <link rel="modulepreload" href="js/morph.js">
+-  <link rel="modulepreload" href="js/icons.js">
++  <link rel="modulepreload" href="js/bot-mind.js">
++  <link rel="modulepreload" href="js/bot-sim.js">
++  <link rel="modulepreload" href="js/review-mind.js">
++  <link rel="modulepreload" href="js/review-words.js">
++  <link rel="modulepreload" href="js/lesson.js">
++  <link rel="modulepreload" href="js/armies.js">
++  <link rel="modulepreload" href="js/coach-tips.js">
++  <link rel="modulepreload" href="js/bolt.js">
++  <link rel="modulepreload" href="js/config.js">
++  <link rel="modulepreload" href="js/link.js">
++  <link rel="modulepreload" href="js/sounds.js">
+ </head>
+ <body>
+   <div id="app"><div id="boot" style="position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:#1f0d04;color:#ffd76a;font:800 18px Nunito,system-ui,sans-serif"></div></div>
+@@ -60,6 +97,7 @@
+       done();
+     })();
+   </script>
++  <link rel="stylesheet" href="css/style.css">
+   <script type="module">import { forOlder } from "./js/link.js"; forOlder(); import("./js/app.js");</script>
+ </body>
+ </html>
+diff --git a/over.html b/over.html
+index 9b0fe6c..5811a77 100644
+--- a/over.html
++++ b/over.html
+@@ -20,27 +20,64 @@
+   <link rel="manifest" href="manifest.webmanifest">
+   <link rel="icon" href="icons/toybox-192.png">
+   <link rel="apple-touch-icon" href="icons/toybox-180.png">
+-  <link rel="stylesheet" href="css/style.css">
++  <style>html { background: #1f0d04; }</style>
+   <link rel="preload" href="assets/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="preload" href="assets/fonts/nunito-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="modulepreload" href="js/app.js">
+   <link rel="modulepreload" href="js/engine.js">
+   <link rel="modulepreload" href="js/maps.js">
++  <link rel="modulepreload" href="js/models.js">
+   <link rel="modulepreload" href="js/board.js">
++  <link rel="modulepreload" href="js/win.js">
+   <link rel="modulepreload" href="js/troops.js">
+   <link rel="modulepreload" href="js/looks.js">
+   <link rel="modulepreload" href="js/game.js">
++  <link rel="modulepreload" href="js/bot.js">
++  <link rel="modulepreload" href="js/review.js">
++  <link rel="modulepreload" href="js/tutorial.js">
++  <link rel="modulepreload" href="js/bug.js">
++  <link rel="modulepreload" href="js/record.js">
++  <link rel="modulepreload" href="js/army.js">
++  <link rel="modulepreload" href="js/coach.js">
++  <link rel="modulepreload" href="js/moves.js">
++  <link rel="modulepreload" href="js/trophies.js">
++  <link rel="modulepreload" href="js/leaders.js">
++  <link rel="modulepreload" href="js/carry.js">
++  <link rel="modulepreload" href="js/avatar.js">
+   <link rel="modulepreload" href="js/net.js">
+-  <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/msg.js">
++  <link rel="modulepreload" href="js/live.js">
++  <link rel="modulepreload" href="js/react.js">
+   <link rel="modulepreload" href="js/names.js">
+   <link rel="modulepreload" href="js/abilities.js">
++  <link rel="modulepreload" href="js/icons.js">
+   <link rel="modulepreload" href="js/sfx.js">
+   <link rel="modulepreload" href="js/paint.js">
+   <link rel="modulepreload" href="js/layout.js">
++  <link rel="modulepreload" href="js/flow.js">
++  <link rel="modulepreload" href="js/glow.js">
++  <link rel="modulepreload" href="js/pitch.js">
++  <link rel="modulepreload" href="js/pool.js">
++  <link rel="modulepreload" href="js/wind.js">
++  <link rel="modulepreload" href="js/lava.js">
+   <link rel="modulepreload" href="js/layout-flat.js">
++  <link rel="modulepreload" href="js/show.js">
++  <link rel="modulepreload" href="js/sparks.js">
++  <link rel="modulepreload" href="js/kraken.js">
++  <link rel="modulepreload" href="js/ring.js">
++  <link rel="modulepreload" href="js/replay.js">
+   <link rel="modulepreload" href="js/morph.js">
+-  <link rel="modulepreload" href="js/icons.js">
++  <link rel="modulepreload" href="js/bot-mind.js">
++  <link rel="modulepreload" href="js/bot-sim.js">
++  <link rel="modulepreload" href="js/review-mind.js">
++  <link rel="modulepreload" href="js/review-words.js">
++  <link rel="modulepreload" href="js/lesson.js">
++  <link rel="modulepreload" href="js/armies.js">
++  <link rel="modulepreload" href="js/coach-tips.js">
++  <link rel="modulepreload" href="js/bolt.js">
++  <link rel="modulepreload" href="js/config.js">
++  <link rel="modulepreload" href="js/link.js">
++  <link rel="modulepreload" href="js/sounds.js">
+ </head>
+ <body>
+   <div id="app"><div id="boot" style="position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:#1f0d04;color:#ffd76a;font:800 18px Nunito,system-ui,sans-serif"></div></div>
+@@ -60,6 +97,7 @@
+       done();
+     })();
+   </script>
++  <link rel="stylesheet" href="css/style.css">
+   <script type="module">import { forOlder } from "./js/link.js"; forOlder(); import("./js/app.js");</script>
+ </body>
+ </html>
+diff --git a/result.html b/result.html
+index 3dcd99d..7be979f 100644
+--- a/result.html
++++ b/result.html
+@@ -20,27 +20,64 @@
+   <link rel="manifest" href="manifest.webmanifest">
+   <link rel="icon" href="icons/toybox-192.png">
+   <link rel="apple-touch-icon" href="icons/toybox-180.png">
+-  <link rel="stylesheet" href="css/style.css">
++  <style>html { background: #1f0d04; }</style>
+   <link rel="preload" href="assets/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="preload" href="assets/fonts/nunito-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="modulepreload" href="js/app.js">
+   <link rel="modulepreload" href="js/engine.js">
+   <link rel="modulepreload" href="js/maps.js">
++  <link rel="modulepreload" href="js/models.js">
+   <link rel="modulepreload" href="js/board.js">
++  <link rel="modulepreload" href="js/win.js">
+   <link rel="modulepreload" href="js/troops.js">
+   <link rel="modulepreload" href="js/looks.js">
+   <link rel="modulepreload" href="js/game.js">
++  <link rel="modulepreload" href="js/bot.js">
++  <link rel="modulepreload" href="js/review.js">
++  <link rel="modulepreload" href="js/tutorial.js">
++  <link rel="modulepreload" href="js/bug.js">
++  <link rel="modulepreload" href="js/record.js">
++  <link rel="modulepreload" href="js/army.js">
++  <link rel="modulepreload" href="js/coach.js">
++  <link rel="modulepreload" href="js/moves.js">
++  <link rel="modulepreload" href="js/trophies.js">
++  <link rel="modulepreload" href="js/leaders.js">
++  <link rel="modulepreload" href="js/carry.js">
++  <link rel="modulepreload" href="js/avatar.js">
+   <link rel="modulepreload" href="js/net.js">
+-  <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/msg.js">
++  <link rel="modulepreload" href="js/live.js">
++  <link rel="modulepreload" href="js/react.js">
+   <link rel="modulepreload" href="js/names.js">
+   <link rel="modulepreload" href="js/abilities.js">
++  <link rel="modulepreload" href="js/icons.js">
+   <link rel="modulepreload" href="js/sfx.js">
+   <link rel="modulepreload" href="js/paint.js">
+   <link rel="modulepreload" href="js/layout.js">
++  <link rel="modulepreload" href="js/flow.js">
++  <link rel="modulepreload" href="js/glow.js">
++  <link rel="modulepreload" href="js/pitch.js">
++  <link rel="modulepreload" href="js/pool.js">
++  <link rel="modulepreload" href="js/wind.js">
++  <link rel="modulepreload" href="js/lava.js">
+   <link rel="modulepreload" href="js/layout-flat.js">
++  <link rel="modulepreload" href="js/show.js">
++  <link rel="modulepreload" href="js/sparks.js">
++  <link rel="modulepreload" href="js/kraken.js">
++  <link rel="modulepreload" href="js/ring.js">
++  <link rel="modulepreload" href="js/replay.js">
+   <link rel="modulepreload" href="js/morph.js">
+-  <link rel="modulepreload" href="js/icons.js">
++  <link rel="modulepreload" href="js/bot-mind.js">
++  <link rel="modulepreload" href="js/bot-sim.js">
++  <link rel="modulepreload" href="js/review-mind.js">
++  <link rel="modulepreload" href="js/review-words.js">
++  <link rel="modulepreload" href="js/lesson.js">
++  <link rel="modulepreload" href="js/armies.js">
++  <link rel="modulepreload" href="js/coach-tips.js">
++  <link rel="modulepreload" href="js/bolt.js">
++  <link rel="modulepreload" href="js/config.js">
++  <link rel="modulepreload" href="js/link.js">
++  <link rel="modulepreload" href="js/sounds.js">
+ </head>
+ <body>
+   <div id="app"><div id="boot" style="position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:#1f0d04;color:#ffd76a;font:800 18px Nunito,system-ui,sans-serif"></div></div>
+@@ -60,6 +97,7 @@
+       done();
+     })();
+   </script>
++  <link rel="stylesheet" href="css/style.css">
+   <script type="module" src="js/app.js"></script>
+ </body>
+ </html>
+diff --git a/sw.js b/sw.js
+index fd89765..c8ab50d 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v473';
++const VERSION = 'tt-v474';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+@@ -45,7 +45,7 @@ self.addEventListener('fetch', (e) => {
+       const net = fresh(VERSION);
+       if (!saved) return net;
+       net.catch(() => {});
+-      return Promise.race([net.catch(() => saved), new Promise((r) => setTimeout(r, 400, saved))]);
++      return Promise.race([net.catch(() => saved), new Promise((r) => setTimeout(r, 150, saved))]);
+     }
+     if (saved) return saved;
+     if (PICTURE.test(url.pathname)) { // saved copy now, checked for a newer one once the board has long been up (after a deploy every picture counts as newer)
+diff --git a/turn.html b/turn.html
+index 963a843..f2852b3 100644
+--- a/turn.html
++++ b/turn.html
+@@ -20,27 +20,64 @@
+   <link rel="manifest" href="manifest.webmanifest">
+   <link rel="icon" href="icons/toybox-192.png">
+   <link rel="apple-touch-icon" href="icons/toybox-180.png">
+-  <link rel="stylesheet" href="css/style.css">
++  <style>html { background: #1f0d04; }</style>
+   <link rel="preload" href="assets/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="preload" href="assets/fonts/nunito-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+   <link rel="modulepreload" href="js/app.js">
+   <link rel="modulepreload" href="js/engine.js">
+   <link rel="modulepreload" href="js/maps.js">
++  <link rel="modulepreload" href="js/models.js">
+   <link rel="modulepreload" href="js/board.js">
++  <link rel="modulepreload" href="js/win.js">
+   <link rel="modulepreload" href="js/troops.js">
+   <link rel="modulepreload" href="js/looks.js">
+   <link rel="modulepreload" href="js/game.js">
++  <link rel="modulepreload" href="js/bot.js">
++  <link rel="modulepreload" href="js/review.js">
++  <link rel="modulepreload" href="js/tutorial.js">
++  <link rel="modulepreload" href="js/bug.js">
++  <link rel="modulepreload" href="js/record.js">
++  <link rel="modulepreload" href="js/army.js">
++  <link rel="modulepreload" href="js/coach.js">
++  <link rel="modulepreload" href="js/moves.js">
++  <link rel="modulepreload" href="js/trophies.js">
++  <link rel="modulepreload" href="js/leaders.js">
++  <link rel="modulepreload" href="js/carry.js">
++  <link rel="modulepreload" href="js/avatar.js">
+   <link rel="modulepreload" href="js/net.js">
+-  <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/msg.js">
++  <link rel="modulepreload" href="js/live.js">
++  <link rel="modulepreload" href="js/react.js">
+   <link rel="modulepreload" href="js/names.js">
+   <link rel="modulepreload" href="js/abilities.js">
++  <link rel="modulepreload" href="js/icons.js">
+   <link rel="modulepreload" href="js/sfx.js">
+   <link rel="modulepreload" href="js/paint.js">
+   <link rel="modulepreload" href="js/layout.js">
++  <link rel="modulepreload" href="js/flow.js">
++  <link rel="modulepreload" href="js/glow.js">
++  <link rel="modulepreload" href="js/pitch.js">
++  <link rel="modulepreload" href="js/pool.js">
++  <link rel="modulepreload" href="js/wind.js">
++  <link rel="modulepreload" href="js/lava.js">
+   <link rel="modulepreload" href="js/layout-flat.js">
++  <link rel="modulepreload" href="js/show.js">
++  <link rel="modulepreload" href="js/sparks.js">
++  <link rel="modulepreload" href="js/kraken.js">
++  <link rel="modulepreload" href="js/ring.js">
++  <link rel="modulepreload" href="js/replay.js">
+   <link rel="modulepreload" href="js/morph.js">
+-  <link rel="modulepreload" href="js/icons.js">
++  <link rel="modulepreload" href="js/bot-mind.js">
++  <link rel="modulepreload" href="js/bot-sim.js">
++  <link rel="modulepreload" href="js/review-mind.js">
++  <link rel="modulepreload" href="js/review-words.js">
++  <link rel="modulepreload" href="js/lesson.js">
++  <link rel="modulepreload" href="js/armies.js">
++  <link rel="modulepreload" href="js/coach-tips.js">
++  <link rel="modulepreload" href="js/bolt.js">
++  <link rel="modulepreload" href="js/config.js">
++  <link rel="modulepreload" href="js/link.js">
++  <link rel="modulepreload" href="js/sounds.js">
+ </head>
+ <body>
+   <div id="app"><div id="boot" style="position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:#1f0d04;color:#ffd76a;font:800 18px Nunito,system-ui,sans-serif"></div></div>
+@@ -60,6 +97,7 @@
+       done();
+     })();
+   </script>
++  <link rel="stylesheet" href="css/style.css">
+   <script type="module">import { forOlder } from "./js/link.js"; forOlder(); import("./js/app.js");</script>
+ </body>
+ </html>
