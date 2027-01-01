@@ -1,29 +1,31 @@
 diff --git a/challenge.html b/challenge.html
-index 07e34e0..1896e47 100644
+index 07e34e0..68838a4 100644
 --- a/challenge.html
 +++ b/challenge.html
-@@ -78,6 +78,7 @@
+@@ -78,6 +78,8 @@
    <link rel="modulepreload" href="js/armies.js">
    <link rel="modulepreload" href="js/coach-tips.js">
    <link rel="modulepreload" href="js/bolt.js">
 +  <link rel="modulepreload" href="js/ice.js">
++  <link rel="modulepreload" href="js/hair.js">
    <link rel="modulepreload" href="js/config.js">
    <link rel="modulepreload" href="js/link.js">
    <link rel="modulepreload" href="js/sounds.js">
 diff --git a/challenged.html b/challenged.html
-index cefff46..7445df0 100644
+index cefff46..f48ac8b 100644
 --- a/challenged.html
 +++ b/challenged.html
-@@ -78,6 +78,7 @@
+@@ -78,6 +78,8 @@
    <link rel="modulepreload" href="js/armies.js">
    <link rel="modulepreload" href="js/coach-tips.js">
    <link rel="modulepreload" href="js/bolt.js">
 +  <link rel="modulepreload" href="js/ice.js">
++  <link rel="modulepreload" href="js/hair.js">
    <link rel="modulepreload" href="js/config.js">
    <link rel="modulepreload" href="js/link.js">
    <link rel="modulepreload" href="js/sounds.js">
 diff --git a/css/style.css b/css/style.css
-index 70d8b54..f57f53c 100644
+index 70d8b54..f7acf28 100644
 --- a/css/style.css
 +++ b/css/style.css
 @@ -391,7 +391,8 @@ h1, h2, h3, h4 { text-wrap: balance; }
@@ -53,7 +55,7 @@ index 70d8b54..f57f53c 100644
  /* a picked card: it dips, springs up at a tilt and settles, bigger and with a shadow, while its neighbours make room */
  .game .chest .hand > .card.selected { z-index: 4; transform: translateX(var(--x, 0)) translateY(calc(-15px + var(--low, 0px))) scale(1.12) rotate(-3deg); animation: pick-up .52s; }
  /* swiped back onto the stack it lies flat like the others, and is picked up again when it comes off */
-@@ -1784,3 +1786,11 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+@@ -1784,3 +1786,16 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
  .bubble { flex: none; width: 43px; height: 37px; margin: -6px 0; filter: drop-shadow(0 1.5px 1.5px #1f7f2e99); }
  @media (max-width: 350px) { :is(.sheet, .hm-play, .panel, .form) .btn.msgs { gap: 9px; padding-left: 8px; padding-right: 8px; font-size: 20px; } .bubble { width: 36px; height: 31px; } }
  .btn.msgs::before { display: none; }
@@ -65,27 +67,34 @@ index 70d8b54..f57f53c 100644
 +.game[data-theme="princess"] .card-lock { display: none; }
 +.game[data-theme="princess"] .card.locked { filter: none; }
 +.game[data-theme="princess"] .op-rack .card-back.locked { transform: none; opacity: 1; }
++/* and one in Rapunzel's tower: gone from the hand, it looks out of her window */
++.op-rack .card-back.away { display: none; }
++.bl-held { pointer-events: none; } .kept { position: absolute; transform: rotate(-5deg); clip-path: inset(-30% -20% 26%); filter: drop-shadow(0 1px 1px #0009); }
++.kept > .dcard, .kept > .card-back { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; margin: 0 !important; }
++.mount.y .mount-gem b { -webkit-text-stroke-color: #7a3a00; text-shadow: 0 2px 0 #4f2500; } .mount.y { --spark: #ffe27a; }
 diff --git a/end.html b/end.html
-index 33f6925..6db9c56 100644
+index 33f6925..b610caa 100644
 --- a/end.html
 +++ b/end.html
-@@ -78,6 +78,7 @@
+@@ -78,6 +78,8 @@
    <link rel="modulepreload" href="js/armies.js">
    <link rel="modulepreload" href="js/coach-tips.js">
    <link rel="modulepreload" href="js/bolt.js">
 +  <link rel="modulepreload" href="js/ice.js">
++  <link rel="modulepreload" href="js/hair.js">
    <link rel="modulepreload" href="js/config.js">
    <link rel="modulepreload" href="js/link.js">
    <link rel="modulepreload" href="js/sounds.js">
 diff --git a/index.html b/index.html
-index 28905e2..56a4d27 100644
+index 28905e2..98e0d7c 100644
 --- a/index.html
 +++ b/index.html
-@@ -78,6 +78,7 @@
+@@ -78,6 +78,8 @@
    <link rel="modulepreload" href="js/armies.js">
    <link rel="modulepreload" href="js/coach-tips.js">
    <link rel="modulepreload" href="js/bolt.js">
 +  <link rel="modulepreload" href="js/ice.js">
++  <link rel="modulepreload" href="js/hair.js">
    <link rel="modulepreload" href="js/config.js">
    <link rel="modulepreload" href="js/link.js">
    <link rel="modulepreload" href="js/sounds.js">
@@ -114,18 +123,19 @@ index e38a45b..b467b15 100644
 +export const PICTURES = {"b":{"troops/kwak-blue-anim":"troops/kwak-blue-anim","troops/kwak-blue":"troops/kwak-blue","troops/skully2-blue-anim":"troops/skully2-blue-anim","troops/skully2-blue":"troops/skully2-blue","troops/capn2-blue-anim":"troops/capn2-blue-anim","troops/capn2-blue":"troops/capn2-blue","troops/jumbo-blue-anim":"troops/jumbo-blue-anim","troops/jumbo-blue":"troops/jumbo-blue","troops/hook-blue-anim":"troops/hook-blue-anim","troops/hook-blue":"troops/hook-blue","troops/robot4-blue-anim":"troops/robot4-blue-anim","troops/robot4-blue":"troops/robot4-blue","troops/star-blue-anim":"troops/star-blue-anim","troops/star-blue":"troops/star-blue","troops/roxy-blue-anim":"troops/roxy-blue-anim","troops/roxy-blue":"troops/roxy-blue","troops/kwak-blue-back-anim":"troops/kwak-blue-back-anim","troops/skully2-blue-back-anim":"troops/skully2-blue-back-anim","troops/capn2-blue-back-anim":"troops/capn2-blue-back-anim","troops/jumbo-blue-back-anim":"troops/jumbo-blue-back-anim","troops/hook-blue-back-anim":"troops/hook-blue-back-anim","troops/robot4-blue-back-anim":"troops/robot4-blue-back-anim","troops/star-blue-back-anim":"troops/star-blue-back-anim","troops/roxy-blue-back-anim":"troops/roxy-blue-back-anim","troops/kwak-b-blue-anim":"troops/kwak-b-blue-anim","troops/kwak-b-blue-back-anim":"troops/kwak-b-blue-back-anim","troops/kwak-d-blue-anim":"troops/kwak-d-blue-anim","troops/kwak-d-blue-back-anim":"troops/kwak-d-blue-back-anim","troops/skully-b-blue-anim":"troops/skully-b-blue-anim","troops/skully-b-blue-back-anim":"troops/skully-b-blue-back-anim","troops/skully-d-blue-anim":"troops/skully-d-blue-anim","troops/skully-d-blue-back-anim":"troops/skully-d-blue-back-anim","troops/capn-b-blue-anim":"troops/capn-b-blue-anim","troops/capn-b-blue-back-anim":"troops/capn-b-blue-back-anim","troops/capn-c-blue-anim":"troops/capn-c-blue-anim","troops/capn-c-blue-back-anim":"troops/capn-c-blue-back-anim","troops/jumbo-b-blue-anim":"troops/jumbo-b-blue-anim","troops/jumbo-b-blue-back-anim":"troops/jumbo-b-blue-back-anim","troops/jumbo-c-blue-anim":"troops/jumbo-c-blue-anim","troops/jumbo-c-blue-back-anim":"troops/jumbo-c-blue-back-anim","troops/hook-b-blue-anim":"troops/hook-b-blue-anim","troops/hook-b-blue-back-anim":"troops/hook-b-blue-back-anim","troops/hook-c-blue-anim":"troops/hook-c-blue-anim","troops/hook-c-blue-back-anim":"troops/hook-c-blue-back-anim","troops/robot-b-blue-anim":"troops/robot-b-blue-anim","troops/robot-b-blue-back-anim":"troops/robot-b-blue-back-anim","troops/robot-c-blue-anim":"troops/robot-c-blue-anim","troops/robot-c-blue-back-anim":"troops/robot-c-blue-back-anim","troops/star-d-blue-anim":"troops/star-d-blue-anim","troops/star-d-blue-back-anim":"troops/star-d-blue-back-anim","troops/star-c-blue-anim":"troops/star-c-blue-anim","troops/star-c-blue-back-anim":"troops/star-c-blue-back-anim","cards/skull-blue":"cards/skull-blue","cards/skull-blue-toon2":"cards/skull-blue-toon2","cards/knight-blue":"cards/knight-blue","cards/knight-blue-toon2":"cards/knight-blue-toon2","cards/monkey-blue":"cards/monkey-blue","cards/monkey-blue-toon2":"cards/monkey-blue-toon2","cards/duck-blue":"cards/duck-blue","cards/duck-blue-toon2":"cards/duck-blue-toon2","cards/capn-blue":"cards/capn-blue","cards/capn-blue-toon2":"cards/capn-blue-toon2","cards/robot4-blue":"cards/robot4-blue","cards/robot4-blue-toon2":"cards/robot4-blue-toon2","cards/unicorn-blue":"cards/unicorn-blue","cards/unicorn-blue-toon2":"cards/unicorn-blue-toon2","ring-b":"ring-b","badge-b":"badge-b","boards/fort2d-r":"boards/fort2d-r","boards/fort2d-banners":"boards/fort2d-banners@b","boards/fort2d-dragon-b":"boards/fort2d-dragon-b","boards/winter2d-r":"boards/winter2d-r","boards/winter2d-r-top":"boards/winter2d-r-top","boards/winter2d-present-blue":"boards/winter2d-present-blue","boards/winter2d-cabin-bf2":"boards/winter2d-cabin-bf2","boards/winter2d-cabin-rn2":"boards/winter2d-cabin-rn2","boards/stadium2d-r2":"boards/stadium2d-r2","boards/stadium2d-r-top":"boards/stadium2d-r-top","boards/stadium2d-r-flags2":"boards/stadium2d-r-flags2@b","boards/stadium2d-b-flags2":"boards/stadium2d-b-flags2@b","boards/stadium2d-r-crowd":"boards/stadium2d-r-crowd@b","boards/stadium2d-b-crowd":"boards/stadium2d-b-crowd@b","boards/stadium2d-ride-blue":"boards/stadium2d-ride-blue","boards/stadium2d-ride-blue2":"boards/stadium2d-ride-blue2","boards/stadium2d-catch2-blue":"boards/stadium2d-catch2-blue","boards/stadium2d-turn2-blue":"boards/stadium2d-turn2-blue","boards/attic2d-r2":"boards/attic2d-r2","boards/attic2d-crypt-bn":"boards/attic2d-crypt-bn","boards/attic2d-crypt-rf":"boards/attic2d-crypt-rf","boards/clouds2d-r-over":"boards/clouds2d-r-over","boards/clouds2d-r3":"boards/clouds2d-r3","boards/clouds2d-r-top":"boards/clouds2d-r-top","boards/clouds2d-bow-b":"boards/clouds2d-bow-b","boards/clouds2d-flags":"boards/clouds2d-flags@b","boards/lava2d-r-2":"boards/lava2d-r-2","boards/lava2d-w-far-b":"boards/lava2d-w-far-b","boards/lava2d-w-near-b":"boards/lava2d-w-near-b","boards/lava2d-w-fall1-b":"boards/lava2d-w-fall1-b","boards/lava2d-w-fall2-b":"boards/lava2d-w-fall2-b","boards/lava2d-w-fall3-b":"boards/lava2d-w-fall3-b","boards/lava2d-w-bits-b":"boards/lava2d-w-bits-b","boards/bay2d-r":"boards/bay2d-r","boards/bay2d-r-top":"boards/bay2d-r-top","boards/bay2d-r-afloat":"boards/bay2d-r-afloat@b","boards/bay2d-b-afloat":"boards/bay2d-b-afloat@b","boards/bay2d-r-turned":"boards/bay2d-r-turned@b","boards/bay2d-b-turned":"boards/bay2d-b-turned@b","boards/pool2d-r":"boards/pool2d-r","boards/pool2d-r-land":"boards/pool2d-r-land","boards/pool2d-w-rafts2":"boards/pool2d-w-rafts2@b","boards/rocket2d-r":"boards/rocket2d-r","boards/rocket2d-w-bits-b":"boards/rocket2d-w-bits-b","boards/rocket2d-w-ship-near-b":"boards/rocket2d-w-ship-near-b","boards/rocket2d-w-ship-far-b":"boards/rocket2d-w-ship-far-b","boards/rocket2d-w-clean-near-b":"boards/rocket2d-w-clean-near-b","boards/rocket2d-w-clean-far-b":"boards/rocket2d-w-clean-far-b","boards/rocket2d-w-hole-near-b":"boards/rocket2d-w-hole-near-b","boards/rocket2d-w-hole-far-b":"boards/rocket2d-w-hole-far-b","boards/trenches2d-r":"boards/trenches2d-r","boards/trenches2d-r-over":"boards/trenches2d-r-over","boards/trenches2d-r-top":"boards/trenches2d-r-top","boards/trenches2d-flags":"boards/trenches2d-flags@b","boards/trenches2d-w-back-b":"boards/trenches2d-w-back-b","boards/trenches2d-w-front-b":"boards/trenches2d-w-front-b","boards/trenches2d-w-roll-b":"boards/trenches2d-w-roll-b","boards/trenches2d-w-chute-b":"boards/trenches2d-w-chute-b","boards/trenches2d-w-heap-b":"boards/trenches2d-w-heap-b","boards/trenches2d-w-far-b":"boards/trenches2d-w-far-b","boards/trenches2d-w-near-b":"boards/trenches2d-w-near-b","boards/hills2d-r":"boards/hills2d-r","boards/hills2d-r-top":"boards/hills2d-r-top","boards/hills2d-flags":"boards/hills2d-flags@b","boards/hills2d-w-doors":"boards/hills2d-w-doors@b","boards/hills2d-w-dragon-b":"boards/hills2d-w-dragon-b","boards/princess2d-r":"boards/princess2d-r","boards/princess2d-r-top":"boards/princess2d-r-top"},"r":{"troops/kwak-red-anim":"troops/kwak-blue-anim","troops/kwak-red":"troops/kwak-blue","troops/skully2-red-anim":"troops/skully2-blue-anim","troops/skully2-red":"troops/skully2-blue","troops/capn2-red-anim":"troops/capn2-blue-anim","troops/capn2-red":"troops/capn2-blue","troops/jumbo-red-anim":"troops/jumbo-blue-anim","troops/jumbo-red":"troops/jumbo-blue","troops/hook-red-anim":"troops/hook-blue-anim","troops/hook-red":"troops/hook-blue","troops/robot4-red-anim":"troops/robot4-blue-anim","troops/robot4-red":"troops/robot4-blue","troops/star-red-anim":"troops/star-blue-anim","troops/star-red":"troops/star-blue","troops/roxy-red-anim":"troops/roxy-blue-anim","troops/roxy-red":"troops/roxy-blue","troops/kwak-red-back-anim":"troops/kwak-blue-back-anim","troops/skully2-red-back-anim":"troops/skully2-blue-back-anim","troops/capn2-red-back-anim":"troops/capn2-blue-back-anim","troops/jumbo-red-back-anim":"troops/jumbo-blue-back-anim","troops/hook-red-back-anim":"troops/hook-blue-back-anim","troops/robot4-red-back-anim":"troops/robot4-blue-back-anim","troops/star-red-back-anim":"troops/star-blue-back-anim","troops/roxy-red-back-anim":"troops/roxy-blue-back-anim","troops/kwak-b-red-anim":"troops/kwak-b-blue-anim","troops/kwak-b-red-back-anim":"troops/kwak-b-blue-back-anim","troops/kwak-d-red-anim":"troops/kwak-d-blue-anim","troops/kwak-d-red-back-anim":"troops/kwak-d-blue-back-anim","troops/skully-b-red-anim":"troops/skully-b-blue-anim","troops/skully-b-red-back-anim":"troops/skully-b-blue-back-anim","troops/skully-d-red-anim":"troops/skully-d-blue-anim","troops/skully-d-red-back-anim":"troops/skully-d-blue-back-anim","troops/capn-b-red-anim":"troops/capn-b-blue-anim","troops/capn-b-red-back-anim":"troops/capn-b-blue-back-anim","troops/capn-c-red-anim":"troops/capn-c-blue-anim","troops/capn-c-red-back-anim":"troops/capn-c-blue-back-anim","troops/jumbo-b-red-anim":"troops/jumbo-b-blue-anim","troops/jumbo-b-red-back-anim":"troops/jumbo-b-blue-back-anim","troops/jumbo-c-red-anim":"troops/jumbo-c-blue-anim","troops/jumbo-c-red-back-anim":"troops/jumbo-c-blue-back-anim","troops/hook-b-red-anim":"troops/hook-b-blue-anim","troops/hook-b-red-back-anim":"troops/hook-b-blue-back-anim","troops/hook-c-red-anim":"troops/hook-c-blue-anim","troops/hook-c-red-back-anim":"troops/hook-c-blue-back-anim","troops/robot-b-red-anim":"troops/robot-b-blue-anim","troops/robot-b-red-back-anim":"troops/robot-b-blue-back-anim","troops/robot-c-red-anim":"troops/robot-c-blue-anim","troops/robot-c-red-back-anim":"troops/robot-c-blue-back-anim","troops/star-d-red-anim":"troops/star-d-blue-anim","troops/star-d-red-back-anim":"troops/star-d-blue-back-anim","troops/star-c-red-anim":"troops/star-c-blue-anim","troops/star-c-red-back-anim":"troops/star-c-blue-back-anim","cards/skull-red":"cards/skull-blue","cards/skull-red-toon2":"cards/skull-blue-toon2","cards/knight-red":"cards/knight-blue","cards/knight-red-toon2":"cards/knight-blue-toon2","cards/monkey-red":"cards/monkey-blue","cards/monkey-red-toon2":"cards/monkey-blue-toon2","cards/duck-red":"cards/duck-blue","cards/duck-red-toon2":"cards/duck-blue-toon2","cards/capn-red":"cards/capn-blue","cards/capn-red-toon2":"cards/capn-blue-toon2","cards/robot4-red":"cards/robot4-blue","cards/robot4-red-toon2":"cards/robot4-blue-toon2","cards/unicorn":"cards/unicorn-blue","cards/unicorn-toon2":"cards/unicorn-blue-toon2","ring-r":"ring-b","badge-r":"badge-b","boards/fort2d-b":"boards/fort2d-b","boards/fort2d-banners":"boards/fort2d-banners@r","boards/fort2d-dragon-r":"boards/fort2d-dragon-r","boards/winter2d-b":"boards/winter2d-b","boards/winter2d-b-top":"boards/winter2d-b-top","boards/winter2d-present-red":"boards/winter2d-present-blue","boards/winter2d-cabin-rf2":"boards/winter2d-cabin-bf2","boards/winter2d-cabin-bn2":"boards/winter2d-cabin-rn2","boards/stadium2d-b2":"boards/stadium2d-b2","boards/stadium2d-b-top":"boards/stadium2d-b-top","boards/stadium2d-r-flags2":"boards/stadium2d-r-flags2@r","boards/stadium2d-b-flags2":"boards/stadium2d-b-flags2@r","boards/stadium2d-r-crowd":"boards/stadium2d-r-crowd@r","boards/stadium2d-b-crowd":"boards/stadium2d-b-crowd@r","boards/stadium2d-ride-red":"boards/stadium2d-ride-red","boards/stadium2d-ride-red2":"boards/stadium2d-ride-red2","boards/stadium2d-catch2-red":"boards/stadium2d-catch2-red","boards/stadium2d-turn2-red":"boards/stadium2d-turn2-red","boards/attic2d-b2":"boards/attic2d-b2","boards/attic2d-crypt-bf":"boards/attic2d-crypt-bf","boards/attic2d-crypt-rn":"boards/attic2d-crypt-rn","boards/clouds2d-b-over":"boards/clouds2d-b-over","boards/clouds2d-b3":"boards/clouds2d-b3","boards/clouds2d-b-top":"boards/clouds2d-b-top","boards/clouds2d-bow-r":"boards/clouds2d-bow-b","boards/clouds2d-flags":"boards/clouds2d-flags@r","boards/lava2d-b-2":"boards/lava2d-b-2","boards/lava2d-w-far-r":"boards/lava2d-w-far-b","boards/lava2d-w-near-r":"boards/lava2d-w-near-b","boards/lava2d-w-fall1-r":"boards/lava2d-w-fall1-b","boards/lava2d-w-fall2-r":"boards/lava2d-w-fall2-b","boards/lava2d-w-fall3-r":"boards/lava2d-w-fall3-b","boards/lava2d-w-bits-r":"boards/lava2d-w-bits-b","boards/bay2d-b":"boards/bay2d-b","boards/bay2d-b-top":"boards/bay2d-b-top","boards/bay2d-r-afloat":"boards/bay2d-r-afloat@r","boards/bay2d-b-afloat":"boards/bay2d-b-afloat@r","boards/bay2d-r-turned":"boards/bay2d-r-turned@r","boards/bay2d-b-turned":"boards/bay2d-b-turned@r","boards/pool2d-b":"boards/pool2d-b","boards/pool2d-b-land":"boards/pool2d-b-land","boards/pool2d-w-rafts2":"boards/pool2d-w-rafts2@r","boards/rocket2d-b":"boards/rocket2d-b","boards/rocket2d-w-bits-r":"boards/rocket2d-w-bits-b","boards/rocket2d-w-ship-near-r":"boards/rocket2d-w-ship-near-b","boards/rocket2d-w-ship-far-r":"boards/rocket2d-w-ship-far-b","boards/rocket2d-w-clean-near-r":"boards/rocket2d-w-clean-near-b","boards/rocket2d-w-clean-far-r":"boards/rocket2d-w-clean-far-b","boards/rocket2d-w-hole-near-r":"boards/rocket2d-w-hole-near-b","boards/rocket2d-w-hole-far-r":"boards/rocket2d-w-hole-far-b","boards/trenches2d-b":"boards/trenches2d-b","boards/trenches2d-b-over":"boards/trenches2d-b-over","boards/trenches2d-b-top":"boards/trenches2d-b-top","boards/trenches2d-flags":"boards/trenches2d-flags@r","boards/trenches2d-w-back-r":"boards/trenches2d-w-back-b","boards/trenches2d-w-front-r":"boards/trenches2d-w-front-b","boards/trenches2d-w-roll-r":"boards/trenches2d-w-roll-b","boards/trenches2d-w-chute-r":"boards/trenches2d-w-chute-b","boards/trenches2d-w-heap-r":"boards/trenches2d-w-heap-b","boards/trenches2d-w-far-r":"boards/trenches2d-w-far-b","boards/trenches2d-w-near-r":"boards/trenches2d-w-near-b","boards/hills2d-b":"boards/hills2d-b","boards/hills2d-b-top":"boards/hills2d-b-top","boards/hills2d-flags":"boards/hills2d-flags@r","boards/hills2d-w-doors":"boards/hills2d-w-doors@r","boards/hills2d-w-dragon-r":"boards/hills2d-w-dragon-b","boards/princess2d-b":"boards/princess2d-b","boards/princess2d-b-top":"boards/princess2d-b-top"}};
 +export const NEAR = {"boards/fort2d-r":[0.17,0.63875,0.65938,0.31812],"boards/fort2d-b":[0.16875,0.5825,0.69938,0.37938],"boards/winter2d-r":[0.03375,0.77,0.26375,0.20688],"boards/winter2d-b":[0.05625,0.77625,0.23938,0.19875],"boards/stadium2d-r2":[0.0,0.41375,1.0,0.58625],"boards/stadium2d-b2":[0.0,0.41375,1.0,0.58625],"boards/stadium2d-r-bot":[0.09875,0.0,0.74875,0.93558],"boards/stadium2d-b-bot":[0.09875,0.0,0.74875,0.93558],"boards/attic2d-r2":[0.07375,0.80875,0.16562,0.1575],"boards/attic2d-b2":[0.07625,0.85,0.18438,0.15],"boards/clouds2d-r3":[0.1025,0.5625,0.82625,0.36438],"boards/clouds2d-r-over":[0.1025,0.5625,0.82562,0.38812],"boards/clouds2d-b3":[0.0925,0.5625,0.8075,0.34812],"boards/clouds2d-b-over":[0.08125,0.5625,0.82188,0.36875],"boards/lava2d-r-2":[0.09875,0.84625,0.17875,0.15375],"boards/lava2d-b-2":[0.09875,0.84625,0.17875,0.15375],"boards/lava2d-r-bot":[0.15875,0.0,0.0525,0.06442],"boards/lava2d-b-bot":[0.15875,0.0,0.0525,0.06442],"boards/bay2d-r":[0.44875,0.6775,0.26125,0.2675],"boards/bay2d-b":[0.015,0.67125,0.96938,0.2825],"boards/pool2d-r":[0.162,0.88375,0.675,0.11625],"boards/pool2d-b":[0.162,0.88375,0.675,0.11625],"boards/pool2d-r-land":[0.16118,0.54307,0.73824,0.30987],"boards/pool2d-b-land":[0.16118,0.54307,0.73824,0.30987],"boards/rocket2d-r":[0.06625,0.7375,0.18312,0.20562],"boards/rocket2d-b":[0.06625,0.7375,0.18312,0.20562],"boards/trenches2d-r":[0.3875,0.76625,0.22625,0.19375],"boards/trenches2d-b":[0.3875,0.76625,0.22625,0.19375],"boards/trenches2d-r-over":[0.38375,0.77195,0.23188,0.20488],"boards/trenches2d-b-over":[0.38375,0.77195,0.23188,0.20488],"boards/hills2d-r":[0.46625,0.81125,0.13688,0.14812],"boards/hills2d-b":[0.46625,0.81125,0.13688,0.14812],"boards/princess2d-r":[0.3525,0.7075,0.28875,0.245],"boards/princess2d-b":[0.3525,0.7075,0.28875,0.245]};
 diff --git a/js/board.js b/js/board.js
-index 5c0fcf4..f186310 100644
+index 5c0fcf4..de97a64 100644
 --- a/js/board.js
 +++ b/js/board.js
-@@ -30,6 +30,7 @@ export const SPECIAL_ICON = {
+@@ -30,6 +30,8 @@ export const SPECIAL_ICON = {
    revive: '<rect x="5" y="9" width="12" height="12" rx="2" fill="#fff" stroke="#1d1d1d" stroke-width="1.5"/><path d="M12 8c-2-4-8-1-4 3l4 3 4-3c4-4-2-7-4-3z" fill="#ff5c7a" stroke="#1d1d1d" stroke-width="1.2"/>',
    pick: '<g transform="rotate(-22 12 12)"><ellipse cx="12" cy="13.6" rx="8.6" ry="5.6" fill="none" stroke="#4d2900" stroke-width="5.6"/><ellipse cx="12" cy="11.4" rx="8.6" ry="5.6" fill="none" stroke="#4d2900" stroke-width="5.6"/><ellipse cx="12" cy="13.6" rx="8.6" ry="5.6" fill="none" stroke="#d98a10" stroke-width="3.2"/><ellipse cx="12" cy="11.4" rx="8.6" ry="5.6" fill="none" stroke="#ffc22e" stroke-width="2.8"/><path d="M4 9.6A8.6 5.6 0 0 1 12.5 5.8" fill="none" stroke="#fff6c8" stroke-width="1.4" stroke-linecap="round"/></g>',
    snipe: '<circle cx="12" cy="12" r="7" fill="none" stroke="#1d1d1d" stroke-width="2"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="#1d1d1d" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="#e5484d"/>',
 +  ice: '<g fill="none" stroke-linecap="round"><g stroke="#0b4f9e" stroke-width="4.4"><path d="M12 2.4v19.2M3.7 7.2l16.6 9.6M20.3 7.2L3.7 16.8M9.4 3.8L12 6.4l2.6-2.6M9.4 20.2l2.6-2.6 2.6 2.6M3.6 10.6l3.5-1-1-3.4M20.4 13.4l-3.5 1 1 3.4M20.4 10.6l-3.5-1 1-3.4M3.6 13.4l3.5 1-1 3.4"/></g><path d="M12 2.4v19.2M3.7 7.2l16.6 9.6M20.3 7.2L3.7 16.8M9.4 3.8L12 6.4l2.6-2.6M9.4 20.2l2.6-2.6 2.6 2.6M3.6 10.6l3.5-1-1-3.4M20.4 13.4l-3.5 1 1 3.4M20.4 10.6l-3.5-1 1-3.4M3.6 13.4l3.5 1-1 3.4" stroke="#7fe6ff" stroke-width="1.9"/></g>',
++  hair: '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 14.4c-5 .6-9-1.4-9-5 0-3.500 4-6.200 8.700-6.200s8.300 2.600 8.300 5.800c0 3-3.400 5.200-8 5.400-1.500 2.800 1.700 3.500 1 6.400" stroke="#6b3600" stroke-width="5"/><path d="M12.6 14.4c-5 .6-9-1.4-9-5 0-3.500 4-6.200 8.700-6.200s8.300 2.600 8.300 5.800c0 3-3.400 5.200-8 5.400-1.500 2.800 1.700 3.500 1 6.400" stroke="#ffc638" stroke-width="2.700"/></g>',
    mystery: '<rect x="4" y="4" width="16" height="16" rx="4" fill="#ffd23f" stroke="#1d1d1d" stroke-width="1.5"/><text x="12" y="17.5" font-size="14" font-weight="900" text-anchor="middle" fill="#1d1d1d" font-family="Nunito, sans-serif">?</text>',
    shield: '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#7df9ff" stroke="#1d1d1d" stroke-width="1.5"/><path d="M9 9l6 6M15 9l-6 6" stroke="#e5484d" stroke-width="2.2" stroke-linecap="round"/>',
  };
-@@ -424,7 +425,7 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
+@@ -424,7 +426,7 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
  }
  
  // What a base does (its symbol) and who may land on it (its tag).
@@ -148,21 +158,38 @@ index b615009..083cee8 100644
  export const SIZE = 16 + 32 + 6 + 14 + 2 + 11 + 12;
  export function facts(x, out = new Float32Array(SIZE)) {
 diff --git a/js/coach-tips.js b/js/coach-tips.js
-index f868917..eb4ba40 100644
+index f868917..d5a04c8 100644
 --- a/js/coach-tips.js
 +++ b/js/coach-tips.js
 @@ -10,5 +10,6 @@ export const TIPS = {
    clouds2d: 'Hardly anyone takes an H.Q. here. Go for the coins, and spend your cards with care.',
    winter2d: 'Coins decide most games here. Finish an area before you race for my H.Q.',
    attic2d: 'Coins decide most games here. Finish an area before you race for my H.Q.',
-+  princess2d: 'As many games here end because somebody runs out of moves as at an H.Q. Spend your cards with care.',
++  princess2d: 'Nearly as many games here end because somebody runs out of moves as at an H.Q. Spend your cards with care.',
    rocket2d: "It's coins here, and patience: two in five games end when somebody runs out of moves.",
  };
 diff --git a/js/engine.js b/js/engine.js
-index 31a2a86..f44f8d4 100644
+index 31a2a86..23c9a59 100644
 --- a/js/engine.js
 +++ b/js/engine.js
-@@ -436,6 +436,7 @@ export function apply(state, action) {
+@@ -309,9 +309,14 @@ function advance(s) {
+   }
+ }
+ 
++// Of the cards a player cannot use, those in the tower (the others are in ice): the map Princesses.
++export const heldCards = (s, color) => (mapOf(s).freeze ? s.players[color].locked.filter((id) => { const e = s.log.findLast((x) => (x.kind === 'snipe' && x.id === id) || (x.kind === 'end' && (x.id === id || x.covered === id))); return e?.kind === 'end' ? e.id === id : mapOf(s).nodes[e?.node]?.look === 'hair'; }) : []);
++
+ function endTurn(s) {
+-  s.players[s.current].locked = []; // a pinned Troop is available again at the end of its owner's turn
+-  log(s, { kind: 'end', color: s.current });
++  const p = s.players[s.current], held = heldCards(s, s.current), ice = p.locked.filter((id) => !held.includes(id)), end = { kind: 'end', color: s.current };
++  if (mapOf(s).freeze) { if (held.length) end.id = held.at(-1); if (ice.length) end.covered = ice.at(-1); } // (for the turn to be seen again: js/replay.js)
++  p.locked = []; // a pinned Troop is available again at the end of its owner's turn
++  log(s, end);
+   delete s.free;
+   s.current = other(s.current);
+   s.turn += 1;
+@@ -436,13 +441,14 @@ export function apply(state, action) {
        case 'jam': s.players[other(c)].jam = true; log(s, { kind: 'jam', color: c }); break;
        case 'snipe': {
          const opp = s.players[other(c)];
@@ -170,11 +197,19 @@ index 31a2a86..f44f8d4 100644
          const id = opp.rack[action.index];
          if (!id) throw new Error('Bad target');
          const lockedCount = opp.locked.filter((x) => x === id).length;
+         const total = opp.rack.filter((x) => x === id).length;
+         if (lockedCount >= total) throw new Error('Already pinned');
+         opp.locked.push(id);
+-        log(s, { kind: 'snipe', color: c, index: action.index });
++        log(s, mapOf(s).freeze ? { kind: 'snipe', color: c, id, node: pd.node, index: action.index } : { kind: 'snipe', color: c, index: action.index });
+         break;
+       }
+       default:
 diff --git a/js/game.js b/js/game.js
-index 278bd39..c75619e 100644
+index 278bd39..10532bc 100644
 --- a/js/game.js
 +++ b/js/game.js
-@@ -1,12 +1,13 @@
+@@ -1,12 +1,14 @@
  // The in-game screen: board, HUD, hand (tap a card, then a base, to deploy), effect prompts.
  import * as E from './engine.js';
  import { hasWin, playWin, winReady } from './win.js';
@@ -184,22 +219,40 @@ index 278bd39..c75619e 100644
  import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, W as IMG_W, H as IMG_H } from './board.js';
  import { playShow } from './show.js';
  import { lastTurn } from './replay.js';
- import { between, change, calm, throwCard, throwFoe, spell, BLAST } from './moves.js';
+-import { between, change, calm, throwCard, throwFoe, spell, BLAST } from './moves.js';
++import { between, change, calm, throwCard, throwFoe, spell, comesBack, BLAST } from './moves.js';
 +import { ICE } from './ice.js';
++import { hairReady, windowOf, CARD, LASSO } from './hair.js';
  import { setArmies, wearArmies, dressed, dressAll, tone } from './army.js';
  import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, actsOf, actSrc, sheetFor, got } from './troops.js';
  import { patch } from './morph.js';
-@@ -46,7 +47,8 @@ export function describeEvent(e, viewer, names, m) {
+@@ -46,7 +48,8 @@ export function describeEvent(e, viewer, names, m) {
      case 'retreat': return `${who} pulled ${tName(e.id)} back to the rack.`;
      case 'push': return `${who} pushed ${your(e.id)} ${tName(e.id)}.`;
      case 'revive': return `${who} revived ${tName(e.id)}.`;
 -    case 'snipe': return `${who} pinned down a Troop on ${e.color === viewer ? "the opponent's" : 'your'} rack.`;
-+    case 'snipe': if (m?.freeze) return `${who} froze ${e.color === viewer ? "one of the opponent's cards" : 'one of your cards'}.`;
++    case 'snipe': if (m?.freeze) return `${who} ${m.nodes[e.node]?.look === 'hair' ? 'lassoed' : 'froze'} ${e.color === viewer ? "one of the opponent's cards" : 'one of your cards'}.`;
 +      return `${who} pinned down a Troop on ${e.color === viewer ? "the opponent's" : 'your'} rack.`;
      case 'mystery': return `${who} landed on a tower and got <b>${esc(abilityName(e.ability))}</b>!`;
      case 'pick': return `${who} used ${m && Object.values(m.nodes).some((n) => n.special === 'pick') ? 'the ring' : esc(abilityName('pick'))} to discard ${your(e.id)} ${tName(e.id)}.`;
      case 'jam': return `${who} cast ${esc(abilityName('jam'))}: ${e.color === viewer ? "your opponent's" : 'your'} next character ability won't work.`;
-@@ -224,7 +226,7 @@ export class GameView {
+@@ -114,7 +117,7 @@ export class GameView {
+     return `
+     <div class="game">
+       <header class="hud hud-top"></header>
+-      <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div><div class="bl-fx"></div><div class="bl-air"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
++      <div class="board-wrap"><div class="board-holder"><div class="bl-static"></div><div class="bl-dyn"></div><div class="bl-held"></div><div class="bl-fx"></div><div class="bl-air"></div></div><div class="dcol mine"></div><div class="dcol theirs"></div><div class="toast-layer"></div></div>
+       <footer class="hand-area chest">
+         <div class="chest-lid">
+           <div class="prompt"></div>
+@@ -218,13 +221,13 @@ export class GameView {
+       if (!on()) return;
+       const e = events[0], was = this.shown;
+       clear();
+-      for (const x of events) if (x.kind === 'draw') this.drewNote(x); else if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names, this.m), x.kind === 'region' ? 'gold' : '');
++      for (const x of events) if (x.kind === 'draw') this.drewNote(x); else if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'snipe' && this.m.freeze) && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names, this.m), x.kind === 'region' ? 'gold' : '');
+       const go = () => change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
+       if (this.foePlays(events, was, () => { if (on()) go(); })) { await pause(this.foeCard.ms + 10); if (!on()) return; } else go();
        if (i === steps.length - 1) run.made = true; // all of it is on the board now
        if (e.kind === 'place') at = e.node;
        if (e.kind === 'draw' && e.src === 'draw' && at) this.beam(at);
@@ -208,70 +261,125 @@ index 278bd39..c75619e 100644
      }
      if (!on()) return;
      if (steps.at(-1).events.every((e) => e.kind === 'draw')) run.tail = true; // (what was drawn can still be read as you go on)
-@@ -354,7 +356,7 @@ export class GameView {
+@@ -353,8 +356,8 @@ export class GameView {
+ 
      // top HUD (opponent)
      const P = s.players;
-     const lockedOp = E.lockedSlots(s, op);
+-    const lockedOp = E.lockedSlots(s, op);
 -    const sniping = this.myTurn && s.pending?.kind === 'snipe';
++    const lockedOp = E.lockedSlots(s, op), heldOp = E.heldCards(s, op), heldMe = E.heldCards(s, me); // (held: in the tower, not in the hand; one on its way there still is: `pulling`)
 +    const sniping = this.myTurn && s.pending?.kind === 'snipe' && !this.m.freeze;
      this.$('.game').dataset.theme = m.theme;
      // The opponent's side is built into a wooden rim that matches your chest: portrait, inlaid name, carved
      // coin sockets with the total, and their cards face down over the number still in their reserve.
-@@ -443,6 +445,7 @@ export class GameView {
+@@ -369,7 +372,7 @@ export class GameView {
+         <div class="rim-coins" role="img" aria-label="${P[op].medals} of ${m.objective} medals">${sock(op)}<span class="coin-count" aria-hidden="true">${P[op].medals}<small>/${m.objective}</small></span></div>
+       </div>
+       <div class="rim-cards" aria-label="${held} cards in hand, ${P[op].reserve.length} in reserve">
+-        <div class="op-rack ${sniping ? 'sniping' : ''}" style="--step:${Math.min(14, 74 / Math.max(1, held - 1)).toFixed(1)}px">${P[op].rack.map((_, i) => cardBackHTML(op, lockedOp[i], i)).join('')}</div>
++        <div class="op-rack ${sniping ? 'sniping' : ''}" style="--step:${Math.min(14, 74 / Math.max(1, held - 1)).toFixed(1)}px">${P[op].rack.map((id, i) => cardBackHTML(op, heldOp.includes(id) ? id !== this.pulling && 'away' : lockedOp[i], i)).join('')}</div>
+         <small>${P[op].reserve.length} left</small>
+       </div>`);
+ 
+@@ -433,8 +436,8 @@ export class GameView {
+         const li = lockedIds.indexOf(id);
+         const locked = li >= 0;
+         if (locked) lockedIds.splice(li, 1);
+-        return { id, t: E.typeOf(id), locked };
+-      }).reverse();
++        return { id, t: E.typeOf(id), locked: locked && !(heldMe.includes(id) && id === this.pulling) };
++      }).filter((c) => !heldMe.includes(c.id) || c.id === this.pulling).reverse();
+       const selectable = this.canSelectCards();
+       const lay = [...hand.querySelectorAll('.card')].map((c) => [c, ['--x', '--y', '--r', '--z'].map((k) => [k, c.style.getPropertyValue(k)])]);
+       patch(hand, cards.map((c) => cardHTML(c.id, {
+@@ -443,7 +446,8 @@ export class GameView {
        })).join('') || '<div class="empty-hand">No Troops in your chest — draw!</div>');
        for (const [c, at] of lay) for (const [k, v] of at) c.style.setProperty(k, v); // each still lies where it did, and slides from there
      }
-+    const ice = this.m.freeze && !this.passScreen && P[me].locked.length ? s.turn + P[me].locked.join() : ''; if (ice && ice !== this.ice) { const i = [...hand.querySelectorAll('.card')].findLastIndex((c) => c.classList.contains('locked')); this.handPos = Math.min(Math.max(0, i), Math.max(i - HAND_SHOWN + 1, this.handPos || 0)); } this.ice = ice; // a card that has just been frozen is not left under the others
-     this.layoutHand();
+-    this.layoutHand();
++    const ice = this.m.freeze && !this.passScreen && P[me].locked.length ? s.turn + P[me].locked.join() : ''; if (ice && ice !== this.ice) { const i = [...hand.querySelectorAll('.card')].findLastIndex((c) => c.classList.contains('locked') || c.dataset.id === this.pulling); this.handPos = Math.min(Math.max(0, i), Math.max(i - HAND_SHOWN + 1, this.handPos || 0)); } this.ice = ice; // a card that has just been frozen is not left under the others
++    this.layoutHand(); if (m.freeze) this.tower([...heldMe, ...heldOp]);
      this.shownHand = this.passScreen ? null : { color: me, ids: [...P[me].rack] };
  
-@@ -584,7 +587,7 @@ export class GameView {
+     this.renderPrompt();
+@@ -527,7 +531,7 @@ export class GameView {
+     const vb = `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
+     holder.querySelectorAll('svg.board').forEach((el) => { if (el.getAttribute('viewBox') !== vb) el.setAttribute('viewBox', vb); });
+     const k = cw / w;
+-    for (const flow of holder.querySelectorAll('.flow')) Object.assign(flow.style, { left: `${(-x * k).toFixed(1)}px`, top: `${(-y * k).toFixed(1)}px`, width: `${(IMG_W * k).toFixed(1)}px`, height: `${(IMG_H * k).toFixed(1)}px` });
++    for (const flow of holder.querySelectorAll('.flow, .bl-held')) Object.assign(flow.style, { left: `${(-x * k).toFixed(1)}px`, top: `${(-y * k).toFixed(1)}px`, width: `${(IMG_W * k).toFixed(1)}px`, height: `${(IMG_H * k).toFixed(1)}px` });
+   }
+ 
+   canSelectCards() {
+@@ -536,6 +540,16 @@ export class GameView {
+     return !pd || pd.kind === 'extra';
+   }
+ 
++  // The cards in Rapunzel's tower look out of its window: yours shows who it is, theirs only its back. One that is let go flies home.
++  tower(held) {
++    const box = this.$('.bl-held');
++    if (this.haired !== this.viewer) { this.haired = this.viewer; hairReady(this.viewer === 'blue'); }
++    const s = this.s, me = this.viewer, [x, y, k] = windowOf(me === 'blue'), p = (v) => `${+(v / 16).toFixed(3)}%`, w = CARD * k, was = this.kept; held = held.filter((id) => id !== this.pulling);
++    patch(box, held.map((id, i) => `<div class="kept" data-k="${id}" style="left:${p(x - w / 2 + 7 * k * i)};top:${p(y - w * .67)};width:${p(w)};height:${p(w * 1.335)}">${E.ownerOf(id) === me ? `<div class="dcard ${me}" style="--v:${wear(id)}">${flatCardImg(id)}</div>` : cardBackHTML(E.ownerOf(id), false, 0, wear(id))}</div>`).join(''));
++    this.kept = { ids: held, me, turn: s.turn, shown: !!this.shown };
++    if (was && was.me === me && !this.passScreen && !calm() && !this.shown && (was.shown || was.turn < s.turn)) for (const id of was.ids) if (!held.includes(id) && s.players[E.ownerOf(id)].rack.includes(id)) comesBack(this, id);
++  }
++
+   legalFor(t) { const l = E.legalNodesForType(this.s, this.viewer, t); return this.o.guide ? this.o.guide.only(t, l) : l; }
+ 
+   highlights() {
+@@ -583,8 +597,8 @@ export class GameView {
+       const t = E.typeOf(this.ghost.id);
        lid = { pic: bare(t), title: `Deploy ${TROOPS[t].name}?`, text: this.blocked(t) || TROOPS[t].brief, act: 'confirm', label: 'Deploy', cancel: true, hexed: !!this.blocked(t) };
      } else if ((this.myTurn || this.ringing) && pd) {
-       const src = pd.ability ? esc(abilityName(pd.ability)) : typeof pd.src === 'number' ? TROOPS[pd.src].name : specialName(this.m, pd.src);
+-      const src = pd.ability ? esc(abilityName(pd.ability)) : typeof pd.src === 'number' ? TROOPS[pd.src].name : specialName(this.m, pd.src);
 -      const pic = typeof pd.src === 'number' ? face(pd.src, this.viewer) : icon(pd.src);
-+      const pic = typeof pd.src === 'number' ? face(pd.src, this.viewer) : icon(lookOf(this.m, pd.src));
++      const src = pd.ability ? esc(abilityName(pd.ability)) : typeof pd.src === 'number' ? TROOPS[pd.src].name : specialName(this.m, pd.src, pd.node);
++      const pic = typeof pd.src === 'number' ? face(pd.src, this.viewer) : icon(lookOf(this.m, pd.src, pd.node));
        const toy = typeof pd.src === 'number' && !pd.ability;
        // the toy in the picture needs no name; a base or a random ability does, and then the text is one short line
        const jewel = (color, act, label, title, text, short = text, long = text) => { if (pd.ability) lid = { pic, spell: abilityName(pd.ability), title, text: long, color: pd.ability === 'revive' ? 'c' : 'r', act, skip: !pd.mandatory }; else lid = { pic: typeof pd.src === 'number' ? bare(pd.src) : pic, tag: toy ? '' : src, title, text: toy ? text : short, color, act, label, skip: !pd.mandatory }; };
-@@ -604,7 +607,8 @@ export class GameView {
+@@ -604,7 +618,9 @@ export class GameView {
          }
            jewel('r', 'pick', 'Discard', 'Discard a Troop?', "Choose 1 from your opponent's hand.", 'Pick 1 from their hand.', 'See their hand and choose one.'); break;
          case 'jam': jewel('r', 'use', '', 'Block an ability?', '', '', "Your opponent's next Troop ability won't work."); break;
 -        case 'snipe': html = ask('Pin down a card', "Tap a card on your opponent's rack (top). They can't place it next turn.", '', false); break;
-+        case 'snipe': if (this.m.freeze) { jewel('c', 'use', 'Freeze!', 'Freeze a card?', 'Freezes 1 at random.'); break; }
++        case 'snipe': if (lookOf(this.m, '', pd.node) === 'hair') { jewel('y', 'use', 'Lasso!', 'Lasso a card?', 'Takes 1 at random.'); break; }
++          if (this.m.freeze) { jewel('c', 'use', 'Freeze!', 'Freeze a card?', 'Freezes 1 at random.'); break; }
 +          html = ask('Pin down a card', "Tap a card on your opponent's rack (top). They can't place it next turn.", '', false); break;
        }
      } else if (this.sel && this.myTurn) {
        const t = E.typeOf(this.sel), legal = this.legalFor(t).length;
-@@ -615,7 +619,7 @@ export class GameView {
+@@ -615,7 +631,7 @@ export class GameView {
        const put = (sel, k, v) => { const e = this.$(sel); if (e[k] !== v) e[k] = v; }, src = (sel, v) => { const e = this.$(sel); if (e.getAttribute('src') !== v) e.setAttribute('src', v); };
        const deploy = lid.act === 'confirm', c = lid.color || 'g';
        patch(this.$('.mount-pic'), lid.pic); put('.mount-txt small', 'textContent', lid.tag || ''); put('.mount-txt h4', 'textContent', lid.title); put('.mount-txt p', 'textContent', lid.text);
 -      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : lid.cancel ? 'assets/ui/draw-plate.webp' : `assets/ui/ask-${c}${lid.spell && !lid.skip ? 2 : ''}.webp`); src('.mount-gem img', lid.ring === 'ring' ? 'assets/ui/ring.webp' : c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
-+      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : lid.cancel ? 'assets/ui/draw-plate.webp' : `assets/ui/ask-${c}${(lid.spell || c === 'c') && !lid.skip ? 2 : ''}.webp`); src('.mount-gem img', lid.ring === 'ring' ? 'assets/ui/ring.webp' : c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
++      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : lid.cancel ? 'assets/ui/draw-plate.webp' : `assets/ui/ask-${c === 'y' ? 'r' : c}${(lid.spell || c === 'y' || c === 'c') && !lid.skip ? 2 : ''}.webp`); src('.mount-gem img', lid.ring === 'ring' ? 'assets/ui/ring.webp' : c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
        const said = lid.spell ? lid.spell.replace(/ /g, '\n') : lid.label, b = this.$('.mount-gem b'); put('.mount-gem b', 'textContent', said); b.style.fontSize = lid.spell ? `calc(${spellSize(said)} * var(--u))` : ''; this.$('.mount-gem').dataset.act = lid.act;
        this.$('.mount').className = `mount ${c}${lid.cancel ? ' deploy' : ''}${lid.skip ? ' skips' : ''}${lid.spell ? ' spelt' : lid.label.length > 6 ? ' long' : ''}${lid.tag ? ' tagged' : ''}${lid.ring ? ` ${lid.ring}` : ''}${lid.hexed ? ' hexed' : ''}`;
      }
-@@ -690,7 +694,7 @@ export class GameView {
+@@ -689,8 +705,8 @@ export class GameView {
+   nodeInfo(nodeId) {
      const n = this.m.nodes[nodeId];
      const st = this.s.stacks[nodeId] || [];
-     let title = n.hq ? `${tone(n.hq, TEAM[n.hq]).name} H.Q.` : n.special ? specialName(this.m, n.special) : 'Base';
+-    let title = n.hq ? `${tone(n.hq, TEAM[n.hq]).name} H.Q.` : n.special ? specialName(this.m, n.special) : 'Base';
 -    let text = n.hq ? 'Place a Troop on the enemy H.Q. to win instantly. It must be connected to your H.Q.' : n.special === 'mystery' ? mysteryText() : n.special ? SPECIALS[n.special].text : 'An ordinary base.';
-+    let text = n.hq ? 'Place a Troop on the enemy H.Q. to win instantly. It must be connected to your H.Q.' : n.special === 'mystery' ? mysteryText() : n.special ? SPECIALS[lookOf(this.m, n.special)].text : 'An ordinary base.';
++    let title = n.hq ? `${tone(n.hq, TEAM[n.hq]).name} H.Q.` : n.special ? specialName(this.m, n.special, nodeId) : 'Base';
++    let text = n.hq ? 'Place a Troop on the enemy H.Q. to win instantly. It must be connected to your H.Q.' : n.special === 'mystery' ? mysteryText() : n.special ? SPECIALS[lookOf(this.m, n.special, nodeId)].text : 'An ordinary base.';
      if (n.allow) text += ` Allowed: ${badgeHTML(0)} ${n.allow.join(', ')}.`;
      this.sheet(`<h3>${title}</h3><p>${text}</p>
        ${st.length ? `<h4>Stack (top first)</h4><div class="stack-list">${[...st].reverse().map((id) => cardHTML(id)).join('')}</div>` : ''}`);
-@@ -730,7 +734,7 @@ export class GameView {
+@@ -730,7 +746,7 @@ export class GameView {
    // How long a move goes on after its last tap, for the phone to be handed over only then: a shot, the coins, or a look at the cards that came
    seenIn(s, prev) {
      const kinds = s.log.slice(prev.log.length).map((e) => e.kind), has = (...k) => kinds.some((x) => k.includes(x));
 -    return Math.max(has('steal', 'pick') && !calm() ? BLAST + 500 : 0, has('draw', 'revive', 'retreat') ? 2000 : 1200, (this.coinsDone || 0) - performance.now() + 500);
-+    return Math.max(has('steal', 'pick') && !calm() ? BLAST + 500 : has('snipe') && this.m.freeze && !calm() ? ICE + 700 : 0, has('draw', 'revive', 'retreat') ? 2000 : 1200, (this.coinsDone || 0) - performance.now() + 500);
++    return Math.max(has('steal', 'pick') && !calm() ? BLAST + 500 : has('snipe') && this.m.freeze && !calm() ? Math.max(ICE, LASSO) + 500 : 0, has('draw', 'revive', 'retreat') ? 2000 : 1200, (this.coinsDone || 0) - performance.now() + 500);
    }
  
    // The opponent drew cards: said as it happens (your own just come into your hand).
-@@ -807,7 +811,7 @@ export class GameView {
+@@ -807,7 +823,7 @@ export class GameView {
        const hit = ev.target.closest('.hit[data-node]'); // (the chest itself is .hit for a moment when the jewel is pressed)
        if (hit) return this.tapNode(hit.dataset.node);
        const back = ev.target.closest('.op-rack .card-back');
@@ -280,7 +388,7 @@ index 278bd39..c75619e 100644
          if (back.classList.contains('locked')) return this.toast('Already pinned.');
          return this.act({ type: 'choose', index: +back.dataset.index });
        }
-@@ -914,7 +918,7 @@ export class GameView {
+@@ -914,7 +930,7 @@ export class GameView {
        return;
      }
      if (this.o.guide && !this.o.guide.may('card', card.dataset.id)) return;
@@ -298,31 +406,32 @@ index 448c219..1581418 100644
 -export const FLAT_LAYOUT = {"fort2d": {"b": {"nodes": {"R4": [392.0, 115.2, 1, 1], "L4": [1208.0, 115.2, 1, 1], "N3": [646.4, 363.2, 1, 1], "M3": [953.6, 363.2, 1, 1], "R3": [321.6, 464.0, 1, 1], "L3": [1278.4, 464.0, 1, 1], "R2": [469.6, 736.0, 1, 1], "C2": [800.0, 736.0, 1, 1], "L2": [1132.0, 736.0, 1, 1], "R1": [321.6, 1107.2, 1, 1], "L1": [1278.4, 1107.2, 1, 1], "N1": [646.4, 1148.8, 1, 1], "M1": [953.6, 1148.8, 1, 1], "R0": [392.0, 1385.6, 1, 1], "L0": [1208.0, 1385.6, 1, 1], "HR": [800, 118.4, 1, 1], "HB": [800, 1388.8, 1, 1]}, "medals": [[[753.6, 1196.8, 1], [800.0, 1196.8, 1], [846.4, 1196.8, 1]], [[1139.2, 969.6, 1]], [[460.8, 969.6, 1]], [[931.2, 742.4, 1], [977.6, 742.4, 1]], [[622.4, 742.4, 1], [668.8, 742.4, 1]], [[1116.8, 520.0, 1]], [[483.2, 520.0, 1]], [[753.6, 302.4, 1], [800.0, 302.4, 1], [846.4, 302.4, 1]]]}, "r": {"nodes": {"L0": [392.0, 118.4, 1, 1], "R0": [1208.0, 118.4, 1, 1], "M1": [646.4, 366.4, 1, 1], "N1": [953.6, 366.4, 1, 1], "L1": [321.6, 470.4, 1, 1], "R1": [1278.4, 470.4, 1, 1], "L2": [469.6, 737.6, 1, 1], "C2": [800.0, 737.6, 1, 1], "R2": [1132.0, 737.6, 1, 1], "L3": [321.6, 1107.2, 1, 1], "R3": [1278.4, 1107.2, 1, 1], "M3": [646.4, 1152.0, 1, 1], "N3": [953.6, 1152.0, 1, 1], "L4": [392.0, 1384.0, 1, 1], "R4": [1208.0, 1384.0, 1, 1], "HB": [800, 121.6, 1, 1], "HR": [800, 1388.8, 1, 1]}, "medals": [[[753.6, 302.4, 1], [800.0, 302.4, 1], [846.4, 302.4, 1]], [[483.2, 520.0, 1]], [[1116.8, 520.0, 1]], [[622.4, 742.4, 1], [668.8, 742.4, 1]], [[931.2, 742.4, 1], [977.6, 742.4, 1]], [[460.8, 969.6, 1]], [[1139.2, 969.6, 1]], [[753.6, 1196.8, 1], [800.0, 1196.8, 1], [846.4, 1196.8, 1]]]}}, "attic2d": {"r": {"nodes": {"HR": [252.9, 1445.94, 1, 1], "j": [1083.87, 1435.83, 1, 1], "g": [789.68, 1238.83, 1, 1], "p3": [268.39, 1237.57, 1, 1], "p4": [1358.71, 1237.57, 1, 1], "e": [540.65, 1039.31, 1, 1], "f": [1083.87, 1038.04, 1, 1], "L": [249.03, 808.21, 1, 1], "M": [809.03, 806.95, 1, 1], "R": [1354.84, 808.21, 1, 1], "c": [550.97, 578.37, 1, 1], "d": [1070.97, 578.37, 1, 1], "b": [855.48, 358.64, 1, 1], "p1": [264.52, 358.64, 1, 1], "p2": [1349.68, 361.17, 1, 1], "a": [535.48, 155.33, 1, 1], "HB": [1274.84, 113.65, 1, 1]}, "medals": [[[419.35, 354.85, 1]], [[713.55, 452.09, 1], [761.29, 452.09, 1]], [[1105.81, 444.51, 1]], [[814.19, 660.46, 1]], [[501.94, 808.21, 1], [548.39, 808.21, 1]], [[1063.23, 808.21, 1], [1109.68, 808.21, 1]], [[820.65, 962.27, 1]], [[520.0, 1168.11, 1]], [[887.74, 1161.8, 1], [934.19, 1159.27, 1]], [[1193.55, 1250.2, 1]]]}, "b": {"nodes": {"HB": [270.97, 1470.03, 1, 1], "a": [1070.97, 1463.72, 1, 1], "b": [765.16, 1268.14, 1, 1], "p1": [1332.9, 1268.14, 1, 1], "p2": [270.97, 1264.35, 1, 1], "c": [1058.06, 1062.46, 1, 1], "d": [535.48, 1062.46, 1, 1], "L": [1323.87, 837.85, 1, 1], "M": [801.29, 841.64, 1, 1], "R": [263.23, 837.85, 1, 1], "e": [1058.06, 610.73, 1, 1], "f": [548.39, 610.73, 1, 1], "p3": [1326.45, 388.64, 1, 1], "p4": [273.55, 386.12, 1, 1], "g": [846.45, 386.12, 1, 1], "j": [534.19, 169.09, 1, 1], "HR": [1270.97, 119.87, 1, 1]}, "medals": [[[1167.74, 1280.76, 1]], [[867.1, 1173.5, 1], [913.55, 1173.5, 1]], [[516.13, 1198.74, 1]], [[800.0, 971.61, 1]], [[1043.87, 837.85, 1], [1090.32, 837.85, 1]], [[504.52, 837.85, 1], [550.97, 837.85, 1]], [[806.45, 691.48, 1]], [[1091.61, 473.19, 1]], [[707.1, 479.5, 1], [753.55, 479.5, 1]], [[425.81, 384.86, 1]]]}}, "winter2d": {"r": {"nodes": {"HB": [1127.8, 120.0, 1.01, 0.67], "a": [595.9, 155.6, 1.01, 0.67], "b": [837.9, 306.0, 1.07, 0.75], "p1": [390.8, 312.8, 1.07, 0.75], "p2": [1182.5, 312.8, 1.07, 0.75], "c": [591.8, 478.3, 1.13, 0.83], "d": [1007.4, 472.8, 1.12, 0.83], "L": [334.7, 673.8, 1.19, 0.93], "M": [798.2, 673.8, 1.19, 0.93], "R": [1244.0, 673.8, 1.19, 0.93], "e": [550.8, 900.8, 1.27, 1.06], "f": [1019.8, 895.3, 1.27, 1.05], "p3": [301.9, 1142.8, 1.35, 1.2], "p4": [1305.5, 1142.8, 1.35, 1.2], "g": [739.5, 1140.0, 1.35, 1.2], "j": [1084.0, 1427.2, 1.45, 1.37], "HR": [303.3, 1438.1, 1.44, 1.37]}, "medals": [[[535.03, 325, 1.06]], [[735.07, 364.57, 1.07], [784.44, 364.57, 1.07]], [[1011.97, 377.98, 1.08]], [[803.79, 556.87, 1.14]], [[550.63, 693.16, 1.18], [605.12, 693.16, 1.18]], [[994.62, 688.52, 1.18], [1049.04, 688.52, 1.18]], [[795.89, 835.94, 1.23]], [[541.76, 1071.98, 1.31]], [[861.14, 1092.08, 1.32], [921.85, 1092.08, 1.32]], [[1135.19, 1153.64, 1.34]]]}, "b": {"nodes": {"HB": [303.3, 1438.1, 1.44, 1.37], "a": [1084.0, 1427.2, 1.45, 1.37], "b": [739.5, 1140.0, 1.35, 1.2], "p1": [1305.5, 1142.8, 1.35, 1.2], "p2": [301.9, 1142.8, 1.35, 1.2], "c": [1019.8, 895.3, 1.27, 1.05], "d": [550.8, 900.8, 1.27, 1.06], "L": [1244.0, 673.8, 1.19, 0.93], "M": [798.2, 673.8, 1.19, 0.93], "R": [334.7, 673.8, 1.19, 0.93], "e": [1007.4, 472.8, 1.12, 0.83], "f": [591.8, 478.3, 1.13, 0.83], "p3": [1182.5, 312.8, 1.07, 0.75], "p4": [390.8, 312.8, 1.07, 0.75], "g": [837.9, 306.0, 1.07, 0.75], "j": [595.9, 155.6, 1.01, 0.67], "HR": [1127.8, 120.0, 1.01, 0.67]}, "medals": [[[1135.19, 1153.64, 1.34]], [[861.14, 1092.08, 1.32], [921.85, 1092.08, 1.32]], [[541.76, 1071.98, 1.31]], [[795.89, 835.94, 1.23]], [[994.62, 688.52, 1.18], [1049.04, 688.52, 1.18]], [[550.63, 693.16, 1.18], [605.12, 693.16, 1.18]], [[803.79, 556.87, 1.14]], [[1011.97, 377.98, 1.08]], [[735.07, 364.57, 1.07], [784.44, 364.57, 1.07]], [[535.03, 325, 1.06]]]}}, "trenches2d": {"r": {"nodes": {"HB": [800.7, 132.5, 0.99, 0.66], "a": [485.9, 163.8, 1, 0.67], "b": [1110.2, 163.8, 1, 0.67], "c": [479.3, 350.6, 1.07, 0.76], "s1": [799.3, 229.1, 1.07, 0.56, null, 169], "d": [1123.3, 350.6, 1.07, 0.76], "e": [290.0, 529.5, 1.18, 0.68, null, 214], "f": [640.0, 683.7, 1.18, 0.92], "g": [966.5, 683.7, 1.18, 0.92], "h": [1314.0, 529.5, 1.18, 0.68, null, 214], "i": [410.1, 1083.3, 1.31, 1.14], "s2": [803.3, 935.7, 1.31, 0.84, null, 226], "j": [1199.0, 1083.3, 1.31, 1.14], "k": [361.8, 1400.7, 1.42, 1.34], "l": [1242.1, 1400.7, 1.42, 1.34], "HR": [800.7, 1451.7, 1.42, 1.35]}, "medals": [[[595.6, 273.5, 1.03], [643.9, 273.5, 1.03], [978.3, 273.5, 1.03]], [[640.0, 459.0, 1.09]], [[963.9, 459.0, 1.09]], [[441.5, 802.5, 1.17], [495.0, 802.5, 1.17]], [[775.8, 626.2, 1.17], [829.4, 626.2, 1.17]], [[1108.9, 802.5, 1.17], [1162.4, 802.5, 1.17]], [[611.3, 968.4, 1.26]], [[995.3, 968.4, 1.26]], [[739.3, 1207.4, 1.35], [800.7, 1207.4, 1.35], [862.0, 1207.4, 1.35]]]}, "b": {"nodes": {"HB": [800.7, 1451.7, 1.42, 1.35], "a": [1242.1, 1400.7, 1.42, 1.34], "b": [361.8, 1400.7, 1.42, 1.34], "c": [1199.0, 1083.3, 1.31, 1.14], "s1": [803.3, 935.7, 1.31, 0.84, null, 226], "d": [410.1, 1083.3, 1.31, 1.14], "e": [1314.0, 529.5, 1.18, 0.68, null, 214], "f": [966.5, 683.7, 1.18, 0.92], "g": [640.0, 683.7, 1.18, 0.92], "h": [290.0, 529.5, 1.18, 0.68, null, 214], "i": [1123.3, 350.6, 1.07, 0.76], "s2": [799.3, 229.1, 1.07, 0.56, null, 169], "j": [479.3, 350.6, 1.07, 0.76], "k": [1110.2, 163.8, 1, 0.67], "l": [485.9, 163.8, 1, 0.67], "HR": [800.7, 132.5, 0.99, 0.66]}, "medals": [[[739.3, 1207.4, 1.35], [800.7, 1207.4, 1.35], [862.0, 1207.4, 1.35]], [[995.3, 968.4, 1.26]], [[611.3, 968.4, 1.26]], [[1108.9, 802.5, 1.17], [1162.4, 802.5, 1.17]], [[775.8, 626.2, 1.17], [829.4, 626.2, 1.17]], [[441.5, 802.5, 1.17], [495.0, 802.5, 1.17]], [[963.9, 459.0, 1.09]], [[640.0, 459.0, 1.09]], [[595.6, 273.5, 1.03], [643.9, 273.5, 1.03], [978.3, 273.5, 1.03]]]}}, "rocket2d": {"r": {"nodes": {"HB": [1206.8, 186.0, 1, 0.67], "a": [421.7, 173.0, 1.01, 0.67], "b": [860.3, 263.8, 1.04, 0.71], "c": [385.4, 424.7, 1.1, 0.8], "e": [801.9, 489.6, 1.12, 0.83], "d": [1245.7, 424.7, 1.1, 0.79], "x1": [542.4, 666.1, 1.19, 0.93], "x2": [807.1, 666.1, 1.19, 0.93], "x3": [1079.6, 666.1, 1.19, 0.93], "g": [307.5, 984.0, 1.29, 1.1], "f": [814.9, 902.3, 1.26, 1.05], "h": [1314.5, 980.1, 1.29, 1.1], "i": [750.0, 1233.2, 1.38, 1.26], "j": [1366.4, 1398.0, 1.44, 1.38], "HR": [253.0, 1395.4, 1.43, 1.36]}, "medals": [[[687.8, 279.4, 1.03]], [[519.1, 363.8, 1.07]], [[979.7, 389.7, 1.08]], [[664.4, 526.0, 1.13]], [[949.9, 526.0, 1.13]], [[685.2, 641.5, 1.16]], [[936.9, 641.5, 1.16]], [[689.1, 741.4, 1.2]], [[953.8, 741.4, 1.2]], [[551.5, 850.4, 1.24]], [[1064.1, 850.4, 1.24]], [[576.2, 1021.7, 1.3]], [[1187.3, 1084.0, 1.32]], [[986.2, 1278.6, 1.38]]]}, "b": {"nodes": {"HB": [253.0, 1395.4, 1.43, 1.36], "a": [1366.4, 1398.0, 1.44, 1.38], "b": [750.0, 1233.2, 1.38, 1.26], "c": [1314.5, 980.1, 1.29, 1.1], "e": [814.9, 902.3, 1.26, 1.05], "d": [307.5, 984.0, 1.29, 1.1], "x1": [1079.6, 666.1, 1.19, 0.93], "x2": [807.1, 666.1, 1.19, 0.93], "x3": [542.4, 666.1, 1.19, 0.93], "g": [1245.7, 424.7, 1.1, 0.79], "f": [801.9, 489.6, 1.12, 0.83], "h": [385.4, 424.7, 1.1, 0.8], "i": [860.3, 263.8, 1.04, 0.71], "j": [421.7, 173.0, 1.01, 0.67], "HR": [1206.8, 186.0, 1, 0.67]}, "medals": [[[986.2, 1278.6, 1.38]], [[1187.3, 1084.0, 1.32]], [[576.2, 1021.7, 1.3]], [[1064.1, 850.4, 1.24]], [[551.5, 850.4, 1.24]], [[953.8, 741.4, 1.2]], [[689.1, 741.4, 1.2]], [[936.9, 641.5, 1.16]], [[685.2, 641.5, 1.16]], [[949.9, 526.0, 1.13]], [[664.4, 526.0, 1.13]], [[979.7, 389.7, 1.08]], [[519.1, 363.8, 1.07]], [[687.8, 279.4, 1.03]]]}}, "bay2d": {"r": {"nodes": {"HB1": [1160.33, 199.21, 1.03, 0.69], "HB2": [429.38, 199.21, 1.03, 0.69], "n12": [789.73, 155.65, 1.03, 0.68], "n11": [623.55, 375.43, 1.1, 0.79], "n10": [901.01, 431.49, 1.12, 0.82], "n9": [1192.81, 431.49, 1.12, 0.82], "n8": [371.79, 532.35, 1.16, 0.87], "n7": [812.11, 686.5, 1.21, 0.95], "n6": [1223.79, 686.5, 1.21, 0.95], "n5": [316.2, 866.06, 1.27, 1.05], "n3": [826.53, 1019.03, 1.33, 1.14], "n2": [1264.19, 1019.03, 1.33, 1.14], "n4": [436.78, 1222.85, 1.4, 1.26], "n1": [1320.9, 1366.74, 1.45, 1.36], "HR": [921.9, 1383.1, 1.45, 1.38]}, "medals": [[[1131.9, 1213.6, 1.38]], [[1000.42, 858.9, 1.26], [1058.22, 858.9, 1.26]], [[650.59, 810.47, 1.24], [707.62, 810.47, 1.24]], [[417.06, 734.15, 1.21], [472.9, 734.15, 1.21]], [[890, 592, 1.12], [946, 592, 1.12], [1002, 592, 1.12]], [[1008.29, 309.98, 1.07]]]}, "b": {"nodes": {"HB1": [189.1, 1359.7, 1.46, 1.38], "HB2": [1408.3, 1364.9, 1.46, 1.38], "n12": [815.0, 1449.6, 1.49, 1.43], "n11": [1023.6, 1068.9, 1.36, 1.18], "n10": [672.9, 978.9, 1.33, 1.13], "n9": [314.3, 981.5, 1.33, 1.13], "n8": [1288.3, 849.8, 1.28, 1.05], "n7": [781.1, 677.7, 1.22, 0.96], "n6": [353.4, 677.7, 1.22, 0.96], "n5": [1253.1, 508.2, 1.17, 0.87], "n3": [774.6, 389.5, 1.12, 0.81], "n2": [391.2, 389.5, 1.12, 0.81], "n4": [1083.6, 251.3, 1.08, 0.74], "n1": [405.5, 173.0, 1.05, 0.7], "HR": [782.4, 162.6, 1.03, 0.69]}, "medals": [[[598.1, 294.4, 1.08]], [[560.78, 545.37, 1.16], [614.33, 545.37, 1.16]], [[887.82, 587.46, 1.18], [942.04, 587.46, 1.18]], [[1124.33, 658.46, 1.2], [1179.69, 658.46, 1.2]], [[810, 1030, 1.31], [872, 1030, 1.31], [841, 1088, 1.31]], [[528.65, 1199.23, 1.39]]]}}, "hills2d": {"r": {"nodes": {"HB": [804.0, 127.8, 0.97, 0.65], "a": [483.2, 217.6, 1.01, 0.69], "b": [1120.8, 217.6, 1.01, 0.69], "c": [801.3, 315.3, 1.04, 0.74], "d": [405.3, 484.3, 1.09, 0.81], "e": [1196.0, 476.3, 1.09, 0.81], "f": [658.7, 657.2, 1.15, 0.9], "g": [946.5, 657.2, 1.15, 0.9], "h": [367.0, 860.5, 1.21, 1], "i": [1218.5, 814.3, 1.21, 1], "j": [801.3, 1079.6, 1.28, 1.12], "k": [381.5, 1239.4, 1.33, 1.2], "l": [1225.1, 1239.4, 1.33, 1.2], "HR": [804.0, 1434.7, 1.38, 1.32]}, "medals": [[[679.9, 216.3, 1], [924.1, 216.3, 1]], [[561.1, 398.4, 1.06], [609.9, 398.4, 1.06]], [[992.7, 405.0, 1.06], [1041.6, 405.0, 1.06]], [[801.3, 543.7, 1.1]], [[485.8, 655.9, 1.14]], [[1071.9, 645.3, 1.14]], [[801.3, 801.1, 1.18]], [[521.5, 966.1, 1.23], [576.9, 966.1, 1.23]], [[1042.9, 966.1, 1.23], [1098.3, 966.1, 1.23]], [[747.2, 1243.3, 1.32], [858.1, 1243.3, 1.32]]]}, "b": {"nodes": {"HB": [804.0, 1434.7, 1.38, 1.32], "a": [1225.1, 1239.4, 1.33, 1.2], "b": [381.5, 1239.4, 1.33, 1.2], "c": [801.3, 1079.6, 1.28, 1.12], "d": [1218.5, 814.3, 1.21, 1], "e": [367.0, 860.5, 1.21, 1], "f": [946.5, 657.2, 1.15, 0.9], "g": [658.7, 657.2, 1.15, 0.9], "h": [1196.0, 476.3, 1.09, 0.81], "i": [405.3, 484.3, 1.09, 0.81], "j": [801.3, 315.3, 1.04, 0.74], "k": [1120.8, 217.6, 1.01, 0.69], "l": [483.2, 217.6, 1.01, 0.69], "HR": [804.0, 127.8, 0.97, 0.65]}, "medals": [[[747.2, 1243.3, 1.32], [858.1, 1243.3, 1.32]], [[1042.9, 966.1, 1.23], [1098.3, 966.1, 1.23]], [[521.5, 966.1, 1.23], [576.9, 966.1, 1.23]], [[801.3, 801.1, 1.18]], [[1071.9, 645.3, 1.14]], [[485.8, 655.9, 1.14]], [[801.3, 543.7, 1.1]], [[992.7, 405.0, 1.06], [1041.6, 405.0, 1.06]], [[561.1, 398.4, 1.06], [609.9, 398.4, 1.06]], [[679.9, 216.3, 1], [924.1, 216.3, 1]]]}}, "stadium2d": {"r": {"nodes": {"HB": [802.0, 156.5, 0.97, 0.65], "a": [521.1, 247.1, 1.01, 0.69], "b": [1078.9, 247.1, 1.01, 0.69], "c": [804.6, 350.8, 1.05, 0.74], "d": [177.2, 462.3, 1.08, 0.8], "e": [1432.0, 465.0, 1.08, 0.8], "L": [338.6, 677.6, 1.15, 0.9], "m": [805.9, 678.9, 1.15, 0.9], "R": [1274.5, 678.9, 1.15, 0.9], "f": [110.3, 930.9, 1.22, 1.02], "g": [1493.7, 938.8, 1.22, 1.02], "j": [808.5, 1071.4, 1.27, 1.1], "k": [425.3, 1235.4, 1.33, 1.2], "l": [1185.2, 1238.1, 1.33, 1.2], "HR": [802.0, 1450.7, 1.38, 1.32]}, "medals": [[[777.0, 261.5, 1], [829.5, 261.5, 1]], [[557.8, 453.1, 1.06], [607.7, 453.1, 1.06]], [[1004.1, 453.1, 1.06], [1054.0, 453.1, 1.06]], [[517.1, 686.8, 1.14], [569.6, 686.8, 1.14]], [[1042.2, 686.8, 1.14], [1094.7, 686.8, 1.14]], [[519.8, 970.3, 1.23], [574.9, 970.3, 1.23]], [[1029.0, 970.3, 1.23], [1084.2, 970.3, 1.23]], [[648.4, 1269.6, 1.32], [958.2, 1269.6, 1.32]]]}, "b": {"nodes": {"HB": [802.0, 1450.7, 1.38, 1.32], "a": [1185.2, 1238.1, 1.33, 1.2], "b": [425.3, 1235.4, 1.33, 1.2], "c": [808.5, 1071.4, 1.27, 1.1], "d": [1493.7, 938.8, 1.22, 1.02], "e": [110.3, 930.9, 1.22, 1.02], "L": [1274.5, 678.9, 1.15, 0.9], "m": [805.9, 678.9, 1.15, 0.9], "R": [338.6, 677.6, 1.15, 0.9], "f": [1432.0, 465.0, 1.08, 0.8], "g": [177.2, 462.3, 1.08, 0.8], "j": [804.6, 350.8, 1.05, 0.74], "k": [1078.9, 247.1, 1.01, 0.69], "l": [521.1, 247.1, 1.01, 0.69], "HR": [802.0, 156.5, 0.97, 0.65]}, "medals": [[[648.4, 1269.6, 1.32], [958.2, 1269.6, 1.32]], [[1029.0, 970.3, 1.23], [1084.2, 970.3, 1.23]], [[519.8, 970.3, 1.23], [574.9, 970.3, 1.23]], [[1042.2, 686.8, 1.14], [1094.7, 686.8, 1.14]], [[517.1, 686.8, 1.14], [569.6, 686.8, 1.14]], [[1004.1, 453.1, 1.06], [1054.0, 453.1, 1.06]], [[557.8, 453.1, 1.06], [607.7, 453.1, 1.06]], [[777.0, 261.5, 1], [829.5, 261.5, 1]]]}}, "clouds2d": {"r": {"nodes": {"HB": [803.9, 163.4, 0.97, 0.65], "L0": [360.3, 197.4, 1.01, 0.65], "L1": [320.0, 397.7, 1.07, 0.68], "L2": [286.2, 625.8, 1.15, 0.74], "L3": [252.4, 867.7, 1.23, 0.79], "L4": [201.6, 1151.2, 1.33, 0.85], "R0": [1256.6, 197.4, 1.01, 0.65], "R1": [1287.8, 397.7, 1.07, 0.68], "R2": [1319.0, 625.8, 1.15, 0.74], "R3": [1351.5, 867.7, 1.23, 0.79], "R4": [1404.9, 1151.2, 1.33, 0.85], "S1": [803.9, 357.4, 1.04, 0.67], "S2": [803.9, 575.4, 1.11, 0.71], "S3": [805.2, 818.6, 1.19, 0.76], "S4": [805.2, 1083.2, 1.28, 0.82], "HR": [803.9, 1444.8, 1.38, 1.32]}, "medals": [[[803.9, 192.4, 1]], [[500.8, 313.3, 1.03]], [[1107.0, 313.3, 1.03]], [[689.4, 430.5, 1.07], [918.4, 430.5, 1.07]], [[474.8, 531.3, 1.1]], [[1133.0, 531.3, 1.1]], [[682.9, 663.6, 1.14], [926.2, 663.6, 1.14]], [[455.3, 774.5, 1.18]], [[1152.5, 774.5, 1.18]], [[682.9, 905.5, 1.23], [926.2, 905.5, 1.23]], [[435.8, 1031.5, 1.27]], [[1172.0, 1031.5, 1.27]], [[803.9, 1173.9, 1.33]]]}, "b": {"nodes": {"HB": [794.8, 1444.8, 1.38, 1.32], "L0": [1397.1, 1151.2, 1.33, 0.85], "L1": [1346.3, 867.7, 1.23, 0.79], "L2": [1312.5, 625.8, 1.15, 0.74], "L3": [1278.7, 397.7, 1.07, 0.68], "L4": [1238.4, 197.4, 1.01, 0.65], "R0": [193.8, 1151.2, 1.33, 0.85], "R1": [247.2, 867.7, 1.23, 0.79], "R2": [279.7, 625.8, 1.15, 0.74], "R3": [310.9, 397.7, 1.07, 0.68], "R4": [342.1, 197.4, 1.01, 0.65], "S1": [793.5, 1083.2, 1.28, 0.82], "S2": [793.5, 818.6, 1.19, 0.76], "S3": [794.8, 575.4, 1.11, 0.71], "S4": [794.8, 357.4, 1.04, 0.67], "HR": [794.8, 163.4, 0.97, 0.65]}, "medals": [[[794.8, 1173.9, 1.33]], [[1162.9, 1031.5, 1.27]], [[426.7, 1031.5, 1.27]], [[672.5, 905.5, 1.23], [915.8, 905.5, 1.23]], [[1143.4, 774.5, 1.18]], [[446.2, 774.5, 1.18]], [[672.5, 663.6, 1.14], [915.8, 663.6, 1.14]], [[1123.9, 531.3, 1.1]], [[465.7, 531.3, 1.1]], [[680.3, 430.5, 1.07], [909.3, 430.5, 1.07]], [[1097.9, 313.3, 1.03]], [[491.7, 313.3, 1.03]], [[794.8, 192.4, 1]]]}}, "pool2d": {"r": {"nodes": {"HB1": [412.5, 111.4, 0.99, 0.66], "HB2": [1187.5, 111.4, 0.99, 0.66], "a": [801.2, 125.0, 1, 0.67], "b": [371.2, 354.6, 1.07, 0.76], "c": [800.0, 361.4, 1.07, 0.76], "d": [1215.0, 347.8, 1.07, 0.76], "e": [355.0, 597.8, 1.14, 0.87], "g": [1237.5, 585.6, 1.14, 0.86], "f": [800.0, 712.0, 1.18, 0.92], "h": [336.2, 850.6, 1.22, 0.99], "i": [1270.0, 839.7, 1.21, 0.98], "j": [302.5, 1144.1, 1.31, 1.14], "k": [800.0, 1138.6, 1.3, 1.13], "l": [1297.5, 1138.6, 1.3, 1.13], "m": [798.8, 1496.0, 1.43, 1.35], "HR1": [255.0, 1513.6, 1.42, 1.35], "HR2": [1342.5, 1513.6, 1.42, 1.35]}, "medals": [[[942.5, 276.2, 1.04]], [[665.0, 465.0, 1.1]], [[976.2, 486.2, 1.1], [1023.8, 486.2, 1.1]], [[525.0, 648.8, 1.14], [572.5, 648.8, 1.14]], [[1047.5, 782.5, 1.2], [1095.0, 782.5, 1.2]], [[538.8, 967.5, 1.24], [586.2, 967.5, 1.24]], [[950.0, 1016.2, 1.25]], [[621.2, 1280.0, 1.34]]]}, "b": {"nodes": {"HB1": [1342.5, 1513.6, 1.42, 1.35], "HB2": [255.0, 1513.6, 1.42, 1.35], "a": [798.8, 1496.0, 1.43, 1.35], "b": [1297.5, 1138.6, 1.3, 1.13], "c": [800.0, 1138.6, 1.3, 1.13], "d": [302.5, 1144.1, 1.31, 1.14], "e": [1270.0, 839.7, 1.21, 0.98], "g": [336.2, 850.6, 1.22, 0.99], "f": [800.0, 712.0, 1.18, 0.92], "h": [1237.5, 585.6, 1.14, 0.86], "i": [355.0, 597.8, 1.14, 0.87], "j": [1215.0, 347.8, 1.07, 0.76], "k": [800.0, 361.4, 1.07, 0.76], "l": [371.2, 354.6, 1.07, 0.76], "m": [801.2, 125.0, 1, 0.67], "HR1": [1187.5, 111.4, 0.99, 0.66], "HR2": [412.5, 111.4, 0.99, 0.66]}, "medals": [[[621.2, 1280.0, 1.34]], [[950.0, 1016.2, 1.25]], [[538.8, 967.5, 1.24], [586.2, 967.5, 1.24]], [[1047.5, 782.5, 1.2], [1095.0, 782.5, 1.2]], [[525.0, 648.8, 1.14], [572.5, 648.8, 1.14]], [[976.2, 486.2, 1.1], [1023.8, 486.2, 1.1]], [[665.0, 465.0, 1.1]], [[942.5, 276.2, 1.04]]]}}, "lava2d": {"r": {"nodes": {"HB": [1207.8, 176.5, 1.08, 0.78], "a": [394.7, 137.8, 1.08, 0.78], "b": [819.4, 157.1, 1.08, 0.78], "p1": [336.6, 464.5, 1.12, 0.81], "c": [817.0, 468.1, 1.12, 0.81], "d": [1222.3, 468.1, 1.12, 0.81], "e": [328.1, 806.9, 1.16, 0.84], "f": [802.4, 806.9, 1.16, 0.84], "g": [1263.5, 806.9, 1.16, 0.84], "h": [341.4, 1133.6, 1.2, 0.86], "i": [804.9, 1136.0, 1.2, 0.86], "p2": [1316.7, 1134.8, 1.2, 0.86], "j": [801.2, 1490.6, 1.24, 0.89], "k": [1298.5, 1506.3, 1.24, 0.89], "HR": [288.2, 1529.3, 1.24, 0.89]}, "medals": [[[555.6, 200.7, 1], [740.7, 251.5, 1]], [[681.4, 587.9, 1], [601.6, 681.1, 1]], [[1023.9, 589.1, 1], [997.3, 632.7, 1], [1050.5, 632.7, 1]], [[1023.9, 977.5, 1], [1161.8, 1042.9, 1]], [[919.8, 1280.0, 1], [931.9, 1430.1, 1]], [[584.6, 970.3, 1], [558.0, 1013.8, 1], [611.3, 1013.8, 1]]]}, "b": {"nodes": {"HB": [288.2, 1529.3, 1.24, 0.89], "a": [1298.5, 1506.3, 1.24, 0.89], "b": [801.2, 1490.6, 1.24, 0.89], "p1": [1316.7, 1134.8, 1.2, 0.86], "c": [804.9, 1136.0, 1.2, 0.86], "d": [341.4, 1133.6, 1.2, 0.86], "e": [1263.5, 806.9, 1.16, 0.84], "f": [802.4, 806.9, 1.16, 0.84], "g": [328.1, 806.9, 1.16, 0.84], "h": [1222.3, 468.1, 1.12, 0.81], "i": [817.0, 468.1, 1.12, 0.81], "p2": [336.6, 464.5, 1.12, 0.81], "j": [819.4, 157.1, 1.08, 0.78], "k": [394.7, 137.8, 1.08, 0.78], "HR": [1207.8, 176.5, 1.08, 0.78]}, "medals": [[[919.8, 1280.0, 1], [931.9, 1430.1, 1]], [[1023.9, 977.5, 1], [1161.8, 1042.9, 1]], [[584.6, 970.3, 1], [558.0, 1013.8, 1], [611.3, 1013.8, 1]], [[681.4, 587.9, 1], [601.6, 681.1, 1]], [[555.6, 200.7, 1], [740.7, 251.5, 1]], [[1023.9, 589.1, 1], [997.3, 632.7, 1], [1050.5, 632.7, 1]]]}}};
 +export const FLAT_LAYOUT = {"fort2d": {"b": {"nodes": {"R4": [392.0, 115.2, 1, 1], "L4": [1208.0, 115.2, 1, 1], "N3": [646.4, 363.2, 1, 1], "M3": [953.6, 363.2, 1, 1], "R3": [321.6, 464.0, 1, 1], "L3": [1278.4, 464.0, 1, 1], "R2": [469.6, 736.0, 1, 1], "C2": [800.0, 736.0, 1, 1], "L2": [1132.0, 736.0, 1, 1], "R1": [321.6, 1107.2, 1, 1], "L1": [1278.4, 1107.2, 1, 1], "N1": [646.4, 1148.8, 1, 1], "M1": [953.6, 1148.8, 1, 1], "R0": [392.0, 1385.6, 1, 1], "L0": [1208.0, 1385.6, 1, 1], "HR": [800, 118.4, 1, 1], "HB": [800, 1388.8, 1, 1]}, "medals": [[[753.6, 1196.8, 1], [800.0, 1196.8, 1], [846.4, 1196.8, 1]], [[1139.2, 969.6, 1]], [[460.8, 969.6, 1]], [[931.2, 742.4, 1], [977.6, 742.4, 1]], [[622.4, 742.4, 1], [668.8, 742.4, 1]], [[1116.8, 520.0, 1]], [[483.2, 520.0, 1]], [[753.6, 302.4, 1], [800.0, 302.4, 1], [846.4, 302.4, 1]]]}, "r": {"nodes": {"L0": [392.0, 118.4, 1, 1], "R0": [1208.0, 118.4, 1, 1], "M1": [646.4, 366.4, 1, 1], "N1": [953.6, 366.4, 1, 1], "L1": [321.6, 470.4, 1, 1], "R1": [1278.4, 470.4, 1, 1], "L2": [469.6, 737.6, 1, 1], "C2": [800.0, 737.6, 1, 1], "R2": [1132.0, 737.6, 1, 1], "L3": [321.6, 1107.2, 1, 1], "R3": [1278.4, 1107.2, 1, 1], "M3": [646.4, 1152.0, 1, 1], "N3": [953.6, 1152.0, 1, 1], "L4": [392.0, 1384.0, 1, 1], "R4": [1208.0, 1384.0, 1, 1], "HB": [800, 121.6, 1, 1], "HR": [800, 1388.8, 1, 1]}, "medals": [[[753.6, 302.4, 1], [800.0, 302.4, 1], [846.4, 302.4, 1]], [[483.2, 520.0, 1]], [[1116.8, 520.0, 1]], [[622.4, 742.4, 1], [668.8, 742.4, 1]], [[931.2, 742.4, 1], [977.6, 742.4, 1]], [[460.8, 969.6, 1]], [[1139.2, 969.6, 1]], [[753.6, 1196.8, 1], [800.0, 1196.8, 1], [846.4, 1196.8, 1]]]}}, "attic2d": {"r": {"nodes": {"HR": [252.9, 1445.94, 1, 1], "j": [1083.87, 1435.83, 1, 1], "g": [789.68, 1238.83, 1, 1], "p3": [268.39, 1237.57, 1, 1], "p4": [1358.71, 1237.57, 1, 1], "e": [540.65, 1039.31, 1, 1], "f": [1083.87, 1038.04, 1, 1], "L": [249.03, 808.21, 1, 1], "M": [809.03, 806.95, 1, 1], "R": [1354.84, 808.21, 1, 1], "c": [550.97, 578.37, 1, 1], "d": [1070.97, 578.37, 1, 1], "b": [855.48, 358.64, 1, 1], "p1": [264.52, 358.64, 1, 1], "p2": [1349.68, 361.17, 1, 1], "a": [535.48, 155.33, 1, 1], "HB": [1274.84, 113.65, 1, 1]}, "medals": [[[419.35, 354.85, 1]], [[713.55, 452.09, 1], [761.29, 452.09, 1]], [[1105.81, 444.51, 1]], [[814.19, 660.46, 1]], [[501.94, 808.21, 1], [548.39, 808.21, 1]], [[1063.23, 808.21, 1], [1109.68, 808.21, 1]], [[820.65, 962.27, 1]], [[520.0, 1168.11, 1]], [[887.74, 1161.8, 1], [934.19, 1159.27, 1]], [[1193.55, 1250.2, 1]]]}, "b": {"nodes": {"HB": [270.97, 1470.03, 1, 1], "a": [1070.97, 1463.72, 1, 1], "b": [765.16, 1268.14, 1, 1], "p1": [1332.9, 1268.14, 1, 1], "p2": [270.97, 1264.35, 1, 1], "c": [1058.06, 1062.46, 1, 1], "d": [535.48, 1062.46, 1, 1], "L": [1323.87, 837.85, 1, 1], "M": [801.29, 841.64, 1, 1], "R": [263.23, 837.85, 1, 1], "e": [1058.06, 610.73, 1, 1], "f": [548.39, 610.73, 1, 1], "p3": [1326.45, 388.64, 1, 1], "p4": [273.55, 386.12, 1, 1], "g": [846.45, 386.12, 1, 1], "j": [534.19, 169.09, 1, 1], "HR": [1270.97, 119.87, 1, 1]}, "medals": [[[1167.74, 1280.76, 1]], [[867.1, 1173.5, 1], [913.55, 1173.5, 1]], [[516.13, 1198.74, 1]], [[800.0, 971.61, 1]], [[1043.87, 837.85, 1], [1090.32, 837.85, 1]], [[504.52, 837.85, 1], [550.97, 837.85, 1]], [[806.45, 691.48, 1]], [[1091.61, 473.19, 1]], [[707.1, 479.5, 1], [753.55, 479.5, 1]], [[425.81, 384.86, 1]]]}}, "winter2d": {"r": {"nodes": {"HB": [1127.8, 120.0, 1.01, 0.67], "a": [595.9, 155.6, 1.01, 0.67], "b": [837.9, 306.0, 1.07, 0.75], "p1": [390.8, 312.8, 1.07, 0.75], "p2": [1182.5, 312.8, 1.07, 0.75], "c": [591.8, 478.3, 1.13, 0.83], "d": [1007.4, 472.8, 1.12, 0.83], "L": [334.7, 673.8, 1.19, 0.93], "M": [798.2, 673.8, 1.19, 0.93], "R": [1244.0, 673.8, 1.19, 0.93], "e": [550.8, 900.8, 1.27, 1.06], "f": [1019.8, 895.3, 1.27, 1.05], "p3": [301.9, 1142.8, 1.35, 1.2], "p4": [1305.5, 1142.8, 1.35, 1.2], "g": [739.5, 1140.0, 1.35, 1.2], "j": [1084.0, 1427.2, 1.45, 1.37], "HR": [303.3, 1438.1, 1.44, 1.37]}, "medals": [[[535.03, 325, 1.06]], [[735.07, 364.57, 1.07], [784.44, 364.57, 1.07]], [[1011.97, 377.98, 1.08]], [[803.79, 556.87, 1.14]], [[550.63, 693.16, 1.18], [605.12, 693.16, 1.18]], [[994.62, 688.52, 1.18], [1049.04, 688.52, 1.18]], [[795.89, 835.94, 1.23]], [[541.76, 1071.98, 1.31]], [[861.14, 1092.08, 1.32], [921.85, 1092.08, 1.32]], [[1135.19, 1153.64, 1.34]]]}, "b": {"nodes": {"HB": [303.3, 1438.1, 1.44, 1.37], "a": [1084.0, 1427.2, 1.45, 1.37], "b": [739.5, 1140.0, 1.35, 1.2], "p1": [1305.5, 1142.8, 1.35, 1.2], "p2": [301.9, 1142.8, 1.35, 1.2], "c": [1019.8, 895.3, 1.27, 1.05], "d": [550.8, 900.8, 1.27, 1.06], "L": [1244.0, 673.8, 1.19, 0.93], "M": [798.2, 673.8, 1.19, 0.93], "R": [334.7, 673.8, 1.19, 0.93], "e": [1007.4, 472.8, 1.12, 0.83], "f": [591.8, 478.3, 1.13, 0.83], "p3": [1182.5, 312.8, 1.07, 0.75], "p4": [390.8, 312.8, 1.07, 0.75], "g": [837.9, 306.0, 1.07, 0.75], "j": [595.9, 155.6, 1.01, 0.67], "HR": [1127.8, 120.0, 1.01, 0.67]}, "medals": [[[1135.19, 1153.64, 1.34]], [[861.14, 1092.08, 1.32], [921.85, 1092.08, 1.32]], [[541.76, 1071.98, 1.31]], [[795.89, 835.94, 1.23]], [[994.62, 688.52, 1.18], [1049.04, 688.52, 1.18]], [[550.63, 693.16, 1.18], [605.12, 693.16, 1.18]], [[803.79, 556.87, 1.14]], [[1011.97, 377.98, 1.08]], [[735.07, 364.57, 1.07], [784.44, 364.57, 1.07]], [[535.03, 325, 1.06]]]}}, "trenches2d": {"r": {"nodes": {"HB": [800.7, 132.5, 0.99, 0.66], "a": [485.9, 163.8, 1, 0.67], "b": [1110.2, 163.8, 1, 0.67], "c": [479.3, 350.6, 1.07, 0.76], "s1": [799.3, 229.1, 1.07, 0.56, null, 169], "d": [1123.3, 350.6, 1.07, 0.76], "e": [290.0, 529.5, 1.18, 0.68, null, 214], "f": [640.0, 683.7, 1.18, 0.92], "g": [966.5, 683.7, 1.18, 0.92], "h": [1314.0, 529.5, 1.18, 0.68, null, 214], "i": [410.1, 1083.3, 1.31, 1.14], "s2": [803.3, 935.7, 1.31, 0.84, null, 226], "j": [1199.0, 1083.3, 1.31, 1.14], "k": [361.8, 1400.7, 1.42, 1.34], "l": [1242.1, 1400.7, 1.42, 1.34], "HR": [800.7, 1451.7, 1.42, 1.35]}, "medals": [[[595.6, 273.5, 1.03], [643.9, 273.5, 1.03], [978.3, 273.5, 1.03]], [[640.0, 459.0, 1.09]], [[963.9, 459.0, 1.09]], [[441.5, 802.5, 1.17], [495.0, 802.5, 1.17]], [[775.8, 626.2, 1.17], [829.4, 626.2, 1.17]], [[1108.9, 802.5, 1.17], [1162.4, 802.5, 1.17]], [[611.3, 968.4, 1.26]], [[995.3, 968.4, 1.26]], [[739.3, 1207.4, 1.35], [800.7, 1207.4, 1.35], [862.0, 1207.4, 1.35]]]}, "b": {"nodes": {"HB": [800.7, 1451.7, 1.42, 1.35], "a": [1242.1, 1400.7, 1.42, 1.34], "b": [361.8, 1400.7, 1.42, 1.34], "c": [1199.0, 1083.3, 1.31, 1.14], "s1": [803.3, 935.7, 1.31, 0.84, null, 226], "d": [410.1, 1083.3, 1.31, 1.14], "e": [1314.0, 529.5, 1.18, 0.68, null, 214], "f": [966.5, 683.7, 1.18, 0.92], "g": [640.0, 683.7, 1.18, 0.92], "h": [290.0, 529.5, 1.18, 0.68, null, 214], "i": [1123.3, 350.6, 1.07, 0.76], "s2": [799.3, 229.1, 1.07, 0.56, null, 169], "j": [479.3, 350.6, 1.07, 0.76], "k": [1110.2, 163.8, 1, 0.67], "l": [485.9, 163.8, 1, 0.67], "HR": [800.7, 132.5, 0.99, 0.66]}, "medals": [[[739.3, 1207.4, 1.35], [800.7, 1207.4, 1.35], [862.0, 1207.4, 1.35]], [[995.3, 968.4, 1.26]], [[611.3, 968.4, 1.26]], [[1108.9, 802.5, 1.17], [1162.4, 802.5, 1.17]], [[775.8, 626.2, 1.17], [829.4, 626.2, 1.17]], [[441.5, 802.5, 1.17], [495.0, 802.5, 1.17]], [[963.9, 459.0, 1.09]], [[640.0, 459.0, 1.09]], [[595.6, 273.5, 1.03], [643.9, 273.5, 1.03], [978.3, 273.5, 1.03]]]}}, "rocket2d": {"r": {"nodes": {"HB": [1206.8, 186.0, 1, 0.67], "a": [421.7, 173.0, 1.01, 0.67], "b": [860.3, 263.8, 1.04, 0.71], "c": [385.4, 424.7, 1.1, 0.8], "e": [801.9, 489.6, 1.12, 0.83], "d": [1245.7, 424.7, 1.1, 0.79], "x1": [542.4, 666.1, 1.19, 0.93], "x2": [807.1, 666.1, 1.19, 0.93], "x3": [1079.6, 666.1, 1.19, 0.93], "g": [307.5, 984.0, 1.29, 1.1], "f": [814.9, 902.3, 1.26, 1.05], "h": [1314.5, 980.1, 1.29, 1.1], "i": [750.0, 1233.2, 1.38, 1.26], "j": [1366.4, 1398.0, 1.44, 1.38], "HR": [253.0, 1395.4, 1.43, 1.36]}, "medals": [[[687.8, 279.4, 1.03]], [[519.1, 363.8, 1.07]], [[979.7, 389.7, 1.08]], [[664.4, 526.0, 1.13]], [[949.9, 526.0, 1.13]], [[685.2, 641.5, 1.16]], [[936.9, 641.5, 1.16]], [[689.1, 741.4, 1.2]], [[953.8, 741.4, 1.2]], [[551.5, 850.4, 1.24]], [[1064.1, 850.4, 1.24]], [[576.2, 1021.7, 1.3]], [[1187.3, 1084.0, 1.32]], [[986.2, 1278.6, 1.38]]]}, "b": {"nodes": {"HB": [253.0, 1395.4, 1.43, 1.36], "a": [1366.4, 1398.0, 1.44, 1.38], "b": [750.0, 1233.2, 1.38, 1.26], "c": [1314.5, 980.1, 1.29, 1.1], "e": [814.9, 902.3, 1.26, 1.05], "d": [307.5, 984.0, 1.29, 1.1], "x1": [1079.6, 666.1, 1.19, 0.93], "x2": [807.1, 666.1, 1.19, 0.93], "x3": [542.4, 666.1, 1.19, 0.93], "g": [1245.7, 424.7, 1.1, 0.79], "f": [801.9, 489.6, 1.12, 0.83], "h": [385.4, 424.7, 1.1, 0.8], "i": [860.3, 263.8, 1.04, 0.71], "j": [421.7, 173.0, 1.01, 0.67], "HR": [1206.8, 186.0, 1, 0.67]}, "medals": [[[986.2, 1278.6, 1.38]], [[1187.3, 1084.0, 1.32]], [[576.2, 1021.7, 1.3]], [[1064.1, 850.4, 1.24]], [[551.5, 850.4, 1.24]], [[953.8, 741.4, 1.2]], [[689.1, 741.4, 1.2]], [[936.9, 641.5, 1.16]], [[685.2, 641.5, 1.16]], [[949.9, 526.0, 1.13]], [[664.4, 526.0, 1.13]], [[979.7, 389.7, 1.08]], [[519.1, 363.8, 1.07]], [[687.8, 279.4, 1.03]]]}}, "bay2d": {"r": {"nodes": {"HB1": [1160.33, 199.21, 1.03, 0.69], "HB2": [429.38, 199.21, 1.03, 0.69], "n12": [789.73, 155.65, 1.03, 0.68], "n11": [623.55, 375.43, 1.1, 0.79], "n10": [901.01, 431.49, 1.12, 0.82], "n9": [1192.81, 431.49, 1.12, 0.82], "n8": [371.79, 532.35, 1.16, 0.87], "n7": [812.11, 686.5, 1.21, 0.95], "n6": [1223.79, 686.5, 1.21, 0.95], "n5": [316.2, 866.06, 1.27, 1.05], "n3": [826.53, 1019.03, 1.33, 1.14], "n2": [1264.19, 1019.03, 1.33, 1.14], "n4": [436.78, 1222.85, 1.4, 1.26], "n1": [1320.9, 1366.74, 1.45, 1.36], "HR": [921.9, 1383.1, 1.45, 1.38]}, "medals": [[[1131.9, 1213.6, 1.38]], [[1000.42, 858.9, 1.26], [1058.22, 858.9, 1.26]], [[650.59, 810.47, 1.24], [707.62, 810.47, 1.24]], [[417.06, 734.15, 1.21], [472.9, 734.15, 1.21]], [[890, 592, 1.12], [946, 592, 1.12], [1002, 592, 1.12]], [[1008.29, 309.98, 1.07]]]}, "b": {"nodes": {"HB1": [189.1, 1359.7, 1.46, 1.38], "HB2": [1408.3, 1364.9, 1.46, 1.38], "n12": [815.0, 1449.6, 1.49, 1.43], "n11": [1023.6, 1068.9, 1.36, 1.18], "n10": [672.9, 978.9, 1.33, 1.13], "n9": [314.3, 981.5, 1.33, 1.13], "n8": [1288.3, 849.8, 1.28, 1.05], "n7": [781.1, 677.7, 1.22, 0.96], "n6": [353.4, 677.7, 1.22, 0.96], "n5": [1253.1, 508.2, 1.17, 0.87], "n3": [774.6, 389.5, 1.12, 0.81], "n2": [391.2, 389.5, 1.12, 0.81], "n4": [1083.6, 251.3, 1.08, 0.74], "n1": [405.5, 173.0, 1.05, 0.7], "HR": [782.4, 162.6, 1.03, 0.69]}, "medals": [[[598.1, 294.4, 1.08]], [[560.78, 545.37, 1.16], [614.33, 545.37, 1.16]], [[887.82, 587.46, 1.18], [942.04, 587.46, 1.18]], [[1124.33, 658.46, 1.2], [1179.69, 658.46, 1.2]], [[810, 1030, 1.31], [872, 1030, 1.31], [841, 1088, 1.31]], [[528.65, 1199.23, 1.39]]]}}, "hills2d": {"r": {"nodes": {"HB": [804.0, 127.8, 0.97, 0.65], "a": [483.2, 217.6, 1.01, 0.69], "b": [1120.8, 217.6, 1.01, 0.69], "c": [801.3, 315.3, 1.04, 0.74], "d": [405.3, 484.3, 1.09, 0.81], "e": [1196.0, 476.3, 1.09, 0.81], "f": [658.7, 657.2, 1.15, 0.9], "g": [946.5, 657.2, 1.15, 0.9], "h": [367.0, 860.5, 1.21, 1], "i": [1218.5, 814.3, 1.21, 1], "j": [801.3, 1079.6, 1.28, 1.12], "k": [381.5, 1239.4, 1.33, 1.2], "l": [1225.1, 1239.4, 1.33, 1.2], "HR": [804.0, 1434.7, 1.38, 1.32]}, "medals": [[[679.9, 216.3, 1], [924.1, 216.3, 1]], [[561.1, 398.4, 1.06], [609.9, 398.4, 1.06]], [[992.7, 405.0, 1.06], [1041.6, 405.0, 1.06]], [[801.3, 543.7, 1.1]], [[485.8, 655.9, 1.14]], [[1071.9, 645.3, 1.14]], [[801.3, 801.1, 1.18]], [[521.5, 966.1, 1.23], [576.9, 966.1, 1.23]], [[1042.9, 966.1, 1.23], [1098.3, 966.1, 1.23]], [[747.2, 1243.3, 1.32], [858.1, 1243.3, 1.32]]]}, "b": {"nodes": {"HB": [804.0, 1434.7, 1.38, 1.32], "a": [1225.1, 1239.4, 1.33, 1.2], "b": [381.5, 1239.4, 1.33, 1.2], "c": [801.3, 1079.6, 1.28, 1.12], "d": [1218.5, 814.3, 1.21, 1], "e": [367.0, 860.5, 1.21, 1], "f": [946.5, 657.2, 1.15, 0.9], "g": [658.7, 657.2, 1.15, 0.9], "h": [1196.0, 476.3, 1.09, 0.81], "i": [405.3, 484.3, 1.09, 0.81], "j": [801.3, 315.3, 1.04, 0.74], "k": [1120.8, 217.6, 1.01, 0.69], "l": [483.2, 217.6, 1.01, 0.69], "HR": [804.0, 127.8, 0.97, 0.65]}, "medals": [[[747.2, 1243.3, 1.32], [858.1, 1243.3, 1.32]], [[1042.9, 966.1, 1.23], [1098.3, 966.1, 1.23]], [[521.5, 966.1, 1.23], [576.9, 966.1, 1.23]], [[801.3, 801.1, 1.18]], [[1071.9, 645.3, 1.14]], [[485.8, 655.9, 1.14]], [[801.3, 543.7, 1.1]], [[992.7, 405.0, 1.06], [1041.6, 405.0, 1.06]], [[561.1, 398.4, 1.06], [609.9, 398.4, 1.06]], [[679.9, 216.3, 1], [924.1, 216.3, 1]]]}}, "stadium2d": {"r": {"nodes": {"HB": [802.0, 156.5, 0.97, 0.65], "a": [521.1, 247.1, 1.01, 0.69], "b": [1078.9, 247.1, 1.01, 0.69], "c": [804.6, 350.8, 1.05, 0.74], "d": [177.2, 462.3, 1.08, 0.8], "e": [1432.0, 465.0, 1.08, 0.8], "L": [338.6, 677.6, 1.15, 0.9], "m": [805.9, 678.9, 1.15, 0.9], "R": [1274.5, 678.9, 1.15, 0.9], "f": [110.3, 930.9, 1.22, 1.02], "g": [1493.7, 938.8, 1.22, 1.02], "j": [808.5, 1071.4, 1.27, 1.1], "k": [425.3, 1235.4, 1.33, 1.2], "l": [1185.2, 1238.1, 1.33, 1.2], "HR": [802.0, 1450.7, 1.38, 1.32]}, "medals": [[[777.0, 261.5, 1], [829.5, 261.5, 1]], [[557.8, 453.1, 1.06], [607.7, 453.1, 1.06]], [[1004.1, 453.1, 1.06], [1054.0, 453.1, 1.06]], [[517.1, 686.8, 1.14], [569.6, 686.8, 1.14]], [[1042.2, 686.8, 1.14], [1094.7, 686.8, 1.14]], [[519.8, 970.3, 1.23], [574.9, 970.3, 1.23]], [[1029.0, 970.3, 1.23], [1084.2, 970.3, 1.23]], [[648.4, 1269.6, 1.32], [958.2, 1269.6, 1.32]]]}, "b": {"nodes": {"HB": [802.0, 1450.7, 1.38, 1.32], "a": [1185.2, 1238.1, 1.33, 1.2], "b": [425.3, 1235.4, 1.33, 1.2], "c": [808.5, 1071.4, 1.27, 1.1], "d": [1493.7, 938.8, 1.22, 1.02], "e": [110.3, 930.9, 1.22, 1.02], "L": [1274.5, 678.9, 1.15, 0.9], "m": [805.9, 678.9, 1.15, 0.9], "R": [338.6, 677.6, 1.15, 0.9], "f": [1432.0, 465.0, 1.08, 0.8], "g": [177.2, 462.3, 1.08, 0.8], "j": [804.6, 350.8, 1.05, 0.74], "k": [1078.9, 247.1, 1.01, 0.69], "l": [521.1, 247.1, 1.01, 0.69], "HR": [802.0, 156.5, 0.97, 0.65]}, "medals": [[[648.4, 1269.6, 1.32], [958.2, 1269.6, 1.32]], [[1029.0, 970.3, 1.23], [1084.2, 970.3, 1.23]], [[519.8, 970.3, 1.23], [574.9, 970.3, 1.23]], [[1042.2, 686.8, 1.14], [1094.7, 686.8, 1.14]], [[517.1, 686.8, 1.14], [569.6, 686.8, 1.14]], [[1004.1, 453.1, 1.06], [1054.0, 453.1, 1.06]], [[557.8, 453.1, 1.06], [607.7, 453.1, 1.06]], [[777.0, 261.5, 1], [829.5, 261.5, 1]]]}}, "clouds2d": {"r": {"nodes": {"HB": [803.9, 163.4, 0.97, 0.65], "L0": [360.3, 197.4, 1.01, 0.65], "L1": [320.0, 397.7, 1.07, 0.68], "L2": [286.2, 625.8, 1.15, 0.74], "L3": [252.4, 867.7, 1.23, 0.79], "L4": [201.6, 1151.2, 1.33, 0.85], "R0": [1256.6, 197.4, 1.01, 0.65], "R1": [1287.8, 397.7, 1.07, 0.68], "R2": [1319.0, 625.8, 1.15, 0.74], "R3": [1351.5, 867.7, 1.23, 0.79], "R4": [1404.9, 1151.2, 1.33, 0.85], "S1": [803.9, 357.4, 1.04, 0.67], "S2": [803.9, 575.4, 1.11, 0.71], "S3": [805.2, 818.6, 1.19, 0.76], "S4": [805.2, 1083.2, 1.28, 0.82], "HR": [803.9, 1444.8, 1.38, 1.32]}, "medals": [[[803.9, 192.4, 1]], [[500.8, 313.3, 1.03]], [[1107.0, 313.3, 1.03]], [[689.4, 430.5, 1.07], [918.4, 430.5, 1.07]], [[474.8, 531.3, 1.1]], [[1133.0, 531.3, 1.1]], [[682.9, 663.6, 1.14], [926.2, 663.6, 1.14]], [[455.3, 774.5, 1.18]], [[1152.5, 774.5, 1.18]], [[682.9, 905.5, 1.23], [926.2, 905.5, 1.23]], [[435.8, 1031.5, 1.27]], [[1172.0, 1031.5, 1.27]], [[803.9, 1173.9, 1.33]]]}, "b": {"nodes": {"HB": [794.8, 1444.8, 1.38, 1.32], "L0": [1397.1, 1151.2, 1.33, 0.85], "L1": [1346.3, 867.7, 1.23, 0.79], "L2": [1312.5, 625.8, 1.15, 0.74], "L3": [1278.7, 397.7, 1.07, 0.68], "L4": [1238.4, 197.4, 1.01, 0.65], "R0": [193.8, 1151.2, 1.33, 0.85], "R1": [247.2, 867.7, 1.23, 0.79], "R2": [279.7, 625.8, 1.15, 0.74], "R3": [310.9, 397.7, 1.07, 0.68], "R4": [342.1, 197.4, 1.01, 0.65], "S1": [793.5, 1083.2, 1.28, 0.82], "S2": [793.5, 818.6, 1.19, 0.76], "S3": [794.8, 575.4, 1.11, 0.71], "S4": [794.8, 357.4, 1.04, 0.67], "HR": [794.8, 163.4, 0.97, 0.65]}, "medals": [[[794.8, 1173.9, 1.33]], [[1162.9, 1031.5, 1.27]], [[426.7, 1031.5, 1.27]], [[672.5, 905.5, 1.23], [915.8, 905.5, 1.23]], [[1143.4, 774.5, 1.18]], [[446.2, 774.5, 1.18]], [[672.5, 663.6, 1.14], [915.8, 663.6, 1.14]], [[1123.9, 531.3, 1.1]], [[465.7, 531.3, 1.1]], [[680.3, 430.5, 1.07], [909.3, 430.5, 1.07]], [[1097.9, 313.3, 1.03]], [[491.7, 313.3, 1.03]], [[794.8, 192.4, 1]]]}}, "pool2d": {"r": {"nodes": {"HB1": [412.5, 111.4, 0.99, 0.66], "HB2": [1187.5, 111.4, 0.99, 0.66], "a": [801.2, 125.0, 1, 0.67], "b": [371.2, 354.6, 1.07, 0.76], "c": [800.0, 361.4, 1.07, 0.76], "d": [1215.0, 347.8, 1.07, 0.76], "e": [355.0, 597.8, 1.14, 0.87], "g": [1237.5, 585.6, 1.14, 0.86], "f": [800.0, 712.0, 1.18, 0.92], "h": [336.2, 850.6, 1.22, 0.99], "i": [1270.0, 839.7, 1.21, 0.98], "j": [302.5, 1144.1, 1.31, 1.14], "k": [800.0, 1138.6, 1.3, 1.13], "l": [1297.5, 1138.6, 1.3, 1.13], "m": [798.8, 1496.0, 1.43, 1.35], "HR1": [255.0, 1513.6, 1.42, 1.35], "HR2": [1342.5, 1513.6, 1.42, 1.35]}, "medals": [[[942.5, 276.2, 1.04]], [[665.0, 465.0, 1.1]], [[976.2, 486.2, 1.1], [1023.8, 486.2, 1.1]], [[525.0, 648.8, 1.14], [572.5, 648.8, 1.14]], [[1047.5, 782.5, 1.2], [1095.0, 782.5, 1.2]], [[538.8, 967.5, 1.24], [586.2, 967.5, 1.24]], [[950.0, 1016.2, 1.25]], [[621.2, 1280.0, 1.34]]]}, "b": {"nodes": {"HB1": [1342.5, 1513.6, 1.42, 1.35], "HB2": [255.0, 1513.6, 1.42, 1.35], "a": [798.8, 1496.0, 1.43, 1.35], "b": [1297.5, 1138.6, 1.3, 1.13], "c": [800.0, 1138.6, 1.3, 1.13], "d": [302.5, 1144.1, 1.31, 1.14], "e": [1270.0, 839.7, 1.21, 0.98], "g": [336.2, 850.6, 1.22, 0.99], "f": [800.0, 712.0, 1.18, 0.92], "h": [1237.5, 585.6, 1.14, 0.86], "i": [355.0, 597.8, 1.14, 0.87], "j": [1215.0, 347.8, 1.07, 0.76], "k": [800.0, 361.4, 1.07, 0.76], "l": [371.2, 354.6, 1.07, 0.76], "m": [801.2, 125.0, 1, 0.67], "HR1": [1187.5, 111.4, 0.99, 0.66], "HR2": [412.5, 111.4, 0.99, 0.66]}, "medals": [[[621.2, 1280.0, 1.34]], [[950.0, 1016.2, 1.25]], [[538.8, 967.5, 1.24], [586.2, 967.5, 1.24]], [[1047.5, 782.5, 1.2], [1095.0, 782.5, 1.2]], [[525.0, 648.8, 1.14], [572.5, 648.8, 1.14]], [[976.2, 486.2, 1.1], [1023.8, 486.2, 1.1]], [[665.0, 465.0, 1.1]], [[942.5, 276.2, 1.04]]]}}, "lava2d": {"r": {"nodes": {"HB": [1207.8, 176.5, 1.08, 0.78], "a": [394.7, 137.8, 1.08, 0.78], "b": [819.4, 157.1, 1.08, 0.78], "p1": [336.6, 464.5, 1.12, 0.81], "c": [817.0, 468.1, 1.12, 0.81], "d": [1222.3, 468.1, 1.12, 0.81], "e": [328.1, 806.9, 1.16, 0.84], "f": [802.4, 806.9, 1.16, 0.84], "g": [1263.5, 806.9, 1.16, 0.84], "h": [341.4, 1133.6, 1.2, 0.86], "i": [804.9, 1136.0, 1.2, 0.86], "p2": [1316.7, 1134.8, 1.2, 0.86], "j": [801.2, 1490.6, 1.24, 0.89], "k": [1298.5, 1506.3, 1.24, 0.89], "HR": [288.2, 1529.3, 1.24, 0.89]}, "medals": [[[555.6, 200.7, 1], [740.7, 251.5, 1]], [[681.4, 587.9, 1], [601.6, 681.1, 1]], [[1023.9, 589.1, 1], [997.3, 632.7, 1], [1050.5, 632.7, 1]], [[1023.9, 977.5, 1], [1161.8, 1042.9, 1]], [[919.8, 1280.0, 1], [931.9, 1430.1, 1]], [[584.6, 970.3, 1], [558.0, 1013.8, 1], [611.3, 1013.8, 1]]]}, "b": {"nodes": {"HB": [288.2, 1529.3, 1.24, 0.89], "a": [1298.5, 1506.3, 1.24, 0.89], "b": [801.2, 1490.6, 1.24, 0.89], "p1": [1316.7, 1134.8, 1.2, 0.86], "c": [804.9, 1136.0, 1.2, 0.86], "d": [341.4, 1133.6, 1.2, 0.86], "e": [1263.5, 806.9, 1.16, 0.84], "f": [802.4, 806.9, 1.16, 0.84], "g": [328.1, 806.9, 1.16, 0.84], "h": [1222.3, 468.1, 1.12, 0.81], "i": [817.0, 468.1, 1.12, 0.81], "p2": [336.6, 464.5, 1.12, 0.81], "j": [819.4, 157.1, 1.08, 0.78], "k": [394.7, 137.8, 1.08, 0.78], "HR": [1207.8, 176.5, 1.08, 0.78]}, "medals": [[[919.8, 1280.0, 1], [931.9, 1430.1, 1]], [[1023.9, 977.5, 1], [1161.8, 1042.9, 1]], [[584.6, 970.3, 1], [558.0, 1013.8, 1], [611.3, 1013.8, 1]], [[681.4, 587.9, 1], [601.6, 681.1, 1]], [[555.6, 200.7, 1], [740.7, 251.5, 1]], [[1023.9, 589.1, 1], [997.3, 632.7, 1], [1050.5, 632.7, 1]]]}}, "princess2d": {"r": {"nodes": {"HB": [800.0, 209.9, 0.98, 0.71], "L0": [378.4, 118.0, 0.98, 0.71], "R0": [1210.8, 118.0, 0.98, 0.71], "M1": [635.1, 369.3, 1.02, 0.74], "N1": [955.4, 369.3, 1.02, 0.74], "L1": [294.6, 531.5, 1.02, 0.74], "R1": [1266.2, 547.7, 1.02, 0.74], "L2": [439.2, 755.8, 1.06, 0.77], "C2": [783.8, 755.8, 1.06, 0.77], "R2": [1173.0, 755.8, 1.06, 0.77], "M3": [631.1, 1112.6, 1.12, 0.82], "N3": [964.9, 1112.6, 1.12, 0.82], "L3": [295.9, 1245.0, 1.12, 0.82], "R3": [1283.8, 1201.8, 1.12, 0.82], "L4": [367.6, 1390.9, 1.18, 0.87], "R4": [1225.7, 1390.9, 1.18, 0.87], "HR": [789.2, 1572.0, 1.18, 0.87]}, "medals": [[[744.6, 309.9, 0.95], [794.6, 309.9, 0.95], [844.6, 309.9, 0.95]], [[473.0, 501.8, 1]], [[1129.7, 596.4, 1]], [[590.5, 753.1, 1.04], [640.5, 753.1, 1.04]], [[954.1, 753.1, 1.04], [1004.1, 753.1, 1.04]], [[467.6, 1012.6, 1.08]], [[1089.2, 1012.6, 1.08]], [[743.2, 955.8, 1.1], [791.9, 955.8, 1.1], [840.5, 955.8, 1.1]]]}, "b": {"nodes": {"HR": [800.0, 209.9, 0.98, 0.71], "R4": [378.4, 118.0, 0.98, 0.71], "L4": [1210.8, 118.0, 0.98, 0.71], "N3": [635.1, 369.3, 1.02, 0.74], "M3": [955.4, 369.3, 1.02, 0.74], "R3": [278.4, 536.9, 1.02, 0.74], "L3": [1274.3, 545.0, 1.02, 0.74], "R2": [439.2, 755.8, 1.06, 0.77], "C2": [783.8, 755.8, 1.06, 0.77], "L2": [1173.0, 755.8, 1.06, 0.77], "N1": [631.1, 1112.6, 1.12, 0.82], "M1": [964.9, 1112.6, 1.12, 0.82], "R1": [305.4, 1228.8, 1.12, 0.82], "L1": [1283.8, 1185.5, 1.12, 0.82], "R0": [367.6, 1390.9, 1.18, 0.87], "L0": [1225.7, 1390.9, 1.18, 0.87], "HB": [789.2, 1572.0, 1.18, 0.87]}, "medals": [[[743.2, 955.8, 1.1], [791.9, 955.8, 1.1], [840.5, 955.8, 1.1]], [[1089.2, 1012.6, 1.08]], [[467.6, 1012.6, 1.08]], [[954.1, 753.1, 1.04], [1004.1, 753.1, 1.04]], [[590.5, 753.1, 1.04], [640.5, 753.1, 1.04]], [[1129.7, 596.4, 1]], [[473.0, 501.8, 1]], [[744.6, 309.9, 0.95], [794.6, 309.9, 0.95], [844.6, 309.9, 0.95]]]}}};
 diff --git a/js/maps.js b/js/maps.js
-index bc97f29..716e5d2 100644
+index bc97f29..98b9703 100644
 --- a/js/maps.js
 +++ b/js/maps.js
-@@ -13,6 +13,7 @@ export const SPECIALS = {
+@@ -13,6 +13,8 @@ export const SPECIALS = {
    push: { name: 'Toy Volcano', text: 'You may push 1 visible enemy Troop adjacent to this base onto a base adjacent to where it stood (placement rules ignored).' },
    revive: { name: 'Jack-o\'-Lantern', text: 'You may return 1 of your Troops from the discard to your rack.' },
    snipe: { name: 'Lookout Post', text: 'Point to 1 Troop on your opponent\'s rack. They cannot place it on their next turn.' },
 +  ice: { name: 'Ice Castle', text: 'Freezes 1 random card in your opponent\'s hand. They cannot play it on their next turn.' }, // (a Lookout Post that picks by luck: `freeze`)
++  hair: { name: 'Rapunzel\'s Tower', text: 'Lassoes 1 random card from your opponent\'s hand into the tower. They get it back after their next turn.' },
    mystery: { name: 'Mystery Tower', text: 'Gives you 1 of 3 random abilities.' },
    pick: { name: 'Pantry Burrow', text: 'A gold ring waits here. You may use it to see your opponent\'s hand and choose 1 Troop to discard.' },
    shield: { name: 'Force Field', text: 'Troop effects are not applied on this base.' },
-@@ -416,8 +417,15 @@ M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'pool'))), id: 'poo
+@@ -416,8 +418,15 @@ M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'pool'))), id: 'poo
  // The Volcanic Jungle's; its arrow signs are part of the picture.
  M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'lava'))), id: 'lava2d', art: '-2', flat: true, tilted: true, painted: true, tall: [-55, 1560], room: [100, 1500], hidden: true });
  
 +// Princesses: Castle Field's bases, paths and areas; the four Towers are princesses' castles. From either end each castle keeps its base.
-+M.push({ ...JSON.parse(JSON.stringify(M[0])), id: 'princess', name: 'Princesses', theme: 'princess', blurb: 'The Ice Castle freezes a card. The other castles draw 1 Troop.', specialNames: { draw: 'Princess Castle' }, freeze: true });
++M.push({ ...JSON.parse(JSON.stringify(M[0])), id: 'princess', name: 'Princesses', theme: 'princess', blurb: 'The Ice Castle freezes a card, the tower lassoes one. The other castles draw 1 Troop.', specialNames: { draw: 'Princess Castle' }, freeze: true });
 +for (const n of ['L1', 'R1', 'L3', 'R3']) M.at(-1).nodes[n].special = 'draw';
-+Object.assign(M.at(-1).nodes.R1, { special: 'snipe', look: 'ice' });
++Object.assign(M.at(-1).nodes.R1, { special: 'snipe', look: 'ice' }); Object.assign(M.at(-1).nodes.L3, { special: 'snipe', look: 'hair' }); // both keep a card from being played; `freeze`: luck decides which
 +M.push({ ...JSON.parse(JSON.stringify(M.at(-1))), id: 'princess2d', flat: true, tilted: true, tall: [-32, 1592], hidden: true });
 +
  // A map can give its special bases a themed name (same effect).
 -export const specialName = (m, type) => m?.specialNames?.[type] || SPECIALS[type]?.name;
-+export const lookOf = (m, type) => (type === 'snipe' && m?.freeze ? 'ice' : type);
-+export const specialName = (m, t, type = lookOf(m, t)) => m?.specialNames?.[type] || SPECIALS[type]?.name;
++export const lookOf = (m, type, node) => m?.nodes[node]?.look || type;
++export const specialName = (m, t, node, type = lookOf(m, t, node)) => m?.specialNames?.[type] || SPECIALS[type]?.name;
  
  // Derived data ----------------------------------------------------------------
  for (const m of M) {
@@ -339,18 +448,19 @@ index 07633df..86d78ef 100644
  };
  // Maps whose model is the player's own picture, under a name of its own: phones keep the old pictures
 diff --git a/js/moves.js b/js/moves.js
-index cd46c7d..5345878 100644
+index cd46c7d..439bd58 100644
 --- a/js/moves.js
 +++ b/js/moves.js
-@@ -4,6 +4,7 @@ import { ownerOf, topOf, typeOf } from './engine.js';
+@@ -4,6 +4,8 @@ import { ownerOf, topOf, typeOf } from './engine.js';
  import { lay, flatCardImg, groundPatch, standing } from './board.js';
  import { sfx, buzz } from './sfx.js';
  import { bolt, STRIKE, RED, CYAN } from './bolt.js';
 +import { iceBurst, FROZEN, ICE } from './ice.js';
++import { throwHair, windowOf, CARD, CAUGHT, TAKEN, INSIDE, LASSO } from './hair.js';
  import { cardBackHTML, wear, sheetFor, fireToy } from './troops.js';
  
  export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-@@ -25,7 +26,7 @@ export function between(a, b) {
+@@ -25,7 +27,7 @@ export function between(a, b) {
  // With no movement there is still something to hear.
  function heard(events, me) {
    for (const e of events) {
@@ -359,29 +469,72 @@ index cd46c7d..5345878 100644
      if (e.kind === 'region') sfx('coin', { wait: 160, soft: e.color === me ? 1 : .6 });
    }
  }
-@@ -73,6 +74,7 @@ export function change(view, events, a, b, draw) {
+@@ -51,8 +53,9 @@ export function change(view, events, a, b, draw) {
+   const hand = view.shownHand, spells = view.cast ? [] : events.filter((e) => ['pick', 'revive', 'jam'].includes(e.kind)).map((e) => ({ e, node: towerOf(view, b, e) })).filter((x) => x.node);
+   // have the toys underneath ready for when the ones above them go
+   if (['smash', 'retreat', 'push'].includes(b.pending?.kind)) view.under = b.pending.targets.map((n) => b.stacks[n].at(-2)).filter(Boolean).map((id) => { const im = new Image(); im.src = sheetFor(id, ownerOf(id) === me); im.decode().catch(() => {}); return im; });
++  const roped = view.m.freeze && events.find((e) => e.kind === 'snipe' && view.m.nodes[e.node].look === 'hair'); if (roped) view.pulling = roped.id; // it lies in the hand until it is pulled out
+   draw(placed);
+-  if (view.viewer !== me) return; // one phone for two: the board turned round, behind the "pass the phone" screen
++  if (view.viewer !== me) { view.pulling = null; return; } // one phone for two: the board turned round, behind the "pass the phone" screen
+   for (const { how } of leaving) sfx(how === 'smash' ? 'smash' : 'lift', { wait: 60 });
+   for (const e of events) if (e.kind === 'smash' && leaving.length) jolt(view, e.node, stack(e.node));
+   if (slid.length) sfx('push');
+@@ -73,6 +76,7 @@ export function change(view, events, a, b, draw) {
    }
    for (const c of ['red', 'blue']) coins(view, events.filter((e) => e.kind === 'region' && e.color === c), L, c, b);
    for (const { e, from } of lost) if (from) blasted(view, e, from, b, stack, spells.some((x) => x.e === e) ? STRIKE - HIT : 0);
-+  if (view.m.freeze) for (const e of events) if (e.kind === 'snipe') frozen(view, e, b);
++  if (view.m.freeze) for (const e of events) if (e.kind === 'snipe') (e === roped ? lassoed : frozen)(view, e);
    let late = 0;
    for (const { e, node } of spells) { spell(view, node, e.kind, e.color, e.kind === 'pick' ? lost.find((x) => x.e === e)?.from : null); if (e.kind === 'revive' && e.color !== me) { risen(view, e); late = STRIKE + 420; } }
    if (view.shownHand && hand && view.shownHand.color === hand.color) dealt(view, hand, events);
-@@ -290,6 +292,18 @@ export function spell(view, node, ability, color, card = null, wait = 0) {
+@@ -290,6 +294,50 @@ export function spell(view, node, ability, color, card = null, wait = 0) {
    else view.root.querySelectorAll(own ? '.op-rack .card-back' : '.hand .card').forEach((c, i, all) => { const off = i - (all.length - 1) / 2; c.animate([{ transform: 'none', easing: 'cubic-bezier(.1, .7, .3, 1)' }, { offset: .16, transform: `translate(${off * 2.5}px, ${push * (own ? 5 : 9)}px) rotate(${off * 4}deg)`, easing: soft }, { offset: .45, transform: `translate(${-off}px, ${-push * 2}px) rotate(${-off * 1.6}deg)`, easing: soft }, { transform: 'none' }], { duration: 620, delay: at + Math.abs(off) * 28, composite: 'add' }); });
    return at;
  }
 +// The Ice Castle's burst, and the card it strikes: covered in ice from that moment.
-+function frozen(view, e, s) {
-+  const mine = e.color !== view.viewer, P = s.players[e.color === 'red' ? 'blue' : 'red'], id = P.rack[e.index];
++function frozen(view, e) {
++  const mine = e.color !== view.viewer, id = e.id;
 +  const card = mine ? view.$(`.hand .card[data-id="${id}"]`) : view.root.querySelectorAll('.op-rack .card-back')[e.index], at = view.$('.bl-dyn svg.board')?.getScreenCTM(); if (!card || !at) return;
-+  const o = view.$('.fx-layer').getBoundingClientRect(), r = card.getBoundingClientRect(), win = view.$('.hand-win').getBoundingClientRect(), node = Object.keys(view.m.nodes).find((n) => view.m.nodes[n].look === 'ice'), [x, y, k] = lay(view.m, view.viewer === 'blue').nodes[node];
++  const o = view.$('.fx-layer').getBoundingClientRect(), r = card.getBoundingClientRect(), win = view.$('.hand-win').getBoundingClientRect(), [x, y, k] = lay(view.m, view.viewer === 'blue').nodes[e.node];
 +  const at0 = mine && view.$('.hand').getBoundingClientRect().x + 10 + view.handSpot([...view.root.querySelectorAll('.hand .card')].indexOf(card) - view.handPos).x + card.offsetWidth / 2, X = mine ? at0 : r.x + r.width / 2, from = [at.a * x + at.e - o.x, at.d * (y - 190 * k) + at.f - o.y], to = [(mine ? Math.min(win.right - 34, Math.max(win.x + 34, X)) : X) - o.x, r.y + r.height / 2 - o.y];
 +  iceBurst(view.$('.fx-layer'), from, to); if (mine) buzz(45, FROZEN);
 +  card.querySelector('.ice')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: FROZEN + 30, easing: 'ease-out', fill: 'backwards' });
 +  const push = Math.sign(to[1] - from[1]) || 1; card.animate([{ transform: 'none', easing: 'cubic-bezier(.1, .7, .3, 1)' }, { offset: .25, transform: `translateY(${push * (mine ? 9 : 4)}px) scale(.96)`, easing: soft }, { transform: 'none' }], { duration: 480, delay: FROZEN, composite: 'add' });
-+  const sign = view.$('.turn-sign-big'), now = view.s; // "Your turn!" comes after it
-+  if (sign) { sign.remove(); setTimeout(() => { if (view.s === now && view.wasMine && view.root.isConnected) view.$('.turn-banner').replaceChildren(sign); }, ICE); }
++  signAfter(view, ICE);
++}
++function signAfter(view, ms) { // "Your turn!" comes after it
++  const sign = view.$('.turn-sign-big'), now = view.s; if (!sign) return;
++  sign.remove(); setTimeout(() => { if (view.s === now && view.wasMine && view.root.isConnected) view.$('.turn-banner').replaceChildren(sign); }, ms);
++}
++// Rapunzel's hair takes a card: it stays where it lies until the loop is round it, and goes with the hair.
++const flying = (view, id, x, y, w) => { const mine = ownerOf(id) === view.viewer, el = document.createElement('div'); el.className = `blast-card by-${ownerOf(id)}`; el.style.cssText = `left:${x - w / 2}px;top:${y - w * .667}px;width:${w}px;height:${w * 1.335}px`; el.innerHTML = mine ? `<div class="card-up"><div class="dcard ${ownerOf(id)}" style="--v:${wear(id)}">${flatCardImg(id)}</div></div>` : `<div class="back">${cardBackHTML(ownerOf(id), false, 0, wear(id))}</div>`; view.$('.fx-layer').append(el); return el; };
++const boardIn = (view) => { const o = view.$('.fx-layer').getBoundingClientRect(), m = view.$('.bl-dyn svg.board').getScreenCTM(); return { a: m.a, d: m.d, e: m.e - o.x, f: m.f - o.y }; };
++const inHand = (view, card) => { // where a card of yours comes to lie, though it may still be sliding there
++  const o = view.$('.fx-layer').getBoundingClientRect(), r = card.getBoundingClientRect(), win = view.$('.hand-win').getBoundingClientRect(), x = view.$('.hand').getBoundingClientRect().x + 10 + view.handSpot([...view.root.querySelectorAll('.hand .card')].indexOf(card) - view.handPos).x + card.offsetWidth / 2;
++  return [Math.min(win.right - 34, Math.max(win.x + 34, x)) - o.x, r.y + r.height / 2 - o.y];
++};
++function lassoed(view, e) {
++  const mine = ownerOf(e.id) === view.viewer, find = () => (mine ? view.$(`.hand .card[data-id="${e.id}"]`) : view.root.querySelectorAll('.op-rack .card-back')[e.index]), card = find(), flip = view.viewer === 'blue';
++  const free = () => { if (view.pulling !== e.id) return; view.pulling = null; if (view.root.isConnected) view.render(); }; if (!card) return free();
++  const o = view.$('.fx-layer').getBoundingClientRect(), r = card.getBoundingClientRect(), to = mine ? inHand(view, card) : [r.x + r.width / 2 - o.x, r.y + r.height / 2 - o.y], w = card.offsetWidth;
++  const way = throwHair(view.$('.fx-layer'), view.$('.bl-static'), boardIn(view), flip, to, [w, w * 1.3]), rope = view.$('.fx-layer').lastElementChild; if (mine) buzz(45, CAUGHT);
++  card.animate([{ transform: 'none', easing: 'cubic-bezier(.1, .7, .3, 1)' }, { offset: .5, transform: `translateY(${mine ? 5 : 2}px) scale(.95)`, easing: soft }, { transform: 'none' }], { duration: TAKEN - CAUGHT, delay: CAUGHT - 20, composite: 'add' });
++  setTimeout(() => {
++    if (!view.root.isConnected || view.viewer !== (flip ? 'blue' : 'red')) return free();
++    const el = flying(view, e.id, to[0], to[1], w); rope.before(el); gone(el.animate(way, { duration: INSIDE - TAKEN, fill: 'forwards' }), el); free();
++    view.$(`.kept[data-k="${e.id}"]`)?.animate([{ opacity: 0 }, { opacity: 0 }], INSIDE - TAKEN - 20);
++  }, TAKEN);
++  signAfter(view, LASSO - 150);
++}
++// And lets it go: out of the window and back into its owner's hand.
++export function comesBack(view, id) {
++  const mine = ownerOf(id) === view.viewer, card = mine ? view.$(`.hand .card[data-id="${id}"]`) : view.root.querySelectorAll('.op-rack .card-back')[view.s.players[ownerOf(id)].rack.indexOf(id)]; if (!card) return;
++  if (mine) { const i = [...view.root.querySelectorAll('.hand .card')].indexOf(card); view.reveal(i, i); }
++  const b = boardIn(view), [wx, wy, k] = windowOf(view.viewer === 'blue'), o = view.$('.fx-layer').getBoundingClientRect(), r = card.getBoundingClientRect(), to = mine ? inHand(view, card) : [r.x + r.width / 2 - o.x, r.y + r.height / 2 - o.y], x = b.a * wx + b.e, y = b.d * wy + b.f, w = card.offsetWidth, s = CARD * k * b.a / w, wait = 420, long = 640;
++  const el = flying(view, id, to[0], to[1], w), dx = x - to[0], dy = y - to[1], lean = dx > 0 ? 8 : -8;
++  gone(el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})`, easing: 'cubic-bezier(.3, 0, .6, 1)' }, { offset: .28, transform: `translate(${dx * .96}px, ${dy - 34}px) rotate(${lean}deg) scale(${Math.max(s * 1.35, s + .1)})`, easing: 'cubic-bezier(.5, 0, .7, 1)' }, { transform: 'none' }], { duration: long, delay: wait, fill: 'both' }), el);
++  card.animate([{ opacity: 0 }, { opacity: 0 }], wait + long - 10); sfx('lift', { wait }); sfx(mine ? 'land' : 'deal', { wait: wait + long - 30 });
 +}
  // Where the first of the discards lies beside the board (or would: the Quidditch pitch shows none).
  function pileSpot(view, own) {
@@ -400,6 +553,35 @@ index 419777e..547d67e 100644
      default: yield to({ use: true });
    }
    if (!pd.mandatory && me) yield to({ skip: true });
+diff --git a/js/replay.js b/js/replay.js
+index 957e04d..785fb19 100644
+--- a/js/replay.js
++++ b/js/replay.js
+@@ -39,6 +39,8 @@ export function lastTurn(state) {
+       if (steps[0]?.open) { steps[0].events.unshift(e); steps[0].open = WITH.has(e.kind); } else steps.unshift({ events: [e], after: s, open: WITH.has(e.kind) });
+       s = JSON.parse(JSON.stringify(s)); UNDO[e.kind](s, e, s.players[e.color]);
+     }
++    const over = state.log[end], kept = win || !over ? [] : [over.id, over.covered].filter(Boolean); // (Princesses: what was in the tower or in ice until the turn was over)
++    for (const x of [s, ...steps.map((q) => q.after)]) x.players[color].locked = kept.filter((id) => x.players[color].rack.includes(id));
+     return { color, start: s, steps: steps.map(({ events, after }) => ({ events, after })) };
+   } catch { return null; }
+ }
+diff --git a/js/review-words.js b/js/review-words.js
+index e81c61c..865b2a1 100644
+--- a/js/review-words.js
++++ b/js/review-words.js
+@@ -55,9 +55,9 @@ const join = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)
+ const cap = (s) => s[0].toUpperCase() + s.slice(1);
+ // The choice in a few words. a: what unpack in js/review-mind.js gives; s: the game as it was
+ export function told(s, a, name) {
+-  const kind = s.pending?.kind, top = (n) => { const id = E.topOf(s, n); return id ? name(E.typeOf(id)) : ''; };
++  const kind = s.pending?.kind, look = E.mapOf(s).nodes[s.pending?.node]?.look, top = (n) => { const id = E.topOf(s, n); return id ? name(E.typeOf(id)) : ''; };
+   if (a.draw) return 'draw cards'; if (a.skip) return 'leave the ability unused'; if (a.first) return a.first === 'base' ? "use the base's ability first" : "use the character's ability first";
+-  if (a.use) return kind === 'draw' ? 'draw with the ability' : kind === 'snipe' ? 'pin a card' : kind === 'jam' ? 'cast it' : 'use the blast';
++  if (a.use) return kind === 'draw' ? 'draw with the ability' : kind === 'snipe' ? (look === 'ice' ? 'freeze a card' : look === 'hair' ? 'lasso a card' : 'pin a card') : kind === 'jam' ? 'cast it' : 'use the blast';
+   if (a.dest) return `push ${top(a.node)}`; if (kind === 'smash') return `smash ${top(a.node)}`; if (kind === 'retreat') return `bring ${top(a.node)} back`; if (kind === 'revive') return `revive ${name(a.t)}`; if (kind === 'pick') return `discard ${name(a.t)}`;
+   const hq = E.mapOf(s).nodes[a.node].hq; return `play ${name(a.t)}${hq ? ' on the H.Q.' : ''}`;
+ }
 diff --git a/js/sfx.js b/js/sfx.js
 index b4a973c..708e3e4 100644
 --- a/js/sfx.js
@@ -431,7 +613,7 @@ index 698d6dc..7a80cb9 100644
 +  freeze: [[14.5724, 0.799]],
  };
 diff --git a/js/troops.js b/js/troops.js
-index a86396c..b0cad80 100644
+index a86396c..d46db59 100644
 --- a/js/troops.js
 +++ b/js/troops.js
 @@ -217,11 +217,11 @@ export function cardHTML(id, { count = 1, locked = false, extraClass = '', still
@@ -446,58 +628,62 @@ index a86396c..b0cad80 100644
  // v: which of the six pieces
  export function cardBackHTML(color, locked = false, idx = -1, v = Math.max(0, idx)) {
 -  return `<div class="card-back ${color} ${locked ? 'locked' : ''}" data-index="${idx}" style="--v:${v % 6}">${piece()}</div>`;
-+  return `<div class="card-back ${color} ${locked ? 'locked' : ''}" data-index="${idx}" style="--v:${v % 6}">${piece()}${locked ? piece('ice') : ''}</div>`;
++  return `<div class="card-back ${color} ${locked ? 'locked' : ''} ${locked === 'away' ? 'away' : ''}" data-index="${idx}" style="--v:${v % 6}">${piece()}${locked === 'away' || !locked ? '' : piece('ice')}</div>`;
  }
 diff --git a/move.html b/move.html
-index afd8d84..badf7d1 100644
+index afd8d84..d769ac7 100644
 --- a/move.html
 +++ b/move.html
-@@ -78,6 +78,7 @@
+@@ -78,6 +78,8 @@
    <link rel="modulepreload" href="js/armies.js">
    <link rel="modulepreload" href="js/coach-tips.js">
    <link rel="modulepreload" href="js/bolt.js">
 +  <link rel="modulepreload" href="js/ice.js">
++  <link rel="modulepreload" href="js/hair.js">
    <link rel="modulepreload" href="js/config.js">
    <link rel="modulepreload" href="js/link.js">
    <link rel="modulepreload" href="js/sounds.js">
 diff --git a/new.html b/new.html
-index cefff46..7445df0 100644
+index cefff46..f48ac8b 100644
 --- a/new.html
 +++ b/new.html
-@@ -78,6 +78,7 @@
+@@ -78,6 +78,8 @@
    <link rel="modulepreload" href="js/armies.js">
    <link rel="modulepreload" href="js/coach-tips.js">
    <link rel="modulepreload" href="js/bolt.js">
 +  <link rel="modulepreload" href="js/ice.js">
++  <link rel="modulepreload" href="js/hair.js">
    <link rel="modulepreload" href="js/config.js">
    <link rel="modulepreload" href="js/link.js">
    <link rel="modulepreload" href="js/sounds.js">
 diff --git a/over.html b/over.html
-index 33f6925..6db9c56 100644
+index 33f6925..b610caa 100644
 --- a/over.html
 +++ b/over.html
-@@ -78,6 +78,7 @@
+@@ -78,6 +78,8 @@
    <link rel="modulepreload" href="js/armies.js">
    <link rel="modulepreload" href="js/coach-tips.js">
    <link rel="modulepreload" href="js/bolt.js">
 +  <link rel="modulepreload" href="js/ice.js">
++  <link rel="modulepreload" href="js/hair.js">
    <link rel="modulepreload" href="js/config.js">
    <link rel="modulepreload" href="js/link.js">
    <link rel="modulepreload" href="js/sounds.js">
 diff --git a/result.html b/result.html
-index 80d4e51..d4a39a2 100644
+index 80d4e51..b834a72 100644
 --- a/result.html
 +++ b/result.html
-@@ -78,6 +78,7 @@
+@@ -78,6 +78,8 @@
    <link rel="modulepreload" href="js/armies.js">
    <link rel="modulepreload" href="js/coach-tips.js">
    <link rel="modulepreload" href="js/bolt.js">
 +  <link rel="modulepreload" href="js/ice.js">
++  <link rel="modulepreload" href="js/hair.js">
    <link rel="modulepreload" href="js/config.js">
    <link rel="modulepreload" href="js/link.js">
    <link rel="modulepreload" href="js/sounds.js">
 diff --git a/sw.js b/sw.js
-index 1e7c947..0ad66e0 100644
+index 1e7c947..7b4d99c 100644
 --- a/sw.js
 +++ b/sw.js
 @@ -1,14 +1,14 @@
@@ -510,19 +696,19 @@ index 1e7c947..0ad66e0 100644
    './', 'index.html', 'manifest.webmanifest', 'css/style.css',
    'js/app.js', 'js/models.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/army.js', 'js/armies.js', 'js/game.js', 'js/tutorial.js', 'js/lesson.js', 'js/bug.js', 'js/stats.js', 'js/learn.js', 'js/oldrules.js', 'js/ring.js', 'js/net.js', 'js/config.js',
 -  'js/msg.js', 'js/trophies.js', 'js/leaders.js', 'js/avatar.js', 'js/carry.js', 'js/link.js', 'js/live.js', 'js/react.js', 'js/record.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/bolt.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
-+  'js/msg.js', 'js/trophies.js', 'js/leaders.js', 'js/avatar.js', 'js/carry.js', 'js/link.js', 'js/live.js', 'js/react.js', 'js/record.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/bolt.js', 'js/ice.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
++  'js/msg.js', 'js/trophies.js', 'js/leaders.js', 'js/avatar.js', 'js/carry.js', 'js/link.js', 'js/live.js', 'js/react.js', 'js/record.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/bolt.js', 'js/ice.js', 'js/hair.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
    'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
    'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
 -  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box2.webp', 'assets/ui/hud-rim.webp', 'assets/ui/trophy.webp', 'assets/ui/ring.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-c.webp', 'assets/ui/ask-r2.webp', 'assets/ui/gem-c.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/rim.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/level-cards.webp', 'assets/ui/level-wear.webp', 'assets/cards/robot4-purple-toon2.webp', 'assets/cards/capn-brown-toon2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds4.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
-+  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box2.webp', 'assets/ui/hud-rim.webp', 'assets/ui/trophy.webp', 'assets/ui/ring.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-c.webp', 'assets/ui/ask-r2.webp', 'assets/ui/ask-c2.webp', 'assets/ui/ice.webp', 'assets/ui/gem-c.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/rim.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/level-cards.webp', 'assets/ui/level-wear.webp', 'assets/cards/robot4-purple-toon2.webp', 'assets/cards/capn-brown-toon2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds6.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
++  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box2.webp', 'assets/ui/hud-rim.webp', 'assets/ui/trophy.webp', 'assets/ui/ring.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-c.webp', 'assets/ui/ask-r2.webp', 'assets/ui/ask-c2.webp', 'assets/ui/ice.webp', 'assets/ui/gem-y.webp', 'assets/ui/gem-c.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/rim.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/level-cards.webp', 'assets/ui/level-wear.webp', 'assets/cards/robot4-purple-toon2.webp', 'assets/cards/capn-brown-toon2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds6.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
    'icons/toybox-192.png', 'icons/toybox-512.png', 'icons/toybox-180.png',
  ];
  const LINKED = /\/(challenged?|result|move|over|turn|new|end)\.html$/; // the same page as index.html, with another preview in Messages
 diff --git a/tests/engine.test.mjs b/tests/engine.test.mjs
-index b865e05..691f975 100644
+index b865e05..f8dd100 100644
 --- a/tests/engine.test.mjs
 +++ b/tests/engine.test.mjs
-@@ -159,6 +159,20 @@ test('turns from when a player chose which goes first can still be gone through'
+@@ -159,6 +159,34 @@ test('turns from when a player chose which goes first can still be gone through'
    assert.equal(between(s0, t)?.[0].old, undefined);
  });
  
@@ -540,10 +726,24 @@ index b865e05..691f975 100644
 +  assert.equal(hit.size, 3);
 +});
 +
++test('Rapunzel\'s Tower keeps a card for one turn', async () => {
++  const { lastTurn } = await import('../js/replay.js'), hit = new Set();
++  for (let rng = 1; rng < 60; rng++) {
++    let s = bare('princess2d', { red: ['r7a', 'r1a'], blue: ['b7a', 'b6a', 'b4a'] }); s.rng = rng * 7919;
++    Object.assign(s.stacks, { L4: ['r2a'], M3: ['r3a'] }); s.players.blue.reserve = ['b0a', 'b0b', 'b1a'];
++    s = E.apply(s, { type: 'place', id: 'r7a', node: 'L3' }); assert.equal(s.pending.kind, 'snipe');
++    s = E.apply(s, { type: 'choose', use: true }); const [id] = s.players.blue.locked; hit.add(id);
++    assert.deepEqual(E.heldCards(s, 'blue'), [id]); assert.equal(E.placeableRack(s, 'blue').length, 2); assert.equal(s.current, 'blue');
++    s = E.apply(s, { type: 'draw' }); assert.deepEqual(E.heldCards(s, 'blue'), []); assert.equal(E.placeableRack(s, 'blue').length, 5);
++    assert.deepEqual(E.heldCards(lastTurn(s).start, 'blue'), [id]); // seen again, it is in there
++  }
++  assert.equal(hit.size, 3);
++});
++
  test('magnet steals from rack, lookout pins a troop', () => {
    let s = bare('trenches', { red: ['r5a', 'r1a'], blue: ['b7a', 'b6a'] });
    s.stacks.k = ['r3a']; s.stacks.i = ['r7a'];
-@@ -313,13 +327,13 @@ test('the ring of the Shire: see the hand, discard the card you choose, or leave
+@@ -313,13 +341,13 @@ test('the ring of the Shire: see the hand, discard the card you choose, or leave
  });
  
  test('games begun on a 3D board carry on on its 2D one', () => {
@@ -560,14 +760,15 @@ index b865e05..691f975 100644
  
  test('the bot never reads hidden Troops', () => {
 diff --git a/turn.html b/turn.html
-index afd8d84..badf7d1 100644
+index afd8d84..d769ac7 100644
 --- a/turn.html
 +++ b/turn.html
-@@ -78,6 +78,7 @@
+@@ -78,6 +78,8 @@
    <link rel="modulepreload" href="js/armies.js">
    <link rel="modulepreload" href="js/coach-tips.js">
    <link rel="modulepreload" href="js/bolt.js">
 +  <link rel="modulepreload" href="js/ice.js">
++  <link rel="modulepreload" href="js/hair.js">
    <link rel="modulepreload" href="js/config.js">
    <link rel="modulepreload" href="js/link.js">
    <link rel="modulepreload" href="js/sounds.js">
