@@ -464,6 +464,7 @@ export class GameView {
     this.handEnd = Math.max(0, cards.length - HAND_SHOWN);
     this.handStep = CARD_STEP * u;
     hand.classList.toggle('many', this.handEnd > 0);
+    if (!this.laid && cards.length) { this.laid = true; hand.classList.add('sliding'); requestAnimationFrame(() => requestAnimationFrame(() => { if (!this.swipe?.sliding) hand.classList.remove('sliding'); })); } // the first time they lie there, and do not slide into place
     this.slideHand(this.handPos);
   }
 
@@ -661,9 +662,10 @@ export class GameView {
   closeSheet() {
     const layer = this.$('.sheet-layer'), el = layer.querySelector('.sheet');
     const done = () => { layer.classList.remove('sending', 'leaving'); layer.innerHTML = ''; this.renderOverlay(); };
-    if (!el || !layer.classList.contains('sending') || calm()) return done();
+    if (!el || calm()) return done();
+    if (layer.classList.contains('leaving')) return;
     layer.classList.add('leaving');
-    setTimeout(() => { if (el.isConnected) done(); else layer.classList.remove('leaving'); }, 260);
+    setTimeout(() => { if (el.isConnected) done(); }, layer.classList.contains('sending') ? 260 : 200);
   }
   // the trophies run up (or down) to the new total, once
   countCups(el, { n, d }) {
@@ -679,8 +681,11 @@ export class GameView {
   }
 
   sheet(html) {
-    this.$('.sheet-layer').classList.remove('sending', 'leaving');
-    this.$('.sheet-layer').innerHTML = `<div class="sheet-bg" data-act="close-sheet"></div><div class="sheet carved">${html}<button class="mount-x sheet-x" data-act="close-sheet" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></svg></button></div>`;
+    // over one that is open already it only changes what is on it; the same one again does not move at all
+    const layer = this.$('.sheet-layer'), was = !layer.classList.contains('leaving') && layer.querySelector('.sheet'), name = was && was.querySelector('h3')?.textContent, high = was ? was.offsetHeight : 0;
+    layer.classList.remove('sending', 'leaving');
+    layer.innerHTML = `<div class="sheet-bg" data-act="close-sheet"></div><div class="sheet carved">${html}<button class="mount-x sheet-x" data-act="close-sheet" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></svg></button></div>`;
+    if (was) layer.style.setProperty('--up', `${Math.max(0, layer.querySelector('.sheet').offsetHeight - high)}px`); layer.classList.toggle('swap', !!was); layer.classList.toggle('still', !!was && name === layer.querySelector('.sheet h3')?.textContent);
   }
 
   nodeInfo(nodeId) {
@@ -1015,7 +1020,10 @@ export class GameView {
         return t && t.color !== this.viewer ? this.playTurn(t, null, { wait: 500 }) : this.render();
       }
       case 'react': return this.reacts();
-      case 'see-board': this.dismissedOver = true; return this.render();
+      case 'see-board': {
+        this.dismissedOver = true; const layer = this.$('.sheet-layer'), el = layer.querySelector('.overlay'); if (!el || calm()) return this.render();
+        layer.classList.add('leaving'); return setTimeout(() => { layer.classList.remove('leaving'); if (el.isConnected) this.render(); }, 190);
+      }
       case 'exit': return this.o.onExit?.();
       case 'skip-win': return this.skipWin?.();
       case 'coach-hint': return this.o.coach?.hint(this);
@@ -1034,12 +1042,12 @@ export class GameView {
       });
       case 'ring': return this.fetchRing();
       case 'pick-card': {
-        this.$('.sheet-layer').innerHTML = '';
+        this.closeSheet();
         return this.act({ type: 'choose', index: +el.dataset.index });
       }
       case 'revive-pick': {
         const id = el.dataset.id;
-        this.$('.sheet-layer').innerHTML = '';
+        this.closeSheet();
         return this.act({ type: 'choose', id });
       }
       case 'menu': return this.o.onMenu ? this.o.onMenu(this) : this.o.onExit?.();

@@ -65,11 +65,29 @@ const store = {
 };
 
 function toast(msg) {
+  document.querySelectorAll('.app-toast').forEach((x) => x.remove()); // one at a time
   const el = document.createElement('div');
   el.className = 'app-toast';
   el.textContent = msg;
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 3200);
+  setTimeout(() => el.classList.add('out'), 3000); setTimeout(() => el.remove(), 3250);
+}
+
+// a pop-up goes the way it came, and is out of reach at once
+const fadeAway = (el) => { el.classList.add('out'); el.inert = true; setTimeout(() => el.remove(), calm() ? 0 : 170); };
+const OPEN = '.modal:not(.out)';
+
+// The second tap of a double tap does not count when the first one has already opened another screen: it was not meant for what lies there now.
+{
+  let last = null, echo = false;
+  document.addEventListener('pointerdown', (ev) => {
+    echo = !!last && ev.timeStamp - last.t < 300 && last.screen !== app.firstElementChild && Math.hypot(ev.clientX - last.x, ev.clientY - last.y) < 30;
+    if (echo) ev.stopPropagation();
+  }, true);
+  document.addEventListener('click', (ev) => {
+    if (echo && ev.isTrusted) { echo = false; ev.stopPropagation(); ev.preventDefault(); return; }
+    if (ev.isTrusted && ev.detail) last = { t: ev.timeStamp, x: ev.clientX, y: ev.clientY, screen: app.firstElementChild };
+  }, true);
 }
 
 // A question in the game's own look instead of the phone's grey box. Gives back true/false, or the typed text / null.
@@ -80,7 +98,7 @@ function ask({ title, text = '', yes = 'OK', no = 'Cancel', danger = false, inpu
     el.innerHTML = `<form class="panel" role="dialog" aria-modal="true" aria-label="${esc(title)}">${pic ? `<img class="asker" src="${pic}" alt="">` : ''}<h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}
       ${input ? `<input name="v" autocomplete="off" autocapitalize="characters" maxlength="${input.max}" placeholder="${esc(input.placeholder)}" aria-label="${esc(title)}">` : ''}
       <div class="row"><button type="button" class="btn ghosty" data-no>${no}</button><button class="btn ${danger ? 'danger' : 'go'}">${yes}</button></div></form>`;
-    const end = (v) => { el.remove(); done(v); };
+    let over = false; const end = (v) => { if (over) return; over = true; fadeAway(el); done(v); };
     el.addEventListener('click', (ev) => { if (ev.target === el || ev.target.closest('[data-no]')) end(input ? null : false); });
     el.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); end(input ? el.querySelector('input').value.trim() : true); });
     document.body.appendChild(el);
@@ -138,7 +156,7 @@ const leaveGame = () => { if (past && past === playing) return msgHome('history'
 // A move has gone off to a friend: back to the menu, with a note there that leads to the board. It stays until another game is opened.
 const SENT = 'tt.sent', sentNote = () => JSON.parse(sessionStorage.getItem(SENT) || 'null');
 const afterSending = (v, g, invite) => setTimeout(() => {
-  if (v !== view || v.root.querySelector('.sheet, .overlay') || document.querySelector('.modal')) return; // (doing something else by now)
+  if (v !== view || v.root.querySelector('.sheet-layer:not(.leaving) :is(.sheet, .overlay)') || document.querySelector(OPEN)) return; // (doing something else by now)
   sessionStorage.setItem(SENT, JSON.stringify({ id: g.id, invite })); sentAway(v);
 }, 1300);
 // The menu lies ready behind the board, which shrinks away over it and into the note.
@@ -268,7 +286,18 @@ function home() {
     lay(); running = still || !bar.isConnected ? 0 : requestAnimationFrame(slide);
   };
   const glide = () => { if (calm()) { gx = aim; gv = 0; big = 1; lay(); } else if (!running) { then = performance.now(); running = requestAnimationFrame(slide); } };
-  const choose = (i) => { aim = i; if (modes[i][0] !== mode) { sfx('tap'); mode = lastMode = modes[i][0]; draw(); } glide(); };
+  // there is less room for the map over the bots: it grows or shrinks there with what stands around it, and does not jump
+  const around = [...el.querySelectorAll('.hm-hint, .hm-name')], mid = (x) => { const r = x.getBoundingClientRect(); return r.y + r.height / 2; };
+  const places = () => (calm() ? null : { y: mid(slides[at]), w: slides[at].offsetWidth, step: step(), at: around.map(mid), arrow: mid(el.querySelector('.hm-arrow')) });
+  const ease = (was) => {
+    if (!was) return; const o = { duration: 260, easing: 'cubic-bezier(.3, .7, .3, 1)' }, k = was.w / slides[at].offsetWidth, d = was.y - mid(slides[at]), wide = was.step - step();
+    el.querySelector('.hm-play').animate([{ opacity: .5, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
+    if (Math.abs(k - 1) < .004 && Math.abs(d) < 1) return;
+    slides.forEach((sl, i) => { if (Math.abs(i - at) < 3) sl.firstChild.animate([{ translate: `${(i - at) * wide}px ${d}px`, scale: k }, { translate: '0px 0px', scale: 1 }], o); });
+    around.forEach((x, i) => x.animate([{ translate: `0 ${was.at[i] - mid(x)}px` }, { translate: '0 0' }], o));
+    el.querySelectorAll('.hm-arrow').forEach((x) => x.animate([{ transform: `translateY(${was.arrow - mid(x)}px)`, composite: 'add' }, { transform: 'none', composite: 'add' }], o));
+  };
+  const choose = (i) => { aim = i; if (modes[i][0] !== mode) { sfx('tap'); mode = lastMode = modes[i][0]; const was = places(); draw(); ease(was); } glide(); };
   bar.addEventListener('pointerdown', (ev) => { dragged = false; grab = { id: ev.pointerId, x: ev.clientX, on: false }; });
   bar.addEventListener('pointermove', (ev) => {
     if (grab?.id !== ev.pointerId) return;
@@ -611,7 +640,7 @@ async function reportBug(v = null) { // v: the game on the screen, whose state g
     <label class="bug-pic"><input type="file" accept="image/*" aria-label="Add a screenshot"><span>${icon('link')}Add a screenshot</span><img alt="Your screenshot" hidden></label>
     <p class="note">Your name, phone type${s ? ', this game' : ''} and a list of your games are sent too, to help find the bug.</p>
     <div class="err" role="alert"></div><button class="btn go big">Send</button></form>`;
-  const end = () => el.remove(), say = (m) => { el.querySelector('.err').textContent = m; }, img = el.querySelector('img'), word = el.querySelector('.bug-pic span');
+  const end = () => fadeAway(el), say = (m) => { el.querySelector('.err').textContent = m; }, img = el.querySelector('img'), word = el.querySelector('.bug-pic span');
   el.addEventListener('click', (ev) => { ev.stopPropagation(); if (ev.target.closest('[data-no]')) { sfx('tap'); end(); } });
   el.querySelector('[type=file]').addEventListener('change', async (ev) => {
     const file = ev.target.files[0]; if (!file) return; say('');
@@ -805,7 +834,7 @@ function liveHere(l, yes) {
 // Your last move went to them live, but they have left: after a moment, offer to send it in Messages, so that they hear of it.
 function waitFor(l, ms) {
   clearTimeout(l.timer);
-  l.timer = setTimeout(() => { const { g } = l; if (live === l && !l.here && view && playing === g.id && g.state.phase !== 'over' && g.state.current !== g.myColor && l.straight === reached(g) && !view.root.querySelector('.sheet') && !document.querySelector('.modal')) sendSheet(view, g, false, true); }, ms);
+  l.timer = setTimeout(() => { const { g } = l; if (live === l && !l.here && view && playing === g.id && g.state.phase !== 'over' && g.state.current !== g.myColor && l.straight === reached(g) && !view.root.querySelector('.sheet') && !document.querySelector(OPEN)) sendSheet(view, g, false, true); }, ms);
 }
 // A move is done and seen: it has gone to the friend if they are here; if not, ask for it to be sent.
 async function deliver(v, g, sent) {
@@ -890,7 +919,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
   if (said) view.reacted(said[1], said[0]);
   followGame(g);
   if (send) sendSheet(view, g, invite);
-  else if (g.state.phase !== 'over' && g.state.current !== g.myColor) { const v = view; setTimeout(() => { if (v === view && !live?.here && live?.straight < 0 && g.state.current !== g.myColor) toast(`Waiting for ${g.names[E.other(g.myColor)]} to send their move back.`); }, 2000); } // (unless they turn out to be there)
+  else if (g.state.phase !== 'over' && g.state.current !== g.myColor) { const v = view; setTimeout(() => { if (v === view && !live?.here && live?.straight < 0 && g.state.current !== g.myColor && !v.root.querySelector('.sheet')) toast(`Waiting for ${g.names[E.other(g.myColor)]} to send their move back.`); }, 2000); } // (unless they turn out to be there)
 }
 
 function sendSheet(v, g, invite = false, away = false) { // away: they had it live, and have left since
@@ -913,10 +942,12 @@ function sendSheet(v, g, invite = false, away = false) { // away: they had it li
     const url = await Msg.linkFor(g, g.myColor, over ? 'end.html' : opp === 'Friend' ? 'new.html' : 'turn.html'); // (still 'Friend' = they have not answered yet)
     // Only the link: Messages turns any words sent with it into a second bubble, and its preview says what it is.
     if (a === 'msg-send' && navigator.share) {
-      try { await navigator.share({ url }); } catch { return; } // (cancelled)
-      gone();
-      v.closeSheet(); if (!over) afterSending(v, g, invite); // (after the last move you stay with the result, and Rematch)
-      return;
+      let sent = true; try { await navigator.share({ url }); } catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return; sent = false; } // (cancelled, or open already; anything else: the phone would not, so the link is copied instead)
+      if (sent) {
+        gone();
+        v.closeSheet(); if (!over) afterSending(v, g, invite); // (after the last move you stay with the result, and Rematch)
+        return;
+      }
     }
     try { await navigator.clipboard.writeText(url); gone(); toast('Link copied. Paste it into Messages.'); } catch { prompt('Copy this link and send it:', url); }
   };
@@ -1535,6 +1566,17 @@ app.addEventListener('click', (ev) => {
   else if (to === 'settings') settings();
 });
 
+// Every link from Messages opens in a tab of its own, so an older tab can be left behind with a game as it was. Seen again, it catches up.
+function freshen() {
+  if (document.hidden) return;
+  if (view instanceof GameView && view.o.mode === 'msg' && playing) { const g = Msg.get(playing); if (g && reached(g) > Msg.progress(view.s)) playMsg(g); return; }
+  const n = sentNote(), g = n && Msg.get(n.id);
+  if (g && !n.came && (g.state.phase === 'over' || g.state.current === g.myColor)) { sessionStorage.setItem(SENT, JSON.stringify({ ...n, came: {} })); showNote(); }
+  if (app.querySelector('.home, .game-list')) { gamesNews(); catchUpAll(); }
+}
+document.addEventListener('visibilitychange', freshen); addEventListener('pageshow', (ev) => { if (ev.persisted) freshen(); });
+addEventListener('storage', (ev) => { if (ev.key === 'tt.msg.games') freshen(); });
+
 Leaders.sync().catch(() => {}); // anything that could not be sent before
 // Game links: #g=... (play by message) and ?join=CODE (online invites)
 await Promise.race([Promise.all([Names.loadNames(), Looks.loadCast(), Abil.loadAbilities()]), new Promise((r) => setTimeout(r, 2500))]);
@@ -1559,6 +1601,7 @@ if (resendGame) {
 }
 
 setTimeout(Bug.retry, 4000);
+setTimeout(() => { for (const f of ['chest-top', 'chest-mid', 'chest-box2', 'hud-rim', 'carved', 'menu-wood']) new Image().src = `assets/ui/${f}.webp`; for (const [, src] of colourHTML().matchAll(/src="([^"]+)"/g)) new Image().src = src; }, 300); // the chest and the pop-ups stand there whole the first time they are seen
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   // The app opens from its saved copy. When a new version has been fetched, switch to it as soon as no game is open.
   const updating = !!navigator.serviceWorker.controller;
