@@ -94,6 +94,9 @@ far(f'{B}rocket2d-r', f'{B}rocket2d-b', at=[(900, 0, 1600, 400)]); W('rocket2d-w
 far(f'{B}trenches2d-r', f'{B}trenches2d-b', at=[(500, 0, 1100, 300)]); far(f'{B}trenches2d-r-over', f'{B}trenches2d-b-over', at=[(500, 0, 1100, 340)]); far(f'{B}trenches2d-r-top', f'{B}trenches2d-b-top'); both(f'{B}trenches2d-flags'); W('trenches2d-w', 'back', 'front', 'roll', 'chute', 'heap', 'far', 'near')
 far(f'{B}hills2d-r', f'{B}hills2d-b', at=[(0, 0, 1600, 420)]); far(f'{B}hills2d-r-top', f'{B}hills2d-b-top'); both(f'{B}hills2d-flags'); both(f'{B}hills2d-w-doors'); pair(f'{B}hills2d-w-dragon-b', f'{B}hills2d-w-dragon-r', full=1)
 
+# Princesses
+far(f'{B}princess2d-r', f'{B}princess2d-b', at=[(588, 0, 1016, 222)]); far(f'{B}princess2d-r-top', f'{B}princess2d-b-top', at=[(588, 440, 1016, 540)])
+
 # the near bases, cut out of their boards: (board, side, how), the box in pixels of that picture
 N = []
 def near(r, b, **k): N.append((r, 'r', dict(src=r, side='b', other=b, onto=r, paintof=b, **k))); N.append((b, 'b', dict(src=b, side='b', other=r, **k)))
@@ -112,6 +115,7 @@ near(b_('pool2d-r'), b_('pool2d-b'), at=[(0, 1000, 2000, 1600)]); near(b_('pool2
 near(b_('rocket2d-r'), b_('rocket2d-b'), at=[(60, 1140, 460, 1580)])
 near(b_('trenches2d-r'), b_('trenches2d-b'), at=[(540, 1160, 1080, 1600)]); near(b_('trenches2d-r-over'), b_('trenches2d-b-over'), at=[(540, 1160, 1080, 1640)])
 near(b_('hills2d-r'), b_('hills2d-b'), at=[(500, 1200, 1100, 1600)])
+near(b_('princess2d-r'), b_('princess2d-b'), at=[(567, 1012, 1027, 1600)])
 
 TOY = dict(robot4=dict(cool=100, lo=.3, hi=.5), jumbo=dict(lo=.3, hi=.5), knight=dict(lo=.3, hi=.5), skully2=dict(lo=.32, hi=.5), skull=dict(lo=.32, hi=.5))
 def file_of(j):
