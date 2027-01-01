@@ -1780,10 +1780,9 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 @keyframes hexGlow { from { opacity: .25; } }
 .hand.hexed .card:is([data-type='1'], [data-type='2'], [data-type='3'], [data-type='4'], [data-type='5'], [data-type='6']) .card-fx::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: linear-gradient(45deg, #0000 45%, #e3131f 45.5% 54.5%, #0000 55%), radial-gradient(#0000 55%, #e3131f 57% 69%, #0000 71%); filter: drop-shadow(0 0 1px #fff) drop-shadow(0 1px 1px #0009); }
 .mount.hexed .mount-txt p, .msg .hexed { color: #ff9c8c !important; font-weight: 800; }
-/* ---- "Send in Messages" looks like Messages itself: its fresh green with a fine light edge, and the white bubble */
-:is(.sheet, .hm-play, .panel, .form) .btn.msgs { gap: 12px; white-space: nowrap; color: #fff; text-shadow: 0 1px 2px #1c7a2c, 0 0 1px #1c7a2c; background: linear-gradient(#86ec7c, #57cf5b); box-shadow: 0 0 0 1px #2f8f3a, inset 0 0 0 1.5px #b9f7b0, inset 0 2px 3px #e4ffdf99, 0 4px 9px #0008; }
-:is(.sheet, .hm-play, .panel, .form) .btn.msgs:active { background: linear-gradient(#74dd6b, #49bd4e); }
-.bubble { flex: none; width: 43px; height: 37px; margin: -6px 0; filter: drop-shadow(0 1.5px 1.5px #1f7f2e99); }
+/* ---- the buttons that send in Messages: the green and the raised edge of Start (.btn.go), with the white bubble */
+:is(.sheet, .hm-play, .panel, .form) .btn.msgs { gap: 12px; white-space: nowrap; color: #fff; text-shadow: 0 1.5px 0 #0b4d1c; background: linear-gradient(#7de070, #35b14a 55%, #228a38); box-shadow: 0 0 0 1.5px #0d3516, inset 0 2px 0 #d6ffc9, inset 0 -4px 0 #0f5a2280, 0 5px 9px #0009; }
+.bubble { flex: none; width: 43px; height: 37px; margin: -6px 0; filter: drop-shadow(0 1.5px 0 #0b4d1c99); }
 @media (max-width: 350px) { :is(.sheet, .hm-play, .panel, .form) .btn.msgs { gap: 9px; padding-left: 8px; padding-right: 8px; font-size: 20px; } .bubble { width: 36px; height: 31px; } }
 .btn.msgs::before { display: none; }
 
