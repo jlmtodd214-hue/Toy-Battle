@@ -383,7 +383,7 @@ export class GameView {
       <div class="lid-coins" role="img" aria-label="${got} of ${m.objective} medals"><div>${sockets(0, half)}</div><div>${sockets(half, m.objective)}<span class="coin-count" aria-hidden="true">${got}<small>/${m.objective}</small></span></div></div>
       <div class="lid-row">
         <div>${this.o.mode === 'bot' && this.myTurn && !this.shown && !this.recap && !this.say && !this.hush && this.o.coach ? `<button class="lid-replay" data-act="coach-hint">${ICON_HINT}Hint</button>` : this.o.mode === 'bot' && this.myTurn && !s.pending && !this.shown && !this.recap && !this.hush && !this.o.coach && lastTurn(s) ? `<button class="lid-replay" data-act="replay" aria-label="Replay the move">${ICON_REPLAY}Replay</button>` : this.o.onReact ? `<button class="brass say-btn" data-act="react" aria-label="Reactions">${ICON_SAY}</button>` : ''}</div>
-        <div class="turn-sign ${active ? 'lit' : ''}">${P[me].jam ? `<span class="np-jam">🚫 ${esc(abilityName('jam'))}</span>` : `${s.phase !== 'over' && !this.passScreen && this.o.avatars?.[s.current] != null ? avatar(this.o.avatars[s.current]) : ''}<span>${turnText}</span>`}</div>
+        <div class="turn-sign ${active ? 'lit' : ''}">${P[me].jam ? `<span class="jam-sign"><i></i>${esc(abilityName('jam'))}!</span>` : `${s.phase !== 'over' && !this.passScreen && this.o.avatars?.[s.current] != null ? avatar(this.o.avatars[s.current]) : ''}<span>${turnText}</span>`}</div>
         <div></div>
       </div>`);
 
@@ -422,6 +422,7 @@ export class GameView {
     patch(this.$('.draw-btn'), `<div class="db-card">${[2, 1, 0].filter((i) => !i || P[me].reserve.length > i).map((i) => cardBackHTML(me, false, -1, P[me].reserve.length + 5 * i)).join('')}<u style="--v:${P[me].reserve.length % 6}">${piece('wear')}</u><b>+${n || 2}</b></div><small>${P[me].reserve.length} left</small>`);
 
     // hand
+    this.$('.hand').classList.toggle('hexed', !!P[me].jam); // (a red cross on every ability it can stop)
     const hand = this.$('.hand');
     if (this.passScreen) {
       patch(hand, '');
@@ -580,7 +581,7 @@ export class GameView {
       lid = { pic: `<div class="mount-deck">${[1, 0].slice(2 - n).map((i) => cardBackHTML(this.viewer, false, -1, s.players[this.viewer].reserve.length + 5 * i)).join('')}</div>`, title: `Draw ${n} Troop${n > 1 ? 's' : ''}?`, text: 'This uses your whole turn.', color: 'p', act: 'do-draw', label: 'Draw', cancel: true };
     } else if (this.ghost) {
       const t = E.typeOf(this.ghost.id);
-      lid = { pic: bare(t), title: `Deploy ${TROOPS[t].name}?`, text: TROOPS[t].brief, act: 'confirm', label: 'Deploy', cancel: true };
+      lid = { pic: bare(t), title: `Deploy ${TROOPS[t].name}?`, text: this.blocked(t) || TROOPS[t].brief, act: 'confirm', label: 'Deploy', cancel: true, hexed: !!this.blocked(t) };
     } else if ((this.myTurn || this.ringing) && pd) {
       const src = pd.ability ? esc(abilityName(pd.ability)) : typeof pd.src === 'number' ? TROOPS[pd.src].name : specialName(this.m, pd.src);
       const pic = typeof pd.src === 'number' ? face(pd.src, this.viewer) : icon(pd.src);
@@ -607,7 +608,7 @@ export class GameView {
       }
     } else if (this.sel && this.myTurn) {
       const t = E.typeOf(this.sel), legal = this.legalFor(t).length;
-      html = panel('info', face(t, this.viewer), TROOPS[t].title, TROOPS[t].name, `${TROOPS[t].brief}${legal ? '' : ' <em>No open base for it right now.</em>'}`);
+      html = panel('info', face(t, this.viewer), TROOPS[t].title, TROOPS[t].name, `${this.blocked(t) ? `<b class="hexed">${this.blocked(t)}</b>` : TROOPS[t].brief}${legal ? '' : ' <em>No open base for it right now.</em>'}`);
     }
     const up = !!lid; // the lid rises with the question and the button on it, and goes down still showing them
     if (lid) {
@@ -616,7 +617,7 @@ export class GameView {
       patch(this.$('.mount-pic'), lid.pic); put('.mount-txt small', 'textContent', lid.tag || ''); put('.mount-txt h4', 'textContent', lid.title); put('.mount-txt p', 'textContent', lid.text);
       src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : lid.cancel ? 'assets/ui/draw-plate.webp' : `assets/ui/ask-${c}${lid.spell && !lid.skip ? 2 : ''}.webp`); src('.mount-gem img', lid.ring === 'ring' ? 'assets/ui/ring.webp' : c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
       const said = lid.spell ? lid.spell.replace(/ /g, '\n') : lid.label, b = this.$('.mount-gem b'); put('.mount-gem b', 'textContent', said); b.style.fontSize = lid.spell ? `calc(${spellSize(said)} * var(--u))` : ''; this.$('.mount-gem').dataset.act = lid.act;
-      this.$('.mount').className = `mount ${c}${lid.cancel ? ' deploy' : ''}${lid.skip ? ' skips' : ''}${lid.spell ? ' spelt' : lid.label.length > 6 ? ' long' : ''}${lid.tag ? ' tagged' : ''}${lid.ring ? ` ${lid.ring}` : ''}`;
+      this.$('.mount').className = `mount ${c}${lid.cancel ? ' deploy' : ''}${lid.skip ? ' skips' : ''}${lid.spell ? ' spelt' : lid.label.length > 6 ? ' long' : ''}${lid.tag ? ' tagged' : ''}${lid.ring ? ` ${lid.ring}` : ''}${lid.hexed ? ' hexed' : ''}`;
     }
     this.$('.chest').classList.toggle('picking', !!html && !!this.sel);
     this.$('.chest').classList.toggle('mounted', up); this.$('.mount').setAttribute('aria-hidden', !up);
@@ -733,6 +734,11 @@ export class GameView {
   }
 
   // The opponent drew cards: said as it happens (your own just come into your hand).
+  // What to say of this character's ability while the other player's spell (js/abilities.js) lies on you: the next one does nothing
+  blocked(t) {
+    if (!this.s.players[this.viewer].jam || t === 0 || t === 7) return '';
+    return `Blocked by ${esc(abilityName('jam'))}!`;
+  }
   drewNote(e) { if (e.color !== this.viewer) this.toast(`${drewHTML(e.n, e.color)}${describeEvent(e, this.viewer, this.o.names).slice(0, -1)}`, 'cards'); }
 
   toast(msg, cls = '') {
