@@ -155,6 +155,8 @@ const running = navigator.serviceWorker && location.protocol !== 'file:' ? new P
   if (navigator.serviceWorker.controller) ask(navigator.serviceWorker.controller); else navigator.serviceWorker.ready.then((reg) => ask(reg.active));
 }) : null;
 let lastMode = 'bot'; // the kind of game chosen on the home screen: vs Bot whenever the app is opened or a game is left
+// the white speech bubble of Messages, on its green
+const BUBBLE = '<svg class="bubble" viewBox="0 0 44 38" aria-hidden="true"><defs><linearGradient id="bubbleFill" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d9f6d6"/></linearGradient></defs><path d="M22 2C33.6 2 42 9 42 17.6S33.600 33.200 22 33.200c-3.200 0-6.200-.5-8.900-1.500-2.300 2-5.300 3.400-9 3.700 1.700-1.700 2.700-3.800 2.900-6.200C3.900 26.300 2 22.200 2 17.600 2 9 10.400 2 22 2z" fill="url(#bubbleFill)"/></svg>';
 const leaveGame = () => { if (past && past === playing) return msgHome('history'); lastMode = 'bot'; home(); };
 // A move has gone off to a friend: back to the menu, with a note there that leads to the board. It stays until another game is opened.
 const SENT = 'tt.sent', sentNote = () => JSON.parse(sessionStorage.getItem(SENT) || 'null');
@@ -317,7 +319,7 @@ function home() {
     const open = saved[mode] && saved[mode].state.phase !== 'over';
     el.querySelector('.hm-play').innerHTML = `
       <div class="hm-opt">${mode === 'bot' ? levelHTML() : mode === 'msg' ? (turns ? `<button class="btn small" data-nav="msg">Your move in ${turns} game${turns > 1 ? 's' : ''}</button>` : 'Take turns with a friend over iMessage') : mode === 'local' ? 'Two players on one phone' : 'Play live with a code'}</div>
-      <div class="pair"><button class="btn go big war" data-act="start">${mode === 'msg' ? `${icon('chat')}Send Challenge` : mode === 'online' ? 'Go Online' : `${SWORDS}Battle!`}</button>
+      <div class="pair"><button class="btn go big war${mode === 'msg' ? ' msgs' : ''}" data-act="start">${mode === 'msg' ? `${BUBBLE}Send Challenge` : mode === 'online' ? 'Go Online' : `${SWORDS}Battle!`}</button>
         ${mode === 'bot' ? `<button class="btn big coach" data-act="coach"><img src="assets/cards/coach.webp" alt="" draggable="false"><span>Coach</span></button>` : ''}
         ${open ? `<button class="btn big resume" data-nav="${mode}-resume">${icon('play')}<span>Resume</span></button>` : ''}</div>`;
   };
@@ -703,7 +705,7 @@ async function playList(back) {
 function gameMenu(v, { resign, send = null }) {
   v.sheet(`<h3>Menu</h3>
     <div class="menu">
-      ${send ? `<button class="btn go" data-act="resend">${icon('chat')}Send move link again</button>` : ''}
+      ${send ? `<button class="btn go msgs" data-act="resend">${BUBBLE}Send move link again</button>` : ''}
       <button class="btn tile" data-act="rules-sheet">${icon('book')}Rules</button>
       <button class="btn tile" data-act="toggle-sound">${isMuted() ? `${icon('mute')}Sound off` : `${icon('sound')}Sound on`}</button>
       <button class="btn tile" data-act="exit">${icon('home')}Home</button>
@@ -955,7 +957,7 @@ function sendSheet(v, g, invite = false, away = false) { // away: they had it li
   const desc = away ? 'They will see your move when they come back. You can also send it in Messages, so they get a notification.' : invite ? `${esc(opp === 'Friend' ? 'Your friend' : opp)} goes first. Send them the game in Messages.`
     : over ? 'Let your friend see how it ended.' : `Send it to ${esc(opp)} in Messages. They tap the link to play their turn.`;
   v.sheet(`<h3>${title}</h3><p>${desc}</p>
-    <button class="btn go big" data-act="msg-send">${icon('chat')}Send in Messages</button>
+    <button class="btn go big msgs" data-act="msg-send">${BUBBLE}Send in Messages</button>
     <button class="btn" data-act="msg-copy">${icon('link')}Copy link</button>${g.made === reached(g) && g.sent !== reached(g) && !(live?.id === g.id && live.straight === reached(g)) ? `<button class="btn small react-btn" data-act="react">${ICON_SAY}${g.react?.r?.[1] != null ? `“${esc(brief(g.react.r[1]))}” goes with it` : 'Add a reaction'}</button>` : ''}`);
   const gone = () => { g.sent = reached(g); Msg.save(g); layer.querySelector('.react-btn')?.remove(); };
   const layer = v.root.querySelector('.sheet-layer');
