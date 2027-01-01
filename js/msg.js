@@ -88,17 +88,42 @@ const DAY = 864e5, WEEK = 7, endOf = (g) => g.ended ?? g.updated;
 // The games to list, latest first: a finished one leaves the list a week after it ended. It stays on the phone for 60 days
 // though, so that tapping one of its old links shows how it ended and does not start it again from that move.
 export function listed(now = Date.now()) {
+  settleKnown(); onePerFriend();
   const games = Object.values(all()), age = (g) => (g.state.phase === 'over' ? (now - endOf(g)) / DAY : 0);
   for (const g of games) if (age(g) >= 60) { count(g); remove(g.id); } else if (age(g) >= WEEK && g.start) { const all = JSON.parse(localStorage.getItem(KEY)); for (const k of ['start', 'acts', 'review']) delete all[g.id][k]; try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* ignore */ } } // (its review goes with it)
   const idle = (g) => (now - movedOf(g)) / DAY;
   for (const g of games) if (g.state.phase !== 'over' && idle(g) >= 60) remove(g.id);
-  return games.filter((g) => (g.state.phase === 'over' ? age(g) < WEEK : !untouched(g) && (isInvite(g) ? idle(g) < 3 : g.state.current === g.myColor ? idle(g) < 60 : idle(g) < 14))).sort((a, b) => movedOf(b) - movedOf(a));
+  return games.filter((g) => (g.state.phase === 'over' ? age(g) < WEEK : !g.finished && !g.shelved && !untouched(g) && (isInvite(g) ? idle(g) < 3 : g.state.current === g.myColor ? idle(g) < 60 : idle(g) < 14))).sort((a, b) => movedOf(b) - movedOf(a));
 }
 // Off the list, but still on the phone: an invite nobody has answered in 3 days, and a game whose friend has not moved for two weeks.
 // (Their move brings it back.) A game begun and left again before anything was played is not listed at all.
 const movedOf = (g) => g.moved ?? g.updated;
 export const isInvite = (g) => g.state.phase !== 'over' && g.names[g.myColor === 'red' ? 'blue' : 'red'] === 'Friend';
 const untouched = (g) => isInvite(g) && g.state.turn === 1 && g.state.current === g.myColor;
+// A game whose last move never reached this phone can still be known to be over: the friend's later links say which game they finished
+// last and who won it, and the count of games won remembers all of those. Won by whom is only known of the latest; the others just leave the list.
+function finish(g, won, at) {
+  const me = g.myColor, op = me === 'red' ? 'blue' : 'red'; delete g.start; delete g.acts; delete g.review; delete g.unseen;
+  Object.assign(g.state, { phase: 'over', winner: won ? me : op, reason: 'told', pending: null }); save(g); mark(g.id, 'ended', at); mark(g.id, 'moved', at);
+}
+function settleKnown() {
+  const open = Object.values(all()).filter((g) => g.state.phase !== 'over' && !g.finished); if (!open.length) return;
+  let wins; try { wins = JSON.parse(localStorage.getItem(WINS)); } catch { return; }
+  for (const r of Object.values(wins || {})) for (const g of open) if (r.ids?.includes(g.id)) {
+    if (r.last?.[0] === g.id) finish(g, r.last[1] === 'me', movedOf(g)); else mark(g.id, 'finished', true);
+  }
+}
+// One game at a time with the same friend: when there are more, only the latest one played stays on the list. The others are still on the
+// phone, and come back with the friend's next move (see save). Games used to count as played when they were only looked at; one that
+// knows the friend's avatar is newer than one that does not, as every link has brought it since there are any.
+function onePerFriend() {
+  const best = {}, old = [], newer = (a, b) => { const k = (g) => g.av?.[g.myColor === 'red' ? 'blue' : 'red'] != null; return k(a) !== k(b) ? k(a) : movedOf(a) > movedOf(b); };
+  for (const g of Object.values(all())) {
+    const who = rival(g); if (g.state.phase === 'over' || g.finished || g.shelved || !who) continue;
+    const b = Object.hasOwn(best, who) ? best[who] : null; if (!b || newer(g, b)) { best[who] = g; if (b) old.push(b); } else old.push(g);
+  }
+  for (const g of old) mark(g.id, 'shelved', true);
+}
 // writes one thing down in a saved game, without it counting as news
 export function mark(id, k, v) {
   const games = all(); if (!games[id]) return;
@@ -108,6 +133,7 @@ export function get(id) { return all()[id] || null; }
 export function save(game) {
   if (game.state.phase === 'over' && game.tr?.red && game.tr.blue && !game.gain) { const me = game.myColor; game.gain = settleFriend(game.id, game.tr[me], game.tr[me === 'red' ? 'blue' : 'red'], game.state.winner === me); }
   const games = all(), was = games[game.id], now = Date.now();
+  if (was && progress(was.state) !== progress(game.state)) { delete game.shelved; delete game.finished; }
   games[game.id] = { ...game, updated: now, moved: was && progress(was.state) === progress(game.state) ? movedOf(was) : now, ended: game.state.phase !== 'over' ? undefined : was?.state.phase === 'over' ? endOf(was) : now }; // (opening it again later does not change when it ended)
   try { localStorage.setItem(KEY, JSON.stringify(games)); } catch { /* storage full or blocked */ }
   if (game.state.phase === 'over') count(game);
@@ -159,6 +185,7 @@ export function catchUp(g, w) {
     if (w.last) add(r, w.last[0], w.last[1] === g.myColor ? 'me' : 'them');
     r.me = Math.max(r.me, w[g.myColor] || 0); r.them = Math.max(r.them, w[op] || 0);
   });
+  settleKnown();
 }
 
 // The names and avatars in a game: `mine` { name, pic } as they are now, and the friend's from the link just opened

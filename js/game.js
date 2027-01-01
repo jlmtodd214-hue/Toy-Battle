@@ -237,7 +237,7 @@ export class GameView {
 
   // The board celebrates a win (js/win.js) before the result shows; a tap goes straight to the result. Boards without one go straight on.
   celebrate(wait = 500) {
-    if (this.s.phase !== 'over' || this.s.reason === 'resign' || !hasWin(this.m)) return;
+    if (this.s.phase !== 'over' || ['resign', 'told'].includes(this.s.reason) || !hasWin(this.m)) return;
     this.winning = true;
     this.winDone = (async () => {
       let show; const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -639,7 +639,7 @@ export class GameView {
     if (s.phase === 'over' && this.o.guide) { if (!layer.querySelector('.overlay')) layer.innerHTML = this.o.guide.over(); return this.o.guide.finish(); }
     if (s.phase === 'over' && !this.dismissedOver) {
       const won = this.o.mode === 'local' ? null : s.winner === this.viewer, tally = this.o.tally?.(), gain = this.o.gain?.();
-      const reason = { hq: 'H.Q. captured!', medals: 'Medal objective reached!', stuck: 'A player could not draw or place — most medals wins (ties go against the stuck player).', resign: won === null ? `${esc(this.o.names[E.other(s.winner)])} resigned.` : won ? 'Your opponent resigned.' : 'You resigned.' }[s.reason] || '';
+      const reason = { told: 'This game ended on your friend\'s phone, and its last move never got here.', hq: 'H.Q. captured!', medals: 'Medal objective reached!', stuck: 'A player could not draw or place — most medals wins (ties go against the stuck player).', resign: won === null ? `${esc(this.o.names[E.other(s.winner)])} resigned.` : won ? 'Your opponent resigned.' : 'You resigned.' }[s.reason] || '';
       layer.innerHTML = `<div class="overlay over"><div class="panel ${s.winner}">
         <div class="trophy">${this.o.avatars?.[s.winner] != null ? `<img src="${avatarArt(this.o.avatars[s.winner])}" alt="">` : ((t) => (cardArtSrc(t, s.winner) ? `<img src="${cardArtSrc(t, s.winner)}" alt="">` : troopArt(t, s.winner)))(won === false ? this.o.face ?? 7 : 7)}</div>
         <h2>${won === null ? `${esc(this.o.names[s.winner])} wins!` : won ? 'Victory!' : 'Defeat'}</h2>

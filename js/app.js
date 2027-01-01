@@ -689,12 +689,13 @@ async function catchUpAll() {
   const one = async (id) => {
     let m; try { m = await Live.peek(id); } catch { lost++; return; }
     let g = Msg.get(id); if (!g || busy(id)) return;
+    if (g.state.reason === 'told' && !(m?.p % 2)) return;
     if (!m || m.p < reached(g)) { const p = reached(g); if (!Msg.isInvite(g) && await Live.leave(id, await Msg.codeFor(g), p)) Msg.mark(id, 'told', p); return; }
-    if (g.state.phase === 'over') return Msg.mark(id, 'told', reached(g));
-    if (m.p === reached(g) && !Msg.isInvite(g)) return;
+    if (g.state.phase === 'over' && g.state.reason !== 'told') return Msg.mark(id, 'told', reached(g));
+    if (m.p === reached(g) && !Msg.isInvite(g) && g.state.reason !== 'told') return;
     let env; try { env = await Msg.decodeLink(m.c); } catch { return; }
     g = Msg.get(id); if (!g || busy(id) || env.id !== id) return;
-    const s = env.s, fresh = Msg.progress(s) > reached(g); if (!fresh && env.n[E.other(g.myColor)] === 'Friend') return;
+    const s = env.s, fresh = Msg.progress(s) > reached(g) || (g.state.reason === 'told' && s.phase === 'over'); if (!fresh && env.n[E.other(g.myColor)] === 'Friend') return;
     if (fresh) g.unseen = { celebrate: s.phase === 'over', arrive: true, said: env.r || null };
     takeIn(g, env, fresh ? s : g.state, fresh); news = true;
   };
@@ -707,7 +708,7 @@ function gamesNews() {
 }
 // Puts this phone's copy of the game in the database: true once it is there
 async function putLive(g) {
-  const l = live; if (l?.id !== g.id) return false;
+  const l = live; if (l?.id !== g.id || g.state.reason === 'told') return false; // (told: only known to be over, not how)
   const p = reached(g), done = await l.line.put(await Msg.codeFor(g), p); if (done) l.there = Math.max(l.there, p);
   if (done && l === live && l.here && view && playing === g.id && l.there >= reached(g)) { hideSend(); l.straight = p; } // (it was slow to go, and they were asked to send it)
   return done;
@@ -831,7 +832,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
     onExit: leaveGame,
     onMenu: (v) => gameMenu(v, {
       resign: () => { const end = forfeit(v.s, g.myColor); record(g, g.state, end); g.state = end; g.made = reached(g); Msg.save(g); v.setState(g.state); deliver(v, g, putLive(g)); },
-      send: g.state.current !== g.myColor || g.state.phase === 'over' ? () => sendSheet(v, g) : null,
+      send: g.state.reason !== 'told' && (g.state.current !== g.myColor || g.state.phase === 'over') ? () => sendSheet(v, g) : null,
     }),
     get onReview() { return g.acts?.length ? () => { // (the friend can still be there meanwhile, and ask for a rematch)
       if (live?.id === g.id) live.keep = true; cleanup(); playing = g.id; app.innerHTML = '<div class="screen game-screen"></div>';
