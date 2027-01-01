@@ -2,6 +2,8 @@
 // Only games with friends change them, never those against a bot.
 // They live on this phone; in a message game each player's count from when they joined travels with the link, so both
 // phones reckon with the same two numbers.
+import * as Stats from './stats.js';
+
 const KEY = 'tt.trophies', START = 1000, FLOOR = 100, NEW = 10; // the first games count double, to get to your level sooner
 const FRIEND = 32;
 
@@ -12,6 +14,7 @@ export const stamp = () => { const t = load(); return [t?.n ?? START, Math.min(N
 export const count = () => { const t = load(); return { n: t?.n ?? START, g: t?.g ?? 0 }; };
 export const restore = ({ n, g }, done = load()?.done || []) => put({ n, g, done }); // the leaderboard knew of more games than this phone, or the player came from another one
 export const settled = () => load()?.done || [];
+export const stats = () => Stats.stats(total(), settled());
 let changed = () => {};
 export const onChange = (fn) => { changed = fn; };
 export const show = (n) => n.toLocaleString('en-US');
@@ -19,14 +22,14 @@ export const show = (n) => n.toLocaleString('en-US');
 const change = (mine, theirs, won, k) => Math.round(k * ((load()?.g ?? 0) < NEW ? 2 : 1) * ((won ? 1 : 0) - 1 / (1 + 10 ** ((theirs - mine) / 400)))) || 0;
 
 // A game is over: { n: trophies now, d: the change }. Each game counts once, however often it is opened.
-function settle(id, d) {
+function settle(id, d, won, game) {
   const t = load() || { n: START, g: 0, done: [] }, was = t.done.find(([x]) => x === id);
   if (was) return { n: was[1], d: was[2] };
-  const n = Math.max(FLOOR, t.n + d);
-  d = n - t.n; t.n = n; t.g++; t.done = [...t.done, [id, n, d]].slice(-300); put(t); changed();
+  const n = Math.max(FLOOR, t.n + d), s = stats();
+  d = n - t.n; t.n = n; t.g++; t.done = [...t.done, [id, n, d]].slice(-300); put(t); Stats.count(s, won, n, game); changed();
   return { n, d };
 }
-export const settleFriend = (id, mine, theirs, won) => settle(id, change(mine[0], theirs[0], won, FRIEND));
+export const settleFriend = (id, mine, theirs, won, game) => settle(id, change(mine[0], theirs[0], won, FRIEND), won, game);
 
 const good = (t) => (Array.isArray(t) && Number.isInteger(t[0]) && t[0] >= 0 ? [t[0], Number.isInteger(t[1]) ? t[1] : 0] : undefined);
 // Both players' trophies in a message game: `game.tr`, filled in from the link just opened. A player's count, once known, stays

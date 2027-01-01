@@ -1,6 +1,7 @@
 // The live leaderboard: one row per player who joined, kept in the game's free Firebase database (rules in firestore.rules).
 // Talks to it directly, without Google's library. Nobody signs in: a phone gets its own nameless account when its player joins.
 import * as Trophies from './trophies.js';
+import * as Stats from './stats.js';
 import { LAST } from './avatar.js';
 
 const KEY = 'AIzaSyCoROS2vOZjJ3fG3TPa5uOV4ptjVjQM8E4'; // public by design; what may be written is decided by the rules
@@ -38,8 +39,9 @@ async function account() {
   return a;
 }
 
-const row = (d) => { const f = d.fields || {}; return { id: d.name.split('/').pop(), name: String(f.name?.stringValue || '?'), pic: Math.min(LAST, Math.max(0, +f.pic?.integerValue || 0)), n: +f.n?.integerValue || 0, g: +f.g?.integerValue || 0 }; };
-const write = (a, { name, pic, n, g }) => call(`${DB}:commit`, { writes: [{ update: { name: `${ROOT}/players/${a.id}`, fields: { name: { stringValue: name }, pic: { integerValue: `${pic}` }, n: { integerValue: `${n}` }, g: { integerValue: `${g}` } } },
+const row = (d) => { const f = d.fields || {}; return { id: d.name.split('/').pop(), name: String(f.name?.stringValue || '?'), pic: Math.min(LAST, Math.max(0, +f.pic?.integerValue || 0)), n: +f.n?.integerValue || 0, g: +f.g?.integerValue || 0, s: String(f.s?.stringValue || '') }; };
+const did = () => Stats.write(Trophies.stats());
+const write = (a, { name, pic, n, g, s }) => call(`${DB}:commit`, { writes: [{ update: { name: `${ROOT}/players/${a.id}`, fields: { name: { stringValue: name }, pic: { integerValue: `${pic}` }, n: { integerValue: `${n}` }, g: { integerValue: `${g}` }, ...(s ? { s: { stringValue: s } } : {}) } },
   updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }] }, { auth: a.token });
 
 // Sends this phone's row, if anything in it changed since the last time. One at a time; what fails is sent the next time.
@@ -61,32 +63,35 @@ async function send() {
     return;
   }
   let c = Trophies.count();
-  const what = () => JSON.stringify([p.name, p.pic, c.n, c.g]);
+  const what = () => JSON.stringify([p.name, p.pic, c.n, c.g, did()]);
   if (p.two && p.sent) { // the other phone may have played since: add what is new here to what is there
-    const [name, pic, n, g] = JSON.parse(p.sent), there = await call(`${DB}/players/${myId()}`, null, { method: 'GET' }).then(row, (x) => { if (x.status === 404) return null; throw x; });
+    const [name, pic, n, g, s] = JSON.parse(p.sent), there = await call(`${DB}/players/${myId()}`, null, { method: 'GET' }).then(row, (x) => { if (x.status === 404) return null; throw x; });
     if (there && (there.name !== name || there.pic !== pic || there.n !== n || there.g !== g)) {
       const now = player();
       if (now.sent !== p.sent || now.name !== p.name || now.pic !== p.pic) { again = true; return; } // changed while asking: look again
       c = Trophies.count(); // (a game may have ended meanwhile)
       c = { n: Math.max(100, there.n + c.n - n), g: there.g + Math.max(0, c.g - g) };
+      if (there.s && there.s !== s) Stats.merge(Trophies.stats(), s, there.s);
       if (p.name === name) p.name = there.name;
       if (p.pic === pic) p.pic = there.pic;
       Trophies.restore(c); set('tt.myname', p.name);
-      set('tt.player', { ...now, name: p.name, pic: p.pic, sent: JSON.stringify([there.name, there.pic, there.n, there.g]) });
-      p.sent = JSON.stringify([there.name, there.pic, there.n, there.g]); top = null; moved();
+      set('tt.player', { ...now, name: p.name, pic: p.pic, sent: JSON.stringify([there.name, there.pic, there.n, there.g, there.s]) });
+      p.sent = JSON.stringify([there.name, there.pic, there.n, there.g, there.s]); top = null; moved();
     }
   }
   if (p.sent === what()) return;
   const a = await token();
-  try { await write(a, { ...p, ...c }); } catch (e) {
+  let bare = false; // (the row goes without the rest when the rules do not know of it yet)
+  const put = (r) => write(a, { ...r, s: did() }).catch((e) => { if (e.status !== 403) throw e; return write(a, { ...r, s: '' }).then(() => { bare = true; }); });
+  try { await put({ ...p, ...c }); } catch (e) {
     if (e.status !== 403) throw e;
     // refused: this phone and the leaderboard disagree. The one that has seen more games is right.
     const had = await call(`${DB}/players/${a.id}`, null, { method: 'GET' }).then(row, (x) => { if (x.status === 404) return null; throw x; });
     if (had && had.g > c.g) { Trophies.restore(had); c = Trophies.count(); } else if (had) c = { g: Math.min(c.g, had.g + 100), n: Math.min(c.n, had.n + 64 * Math.min(100, c.g - had.g)) }; else c = { g: c.g, n: Math.min(c.n, 1000 + 64 * c.g) };
-    await write(a, { ...p, ...c });
+    await put({ ...p, ...c });
   }
   const now = player();
-  if (now) set('tt.player', { ...now, sent: what() }); // (a name changed meanwhile does not match this, so it is sent too)
+  if (now) set('tt.player', { ...now, sent: bare ? JSON.stringify([p.name, p.pic, c.n, c.g, '']) : what() }); // (a name changed meanwhile does not match this, so it is sent too)
   top = null;
 }
 Trophies.onChange(() => sync().catch(() => {}));
@@ -141,7 +146,7 @@ export async function load(once) {
   if (me()?.sent && !rows.some((r) => r.me)) {
     const n = Trophies.total();
     const out = await call(`${DB}:runAggregationQuery`, { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: 'players' }], where: { fieldFilter: { field: { fieldPath: 'n' }, op: 'GREATER_THAN', value: { integerValue: `${n}` } } } }, aggregations: [{ alias: 'c', count: {} }] } });
-    mine = { ...me(), n, me: true, rank: 1 + (+out[0]?.result?.aggregateFields?.c?.integerValue || 0) };
+    mine = { ...me(), n, g: Trophies.count().g, me: true, rank: 1 + (+out[0]?.result?.aggregateFields?.c?.integerValue || 0) };
   }
   return { rows, mine };
 }

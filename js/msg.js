@@ -131,7 +131,7 @@ export function mark(id, k, v) {
 }
 export function get(id) { return all()[id] || null; }
 export function save(game) {
-  if (game.state.phase === 'over' && game.tr?.red && game.tr.blue && !game.gain) { const me = game.myColor; game.gain = settleFriend(game.id, game.tr[me], game.tr[me === 'red' ? 'blue' : 'red'], game.state.winner === me); }
+  if (game.state.phase === 'over' && game.tr?.red && game.tr.blue && !game.gain) { const me = game.myColor; game.gain = settleFriend(game.id, game.tr[me], game.tr[me === 'red' ? 'blue' : 'red'], game.state.winner === me, game); }
   const games = all(), was = games[game.id], now = Date.now();
   if (was && progress(was.state) !== progress(game.state)) { delete game.shelved; delete game.finished; }
   games[game.id] = { ...game, updated: now, moved: was && progress(was.state) === progress(game.state) ? movedOf(was) : now, ended: game.state.phase !== 'over' ? undefined : was?.state.phase === 'over' ? endOf(was) : now }; // (opening it again later does not change when it ended)
@@ -165,6 +165,8 @@ function change(g, fn, was) {
   try { localStorage.setItem(WINS, JSON.stringify(wins)); } catch { /* storage full or blocked */ }
   return wins[key];
 }
+// how often this phone's player and someone of that name have beaten each other: { me, them }
+export function against(name) { const k = String(name).trim().toLowerCase(); try { const w = JSON.parse(localStorage.getItem(WINS)); return w && Object.hasOwn(w, k) && w[k].me + w[k].them ? w[k] : null; } catch { return null; } }
 const count = (g) => change(g, (r) => add(r, g.id, g.state.winner === g.myColor ? 'me' : 'them'));
 // The friend in game `g` has changed their name; `names` are the names from before. Call it before saving the game.
 export const renamed = (g, names) => change(g, () => {}, rival({ ...g, names }));

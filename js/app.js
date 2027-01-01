@@ -10,6 +10,7 @@ import { botAction, together } from './bot.js';
 import { openReview } from './review.js';
 import { openTutorial } from './tutorial.js';
 import * as Bug from './bug.js';
+import * as Stats from './stats.js';
 import { record } from './record.js';
 import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
 import { makeCoach, FACE, STRENGTHS } from './coach.js';
@@ -1128,22 +1129,41 @@ async function bringPlayer(text) {
 
 // --------------------------------------------------------------- leaderboard
 const { face } = Avatar;
+const CHEVRON = '<svg class="lb-go" viewBox="0 0 9 16" aria-hidden="true"><path d="M1.500 1.500L7.500 8L1.500 14.500" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const nth = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`, METAL = ['', 'gold', 'silver', 'bronze'];
 async function leaders() {
   const el = screen(`<header class="topbar">${backBtn('home')}<h2>Leaderboard</h2></header><div class="lb"><div class="lb-wait"><div class="spinner"></div></div></div>`, 'leaders'), box = el.querySelector('.lb');
+  let got;
   el.addEventListener('click', (ev) => {
-    const a = ev.target.closest('[data-act]')?.dataset.act;
+    const b = ev.target.closest('[data-act]'), a = b?.dataset.act;
     if (a) sfx('tap');
     if (a === 'join') playerScreen(leaders, Leaders.me() ? 'Your player' : 'Join the leaderboard'); else if (a === 'again') leaders();
+    else if (a === 'who') playerCard(b.dataset.i === 'me' ? got.mine : got.rows[b.dataset.i]);
   });
-  let got;
   try { got = await Leaders.load(); } catch (e) { console.warn('leaderboard', e); }
   if (!el.isConnected) return;
-  const who = (r) => (r.me ? 'You' : esc(r.name)), mine = (r) => (r.me ? 'role="button" tabindex="0" data-act="join" aria-label="You: change your name or character"' : '');
-  const line = (r) => `<div class="lb-row ${r.me ? 'me' : ''}" ${mine(r)}><b class="lb-rank">${r.rank}</b>${face(r.pic)}<span class="lb-name">${who(r)}</span>${cups(r.n)}</div>`;
+  const line = (r, i) => `<button class="lb-row ${METAL[r.rank] || ''} ${r.me ? 'me' : ''}" data-act="who" data-i="${i}"><b class="lb-rank">${r.rank}</b>${face(r.pic)}<span class="lb-name">${r.me ? 'You' : esc(r.name)}</span>${cups(r.n)}${CHEVRON}</button>`;
   if (!got) { box.innerHTML = '<div class="lb-wait"><p>The leaderboard didn\'t load. Check your connection.</p><button class="btn" data-act="again">Try again</button></div>'; return; }
-  const medal = (r) => `<div class="lb-top ${['gold', 'silver', 'bronze'][r.rank - 1]} ${r.me ? 'me' : ''}" ${mine(r)}><img src="${Avatar.art(r.pic)}" alt="" draggable="false"><div><small>${['1st', '2nd', '3rd'][r.rank - 1]} place</small><span class="lb-name">${who(r)}</span></div>${cups(r.n)}</div>`;
-  box.innerHTML = `${got.rows.map((r, i) => (i < 3 ? medal(r) : line(r))).join('') || '<div class="lb-wait"><p>No one is here yet. Be the first!</p></div>'}
-    ${Leaders.me() ? (got.mine ? `<div class="lb-foot">${line(got.mine)}</div>` : '') : '<div class="lb-foot"><button class="btn go big" data-act="join">Join the leaderboard</button></div>'}`;
+  box.innerHTML = `${got.rows.map(line).join('') || '<div class="lb-wait"><p>No one is here yet. Be the first!</p></div>'}
+    ${Leaders.me() ? (got.mine ? `<div class="lb-foot">${line(got.mine, 'me')}</div>` : '') : '<div class="lb-foot"><button class="btn go big" data-act="join">Join the leaderboard</button></div>'}`;
+}
+// Someone on the leaderboard, up close: what they have done in games with friends (js/stats.js), and against you
+function playerCard(r) {
+  const s = Stats.read(r.me ? Stats.write(Trophies.stats()) : r.s), vs = r.me ? null : Msg.against(r.name), el = document.createElement('div'), map = s && MAPS[s.map];
+  const box = (v, what) => `<div><b>${v}</b><small>${what}</small></div>`, games = Math.max(r.g, s?.c || 0), one = games === 1 ? 'Game' : 'Games';
+  el.className = 'modal who';
+  el.innerHTML = `<div class="panel" role="dialog" aria-modal="true" aria-label="${esc(r.name)}"><button class="bug-x" data-no aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button>
+    <div class="who-pic">${Avatar.full(r.pic)}</div><h2>${esc(r.name)}</h2>
+    <div class="who-at"><span class="${METAL[r.rank] || ''}">${nth(r.rank)} place</span>${cups(r.n)}</div>
+    ${s?.c ? `<div class="who-st">${box(s.w, s.w === 1 ? 'Win' : 'Wins')}${box(games, one)}${box(`${Math.round(100 * s.w / s.c)}%`, 'Won')}${box(Trophies.show(Math.max(s.best, r.n)), 'Most trophies')}${box(s.run, 'Win streak')}${box(s.top, 'Best streak')}</div>
+      ${s.toy !== null || map ? `<div class="who-fav">${s.toy !== null ? `<div><img class="toy" src="${Avatar.art(Avatar.pack({ toy: s.toy, tone: Avatar.unpack(r.pic).tone, ground: 0 }))}" alt=""><span><small>Favorite Troop</small><b>${esc(TROOPS[s.toy].name)}</b></span></div>` : ''}${map ? `<div><img src="assets/home/${ART[s.map] || s.map}.webp" alt=""><span><small>Favorite map</small><b>${esc(map.name)}</b></span></div>` : ''}</div>` : ''}`
+      : `<p>${!games ? 'No games with friends yet.' : `${games} ${one.toLowerCase()} with friends.${r.me ? '' : ' The rest shows once they play on the newest version.'}`}</p>`}
+    ${vs ? `<div class="who-vs"><b>${vs.me}</b><small>You against ${esc(r.name)}</small><b>${vs.them}</b></div>` : ''}
+    ${r.me ? `<button class="btn" data-act="edit">${icon('pencil')}Edit your player</button>` : ''}</div>`;
+  el.addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-act=edit]')) { sfx('tap'); el.remove(); playerScreen(leaders, 'Your player'); } else if (ev.target === el || ev.target.closest('[data-no]')) { sfx('tap'); fadeAway(el); }
+  });
+  document.body.appendChild(el);
 }
 
 // --------------------------------------------------------------- online

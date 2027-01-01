@@ -5,12 +5,13 @@ service cloud.firestore {
     match /players/{id} {
       function ok(d) {
         return request.auth != null && request.auth.uid == id
-          && d.keys().hasOnly(['name', 'pic', 'n', 'g', 'at'])
+          && d.keys().hasOnly(['name', 'pic', 'n', 'g', 'at', 's'])
           && d.keys().hasAll(['name', 'pic', 'n', 'g', 'at'])
           && d.name is string && d.name.size() >= 1 && d.name.size() <= 16
           && d.pic is int && d.pic >= 0 && d.pic <= 999
           && d.n is int && d.n >= 100 && d.n <= 4000
           && d.g is int && d.g >= 0
+          && d.get('s', '') is string && d.get('s', '').matches('[0-9a-zA-Z_,]{0,70}')
           && d.at == request.time;
       }
       allow read: if true;
