@@ -1,0 +1,249 @@
+diff --git a/css/style.css b/css/style.css
+index 6b7f6a2..4d4046e 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -1757,3 +1757,11 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .gi-head { display: flex; align-items: baseline; justify-content: space-between; margin: 20px 6px -5px; } .gi-head h3 { margin: 0; font: 400 19px/1.2 'Lilita One', sans-serif; color: #ffd66b; text-shadow: 0 1.5px 0 #0008; } .gi-head button { border: 0; padding: 10px 4px; margin: -10px -4px; background: none; color: #f0dcbc; font: 800 14px/1 'Nunito', sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+ .gi-invite .gi-map { width: 38px; height: 47px; border-radius: 8px; } .gi-invite .gi-title { font-size: 17px; }
+ .gi-x { position: relative; flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin: 0 -2px 0 -3px; padding: 0; border: 0; border-radius: 50%; background: #0006; color: #f0dcbc; cursor: pointer; } .gi-x svg { width: 15px; } .gi-x::before { content: ''; position: absolute; inset: -8px -8px -8px -3px; }
++.sheet .menu .bug-btn { flex: 1 0 100%; min-height: 46px; font-size: 16px; border-radius: 14px; } .bug-btn .ico { width: 21px; height: 21px; }
++.sheet .menu .bug-btn { color: #ffe3b0; text-shadow: 0 1.5px 0 #0008; background: linear-gradient(#7d3f17, #5b2a0c); box-shadow: 0 0 0 1.5px #2a0f02, inset 0 1.5px 0 #ffc37a66, inset 0 -3px 0 #0004, 0 4px 7px #0008; }
++.modal.bug { align-items: flex-start; overflow-y: auto; padding-top: calc(env(safe-area-inset-top) + 26px); } .modal.bug .panel { position: relative; display: flex; flex-direction: column; gap: 12px; margin: 0 auto; } .modal.bug h2 { margin: 0; }
++.modal.bug textarea { width: 100%; font: 600 17px/1.35 Nunito, sans-serif; padding: 12px 14px; border: 0; border-radius: 12px; background: #fff4dd; color: #3a1908; resize: none; user-select: text; -webkit-user-select: text; box-shadow: inset 0 2px 4px #0005; } .modal.bug textarea:focus { outline: 3px solid #ffd34d; outline-offset: 1px; }
++.bug-pic { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 2px dashed #ffbf7a88; color: #ffe3b0; font: 800 16px Nunito, sans-serif; cursor: pointer; } .bug-pic span { display: flex; align-items: center; gap: 8px; } .bug-pic .ico { width: 20px; height: 20px; } .bug-pic input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; } .bug-pic img { height: 74px; border-radius: 8px; box-shadow: 0 0 0 1.5px #2a0f02, 0 2px 6px #0008; }
++.modal.bug .note { margin: 0; font-size: 13.5px; } .modal.bug .err:empty { display: none; }
++.bugs { display: flex; flex-direction: column; gap: 13px; } .bugs > .note { text-align: center; } .bug-row { display: flex; flex-direction: column; gap: 7px; padding: 13px 14px; border-radius: 16px; background: #0006; box-shadow: inset 0 0 0 1.5px #ffbf7a3c; } .bug-row > b { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font: 400 19px 'Lilita One', sans-serif; color: #ffd66b; } .bug-row small { font: 600 12.5px Nunito, sans-serif; color: #e6c9a0; } .bug-row p { margin: 0; font-size: 15.5px; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; } .bug-do { display: flex; gap: 8px; } .bug-do .btn { flex: 1; padding-inline: 4px; } .bug-shot img { display: block; max-width: 100%; max-height: 70vh; margin: 4px auto; border-radius: 10px; }
++.bug-x { position: absolute; z-index: 1; right: 0; top: -2px; width: 40px; height: 40px; padding: 10px; border: 0; border-radius: 50%; color: #fff; background: radial-gradient(circle at 40% 28%, #ff8b80, #d5323a 55%, #8f1520); box-shadow: 0 0 0 2px #2a0f02, 0 3px 6px #0009; cursor: pointer; } .bug-x svg { display: block; width: 100%; height: 100%; } .bug-x::before { content: ''; position: absolute; inset: -6px; }
+diff --git a/firestore.rules b/firestore.rules
+index 8468dfa..8cd42b8 100644
+--- a/firestore.rules
++++ b/firestore.rules
+@@ -22,6 +22,18 @@ service cloud.firestore {
+         && request.resource.data.n <= resource.data.n + 64 * (request.resource.data.g - resource.data.g);
+       allow delete: if request.auth != null && request.auth.uid == id;
+     }
++    // bug reports: anyone may send one, and only the owner's player can read or delete them
++    match /bugs/{id} {
++      function small(k, n) { return request.resource.data[k] is string && request.resource.data[k].size() <= n; }
++      allow create: if request.auth != null
++        && request.resource.data.keys().hasOnly(['text', 'who', 'v', 'where', 'game', 'games', 'phone', 'errors', 'shot', 'at'])
++        && request.resource.data.keys().hasAll(['text', 'who', 'v', 'where', 'game', 'games', 'phone', 'errors', 'shot', 'at'])
++        && small('text', 1000) && request.resource.data.text.size() >= 1
++        && small('who', 16) && small('v', 12) && small('where', 80) && small('game', 9000) && small('games', 3000)
++        && small('phone', 400) && small('errors', 2000) && small('shot', 500000)
++        && request.resource.data.at == request.time;
++      allow read, delete: if request.auth != null && request.auth.uid == 'kQgPG1XVu5fdbnDIhguyaoah05y2';
++    }
+     match /users/{uid} {
+       allow read: if request.auth != null;
+       allow write: if request.auth != null && request.auth.uid == uid;
+diff --git a/js/app.js b/js/app.js
+index f832cc6..c3d6fe0 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -9,6 +9,7 @@ import { GameView } from './game.js';
+ import { botAction, together } from './bot.js';
+ import { openReview } from './review.js';
+ import { openTutorial } from './tutorial.js';
++import * as Bug from './bug.js';
+ import { record } from './record.js';
+ import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
+ import { makeCoach, FACE, STRENGTHS } from './coach.js';
+@@ -467,7 +468,7 @@ function playBot(g) {
+   app.innerHTML = '<div class="screen game-screen"></div>';
+   let turn = []; // what you have done this turn; kept with the game once the turn is over
+   view = new GameView(app.firstElementChild, {
+-    state: g.state, names: g.names, mode: 'bot', avatars: { [g.human]: mine?.pic, [E.other(g.human)]: BOT_FACE(levelOf(g.level)) }, coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
++    state: g.state, names: g.names, mode: 'bot', level: g.level, avatars: { [g.human]: mine?.pic, [E.other(g.human)]: BOT_FACE(levelOf(g.level)) }, coach, note: coach && (() => { const word = coach.end(); store.set('tt.coach', g.next); return word; }), face: g.face = BOTS[levelOf(g.level)][1], colours: g.colours || { [E.other(g.human)]: ARMY[levelOf(g.level)] }, myColor: g.human, onMove: (a) => turn.push(a),
+     get onReview() { return g.acts?.length ? () => { cleanup(); app.innerHTML = '<div class="screen game-screen"></div>'; try { view = openReview(app.firstElementChild, g, { save, close: () => playBot(g) }); } catch { delete g.acts; save(); playBot(g); } } : null; }, // (asked at the end: a new game has no moves yet)
+     onCommit: (s, v) => {
+       const was = g.state, mine = turn; g.state = s; g.moved = true; g.acts?.push(...turn); turn = []; save();
+@@ -601,6 +602,50 @@ function playLocal(g, fresh = false) {
+   void fresh;
+ }
+ 
++// --------------------------------------------------------------- bug reports (js/bug.js)
++async function reportBug(v = null) { // v: the game on the screen, whose state goes along
++  const s = v?.s, stood = s && { v: 1, id: 'bugreport', names: v.o.names, myColor: v.viewer, colours: v.o.colours, state: s };
++  const el = document.createElement('div'); el.className = 'modal bug'; let pic = '';
++  el.innerHTML = `<form class="panel" role="dialog" aria-modal="true" aria-label="Report a bug"><button type="button" class="bug-x" data-no aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg></button>
++    <h2>Report a bug</h2><textarea name="text" rows="4" maxlength="1000" placeholder="What happened?" aria-label="What happened?" required></textarea>
++    <label class="bug-pic"><input type="file" accept="image/*" aria-label="Add a screenshot"><span>${icon('link')}Add a screenshot</span><img alt="Your screenshot" hidden></label>
++    <p class="note">Your name, phone type${s ? ', this game' : ''} and a list of your games are sent too, to help find the bug.</p>
++    <div class="err" role="alert"></div><button class="btn go big">Send</button></form>`;
++  const end = () => el.remove(), say = (m) => { el.querySelector('.err').textContent = m; }, img = el.querySelector('img'), word = el.querySelector('.bug-pic span');
++  el.addEventListener('click', (ev) => { ev.stopPropagation(); if (ev.target.closest('[data-no]')) { sfx('tap'); end(); } });
++  el.querySelector('[type=file]').addEventListener('change', async (ev) => {
++    const file = ev.target.files[0]; if (!file) return; say('');
++    try { pic = await Bug.shrink(file); img.src = pic; img.hidden = false; word.textContent = 'Change screenshot'; } catch { pic = ''; img.hidden = true; say('That picture could not be added.'); }
++  });
++  el.querySelector('form').addEventListener('submit', async (ev) => {
++    ev.preventDefault(); const text = el.querySelector('textarea').value.trim(); if (!text) return say('Say what happened first.');
++    const btn = el.querySelector('.go'); btn.disabled = true; btn.innerHTML = '<i class="spin"></i>'; sfx('tap');
++    const old = (g) => Math.round((Date.now() - (g.moved ?? g.updated)) / 36e5), ver = await Promise.race([running, new Promise((r) => setTimeout(r, 800))]).catch(() => null);
++    const games = Object.values(Msg.all()).sort((a, b) => b.updated - a.updated).map((g) => `${g.id.slice(0, 5)} ${g.state.mapId} ${g.state.phase === 'over' ? `over:${g.state.reason}` : g.state.current === g.myColor ? 'mine' : 'theirs'} turn ${g.state.turn} ${old(g)}h${g.shelved ? ' shelved' : ''}${g.finished ? ' finished' : ''}${Msg.isInvite(g) ? ' invite' : ''}`).join('\n');
++    const where = s ? `${{ msg: 'Message game', bot: `vs Bot${v.o.level ? ` (${v.o.level})` : ''}`, local: 'Pass & Play' }[v.o.mode] || v.o.mode} on ${MAPS[s.mapId].name}, turn ${s.turn}` : 'Settings';
++    try {
++      const there = await Bug.send({ text, who: Leaders.player()?.name || '', v: ver?.replace(/^tt-/, ''), where, game: stood ? await Msg.codeFor(stood).catch(() => '') : '', games, shot: pic });
++      end(); toast(there ? 'Thanks! Your report was sent.' : "Saved. It will send by itself when you're online.");
++    } catch { btn.disabled = false; btn.textContent = 'Send'; say('It could not be sent. Please try again.'); }
++  });
++  document.body.appendChild(el);
++}
++// The owner's page: every report, newest first
++async function bugList(back) {
++  const el = screen(`<header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${icon('back')}</button><h2>Bug reports</h2></header><div class="bugs"><div class="lb-wait"><div class="spinner"></div></div></div>`), box = el.querySelector('.bugs'); let all = [];
++  const row = (r) => `<div class="bug-row" data-id="${esc(r.id)}"><b>${esc(r.who || 'No name')}<small>${ago(r.at)}, ${new Date(r.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} · ${esc(r.v || 'version unknown')}</small></b><p>${esc(r.text)}</p><small>${esc(r.where)}</small><div class="bug-shot" hidden></div>
++    <div class="bug-do"><button class="btn small" data-act="copy">${icon('link')}Copy</button><button class="btn small" data-act="shot">Screenshot</button><button class="btn small ghosty" data-act="del">Delete</button></div></div>`;
++  const show = () => { box.innerHTML = all.length ? all.map(row).join('') : '<p class="note">No bug reports. Nice!</p>'; };
++  el.addEventListener('click', async (ev) => {
++    const b = ev.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, card = b.closest('.bug-row'), r = all.find((x) => x.id === card?.dataset.id); sfx('tap');
++    if (a === 'back') return back(); if (a === 'again') return bugList(back);
++    if (a === 'copy') { const t = `Bug report from ${r.who || 'a player'} (${r.at}, ${r.v})\n${r.text}\n\nWhere: ${r.where}\nPhone: ${r.phone}\nErrors: ${r.errors || 'none'}\nGame: ${r.game || 'none'}\nTheir games:\n${r.games || 'none'}`; try { await navigator.clipboard.writeText(t); toast('Copied. Paste it to Claude.'); } catch { prompt('Copy this report:', t); } }
++    if (a === 'shot') { const to = card.querySelector('.bug-shot'); if (!to.hidden) { to.hidden = true; return; } to.hidden = false; to.innerHTML = '<div class="spinner"></div>'; const src = await Bug.shot(r.id).catch(() => null); to.innerHTML = src ? `<img src="${src}" alt="Screenshot">` : `<p class="note">${src === '' ? 'No screenshot with this one.' : 'It could not be loaded.'}</p>`; }
++    if (a === 'del' && await ask({ title: 'Delete this report?', yes: 'Delete', danger: true })) { try { await Bug.remove(r.id); all = all.filter((x) => x !== r); show(); } catch { toast('It could not be deleted.'); } }
++  });
++  try { all = await Bug.list(); if (el.isConnected) show(); } catch { if (el.isConnected) box.innerHTML = '<p class="note">The reports could not be loaded.</p><button class="btn go big" data-act="again">Try again</button>'; }
++}
++
+ function gameMenu(v, { resign, send = null }) {
+   v.sheet(`<h3>Menu</h3>
+     <div class="menu">
+@@ -609,6 +654,7 @@ function gameMenu(v, { resign, send = null }) {
+       <button class="btn tile" data-act="toggle-sound">${isMuted() ? `${icon('mute')}Sound off` : `${icon('sound')}Sound on`}</button>
+       <button class="btn tile" data-act="exit">${icon('home')}Home</button>
+       ${v.s.phase !== 'over' ? `<button class="btn danger tile" data-act="resign">${icon('flag')}Resign</button>` : ''}
++      <button class="btn bug-btn" data-act="bug">${icon('bug')}Report a bug</button>
+     </div>`);
+   const layer = v.root.querySelector('.sheet-layer');
+   layer.onclick = (ev) => {
+@@ -619,6 +665,7 @@ function gameMenu(v, { resign, send = null }) {
+       ev.stopPropagation();
+       ask({ title: 'Resign this game?', text: 'Your opponent wins.', yes: 'Resign', no: 'Keep playing', danger: true }).then((yes) => { if (yes && v === view) { layer.innerHTML = ''; resign(); } });
+     }
++    if (a === 'bug') { ev.stopPropagation(); reportBug(v); }
+     if (a === 'rules-sheet') { v.sheet(rulesHTML(MAPS[v.s.mapId])); ev.stopPropagation(); }
+   };
+ }
+@@ -1258,6 +1305,8 @@ function settings(fromOnline = false) {
+       <button class="btn" data-act="cast">${icon('bear')}Edit characters</button>
+       <button class="btn" data-act="abilities">${icon('spark')}Name tower abilities</button>
+       <label class="toggle">${icon('sound')}<span>Sound effects</span><input type="checkbox" role="switch" name="mute" ${isMuted() ? '' : 'checked'}></label>
++      <button class="btn" data-act="bug">${icon('bug')}Report a bug</button>
++      ${Bug.isOwner() ? `<button class="btn" data-act="bugs">${icon('book')}Bug reports</button>` : ''}
+       <div class="ver" hidden><span></span><b role="status"></b></div>
+     </div>
+     <div class="form">
+@@ -1296,6 +1345,8 @@ function settings(fromOnline = false) {
+   el.addEventListener('click', (ev) => {
+     const a = ev.target.closest('[data-act]')?.dataset.act;
+     if (a === 'player') { sfx('tap'); playerScreen(() => settings(fromOnline)); return; }
++    if (a === 'bug') { sfx('tap'); reportBug(); return; }
++    if (a === 'bugs') { sfx('tap'); bugList(() => settings(fromOnline)); return; }
+     if (a === 'carry') { sfx('tap'); moveScreen(() => settings(fromOnline)); return; }
+     if (a === 'cast') { sfx('tap'); castEditor(() => settings(fromOnline)); return; }
+     if (a === 'abilities') { sfx('tap'); abilityEditor(() => settings(fromOnline)); return; }
+@@ -1507,6 +1558,7 @@ if (resendGame) {
+   home();
+ }
+ 
++setTimeout(Bug.retry, 4000);
+ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+   // The app opens from its saved copy. When a new version has been fetched, switch to it as soon as no game is open.
+   const updating = !!navigator.serviceWorker.controller;
+diff --git a/js/bug.js b/js/bug.js
+new file mode 100644
+index 0000000..f9644ba
+--- /dev/null
++++ b/js/bug.js
+@@ -0,0 +1,61 @@
++// Bug reports: what a player writes goes into the game's free database (collection `bugs`, rules in firestore.rules), along with what is
++// needed to find the bug: the version, the phone, how the game stood, the list of their message games and the last errors.
++// Anyone can send one; only the owner's player can read them, in the game (Settings, Bug reports).
++import { token, myId } from './leaders.js';
++
++const ROOT = 'projects/toybox-tactics/databases/(default)/documents', DB = `https://firestore.googleapis.com/v1/${ROOT}`;
++const OWNER = 'kQgPG1XVu5fdbnDIhguyaoah05y2'; // the same as in the rules, which are what really decides
++const WAIT = 'tt.bugs', MOST = 1000, SHOT = 480000;
++export const isOwner = () => myId() === OWNER;
++
++const errors = [], note = (m) => { errors.push(`${new Date().toISOString().slice(11, 19)} ${String(m).slice(0, 300)}`); if (errors.length > 6) errors.shift(); };
++addEventListener('error', (e) => note(e.error?.stack || e.message || 'error'));
++addEventListener('unhandledrejection', (e) => note(e.reason?.stack || e.reason || 'rejected'));
++
++const str = (v) => ({ stringValue: v });
++async function call(url, { method = 'POST', body } = {}) {
++  const a = await token(), res = await fetch(url, { method, headers: { Authorization: `Bearer ${a.token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout?.(25000) });
++  const out = await res.json().catch(() => ({})); if (!res.ok) throw new Error(out.error?.message || `Error ${res.status}`);
++  return out;
++}
++const put = ({ id, ...r }) => call(`${DB}:commit`, { body: { writes: [{ update: { name: `${ROOT}/bugs/${id}`, fields: Object.fromEntries(Object.entries(r).map(([k, v]) => [k, str(v)])) }, currentDocument: { exists: false }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }] } })
++  .catch((e) => { if (!/exist/i.test(e.message)) throw e; }); // (it had got there the first time)
++
++const waiting = () => { try { return JSON.parse(localStorage.getItem(WAIT)) || []; } catch { return []; } };
++const keep = (l) => { try { if (l.length) localStorage.setItem(WAIT, JSON.stringify(l)); else localStorage.removeItem(WAIT); return true; } catch { return false; } };
++
++// Sends a report: { text, who, v, where, game, games, shot }. True when it has arrived; false when it waits on the phone for the next time.
++export async function send(r) {
++  const cut = (v, n) => String(v ?? '').slice(0, n);
++  const out = { id: Array.from({ length: 20 }, () => Math.floor(Math.random() * 36).toString(36)).join(''), text: cut(r.text, MOST), who: cut(r.who, 16), v: cut(r.v, 12), where: cut(r.where, 80), game: r.game?.length <= 9000 ? r.game : '', games: cut(r.games, 3000),
++    phone: cut(`${navigator.userAgent} | ${innerWidth}x${innerHeight}${navigator.standalone ? ' | Home Screen app' : ''}`, 400), errors: cut(errors.join('\n'), 1900), shot: cut(r.shot, SHOT) };
++  try { await put(out); return true; } catch { if (!keep([...waiting(), out].slice(-5)) && !keep([...waiting(), { ...out, shot: '' }].slice(-5))) throw new Error('full'); return false; }
++}
++let busy = false;
++export async function retry() {
++  if (busy || !waiting().length || navigator.onLine === false) return; busy = true;
++  try { for (const r of waiting()) { await put(r); keep(waiting().filter((x) => x.id !== r.id)); } } catch { /* next time */ } finally { busy = false; }
++}
++addEventListener('online', retry);
++
++// A picture made small enough to send
++export async function shrink(file) {
++  const url = URL.createObjectURL(file);
++  try {
++    const im = new Image(); im.src = url; await im.decode();
++    for (let side = 1400, q = .75; side > 300; side *= .8, q -= .06) {
++      const k = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
++      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const out = c.toDataURL('image/jpeg', q); if (out.startsWith('data:image/jpeg') && out.length < SHOT) return out;
++    }
++    throw new Error('too big');
++  } finally { URL.revokeObjectURL(url); }
++}
++
++// For the owner: the newest reports, without their pictures; a picture; and taking one away
++const PARTS = ['text', 'who', 'v', 'where', 'game', 'games', 'phone', 'errors', 'at'];
++export async function list() {
++  const out = await call(`${DB}:runQuery`, { body: { structuredQuery: { select: { fields: PARTS.map((fieldPath) => ({ fieldPath })) }, from: [{ collectionId: 'bugs' }], orderBy: [{ field: { fieldPath: 'at' }, direction: 'DESCENDING' }], limit: 50 } } });
++  return out.filter((x) => x.document).map(({ document: d }) => ({ id: d.name.split('/').pop(), ...Object.fromEntries(PARTS.map((k) => [k, d.fields[k]?.stringValue ?? d.fields[k]?.timestampValue ?? ''])) }));
++}
++export const shot = (id) => call(`${DB}/bugs/${id}?mask.fieldPaths=shot`, { method: 'GET' }).then((d) => { const s = d.fields?.shot?.stringValue || ''; return /^data:image\/jpeg;base64,[\w+/=]+$/.test(s) ? s : ''; });
++export const remove = (id) => call(`${DB}/bugs/${id}`, { method: 'DELETE' });
+diff --git a/js/icons.js b/js/icons.js
+index aa7a6cd..b807a8c 100644
+--- a/js/icons.js
++++ b/js/icons.js
+@@ -10,6 +10,7 @@ const P = {
+   gear: '<path fill-rule="evenodd" d="M10 2h4l.6 2.700 1.700.7 2.300-1.500 2.800 2.800-1.500 2.300.7 1.700L23 11.300v1.400l-2.400.6-.7 1.700 1.500 2.300-2.800 2.800-2.300-1.500-1.700.7L14 22h-4l-.6-2.700-1.700-.7-2.300 1.500-2.800-2.800L4.100 15l-.7-1.700L1 12.700v-1.400l2.400-.6L4.100 9 2.600 6.700l2.800-2.800 2.300 1.500 1.700-.7zM12 8.200a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600z"/>',
+   sound: '<path d="M3 9h4l6-5v16l-6-5H3z"/><path d="M16 8.500c1.500 2 1.500 5 0 7M19 5.500c3 3.700 3 9.300 0 13" class="l"/>',
+   mute: '<path d="M3 9h4l6-5v16l-6-5H3z"/><path d="M16.500 9.500l5 5M21.500 9.500l-5 5" class="l"/>',
++  bug: '<path d="M7.200 7.500a4.800 4.800 0 0 1 9.600 0zM11 9.300v12.600a6 6 0 0 1-5-5.900V12a2.700 2.700 0 0 1 2.700-2.700zM13 9.300h2.300A2.700 2.700 0 0 1 18 12v4a6 6 0 0 1-5 5.900z"/><path d="M7.800 3.800L6.200 2M16.200 3.800L17.800 2M5.300 11L2 9M18.700 11L22 9M5 14.800H1.500M19 14.800h3.500M5.800 18.300L3 20.500M18.200 18.300l2.800 2.200" fill="none" stroke="currentColor" stroke-width="2.100" stroke-linecap="round"/>',
+   flag: '<path d="M4 2h2.500v1.500c4-2 7 2 13.500 0v10c-6.500 2-9.500-2-13.500 0V22H4z"/>',
+   home: '<path d="M12 2.500L1.500 11.500 3 13l1.500-1.200V21H10v-6h4v6h5.500v-9.200L21 13l1.500-1.500z"/>',
+   bolt: '<path d="M14 1.500L4 13.500h6.500L9 22.500 20 10h-7z"/>',
+diff --git a/sw.js b/sw.js
+index 8ffcfd0..fd89765 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,10 +1,10 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v472';
++const VERSION = 'tt-v473';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+-  'js/app.js', 'js/models.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/army.js', 'js/armies.js', 'js/game.js', 'js/tutorial.js', 'js/lesson.js', 'js/ring.js', 'js/net.js', 'js/config.js',
++  'js/app.js', 'js/models.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/army.js', 'js/armies.js', 'js/game.js', 'js/tutorial.js', 'js/lesson.js', 'js/bug.js', 'js/ring.js', 'js/net.js', 'js/config.js',
+   'js/msg.js', 'js/trophies.js', 'js/leaders.js', 'js/avatar.js', 'js/carry.js', 'js/link.js', 'js/live.js', 'js/react.js', 'js/record.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/bolt.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
