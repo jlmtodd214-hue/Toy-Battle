@@ -1,0 +1,47 @@
+diff --git a/css/style.css b/css/style.css
+index a8f62b8..3fbbf0d 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -1778,3 +1778,8 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ @keyframes hexGlow { from { opacity: .25; } }
+ .hand.hexed .card:is([data-type='1'], [data-type='2'], [data-type='3'], [data-type='4'], [data-type='5'], [data-type='6']) .card-fx::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: linear-gradient(45deg, #0000 45%, #e3131f 45.5% 54.5%, #0000 55%), radial-gradient(#0000 55%, #e3131f 57% 69%, #0000 71%); filter: drop-shadow(0 0 1px #fff) drop-shadow(0 1px 1px #0009); }
+ .mount.hexed .mount-txt p, .msg .hexed { color: #ff9c8c !important; font-weight: 800; }
++/* ---- "Send in Messages" looks like Messages itself: its fresh green with a fine light edge, and the white bubble */
++.sheet .btn.msgs { gap: 12px; white-space: nowrap; color: #fff; text-shadow: 0 1px 2px #1c7a2c, 0 0 1px #1c7a2c; background: linear-gradient(#86ec7c, #57cf5b); box-shadow: 0 0 0 1px #2f8f3a, inset 0 0 0 1.5px #b9f7b0, inset 0 2px 3px #e4ffdf99, 0 4px 9px #0008; }
++.sheet .btn.msgs:active { background: linear-gradient(#74dd6b, #49bd4e); }
++.bubble { flex: none; width: 43px; height: 37px; margin: -6px 0; filter: drop-shadow(0 1.5px 1.5px #1f7f2e99); }
++@media (max-width: 350px) { .sheet .btn.msgs { gap: 9px; padding-left: 8px; padding-right: 8px; font-size: 20px; } .bubble { width: 36px; height: 31px; } }
+diff --git a/js/app.js b/js/app.js
+index fb2d240..79ccf65 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -947,6 +947,8 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
+   else if (g.state.phase !== 'over' && g.state.current !== g.myColor) { const v = view; setTimeout(() => { if (v === view && !live?.here && live?.straight < 0 && g.state.current !== g.myColor && !v.root.querySelector('.sheet')) toast(`Waiting for ${g.names[E.other(g.myColor)]} to send their move back.`); }, 2000); } // (unless they turn out to be there)
+ }
+ 
++// the white speech bubble of Messages, on its green
++const BUBBLE = '<svg class="bubble" viewBox="0 0 44 38" aria-hidden="true"><defs><linearGradient id="bubbleFill" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d9f6d6"/></linearGradient></defs><path d="M22 2C33.6 2 42 9 42 17.6S33.600 33.200 22 33.200c-3.200 0-6.200-.5-8.900-1.500-2.300 2-5.300 3.400-9 3.700 1.700-1.700 2.700-3.800 2.900-6.200C3.900 26.300 2 22.200 2 17.600 2 9 10.400 2 22 2z" fill="url(#bubbleFill)"/></svg>';
+ function sendSheet(v, g, invite = false, away = false) { // away: they had it live, and have left since
+   // (A new version that has arrived meanwhile waits until the menu: opening the page anew here could leave it blank, with the move not sent.)
+   const opp = g.names[E.other(g.myColor)], s = g.state;
+@@ -955,7 +957,7 @@ function sendSheet(v, g, invite = false, away = false) { // away: they had it li
+   const desc = away ? 'They will see your move when they come back. You can also send it in Messages, so they get a notification.' : invite ? `${esc(opp === 'Friend' ? 'Your friend' : opp)} goes first. Send them the game in Messages.`
+     : over ? 'Let your friend see how it ended.' : `Send it to ${esc(opp)} in Messages. They tap the link to play their turn.`;
+   v.sheet(`<h3>${title}</h3><p>${desc}</p>
+-    <button class="btn go big" data-act="msg-send">${icon('chat')}Send in Messages</button>
++    <button class="btn go big msgs" data-act="msg-send">${BUBBLE}Send in Messages</button>
+     <button class="btn" data-act="msg-copy">${icon('link')}Copy link</button>${g.made === reached(g) && g.sent !== reached(g) && !(live?.id === g.id && live.straight === reached(g)) ? `<button class="btn small react-btn" data-act="react">${ICON_SAY}${g.react?.r?.[1] != null ? `“${esc(brief(g.react.r[1]))}” goes with it` : 'Add a reaction'}</button>` : ''}`);
+   const gone = () => { g.sent = reached(g); Msg.save(g); layer.querySelector('.react-btn')?.remove(); };
+   const layer = v.root.querySelector('.sheet-layer');
+diff --git a/sw.js b/sw.js
+index b75d0f2..7a5235e 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,6 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v480';
++const VERSION = 'tt-v481';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
