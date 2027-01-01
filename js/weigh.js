@@ -5,6 +5,15 @@ import { judge2 } from './bot-eye.js';
 import { pack } from './review-mind.js';
 import './bot-master.js'; // (gives the eye what it learned)
 
+// For a game review: always the same answer to the same move, on whichever phone. So it is not the clock that ends the thinking but the
+// number of practice games, and their luck follows from the game itself.
+export const GRADED = 2; // (one more whenever the answers change: those a phone has kept are worked out again)
+export function grade(s, action) {
+  const chance = Math.random; let x = (s.rng ^ Math.imul(s.turn + 1, 0x9e3779b1)) | 0;
+  Math.random = () => { x = (x + 0x6d2b79f5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { return { ...weigh(s, action, { first: Infinity, then: Infinity, simsFirst: 16000, simsThen: 16000 }), v: GRADED }; } finally { Math.random = chance; }
+}
+
 const KEEN = { plies: 1, eye: judge2 };
 // How good was this one choice? { best, played, second: packed moves; qBest, qPlayed, qSecond: chances to win; sims }
 export function weigh(s, action, { first = 380, then = 420, simsFirst = 25000, simsThen = 25000 } = {}) {

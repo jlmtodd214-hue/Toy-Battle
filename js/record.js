@@ -68,3 +68,35 @@ export function record(g, was, now) {
     if (acts?.length) delete g.review;
   } catch { /* no review, then */ }
 }
+
+// ---- the whole game in a link, so that a phone that missed a turn gets it back, and both friends review the same game.
+// The deal is its dice; each move is which one it was of all those there were. Together one big number, in pieces of 16 bits.
+const whole = (g) => g.start?.turn === 1 && g.acts?.length > 0, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const open = (s, old) => (s.pending || !old ? [...choices(s)] : [...choices(s), ...choices(s, true)]);
+function play(start, acts) { let s = start; for (const a of acts) s = E.apply(s, a); return s; }
+export function tale(g) {
+  try {
+    if (!whole(g)) return null;
+    let seed = null; for (let r = DEAL; r < DEAL + 6 && seed === null; r++) { const x = (g.start.rng - Math.imul(r, DICE)) | 0; if (core(E.newGame({ mapId: g.start.mapId, seed: x })) === core(g.start)) seed = x; }
+    if (seed === null) return null;
+    const old = g.acts.some((a) => a.old), parts = [[seed >>> 0, 2 ** 32], [+old, 2], [g.acts.length, 1024]]; let s = E.newGame({ mapId: g.start.mapId, seed });
+    for (const a of g.acts) { const all = open(s, old), i = all.findIndex((x) => same(x, a)); if (i < 0) return null; parts.push([i, all.length]); s = E.apply(s, a); }
+    if (core(s) !== core(g.state)) return null;
+    let n = 0n; while (parts.length) { const [v, size] = parts.pop(); n = n * BigInt(size) + BigInt(v); }
+    const out = []; for (; n; n >>= 16n) out.push(Number(n & 65535n)); return out.length < 256 ? out : null;
+  } catch { return null; }
+}
+// { start, acts } again, or null unless they lead to how the game stands
+export function retell(words, state) {
+  try {
+    let n = words.reduceRight((a, w) => (a << 16n) + BigInt(w), 0n); const next = (size) => { const v = Number(n % BigInt(size)); n /= BigInt(size); return v; };
+    const start = E.newGame({ mapId: state.mapId, seed: next(2 ** 32) | 0 }), old = !!next(2), acts = []; let s = start;
+    for (let k = next(1024); k > 0; k--) { const all = open(s, old), a = all[next(all.length)]; acts.push(a); s = E.apply(s, a); }
+    return core(s) === core(state) ? { start, acts } : null;
+  } catch { return null; }
+}
+// what a link told of the game is taken when this phone has not seen all of it itself
+export function fillIn(g, words) {
+  if (!words) return; let known = false; try { known = whole(g) && core(play(g.start, g.acts)) === core(g.state); } catch { /* it is not */ }
+  if (known) return; const t = retell(words, g.state); if (t) { Object.assign(g, t); delete g.review; }
+}

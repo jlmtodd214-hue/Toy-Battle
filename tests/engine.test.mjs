@@ -368,6 +368,26 @@ test('the bot uses its abilities unless leaving them is clearly better', () => {
   assert.ok(asked > 20 && used / asked > .9, `${used} of ${asked}`);
 });
 
+test('a link brings every move to a phone that missed some, and both phones grade alike', async () => {
+  const { record, tale, fillIn } = await import('../js/record.js'), { pack, unpack } = await import('../js/link.js'), { botAction } = await import('../js/bot.js'), { grade } = await import('../js/weigh.js');
+  let most = 0, n = 0, last;
+  for (const [i, mapId] of Object.keys(MAPS).filter((k) => MAPS[k].hidden).entries()) for (let seed = 1; seed < 4; seed++) {
+    const mine = { state: E.newGame({ mapId, seed: seed * 977 + i }) }; record(mine, null, mine.state); let theirs = null;
+    while (mine.state.phase !== 'over') {
+      let s = mine.state; const c = s.current; do s = E.apply(s, botAction(s, 'easy')); while (s.phase !== 'over' && s.current === c);
+      record(mine, mine.state, s); mine.state = s;
+      const h = tale(mine); assert.ok(h, mapId); most = Math.max(most, h.length); n++;
+      const none = { red: null, blue: null }, env = { v: 1, id: 'abc', n: { red: 'A', blue: 'B' }, f: c, s, c: none, t: none, a: none, r: [null, null], h }, got = unpack(pack(env)); assert.deepEqual(got.h, h); assert.equal(got.q, undefined);
+      if (!theirs && s.turn < 6) continue; // (this phone comes in late)
+      const was = theirs?.state; theirs ||= {}; theirs.state = got.s; record(theirs, was || null, got.s); fillIn(theirs, got.h);
+      assert.deepEqual(theirs.acts, mine.acts); assert.deepEqual(theirs.start.players, mine.start.players); last = [mine, theirs];
+    }
+  }
+  const at = ({ start, acts }, k) => { let s = start; for (const a of acts.slice(0, k)) s = E.apply(s, a); return [s, acts[k]]; }, [a, b] = last;
+  for (const k of [1, 4]) assert.deepEqual(grade(...at(a, k)), grade(...at(b, k)));
+  console.log(`   every move: up to ${Math.ceil(most * 16 / 5.95)} more characters, ${n} links`);
+});
+
 test('link pages match index.html apart from their preview', () => {
   const strip = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').split('\n').filter((l) => !/og:(title|description|image)"|name="description"/.test(l)).join('\n');
   for (const f of ['challenge.html', 'result.html']) assert.equal(strip(f), strip('index.html'), `${f}: run python3 tools/pages.py`);

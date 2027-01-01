@@ -13,7 +13,7 @@ import { openTutorial } from './tutorial.js';
 import * as Bug from './bug.js';
 import * as Stats from './stats.js';
 import * as Learn from './learn.js';
-import { record } from './record.js';
+import { record, fillIn } from './record.js';
 import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
 import { makeCoach, FACE, STRENGTHS } from './coach.js';
 import { BLAST, calm } from './moves.js';
@@ -889,7 +889,7 @@ function liveNext(l, code) {
 async function joinNext(old, code) {
   const env = await Msg.decodeLink(code), myColor = E.other(env.f), theirs = env.c?.[env.f] || env.f, mine = old.colours?.[old.myColor];
   const g = { id: env.id, myColor, names: { ...env.n, [myColor]: old.names[old.myColor] }, state: env.s, colours: { [env.f]: theirs, [myColor]: env.c?.[myColor] || (mine && mine !== theirs ? mine : colourFor([theirs])) } };
-  record(g, null, g.state); if (env.q) g.quiet = true; Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); playMsg(g); if (live) live.met = true;
+  record(g, null, g.state); fillIn(g, env.h); if (env.q) g.quiet = true; Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); playMsg(g); if (live) live.met = true;
 }
 
 function newMsgGame(mapId, back = 'msg') {
@@ -994,7 +994,7 @@ function cutLink() {
 
 // What a link, or a live move, says about a game this phone has already: `s` its state from now on, and the friend's name, colour and avatar
 function takeIn(g, env, s, arrive) {
-  const before = g.names; record(g, g.state, s); g.state = s;
+  const before = g.names; record(g, g.state, s); g.state = s; fillIn(g, env.h);
   if (env.q) g.quiet = true;
   g.names = { ...env.n, [g.myColor]: before[g.myColor] };
   if (g.names[E.other(g.myColor)] === 'Friend') g.names[E.other(g.myColor)] = before[E.other(g.myColor)];
@@ -1044,7 +1044,7 @@ async function openFromLink(code) {
     }
     const colours = env.c && { ...env.c }; // (a link from an older version of the game has none)
     const g = { id: env.id, myColor, names, state: s, colours: choose && !watch ? { [env.f]: env.f, ...colours, [mover]: colourFor([theirs]) } : colours };
-    record(g, null, s); if (env.q) g.quiet = true; Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
+    record(g, null, s); fillIn(g, env.h); if (env.q) g.quiet = true; Msg.wear(g, null, env.a); Trophies.join(g, env.t); Msg.save(g); Msg.catchUp(g, env.w);
     const play = () => playMsg(g, { celebrate: s.phase === 'over' && !watch, arrive: !watch, said: watch ? null : env.r });
     if (!fresh || watch) return play();
     ask({ pic: FACE, title: 'First time playing?', text: 'I can teach you in about 2 minutes. Then you play your move.', yes: 'Teach me', no: 'I know how' }).then((yes) => (yes ? tutorial(play) : play()));

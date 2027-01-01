@@ -4,6 +4,7 @@
 
 import { pack, unpack } from './link.js';
 import { settleFriend } from './trophies.js';
+import { tale } from './record.js';
 
 const KEY = 'tt.msg.games';
 const VERSION = 1;
@@ -51,9 +52,10 @@ function slim(state) {
 // "9", its length (three base-36 digits), then the data with - _ Q written as Q0 Q1 Q2.
 export async function linkFor(game, fromColor, page = 'turn.html') {
   const env = { v: VERSION, id: game.id, n: game.names, f: fromColor, s: game.state, w: linkTally(game), ...(game.react?.r ? { r: game.react.r } : {}), ...(game.colours ? { c: { red: null, blue: null, ...game.colours }, ...(game.tr || game.av ? { t: { red: null, blue: null, ...game.tr } } : {}), ...(game.av ? { a: { red: null, blue: null, ...game.av } } : {}) } : {}) };
-  if (quiet() && env.c) { env.q = 1; env.r ||= [null, null]; env.t ||= { red: null, blue: null }; env.a ||= { red: null, blue: null }; } // (each part only fits behind all those before it)
-  const to = new URL(`./${page}`, location.href.split(/[?#]/)[0]), small = pack(env);
-  if (small) return `${to}#${small}`;
+  const h = env.c && tale(game), q = quiet() && env.c; if (q) env.q = 1; if (h) env.h = h;
+  if (q || h) { env.r ||= [null, null]; env.t ||= { red: null, blue: null }; env.a ||= { red: null, blue: null }; } // (each part only fits behind all those before it)
+  const to = new URL(`./${page}`, location.href.split(/[?#]/)[0]), link = () => { const c = pack(env); return c && `${to}#${c}`; }; let small = link(); if (env.h && !(small?.length < 300)) { delete env.h; small = link(); } // (Messages cuts long links short)
+  if (small) return small;
   const data = (await encode({ ...env, s: slim(game.state) })).replace(/[-_Q]/g, (c) => `Q${'-_Q'.indexOf(c)}`);
   return `${to}#g=9${data.length.toString(36).padStart(3, '0')}${data}`;
 }

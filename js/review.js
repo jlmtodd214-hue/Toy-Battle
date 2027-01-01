@@ -9,6 +9,7 @@ import { turnsOf, measure } from './review-mind.js';
 import { pin } from './coach.js';
 import { CLASSES, classOf, accuracy, explain, told } from './review-words.js';
 
+const GRADED = 2; // (the same as in js/weigh.js, which is only loaded to do the thinking)
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const name = (t) => TROOPS[t].name, mark = (cls) => `<i class="rv-mark ${cls}">${CLASSES[cls][1]}</i>`;
 const arrow = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d < 0 ? 'M15 4L7 12L15 20' : 'M9 4L17 12L9 20'}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -18,7 +19,7 @@ function weighAll(steps, tell) {
   let halt, next = 0, done = 0, stopped = false; const out = new Array(steps.length), crew = [];
   const all = new Promise((finish) => {
     const got = (i, r) => { if (stopped) return; out[i] = r; tell(++done / steps.length); if (done === steps.length) { stop(); finish(out); } };
-    const alone = async () => { while (next < steps.length && !stopped) { const i = next++; await new Promise((r) => setTimeout(r, 20)); let r = null; try { r = (await import('./weigh.js')).weigh(steps[i].s, steps[i].action, { first: 120, then: 140 }); } catch { /* left out */ } got(i, r); } };
+    const alone = async () => { while (next < steps.length && !stopped) { const i = next++; await new Promise((r) => setTimeout(r, 20)); let r = null; try { r = (await import('./weigh.js')).grade(steps[i].s, steps[i].action); } catch { /* left out */ } got(i, r); } };
     const stop = () => { stopped = true; crew.forEach((w) => w.terminate()); };
     halt = stop;
     try {
@@ -26,7 +27,7 @@ function weighAll(steps, tell) {
         const w = new Worker(new URL('./review-worker.js', import.meta.url), { type: 'module' }); let now = -1; crew.push(w);
         const feed = () => { if (next < steps.length && !stopped) { now = next++; w.postMessage({ id: now, s: steps[now].s, action: steps[now].action }); } else now = -1; };
         w.onmessage = ({ data }) => { got(data.id, data.out); feed(); };
-        w.onerror = async () => { w.terminate(); if (now >= 0) { const i = now; now = -1; let r = null; try { r = (await import('./weigh.js')).weigh(steps[i].s, steps[i].action, { first: 120, then: 140 }); } catch { /* left out */ } got(i, r); } if (!stopped) alone(); };
+        w.onerror = async () => { w.terminate(); if (now >= 0) { const i = now; now = -1; let r = null; try { r = (await import('./weigh.js')).grade(steps[i].s, steps[i].action); } catch { /* left out */ } got(i, r); } if (!stopped) alone(); };
         feed();
       }
     } catch { alone(); }
@@ -134,7 +135,7 @@ export function openReview(root, g, { save, close }) {
   const end = view.destroy.bind(view); view.destroy = () => { run++; job?.stop(); end(); };
   draw(g.start);
   const ready = (answers) => { graded = true; judge(answers); tell(); summary(); };
-  if (g.review?.length === steps.length) ready(g.review);
+  if (g.review?.length === steps.length && g.review.every((x) => x.v === GRADED)) ready(g.review);
   else { waiting(0); job = weighAll(steps, waiting); job.all.then((l) => { if (!root.isConnected) return; if (l.every(Boolean)) { g.review = l; save(l); } ready(l); }); }
   return view;
 }

@@ -54,9 +54,11 @@ function game(io, e) {
   // and the sender's reactions: one for before the move, one for after it (js/react.js)
   if (e ? e.r && e.a && e.t && e.c : out.a && io.more()) out.r = [0, 1].map((i) => { const k = e?.r[i]; return io(+Number.isInteger(k), 2) ? io(k, 64) : null; });
   // those of them that are words they typed themselves
-  if (e ? out.r && (e.q || e.r.some((k) => typeof k === 'string')) : out.r && io.more()) out.r = out.r.map((k, i) => (io(+(typeof e?.r[i] === 'string'), 2) ? text(io, e?.r[i]) : k));
+  if (e ? out.r && (e.q || e.h || e.r.some((k) => typeof k === 'string')) : out.r && io.more()) out.r = out.r.map((k, i) => (io(+(typeof e?.r[i] === 'string'), 2) ? text(io, e?.r[i]) : k));
   // and that they want nothing kept of the game (js/learn.js)
-  if (e ? out.r && e.q : out.r && io.more()) out.q = io(1, 2);
+  if (e ? out.r && (e.q || e.h) : out.r && io.more()) { if (io(+!!e?.q, 2)) out.q = 1; }
+  // and every move of the game so far (js/record.js), for a phone that missed some
+  if (e ? out.r && e.h : out.r && io.more()) out.h = Array.from({ length: io(e?.h.length, 256) }, (_, i) => io(e?.h[i], 65536));
   return out;
 }
 
