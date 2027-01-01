@@ -407,7 +407,10 @@ export class GameView {
       const tb = this.$('.turn-banner'), sign = document.createElement('div');
       sign.className = 'turn-sign-big'; sign.innerHTML = '<i></i><i></i><b>Your turn!</b>';
       sign.addEventListener('animationend', (ev) => { if (ev.target === sign && ev.animationName !== 'signShine') sign.remove(); });
-      tb.replaceChildren(sign);
+      // after cards drawn it gives the note about them half a second more (a blast times the sign itself: js/moves.js)
+      const turn = s.log.findLast((e) => e.kind === 'end')?.turn, evs = s.log.filter((e) => e.turn === turn && e.kind !== 'end'), now = this.s;
+      if (evs.at(-1)?.kind !== 'draw' || evs.some((e) => e.kind === 'steal' || e.kind === 'pick')) tb.replaceChildren(sign);
+      else setTimeout(() => { if (this.s === now && this.wasMine && this.root.isConnected) tb.replaceChildren(sign); }, 500);
     }
     if (!this.flying && !this.noting) this.wasMine = mineNow;
     this.hear();
