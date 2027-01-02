@@ -4,6 +4,7 @@ import { dressed, tone } from './army.js';
 import { lay, templeBeam } from './board.js';
 import { playShow } from './show.js';
 import { fireworks } from './sparks.js';
+import { playWinSound, winSound } from './sfx.js';
 import { JOINTS, bones, layer, shade } from './kraken.js';
 
 const W = 1600, pc = (v) => `${+(v / W * 100).toFixed(3)}%`, RGB = { red: '255, 62, 70', blue: '44, 128, 255' };
@@ -23,12 +24,12 @@ const url = (name, side) => new URL(dressed(`assets/boards/${name}.webp`, side),
 const rgbOf = (c) => tone(c, { rgb: RGB[c] }).rgb;
 const paperOf = (c) => { const t = tone(c, c === 'blue' ? { main: '#2f7dff', light: '#8fc0ff' } : { main: '#f2323f', light: '#ff8f8f' }); return [t.main, t.light, '#ffc93c', '#fff']; }; // the winner's confetti
 const art = {}, pics = {}; // (kept by the pictures' own names: a bot's army has others)
-export const winReady = (m) => Promise.all((ART[m.id] || []).flatMap((n) => [...new Set([url(n, 'red'), url(n, 'blue')])].map((u) => { const im = pics[n] = art[u] ||= new Image(); if (!im.src) im.src = u; return im.decode().catch(() => {}); })));
+export const winReady = (m) => Promise.all([winSound(m.id), ...(ART[m.id] || []).flatMap((n) => [...new Set([url(n, 'red'), url(n, 'blue')])].map((u) => { const im = pics[n] = art[u] ||= new Image(); if (!im.src) im.src = u; return im.decode().catch(() => {}); }))]);
 export const hasWin = (m) => !!SHOWS[m.id] && !still();
 
 // Returns { done, end, finish }: done settles when the show is over, end() tidies up (also halfway), finish() first puts everything where it would have come to rest.
 export function playWin(view, onBurst) {
-  const air = document.createElement('div'), made = [], timers = [], last = [];
+  const air = document.createElement('div'), made = [], timers = [], last = [], cues = []; let jingle = 0;
   const color = view.s.winner, flip = view.viewer === 'blue';
   view.root?.querySelectorAll('.winshow').forEach((el) => el.remove());
   air.className = 'flow winshow'; air.setAttribute('aria-hidden', 'true');
@@ -38,10 +39,10 @@ export function playWin(view, onBurst) {
   const put = (host, cls, x, y, w, h) => { const el = document.createElement('div'); el.className = cls; el.style.cssText = `left:${pc(x - w / 2)};top:${pc(y - h / 2)};width:${pc(w)};height:${pc(h)}`; host.append(el); if (host !== air) made.push(el); return el; };
   // every movement is set out at the start, `at` ms into the show; nothing shows before its turn or after it
   const run = (el, frames, at, ms, easing = 'ease-out', fill = 'both') => { const a = el.animate(frames, { delay: at, duration: ms, easing, fill }); if (/^(spark|bit|ring|flash|rays)/.test(el.className)) a.onfinish = () => el.remove(); return a; }; // spent sparks and paper are cleared away
-  const ms = SHOWS[view.m.id]({ view, m: view.m, flip, color, air, put, run, made, after: (f) => last.push(f), keep: (a) => last.push(() => a.cancel()), L: lay(view.m, flip).nodes, wait: (at, f) => timers.push(setTimeout(f, at)), burst: (at) => timers.push(setTimeout(onBurst, at)) });
+  const ms = SHOWS[view.m.id]({ view, m: view.m, flip, color, air, put, run, made, after: (f) => last.push(f), keep: (a) => last.push(() => a.cancel()), L: lay(view.m, flip).nodes, wait: (at, f) => timers.push(setTimeout(f, at)), burst: (at) => { jingle = at; timers.push(setTimeout(onBurst, at)); }, hear: (...cue) => cues.push(cue) }), hush = playWinSound(view.m.id, cues.length ? cues : [['all', 0]], jingle);
   const done = new Promise((r) => timers.push(setTimeout(r, ms)));
   const finish = () => { view.root.querySelectorAll('.board-holder .later').forEach((el) => el.classList.remove('later')); for (const a of view.$('.board-holder').getAnimations({ subtree: true })) if (!(a instanceof CSSAnimation || a instanceof CSSTransition)) try { a.finish(); } catch { /* one without an end */ } };
-  return { done, finish, end() { timers.forEach(clearTimeout); calm.classList.remove('calm'); air.remove(); made.forEach((el) => el.remove()); last.forEach((f) => f()); } };
+  return { done, finish, end() { hush(); timers.forEach(clearTimeout); calm.classList.remove('calm'); air.remove(); made.forEach((el) => el.remove()); last.forEach((f) => f()); } };
 }
 
 // A burst of light at x, y: flash, two rings, turning rays, and sparks that fly out and sink. k = size.
@@ -101,6 +102,7 @@ const SHOWS = {
     const ride = (r0, a0, from, ms, turns, step = 60) => { const f = []; for (let t = 0; t <= ms; t += step) { const s = t / ms, R1 = Math.min(r0, 500), r = (r0 + (R1 - r0) * smooth(s / .38)) * (1 - Math.max(0, (s - .12) / .88) ** 1.75), a = a0 + 2 * Math.PI * turns * s ** 1.9; f.push({ s, r, a, x: X + r * Math.cos(a), y: Y + r * Math.sin(a) * SQ + 34 * (1 - smooth(r / 260)) }); } return f; };
     for (let i = 0; i < 26; i++) { const s = rnd(16, 38), r0 = rnd(330, 560), a = rnd(0, 6.28), from = 700 + i * (SHUT - 2300) / 26, el = put(low, 'bubble', X, Y, s, s); run(el, ride(r0, a, 0, 2000, 1.3, 100).map((p) => ({ offset: p.s, transform: `${pcts(p.x - X, p.y - Y, s, s)} scale(${.45 + .55 * smooth(p.r / 300)})`, opacity: Math.min(1, p.s * 6) * smooth(p.r / 120) })), from, 2000, 'linear', 'none').onfinish = () => el.remove(); }
 
+    c.hear('swirl', 0, POP + 100); lost.forEach((_, i) => c.hear('glug', FIRST + GAP * i - 60)); c.hear('rest', POP);
     // the loser's toys: a copy of each slides into the water, up to its ankles, and rides round
     view.$('.bl-dyn').querySelectorAll('.medals').forEach((g) => c.keep(g.animate([{ opacity: 1 }, { opacity: 0, offset: .08 }, { opacity: 0, offset: .9 }, { opacity: 1 }], { duration: END, fill: 'both' })));
     // how far each goes round is chosen so that no two bunch up on the way
@@ -278,6 +280,7 @@ const SHOWS = {
     for (let i = 0; i < 80; i++) { const q = rnd(CONE / len, 1), v = rnd(900, 1700), s = rnd(-1, 1); show.spark(rnd(HIT, BOOM), D0[0] + ux * len * q - uy * s * wide * .2 * q, D0[1] + uy * len * q + ux * s * wide * .2 * q, ux * v - uy * s * 260, uy * v + ux * s * 260, 330, i % 2 ? G : GW, 7, { drag: 2, fall: 0, tail: .05 }); }
     for (let q = .2; q < 1; q += .2) shineOn(D0[0] + ux * len * q, D0[1] + uy * len * q, HIT - 120, 760, G, .5, 900);
 
+    if (TURN) c.hear('turn', 0); c.hear('rest', TURN);
     // the rocket holds out for a moment: it shakes and glows, and sparks spray off it
     during(img(put(ground, 'pict', ...box), `clean-${K}-${o}`), HIT, BOOM + 40); const ship = img(put(ground, 'pict', ...box), `ship-${K}-${o}`), heat = put(ground, 'heat', ...box); heat.style.maskImage = heat.style.webkitMaskImage = ship.style.backgroundImage;
     const N = 22, tremble = [...Array(N + 1)].map((_, i) => { const p = i / N, a = (2 + 8 * p) * z; return { transform: i ? `${by((i % 2 ? a : -a), (i % 3 - 1) * a * .4, bw, bh)} rotate(${((i % 2 ? 1 : -1) * (.4 + 1.8 * p)).toFixed(2)}deg) scale(${(1 + .09 * p * p).toFixed(3)})` : 'none' }; });
@@ -450,6 +453,7 @@ const SHOWS = {
     const shade = img(put(ground, 'pict', 0, 0, PW, PW * .9), 'shade'), high = (p) => 210 * p.k; run(shade, path(PW, PW * .9, (p, w, h) => `${by(p.x + 90 * p.k, p.y + high(p), w, h)} scale(${p.k * .92}, ${p.k * .66 * (far ? 1 : -1)}) rotate(${far ? turn(p.r) : -turn(p.r)}deg)`).map((f) => ({ ...f, opacity: .42 })), T0, T1, 'linear', 'none');
     for (let t = T0 + 200; t < T0 + 2300; t += 130) { const p = pos(t); if (p.y + high(p) > 60 && p.y < 1650) for (const s of [-1, 1]) smog(ground, p.x + 90 * p.k + s * rnd(60, 190) * p.k, p.y + high(p) + rnd(-20, 40) * p.k, 170 * p.k, t, 900, { sand: 1, dx: s * 120 * p.k, dy: -46 * p.k, top: .8, hold: .3 }); }
 
+    c.hear('all', 0); c.hear(far ? 'go' : 'come', 0);
     // three crates: the first two come down beside the castle, the last one on it
     const D = far ? [[1650, 3560, 618, 316], [1830, 3860, 992, 322], [2010, 4180, 801, 160]] : [[1650, 3560, 548, 1572], [1830, 3860, 1058, 1590], [2010, 4180, 801, 1420]], CH = (far ? 236 : 262) * z, CW = CH * 700 / 1200;
     D.forEach(([at, land, x, y], i) => {
@@ -538,6 +542,7 @@ const SHOWS = {
       img(gun, `bay2d-gun-${far ? 'near' : 'far'}`).className = 'gun'; gun.style.cssText += `left:${50 - k * 50 - side * 4}%;top:${(bot - gh / h) * 100}%;width:${k * 100}%;height:${gh / h * 100}%`; box.append(gun);
       return { gun, side, shots: [], w, x: x + w * (.5 - side * .04) + side * gw * (far ? .3 : .31), y: y + h * bot - gh * (far ? .86 : .8) }; });
     // the shots: one falls short, the others hit. A ball is high up, and so large, half way
+    c.hear('all', 0); if (guns.length > 1) c.hear('shot', 1560);
     const FLY = 640, shots = [[600, 0], [980, 1], [1360, 1]].concat(guns.length > 1 ? [[1560, 1]] : []), rock = []; let last = 0;
     shots.forEach(([t, hit], i) => {
       const g = guns[i % guns.length], tx = hit ? cx + [0, -.16, .18, 0][i] * sw : cx + (cx > 800 ? -1 : 1) * sw * .95, ty = hit ? sy + sh * [0, .62, .56, .7][i] : foot + (far ? 60 : -90), s0 = g.w * .2, s1 = sw * .2, D = far ? 330 : 380; g.shots.push(t); last = t + FLY;
