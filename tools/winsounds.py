@@ -65,9 +65,6 @@ def bells(s,step=.21,ev=None):                           # sleigh bells
     for at in np.arange(0,s-.05,step/2):
         i+=1; a=sum(np.sin(2*pi*f*R.uniform(.985,1.015)*T(.28)+R.random()*6)*np.exp(-T(.28)/R.uniform(.03,.10)) for f in (3100,3900,4700,5600,6900,8200)); a=a+.4*flt(R.normal(0,1,len(a)),5000)*np.exp(-T(.28)/.02); j=int((at+R.uniform(0,.012))*SR); o[j:j+len(a)]+=a*(1 if i%2 else .5)
     o=N1(o[:int(s*SR)]); return o if ev is None else o*env(s,*ev)
-def plane(s,near,f=92,pitch=None):                       # an old propeller plane that goes by, nearest at `near`
-    p=pitch or [(0,f*1.12),(max(.01,near-.35),f*1.1),(near+.4,f*.9),(s,f*.86)]; e=tone(s,p,tuple((k,(1 if k%3 else 1.5)/k**.75) for k in range(1,30))); t=T(s); q=2*pi*np.cumsum(np.interp(t,[a for a,_ in p],[b for _,b in p]))/SR
-    a=np.tanh(1.6*e*(1+.55*np.sin(q/3))+.4*air(s,[(0,900),(s,700)],1.)); d=np.hypot((t-near)/.62,1); return N1(flt(a,160,3600))/d*np.minimum(1,np.minimum(t/.15,(s-t)/.3))
 def cloth(k=1.): return rec(f'cloth{R.integers(1,5)}',k,120)
 def flap(s=.42,k=1.): return N1(mix((whoosh(s,240*k,620*k,200*k,.35,.8),1,0),(thud(80*k,.2),.35,.10)))
 def grind(s): t=T(s); return N1(np.tanh(2*air(s,[(0,300),(s,420)],.9)*(.5+.5*abs(np.sin(2*pi*11*t+1.5*np.sin(7*t)))))+.5*grit(s,int(70*s),300,1800,.02))*np.minimum(1,np.minimum(t/.05,(s-t)/.08))
@@ -98,6 +95,24 @@ def firework(k=1.,crackle=0):
     a=[(bit(*pick(FIRE),.8*r),1,0),(ring(bit('thunder-1',.5,2.,1.1),1.),.14,.08)]; c=[(bit('firework-2',3.25,4.9,1,1200),.35,.25)]
     return warm(mix(*a,*(c if crackle>.4 else [])),1.3)
 
+# a plane that goes by, nearest to us at `near`: it comes with a higher note than it goes with, and is duller the farther off it is. `stunt` = [(second, pitch) ...] for a roll
+PLANE=os.environ.get('PLANE','1')
+def plane(s,near,stunt=None):
+    t=T(s); drop,wide=dict([('1',(.13,.55)),('2',(.11,.6)),('3',(.27,.34)),('4',(.15,.5))])[PLANE]; p=1-drop*np.tanh((t-near)/wide/1.1)
+    if stunt: p=np.interp(t,[a for a,_ in stunt],[b for _,b in stunt])
+    def run(name,rate=1.,lo=60,hi=None): x=rec(name,1,lo,hi); x=x[int(.3*SR):-int(.5*SR)]; q=np.cumsum(p*rate); return N1(np.interp(q%(len(x)-1),np.arange(len(x)),x))
+    def putt(hz,long,body,rough):                            # an engine, one stroke after another
+        o=np.zeros(len(t)+SR); q=np.cumsum(p*hz)/SR; n=0
+        while True:
+            i=np.searchsorted(q,n+R.normal(0,.05)); n+=1
+            if i>=len(t): return N1(o[:len(t)])
+            u=T(long); f=body*p[i]*R.uniform(.96,1.04); o[i:i+len(u)]+=(1,.72,.86,.66,.94,.7,.8)[n%7]*R.uniform(.85,1)*(np.sin(2*pi*f*u)+.6*np.sin(2*pi*f*2.3*u)+rough*R.normal(0,1,len(u)))*np.exp(-u/long*5)
+    if PLANE=='1': a=mix((run('generator-2',.92),1,0),(putt(62,.03,210,.35),.55,0),(run('airplane-1',1.1),.45,0))                 # an old fighter
+    elif PLANE=='2': a=mix((putt(27,.05,165,.5),1,0),(putt(54,.02,420,.6),.22,0),(run('airplane-2',1.),.35,0))                      # a biplane that chugs
+    elif PLANE=='3': a=mix((run('generator-2',1.55),.8,0),(run('airplane-1',1.9),.9,0),(putt(104,.018,330,.3),.35,0))                # a fast one that howls by
+    else: a=mix((putt(150,.011,620,.25),.8,0),(run('generator-1',.8,300),.25,0),(tone(s,[(x,175*y) for x,y in zip(t[::2000],p[::2000])],SAW[:12],.01,13),.35,0))  # a toy with a little motor
+    d=np.hypot((t-near)/wide*.8,1); w=np.clip(1.6/d-.35,0,1); a=N1(warm(a,1.6)); a=a*w+flt(a,None,1100)*(1-w); return N1(a/d**.9*np.minimum(1,np.minimum(t/.15,(s-t)/.3)))
+
 # ---- the boards: {part: sound}. `all` starts with the show.
 def pool():
     s=7.; w=air(s,[(0,380),(1.6,620),(4,900),(s,1150)],.9)*(.62+.38*np.sin(2*pi*np.cumsum(np.interp(T(s),[0,2,s],[.7,1.5,2.6]))/SR))*env(s,(0,0),(1.4,.75),(5,1),(s,1)); low=tone(s,[(0,60),(3,95),(s,130)],((1,1),(2,.7),(3,.5),(4,.3)))*env(s,(0,0),(1.5,.3),(s,.5))
@@ -123,12 +138,12 @@ def hills():
     for i in range(6): L+=[(firework(R.uniform(.75,1.05),(0,.3,0,.6,1,.2)[i]),.40,6.71+.17*i)]
     return dict(all=mix(*L)),8.4
 def trenches():
-    L=[(plane(3.4,1.35),.55,0)]
+    L=[]
     for at,land in ((1.65,3.56),(1.83,3.86),(2.01,4.18)): L+=[(cloth(.8),.4,at+.42),(whoosh(.45,300,900,300,.35),.24,at+.42),(rec('slam_02',.9,cut=.5),.45,land),(thud(105),.6,land),(rec('wooden_01',.9,cut=.4),.35,land+.02),(whoosh(1.1,1300,700,350,.12,1.),.4,land+.02)]
     L+=[(rumble(.9,110,13)*env(.9,(0,0),(.1,1),(.5,1),(.9,0)),.42,4.35),(grit(1.1,260,250,2200,.012,[1,2,2,1,.4]),.5,4.4),(boom(.9,.8,.4),.55,4.86),(grind(.7),.36,5.74),(whoosh(.7,250,1300,900,.85),.32,5.74),(thud(90,.4),.5,6.42),(twinkle(.6,7,up=True),.16,6.42)]
-    L+=[(plane(2.1,1.05,98,[(0,112),(.6,110),(.9,150),(1.2,96),(1.5,118),(2.1,84)]),.62,5.95),(whoosh(.8,500,1500,500,.5),.3,6.6)]
+    L+=[(plane(2.1,1.05,[(0,1.14),(.6,1.12),(.9,1.45),(1.2,.98),(1.5,1.18),(2.1,.86)]),.5,5.95),(whoosh(.8,500,1500,500,.5),.3,6.6)]
     for i in range(4): t=6.42+.21*i; L+=[(whistle(.45,1000,2500,.8),.13,t),(firework(.75,.5),.36,t+.5)]
-    return dict(all=mix(*L)),8.3
+    return dict(all=mix(*L),go=.5*plane(3.4,1.2),come=.5*plane(3.5,2.8)),8.3     # the winner's plane starts near and flies off, the other comes nearer
 def bay():
     shot=lambda:mix((cannon(),1,0),(whistle(.58,1500,620,.5),.10,.05))
     crash=lambda:mix((boom(.7,.9,1),.6,0),(rec('wooden_01',.7),.6,0),(rec('wooden_03',.8),.5,.05),(grit(.7,60,400,2200,.015,[2,1,.5]),.35,.04))
@@ -193,8 +208,8 @@ def fort():
 def clouds():
     L=[(air(4.5,[(0,700),(4.5,500)],.4)*env(4.5,(0,0),(.4,1),(4,.6),(4.5,0)),.07,0)]
     for i,n in enumerate((60,64,67,72)):
-        t=.2+.4*i; z=.5; q=T(z); zap=N1(tone(z,[(0,NOTE(n+12)*.5),(.16,NOTE(n+12)),(z,NOTE(n+14))],SAW[:10],.02,31)*(1+.6*np.sign(np.sin(2*pi*53*q)))); L+=[(boom(.5,.9,1.3),.34,t),(fade(zap,.01,.1)*env(z,(0,1),(z,.5)),.20,t+.02),(grit(.45,60,2500,9000,.003),.26,t+.05),(whoosh(.45,800,2600+300*i,2000,.8),.34,t+.1)]+[(bell(NOTE(n+k),1.5),.26,t+.02) for k in (12,19)]
-    L+=[(boom(2.2,1.3,1.5),1.05,1.92),(fade(rumble(1.9,100,6),.05,1.4),.34,2.05),(grit(.8,110,2200,9000,.003,[3,1,.4]),.34,1.92),(mix(*[(bell(NOTE(n),1.4),.5,.055*i) for i,n in enumerate((72,74,76,79,81,84,86,88,91,93,96,98,100,103))]),.26,2.05),(twinkle(1.5,18,(91,96,98,100,103,108)),.14,2.3),(boom(.5,1,.8),.24,2.67),(twinkle(.3,5),.22,2.67),(boom(.5,1,.8),.22,3.07),(twinkle(.3,5),.2,3.07)]
+        t=.2+.4*i; z=.5; q=T(z); zap=N1(tone(z,[(0,NOTE(n+12)*.5),(.16,NOTE(n+12)),(z,NOTE(n+14))],SAW[:10],.02,31)*(1+.6*np.sign(np.sin(2*pi*53*q)))); L+=[(firework(1.15,.3),.42,t),(fade(zap,.01,.1)*env(z,(0,1),(z,.5)),.20,t+.02),(grit(.45,60,2500,9000,.003),.26,t+.05),(whoosh(.45,800,2600+300*i,2000,.8),.34,t+.1)]+[(bell(NOTE(n+k),1.5),.26,t+.02) for k in (12,19)]
+    L+=[(firework(.7,1),1.1,1.92),(firework(.95,.3),.75,2.0),(firework(1.1,1),.5,2.25),(fade(rumble(1.9,100,6),.05,1.4),.34,2.05),(grit(.8,110,2200,9000,.003,[3,1,.4]),.34,1.92),(mix(*[(bell(NOTE(n),1.4),.5,.055*i) for i,n in enumerate((72,74,76,79,81,84,86,88,91,93,96,98,100,103))]),.26,2.05),(twinkle(1.5,18,(91,96,98,100,103,108)),.14,2.3),(firework(1.1,1),.6,2.67),(twinkle(.3,5),.22,2.67),(firework(.95,1),.6,3.07),(twinkle(.3,5),.2,3.07)]
     return dict(all=mix(*L)),4.5
 BOARDS=dict(pool2d=pool,rocket2d=rocket,hills2d=hills,trenches2d=trenches,bay2d=bay,lava2d=lava,winter2d=winter,attic2d=attic,stadium2d=stadium,fort2d=fort,clouds2d=clouds)
 OUT=os.environ.get('OUT','assets/win'); LOUD=.22; MARK=.05

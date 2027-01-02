@@ -100,7 +100,7 @@ index 3f23060..1f669eb 100644
  export function buzz(ms, wait = 0) {
    if (!navigator.vibrate) return;
 diff --git a/js/win.js b/js/win.js
-index 9bd08cd..5be1a92 100644
+index 9bd08cd..083f4aa 100644
 --- a/js/win.js
 +++ b/js/win.js
 @@ -4,6 +4,7 @@ import { dressed, tone } from './army.js';
@@ -155,7 +155,15 @@ index 9bd08cd..5be1a92 100644
      // the rocket holds out for a moment: it shakes and glows, and sparks spray off it
      during(img(put(ground, 'pict', ...box), `clean-${K}-${o}`), HIT, BOOM + 40); const ship = img(put(ground, 'pict', ...box), `ship-${K}-${o}`), heat = put(ground, 'heat', ...box); heat.style.maskImage = heat.style.webkitMaskImage = ship.style.backgroundImage;
      const N = 22, tremble = [...Array(N + 1)].map((_, i) => { const p = i / N, a = (2 + 8 * p) * z; return { transform: i ? `${by((i % 2 ? a : -a), (i % 3 - 1) * a * .4, bw, bh)} rotate(${((i % 2 ? 1 : -1) * (.4 + 1.8 * p)).toFixed(2)}deg) scale(${(1 + .09 * p * p).toFixed(3)})` : 'none' }; });
-@@ -538,6 +541,7 @@ const SHOWS = {
+@@ -450,6 +453,7 @@ const SHOWS = {
+     const shade = img(put(ground, 'pict', 0, 0, PW, PW * .9), 'shade'), high = (p) => 210 * p.k; run(shade, path(PW, PW * .9, (p, w, h) => `${by(p.x + 90 * p.k, p.y + high(p), w, h)} scale(${p.k * .92}, ${p.k * .66 * (far ? 1 : -1)}) rotate(${far ? turn(p.r) : -turn(p.r)}deg)`).map((f) => ({ ...f, opacity: .42 })), T0, T1, 'linear', 'none');
+     for (let t = T0 + 200; t < T0 + 2300; t += 130) { const p = pos(t); if (p.y + high(p) > 60 && p.y < 1650) for (const s of [-1, 1]) smog(ground, p.x + 90 * p.k + s * rnd(60, 190) * p.k, p.y + high(p) + rnd(-20, 40) * p.k, 170 * p.k, t, 900, { sand: 1, dx: s * 120 * p.k, dy: -46 * p.k, top: .8, hold: .3 }); }
+ 
++    c.hear('all', 0); c.hear(far ? 'go' : 'come', 0);
+     // three crates: the first two come down beside the castle, the last one on it
+     const D = far ? [[1650, 3560, 618, 316], [1830, 3860, 992, 322], [2010, 4180, 801, 160]] : [[1650, 3560, 548, 1572], [1830, 3860, 1058, 1590], [2010, 4180, 801, 1420]], CH = (far ? 236 : 262) * z, CW = CH * 700 / 1200;
+     D.forEach(([at, land, x, y], i) => {
+@@ -538,6 +542,7 @@ const SHOWS = {
        img(gun, `bay2d-gun-${far ? 'near' : 'far'}`).className = 'gun'; gun.style.cssText += `left:${50 - k * 50 - side * 4}%;top:${(bot - gh / h) * 100}%;width:${k * 100}%;height:${gh / h * 100}%`; box.append(gun);
        return { gun, side, shots: [], w, x: x + w * (.5 - side * .04) + side * gw * (far ? .3 : .31), y: y + h * bot - gh * (far ? .86 : .8) }; });
      // the shots: one falls short, the others hit. A ball is high up, and so large, half way
