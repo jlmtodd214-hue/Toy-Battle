@@ -22,6 +22,28 @@ index d19017b..dea3051 100644
    <link rel="modulepreload" href="js/config.js">
    <link rel="modulepreload" href="js/link.js">
    <link rel="modulepreload" href="js/sounds.js">
+diff --git a/css/style.css b/css/style.css
+index b23100e..8f12ea0 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -901,7 +901,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .mount-gem b { position: relative; top: calc(-12 * var(--u)); font: 400 calc(61 * var(--u))/1 'Lilita One', sans-serif; color: #fff; -webkit-text-stroke: calc(12.5 * var(--u)) #064a18; paint-order: stroke fill; text-shadow: 0 2px 0 #06360f; }
+ .mount-gem i { position: absolute; left: 11%; top: 9%; width: 36%; height: 36%; opacity: 0; background: radial-gradient(closest-side, #fff, #fff0 26%), linear-gradient(#0000 47%, #fff 50%, #0000 53%), linear-gradient(90deg, #0000 47%, #fff 50%, #0000 53%); -webkit-mask: radial-gradient(closest-side, #000, #0000); mask: radial-gradient(closest-side, #000, #0000); }
+ .mount:not(.deploy) .mount-x, .mount:not(.skips) .mount-skip { display: none; }
+-.mount.r .mount-gem b { -webkit-text-stroke-color: #5e0509; text-shadow: 0 2px 0 #3c0205; }
++.mount.r .mount-gem b, .mount.f .mount-gem b { -webkit-text-stroke-color: #5e0509; text-shadow: 0 2px 0 #3c0205; }
+ .mount.p .mount-gem b { -webkit-text-stroke-color: #2f0b73; text-shadow: 0 2px 0 #1c0549; }
+ .mount.c .mount-gem b { -webkit-text-stroke-color: #053a63; text-shadow: 0 2px 0 #032642; }
+ .mount.spelt .mount-gem b { white-space: pre; text-align: center; -webkit-text-stroke-width: .24em; }
+@@ -936,7 +936,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
+ .mount-gem.down span::before { opacity: 1; transition: none; }
+ .mount-gem span::after { background: radial-gradient(circle, #ffffffe0, var(--spark) 55%); }
+ .mount-gem b { z-index: 2; }
+-.mount { --spark: #7dff8a; } .mount.r { --spark: #ff7a6b; } .mount.p { --spark: #d79bff; } .mount.c { --spark: #7de9ff; }
++.mount { --spark: #7dff8a; } .mount.r, .mount.f { --spark: #ff7a6b; } .mount.p { --spark: #d79bff; } .mount.c { --spark: #7de9ff; }
+ .mount > u { position: absolute; left: 0; top: 0; width: 2px; height: 24px; margin: -12px 0 0 -1px; border-radius: 50% 50% 50% 50% / 14% 14% 86% 86%; opacity: 0; pointer-events: none; background: linear-gradient(#fff 12%, #fff6cf 30%, #ffcf52 55%, #ff8a1fb0 80%, #ff5a0000); box-shadow: 0 -3px 5px 0 #ff9d2a99; }
+ .hit .mount-gem span { animation: gemHit .42s; }
+ .hit .mount-gem span::after { animation: gemFlash .42s ease-out; }
 diff --git a/end.html b/end.html
 index a0f89c1..b9bf99c 100644
 --- a/end.html
@@ -137,7 +159,7 @@ index 23c9a59..394be34 100644
        }
        case 'pick': {
 diff --git a/js/game.js b/js/game.js
-index 447c069..3caf65a 100644
+index 447c069..15327b2 100644
 --- a/js/game.js
 +++ b/js/game.js
 @@ -6,9 +6,10 @@ import { ringReady, flyRing } from './ring.js';
@@ -176,11 +198,20 @@ index 447c069..3caf65a 100644
          case 'push': html = this.pushFrom ? ask('Push it where?', 'Tap a glowing base.', btn('push-back', 'Back', 'quiet'))
            : ask('Push an enemy Troop', 'Tap one right next to your Troop.'); break;
 -        case 'revive': if (lookOf(this.m, '', pd.node) === 'carpet') { carpetReady(); jewel('p', 'revive', 'Revive', 'Revive a Troop?', 'Pick 1 of your discards.'); break; }
-+        case 'revive': if (lookOf(this.m, '', pd.node) === 'rose') { roseReady(); jewel('c', 'revive', 'Revive', 'Revive a Troop?', 'Pick 1 of your discards.'); break; }
++        case 'revive': if (lookOf(this.m, '', pd.node) === 'rose') { roseReady(); jewel('f', 'revive', 'Revive', 'Revive a Troop?', 'Pick 1 of your discards.'); break; }
 +          if (lookOf(this.m, '', pd.node) === 'carpet') { carpetReady(); jewel('p', 'revive', 'Revive', 'Revive a Troop?', 'Pick 1 of your discards.'); break; }
            jewel('g', 'revive', 'Revive', 'Revive a Troop?', 'Brings one of yours back from the discard.', 'From your discard pile.', 'Bring one back from your discards.'); break;
          case 'pick': if (pd.src === 'pick') { // the ring of the Shire: first the jewel fetches it, then it lies in the jewel's place
            const have = this.ringOf === s; if (!have && !calm()) ringReady();
+@@ -633,7 +635,7 @@ export class GameView {
+       const put = (sel, k, v) => { const e = this.$(sel); if (e[k] !== v) e[k] = v; }, src = (sel, v) => { const e = this.$(sel); if (e.getAttribute('src') !== v) e.setAttribute('src', v); };
+       const deploy = lid.act === 'confirm', c = lid.color || 'g';
+       patch(this.$('.mount-pic'), lid.pic); put('.mount-txt small', 'textContent', lid.tag || ''); put('.mount-txt h4', 'textContent', lid.title); put('.mount-txt p', 'textContent', lid.text);
+-      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : lid.cancel ? 'assets/ui/draw-plate.webp' : `assets/ui/ask-${c === 'y' ? 'r' : c}${(lid.spell || c === 'y' || c === 'c') && !lid.skip ? 2 : ''}.webp`); src('.mount-gem img', lid.ring === 'ring' ? 'assets/ui/ring.webp' : c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
++      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : lid.cancel ? 'assets/ui/draw-plate.webp' : `assets/ui/ask-${'yf'.includes(c) ? 'r' : c}${(lid.spell || c === 'y' || c === 'c') && !lid.skip ? 2 : ''}.webp`); src('.mount-gem img', lid.ring === 'ring' ? 'assets/ui/ring.webp' : c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
+       const said = lid.spell ? lid.spell.replace(/ /g, '\n') : lid.label, b = this.$('.mount-gem b'); put('.mount-gem b', 'textContent', said); b.style.fontSize = lid.spell ? `calc(${spellSize(said)} * var(--u))` : ''; this.$('.mount-gem').dataset.act = lid.act;
+       this.$('.mount').className = `mount ${c}${lid.cancel ? ' deploy' : ''}${lid.skip ? ' skips' : ''}${lid.spell ? ' spelt' : lid.label.length > 6 ? ' long' : ''}${lid.tag ? ' tagged' : ''}${lid.ring ? ` ${lid.ring}` : ''}${lid.hexed ? ' hexed' : ''}`;
+     }
 @@ -748,7 +750,7 @@ export class GameView {
    // How long a move goes on after its last tap, for the phone to be handed over only then: a shot, the coins, or a look at the cards that came
    seenIn(s, prev) {
@@ -383,7 +414,7 @@ index d49671b..522a32d 100644
    <link rel="modulepreload" href="js/link.js">
    <link rel="modulepreload" href="js/sounds.js">
 diff --git a/sw.js b/sw.js
-index a30c325..68dbf0c 100644
+index a30c325..ef1b252 100644
 --- a/sw.js
 +++ b/sw.js
 @@ -1,14 +1,14 @@
@@ -400,7 +431,7 @@ index a30c325..68dbf0c 100644
    'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
    'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
 -  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box2.webp', 'assets/ui/hud-rim.webp', 'assets/ui/trophy.webp', 'assets/ui/ring.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-c.webp', 'assets/ui/ask-r2.webp', 'assets/ui/ask-c2.webp', 'assets/ui/ice.webp', 'assets/ui/gem-y.webp', 'assets/ui/gem-c.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/rim.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/level-cards.webp', 'assets/ui/level-wear.webp', 'assets/cards/robot4-purple-toon2.webp', 'assets/cards/capn-brown-toon2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds6.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
-+  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box2.webp', 'assets/ui/hud-rim.webp', 'assets/ui/trophy.webp', 'assets/ui/ring.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-c.webp', 'assets/ui/ask-r2.webp', 'assets/ui/ask-c2.webp', 'assets/ui/ice.webp', 'assets/ui/gem-y.webp', 'assets/ui/gem-c.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/rim.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/level-cards.webp', 'assets/ui/level-wear.webp', 'assets/cards/robot4-purple-toon2.webp', 'assets/cards/capn-brown-toon2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds7.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
++  'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box2.webp', 'assets/ui/hud-rim.webp', 'assets/ui/trophy.webp', 'assets/ui/ring.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-c.webp', 'assets/ui/ask-r2.webp', 'assets/ui/ask-c2.webp', 'assets/ui/ice.webp', 'assets/ui/gem-y.webp', 'assets/ui/gem-f.webp', 'assets/ui/gem-c.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/rim.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/level-cards.webp', 'assets/ui/level-wear.webp', 'assets/cards/robot4-purple-toon2.webp', 'assets/cards/capn-brown-toon2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds7.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
    'icons/toybox-192.png', 'icons/toybox-512.png', 'icons/toybox-180.png',
  ];
  const LINKED = /\/(challenged?|result|move|over|turn|new|end)\.html$/; // the same page as index.html, with another preview in Messages

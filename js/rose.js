@@ -46,10 +46,9 @@ export function bloomRose(layer, { from, at, high, then }) {
     g.setTransform(k, 0, 0, k, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, A, B);
     g.fillStyle = `rgba(14, 6, 34, ${.56 * come * (1 - go)})`; g.fillRect(0, 0, A, B);               // the evening round it
     const R = high * .9; glow(g, x, y, R * come, (.3 + .25 * done) * (1 - go), [[0, '255, 190, 214', .8], [.45, '214, 120, 190', .35], [1, '150, 90, 200', 0]]);
-    if (f > 0) { // rays behind it
-      const a = clamp(f / 140) * (1 - soft((f - 420) / 800)) * (1 - go), r = high * (.35 + .75 * (1 - (1 - clamp(f / 700)) ** 3)); g.save(); g.translate(hx, hy); g.rotate(f / 5200); g.globalCompositeOperation = 'lighter';
-      const s2 = g.createRadialGradient(0, 0, 0, 0, 0, r); s2.addColorStop(0, `rgba(255, 236, 226, ${.75 * a})`); s2.addColorStop(.5, `rgba(255, 170, 196, ${.32 * a})`); s2.addColorStop(1, 'rgba(255, 150, 200, 0)'); g.fillStyle = s2; g.globalAlpha = 1;
-      for (let i = 0; i < 14; i++) { const w = .05 + .06 * q(i, 8.3), l = r * (i % 2 ? .72 : 1), b = i * TAU / 14; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(b - w) * l, Math.sin(b - w) * l); g.lineTo(Math.cos(b + w) * l, Math.sin(b + w) * l); g.fill(); } g.restore();
+    if (f > 0) { // a warm light behind it, that spreads and slowly dies away
+      const a = clamp(f / 160) * (1 - soft((f - 300) / 1000)) * (1 - go), o = 1 - (1 - clamp(f / 900)) ** 3; g.globalCompositeOperation = 'lighter';
+      glow(g, hx, hy, high * (.3 + .75 * o), a, [[0, '255, 200, 196', .4], [.3, '255, 160, 180', .3], [.62, '255, 140, 180', .14], [1, '255, 130, 190', 0]]); g.globalCompositeOperation = 'source-over';
     }
     g.save(); g.translate(x, y); g.scale(s, s); g.translate(-W / 2, -H / 2); g.globalAlpha = seen;
     const all = PETALS.map((_, i) => petal(i, t)), shut = soft((t - SHUT + 560) / 520);
@@ -65,8 +64,8 @@ export function bloomRose(layer, { from, at, high, then }) {
     if (f > -260) { // the flash: it gathers in the flower, and goes out over everything
       glow(g, hx, hy, high * .2 * soft((f + 260) / 260), (f < 0 ? .8 : 1 - soft(f / 900)) * (1 - go), [[0, '255, 240, 236', 1], [.4, '255, 150, 170', .5], [1, '255, 90, 130', 0]]);
       if (f > 0) {
-        const o = 1 - (1 - clamp(f / 520)) ** 3, a = clamp(f / 60) * (1 - soft((f - 90) / 560));
-        glow(g, hx, hy, Math.max(A, high) * (.35 + .85 * o), a, [[0, '255, 255, 255', 1], [.1, '255, 240, 238', .8], [.26, '255, 196, 210', .5], [.58, '255, 150, 190', .2], [1, '180, 220, 255', 0]]);
+        const o = 1 - (1 - clamp(f / 520)) ** 3, a = clamp(f / 60) * (1 - soft((f - 70) / 460));
+        glow(g, hx, hy, Math.max(A, high) * (.35 + .85 * o), a, [[0, '255, 255, 255', 1], [.09, '255, 232, 230', .7], [.22, '255, 180, 198', .38], [.55, '255, 150, 190', .17], [1, '180, 220, 255', 0]]);
         g.globalAlpha = .7 * (1 - o); g.strokeStyle = '#fff1f4'; g.lineWidth = 7 * (1 - o) + 1; g.beginPath(); g.arc(hx, hy, high * .78 * o, 0, TAU); g.stroke();
         for (const b of burst) { const u = (f - b.at) / b.life; if (u > 0 && u < 1) { const d = b.v * (1 - (1 - u) ** 2.4) * high / 420; star(g, hx + Math.cos(b.a) * d, hy + Math.sin(b.a) * d + u * u * 30, b.z * Math.sin(Math.min(1, u * 1.2 + .2) * Math.PI), (1 - u) * (1 - go), b.c); } }
       }
