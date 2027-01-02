@@ -6,9 +6,10 @@ import { ringReady, flyRing } from './ring.js';
 import { SPECIAL_ICON, groundReady, renderStatic, renderFlow, renderGlow, renderRiver, renderSea, renderPool, renderLava, renderWind, renderShire, renderYard, renderPitch, renderCity, templeBeam, renderRiders, renderDynamic, contentBox, flatCardImg, W as IMG_W, H as IMG_H } from './board.js';
 import { playShow } from './show.js';
 import { lastTurn } from './replay.js';
-import { between, change, calm, throwCard, throwFoe, spell, comesBack, BLAST } from './moves.js';
+import { between, change, calm, throwCard, throwFoe, spell, comesBack, BLAST, comeBack, roseStand } from './moves.js';
 import { ICE } from './ice.js';
-import { carpetReady, CARPET } from './carpet.js';
+import { carpetReady } from './carpet.js';
+import { roseReady, bloomRose, BLOOM } from './rose.js';
 import { hairReady, windowOf, CARD, LASSO } from './hair.js';
 import { setArmies, wearArmies, dressed, dressAll, tone } from './army.js';
 import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, actsOf, actSrc, sheetFor, got } from './troops.js';
@@ -228,7 +229,7 @@ export class GameView {
       if (i === steps.length - 1) run.made = true; // all of it is on the board now
       if (e.kind === 'place') at = e.node;
       if (e.kind === 'draw' && e.src === 'draw' && at) this.beam(at);
-      await pause(i < steps.length - 1 && !(e.kind === 'revive' && this.m.freeze) ? 1350 : e.kind === 'place' ? 1000 : e.kind === 'revive' && this.m.freeze && !calm() ? CARPET + 250 : ['steal', 'pick'].includes(e.kind) || (e.kind === 'snipe' && this.m.freeze) ? 2200 : 1300);
+      await pause(i < steps.length - 1 && !(e.kind === 'revive' && this.m.freeze) ? 1350 : e.kind === 'place' ? 1000 : e.kind === 'revive' && this.m.freeze && !calm() ? comeBack(after, e, false).all + 250 : ['steal', 'pick'].includes(e.kind) || (e.kind === 'snipe' && this.m.freeze) ? 2200 : 1300);
     }
     if (!on()) return;
     if (steps.at(-1).events.every((e) => e.kind === 'draw')) run.tail = true; // (what was drawn can still be read as you go on)
@@ -544,7 +545,7 @@ export class GameView {
   // The cards in Rapunzel's tower look out of its window: yours shows who it is, theirs only its back. One that is let go flies home.
   tower(held) {
     const box = this.$('.bl-held');
-    if (this.haired !== this.viewer) { this.haired = this.viewer; hairReady(this.viewer === 'blue'); carpetReady(); }
+    if (this.haired !== this.viewer) { this.haired = this.viewer; hairReady(this.viewer === 'blue'); carpetReady(); roseReady(); }
     const s = this.s, me = this.viewer, [x, y, k] = windowOf(me === 'blue'), p = (v) => `${+(v / 16).toFixed(3)}%`, w = CARD * k, was = this.kept; held = held.filter((id) => id !== this.pulling);
     patch(box, held.map((id, i) => `<div class="kept" data-k="${id}" style="left:${p(x - w / 2 + 7 * k * i)};top:${p(y - w * .67)};width:${p(w)};height:${p(w * 1.335)}">${E.ownerOf(id) === me ? `<div class="dcard ${me}" style="--v:${wear(id)}">${flatCardImg(id)}</div>` : cardBackHTML(E.ownerOf(id), false, 0, wear(id))}</div>`).join(''));
     this.kept = { ids: held, me, turn: s.turn, shown: !!this.shown };
@@ -612,7 +613,8 @@ export class GameView {
         case 'retreat': html = ask('Bring a Troop back', 'Tap one of your other Troops to return it to your rack.'); break;
         case 'push': html = this.pushFrom ? ask('Push it where?', 'Tap a glowing base.', btn('push-back', 'Back', 'quiet'))
           : ask('Push an enemy Troop', 'Tap one right next to your Troop.'); break;
-        case 'revive': if (lookOf(this.m, '', pd.node) === 'carpet') { carpetReady(); jewel('p', 'revive', 'Revive', 'Revive a Troop?', 'Pick 1 of your discards.'); break; }
+        case 'revive': if (lookOf(this.m, '', pd.node) === 'rose') { roseReady(); jewel('f', 'revive', 'Revive', 'Revive a Troop?', 'Pick 1 of your discards.'); break; }
+          if (lookOf(this.m, '', pd.node) === 'carpet') { carpetReady(); jewel('p', 'revive', 'Revive', 'Revive a Troop?', 'Pick 1 of your discards.'); break; }
           jewel('g', 'revive', 'Revive', 'Revive a Troop?', 'Brings one of yours back from the discard.', 'From your discard pile.', 'Bring one back from your discards.'); break;
         case 'pick': if (pd.src === 'pick') { // the ring of the Shire: first the jewel fetches it, then it lies in the jewel's place
           const have = this.ringOf === s; if (!have && !calm()) ringReady();
@@ -633,7 +635,7 @@ export class GameView {
       const put = (sel, k, v) => { const e = this.$(sel); if (e[k] !== v) e[k] = v; }, src = (sel, v) => { const e = this.$(sel); if (e.getAttribute('src') !== v) e.setAttribute('src', v); };
       const deploy = lid.act === 'confirm', c = lid.color || 'g';
       patch(this.$('.mount-pic'), lid.pic); put('.mount-txt small', 'textContent', lid.tag || ''); put('.mount-txt h4', 'textContent', lid.title); put('.mount-txt p', 'textContent', lid.text);
-      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : lid.cancel ? 'assets/ui/draw-plate.webp' : `assets/ui/ask-${c === 'y' ? 'r' : c}${(lid.spell || c === 'y' || c === 'c') && !lid.skip ? 2 : ''}.webp`); src('.mount-gem img', lid.ring === 'ring' ? 'assets/ui/ring.webp' : c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
+      src('.mount-bg', deploy ? 'assets/ui/deploy-plate2.webp' : lid.cancel ? 'assets/ui/draw-plate.webp' : `assets/ui/ask-${'yf'.includes(c) ? 'r' : c}${(lid.spell || c === 'y' || c === 'c') && !lid.skip ? 2 : ''}.webp`); src('.mount-gem img', lid.ring === 'ring' ? 'assets/ui/ring.webp' : c === 'g' ? 'assets/ui/deploy-gem2.webp' : `assets/ui/gem-${c}.webp`);
       const said = lid.spell ? lid.spell.replace(/ /g, '\n') : lid.label, b = this.$('.mount-gem b'); put('.mount-gem b', 'textContent', said); b.style.fontSize = lid.spell ? `calc(${spellSize(said)} * var(--u))` : ''; this.$('.mount-gem').dataset.act = lid.act;
       this.$('.mount').className = `mount ${c}${lid.cancel ? ' deploy' : ''}${lid.skip ? ' skips' : ''}${lid.spell ? ' spelt' : lid.label.length > 6 ? ' long' : ''}${lid.tag ? ' tagged' : ''}${lid.ring ? ` ${lid.ring}` : ''}${lid.hexed ? ' hexed' : ''}`;
     }
@@ -748,7 +750,7 @@ export class GameView {
   // How long a move goes on after its last tap, for the phone to be handed over only then: a shot, the coins, or a look at the cards that came
   seenIn(s, prev) {
     const kinds = s.log.slice(prev.log.length).map((e) => e.kind), has = (...k) => kinds.some((x) => k.includes(x));
-    return Math.max(has('steal', 'pick') && !calm() ? BLAST + 500 : has('snipe') && this.m.freeze && !calm() ? Math.max(ICE, LASSO) + 500 : 0, has('revive') && this.m.freeze && !calm() ? CARPET + 300 : 0, has('draw', 'revive', 'retreat') ? 2000 : 1200, (this.coinsDone || 0) - performance.now() + 500);
+    return Math.max(has('steal', 'pick') && !calm() ? BLAST + 500 : has('snipe') && this.m.freeze && !calm() ? Math.max(ICE, LASSO) + 500 : 0, has('revive') && this.m.freeze && !calm() ? comeBack(s, s.log.findLast((e) => e.kind === 'revive'), true).all + 300 : 0, has('draw', 'revive', 'retreat') ? 2000 : 1200, (this.coinsDone || 0) - performance.now() + 500);
   }
 
   // The opponent drew cards: said as it happens (your own just come into your hand).
@@ -968,7 +970,11 @@ export class GameView {
 
   // A random ability is shot from its tower first, and what it does comes after (once: a closed sheet opens again without).
   shoot(then) {
-    const pd = this.s.pending; if (pd?.src !== 'mystery' || this.cast || calm()) return then();
+    const pd = this.s.pending; if (lookOf(this.m, '', pd?.node) === 'rose' && !this.cast && !calm()) { // the rose blooms first; a tap goes on to its flash
+      this.cast = true; this.flying = true; this.render(); const s = this.s, on = bloomRose(this.$('.fx-layer'), { ...roseStand(this, pd.node), then: () => { off(); this.flying = false; if (this.s === s && this.root.isConnected) { this.render(); then(); } } });
+      const tap = () => on(), off = () => this.root.removeEventListener('pointerdown', tap, true); setTimeout(() => this.root.addEventListener('pointerdown', tap, true), 350); return setTimeout(off, BLOOM + 400);
+    }
+    if (pd?.src !== 'mystery' || this.cast || calm()) return then();
     const ms = spell(this, pd.node, pd.kind, this.viewer, null, 230); if (!ms) return then();
     this.cast = true; this.flying = true; this.render(); const s = this.s;
     setTimeout(() => { this.flying = false; if (this.s === s && this.root.isConnected) { this.render(); then(); } }, ms + (pd.kind === 'jam' ? 480 : 400));

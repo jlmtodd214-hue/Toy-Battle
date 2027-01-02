@@ -1,4 +1,4 @@
-"""The game's sounds, one after another in a single file: assets/sounds6.mp3, and where each one is: js/sounds.js.
+"""The game's sounds, one after another in a single file: assets/sounds7.mp3, and where each one is: js/sounds.js.
   python3 tools/sounds.py <folder with the unpacked recordings>
 Recordings, all CC0, from opengameart.org: Kenney's "54 Casino sound effects", "50 RPG sound effects" and "Interface sounds"
 (folders kenney_casino-audio, RPGsounds_Kenney, iface), rubberduck's "100 CC0 SFX" (100-CC0-SFX_0) and "12 coin sound effects" (coin).
@@ -59,7 +59,10 @@ SOUNDS={ # name: the sound (or several, played in turn), how loud its strongest 
  'clasp':([latch(1.,.25)],.12),'clamp':([latch(.92,.7)],.18),
  # the Ice Castle's burst: cold air with splinters ringing in it; and the card that freezes over: glass that cracks and sets
  'ice':([mix((noise(.62,1500,6200),.8,0),*[(bell(f,.3,0),.16,t) for f,t in ((2637,.10),(3520,.17),(3136,.24),(4186,.31),(3729,.38),(4699,.44))])],.12),
- 'freeze':([mix((rec('glass_02',1.15,lo=500,cut=.4),.8,0),(rec('glass_005',1.,lo=400),.45,.03),(noise(.3,6500,2200),.3,0),*[(bell(f,.7,0),.17,t) for f,t in ((2093,.02),(3136,.08),(4186,.15))])],.17)}
+ 'freeze':([mix((rec('glass_02',1.15,lo=500,cut=.4),.8,0),(rec('glass_005',1.,lo=400),.45,.03),(noise(.3,6500,2200),.3,0),*[(bell(f,.7,0),.17,t) for f,t in ((2093,.02),(3136,.08),(4186,.15))])],.17),
+ # the castle's rose: a petal comes home (played higher for each one); and the flower flashes
+ 'petal':([mix((bell(N(76),1.1,.08),.8,0),(bell(N(88),.8,0),.16,.01))],.055),
+ 'bloom':([mix((noise(1.1,900,5200),.22,0),*[(bell(N(n),2.2,.06),.5,.05*i) for i,n in enumerate((64,71,76,80,83,88))],*[(bell(N(n),1.5,0),.15,.34+.075*i) for i,n in enumerate((88,92,95,100,104,107))])],.17)}
 for k in ('wood','clasp','clamp'): SOUNDS.pop(k) # (that ring is not in the game)
 def room(a): # a touch of the room around it
     o=np.r_[a,np.zeros(int(.07*SR))]
@@ -75,7 +78,7 @@ for name,(takes,level) in SOUNDS.items():
         where[name].append([round(at/SR,4),round(len(a)/SR,3)]);out+=[a,np.zeros(int(GAP*SR))];at+=len(a)+int(GAP*SR)
         print(f'{name:6s} {len(a)/SR:5.2f} s  peak {abs(a).max():.2f}')
 a=np.concatenate(out);enc=lambda x,f:subprocess.run(['ffmpeg','-y','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-b:a','112k',f],input=x.astype(np.float32).tobytes(),check=True)
-enc(a,'assets/sounds6.mp3')
-open('js/sounds.js','w').write('// Made by tools/sounds.py: where each sound is in assets/sounds6.mp3, in seconds from its beginning: [start, length]. MARK: when the short tone at the front comes.\n'
+enc(a,'assets/sounds7.mp3')
+open('js/sounds.js','w').write('// Made by tools/sounds.py: where each sound is in assets/sounds7.mp3, in seconds from its beginning: [start, length]. MARK: when the short tone at the front comes.\n'
  f'export const MARK = {MARK};\nexport const WHERE = {{\n'+''.join(f"  {k}: {json.dumps(v)},\n" for k,v in where.items())+'};\n')
 print('all',round(len(a)/SR,1),'s')

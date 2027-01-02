@@ -1,11 +1,13 @@
 // How a change on the table is seen: toys knocked away, lifted off or pushed over, coins hopping into the chest and cards
 // dealt from the pile. The screen is always drawn as it now is; what has left is on its way out in a layer above.
 import { ownerOf, topOf, typeOf } from './engine.js';
+import { MAPS } from './maps.js';
 import { lay, flatCardImg, groundPatch, standing } from './board.js';
 import { sfx, buzz } from './sfx.js';
 import { bolt, STRIKE, RED, CYAN } from './bolt.js';
 import { iceBurst, FROZEN, ICE } from './ice.js';
 import { flyCarpet, LANDED, CARPET } from './carpet.js';
+import { bloomRose, carryCard, BLOOM, CARRY } from './rose.js';
 import { throwHair, windowOf, CARD, CAUGHT, TAKEN, INSIDE, LASSO } from './hair.js';
 import { cardBackHTML, wear, sheetFor, fireToy } from './troops.js';
 
@@ -55,7 +57,7 @@ export function change(view, events, a, b, draw) {
   // have the toys underneath ready for when the ones above them go
   if (['smash', 'retreat', 'push'].includes(b.pending?.kind)) view.under = b.pending.targets.map((n) => b.stacks[n].at(-2)).filter(Boolean).map((id) => { const im = new Image(); im.src = sheetFor(id, ownerOf(id) === me); im.decode().catch(() => {}); return im; });
   const roped = view.m.freeze && events.find((e) => e.kind === 'snipe' && view.m.nodes[e.node].look === 'hair'); if (roped) view.pulling = roped.id; // it lies in the hand until it is pulled out
-  const rug = view.m.freeze && events.find((e) => e.kind === 'revive'), lay0 = rug && inPile(view, rug.id);
+  const rug = view.m.freeze && events.find((e) => e.kind === 'revive'), lay0 = rug && inPile(view, rug.id), back = rug && comeBack(b, rug, !!view.cast);
   draw(placed);
   if (view.viewer !== me) { view.pulling = null; return; } // one phone for two: the board turned round, behind the "pass the phone" screen
   for (const { how } of leaving) sfx(how === 'smash' ? 'smash' : 'lift', { wait: 60 });
@@ -81,8 +83,8 @@ export function change(view, events, a, b, draw) {
   if (view.m.freeze) for (const e of events) if (e.kind === 'snipe') (e === roped ? lassoed : frozen)(view, e);
   let late = 0;
   for (const { e, node } of spells) { spell(view, node, e.kind, e.color, e.kind === 'pick' ? lost.find((x) => x.e === e)?.from : null); if (e.kind === 'revive' && e.color !== me) { risen(view, e); late = STRIKE + 420; } }
-  if (view.shownHand && hand && view.shownHand.color === hand.color) dealt(view, hand, events, rug);
-  if (rug) { carpet(view, rug, lay0); if (rug.color !== me) late = LANDED - 40; }
+  if (view.shownHand && hand && view.shownHand.color === hand.color) dealt(view, hand, events, rug && { id: rug.id, land: back.land });
+  if (rug) { carpet(view, rug, lay0, back); if (rug.color !== me) late = back.land - 40; }
   const foe = me === 'red' ? 'blue' : 'red', more = b.players[foe].rack.length - a.players[foe].rack.length;
   for (let i = 0; i < Math.min(more, 4); i++) sfx('deal', { wait: late + 40 + i * 110, soft: .6 });
   if (more > 0) [...view.root.querySelectorAll('.op-rack .card-back')].slice(-more).forEach((el, i) => el.animate([{ transform: 'translate(14px, -30px) rotate(12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: late + i * 110, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'backwards' }));
@@ -347,13 +349,25 @@ function inPile(view, id) {
   const own = ownerOf(id) === view.viewer, o = view.$('.fx-layer').getBoundingClientRect(), r = view.$(`.dcol [data-k="${id}"]`)?.getBoundingClientRect();
   return [...(r ? [r.x + r.width / 2 - o.x, r.y + r.height / 2 - o.y] : pileSpot(view, own)), 36, own ? 0 : 180];
 }
-function carpet(view, e, pile) {
-  const own = e.color === view.viewer, card = own ? view.$(`.hand .card[data-id="${e.id}"]`) : view.root.querySelectorAll('.op-rack .card-back')[view.s.players[e.color].rack.indexOf(e.id)], node = Object.keys(view.m.nodes).find((n) => view.m.nodes[n].look === 'carpet'); if (!card || !node) return;
+// Which castle brings a card back, and when: `land` ms later it lies with its owner, `all` ms later everything has been seen. seen: the rose
+// has bloomed already, before the card was chosen. (A move from a version that did not write the castle down: the last one played on.)
+export function comeBack(s, e, seen) {
+  const nodes = MAPS[s.mapId].nodes, node = e.node || s.log.findLast((x) => x.kind === 'place' && x.turn === e.turn && nodes[x.node].special === 'revive')?.node, rose = nodes[node]?.look === 'rose', start = rose && !seen ? BLOOM - 120 : 0;
+  return { node, rose, start, land: rose ? start + CARRY : LANDED, all: rose ? start + CARRY + 300 : CARPET };
+}
+// Where the rose comes from, and where it stands: in the middle of the board.
+export function roseStand(view, node) {
+  const b = boardIn(view), [x, y, k] = lay(view.m, view.viewer === 'blue').nodes[node], layer = view.$('.fx-layer'), high = Math.min(b.d * 1180, layer.clientWidth * .98);
+  return { from: [b.a * x + b.e, b.d * (y - 120 * k) + b.f], at: [b.a * 800 + b.e, b.d * 800 + b.f], high };
+}
+function carpet(view, e, pile, { node, rose, start, all }) {
+  const own = e.color === view.viewer, card = own ? view.$(`.hand .card[data-id="${e.id}"]`) : view.root.querySelectorAll('.op-rack .card-back')[view.s.players[e.color].rack.indexOf(e.id)]; if (!card || !node) return;
   const o = view.$('.fx-layer').getBoundingClientRect(), r = card.getBoundingClientRect(), b = boardIn(view), [x, y, k] = lay(view.m, view.viewer === 'blue').nodes[node], el = document.createElement('div');
   const to = own ? [...inHand(view, card), card.offsetWidth] : [r.x + r.width / 2 - o.x, r.y + r.height / 2 - o.y, 30], w = Math.max(36, to[2]);
   el.className = 'blast-card'; el.style.cssText = `left:${pile[0] - w / 2}px;top:${pile[1] - w * .667}px;width:${w}px;height:${w * 1.335}px`; el.innerHTML = `<div class="dcard ${ownerOf(e.id)}" style="--v:${wear(e.id)}">${flatCardImg(e.id)}</div>`;
+  if (rose) { if (start) { view.$('.fx-layer').append(el); el.style.transform = `rotate(${pile[3]}deg) scale(${36 / w})`; bloomRose(view.$('.fx-layer'), { ...roseStand(view, node), then: null }); } carryCard(view.$('.fx-layer'), { from: pile, to, card: el, wait: start }); return signAfter(view, all); }
   flyCarpet(view.$('.fx-layer'), { from: [b.a * x + b.e, b.d * (y - 150 * k) + b.f], pile, to, card: el, size: own ? 132 : 104, below: own });
-  signAfter(view, CARPET);
+  signAfter(view, all);
 }
 function pileSpot(view, own) {
   const o = view.$('.fx-layer').getBoundingClientRect(), r = view.$(`.dcol.${own ? 'mine' : 'theirs'}`).getBoundingClientRect();
@@ -402,7 +416,7 @@ function dealt(view, before, events, rug) {
       { offset: t(touch), transform: `${put} translateY(4px) scale(1.03, .955) rotate(${lean}deg)`, easing: 'cubic-bezier(.2, .6, .4, 1)' },
       { offset: t(touch + (1 - touch) * .4), transform: `${put} translateY(-4px) scale(.995, 1.01) rotate(${-lean * .7}deg)`, easing: 'cubic-bezier(.6, 0, .8, .5)' },
       { offset: t(touch + (1 - touch) * .74), transform: `${put} translateY(1px) scale(1.006, .99) rotate(${lean * .25}deg)`, easing: 'ease-out' }, { transform: put }]; };
-    if (rug?.id === card.dataset.id) { card.animate([{ opacity: 0 }, { opacity: 0 }], LANDED - 10); card.animate([{ transform: put }, ...land(0, .3)], { duration: 420, delay: LANDED - 20 }); sfx('land', { wait: LANDED }); return; } // (the carpet brings it)
+    if (rug?.id === card.dataset.id) { card.animate([{ opacity: 0 }, { opacity: 0 }], rug.land - 10); card.animate([{ transform: put }, ...land(0, .3)], { duration: 420, delay: rug.land - 20 }); sfx('land', { wait: rug.land }); return; } // (it is brought)
     if (back.has(card.dataset.id)) { card.animate([{ transform: `${put} translateY(-60px) scale(1.08)`, opacity: 0, easing: 'ease-in' }, ...land(0, .36)], { duration: 560, delay: 260, fill: 'backwards' }); sfx('land', { wait: 460 }); return; }
     const delay = 60 + 150 * k++; sfx('deal', { wait: delay + 40 }); sfx('land', { wait: delay + 725 }); // as it touches the bottom
     const w = card.offsetWidth, left = win.x + 10 + (at[i] - view.handPos) * step - box.x, h = w * 267 / 200, top = pile.bottom - box.y - h;

@@ -426,7 +426,7 @@ export function apply(state, action) {
         if (i < 0 || ownerOf(action.id) !== c) throw new Error('Bad target');
         s.discard.splice(i, 1);
         p.rack.push(action.id);
-        log(s, { kind: 'revive', color: c, id: action.id });
+        log(s, { kind: 'revive', color: c, id: action.id, ...(s.mapId.startsWith('princess') && { node: pd.node }) }); // (the castle it was)
         break;
       }
       case 'pick': {

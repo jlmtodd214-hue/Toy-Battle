@@ -901,7 +901,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .mount-gem b { position: relative; top: calc(-12 * var(--u)); font: 400 calc(61 * var(--u))/1 'Lilita One', sans-serif; color: #fff; -webkit-text-stroke: calc(12.5 * var(--u)) #064a18; paint-order: stroke fill; text-shadow: 0 2px 0 #06360f; }
 .mount-gem i { position: absolute; left: 11%; top: 9%; width: 36%; height: 36%; opacity: 0; background: radial-gradient(closest-side, #fff, #fff0 26%), linear-gradient(#0000 47%, #fff 50%, #0000 53%), linear-gradient(90deg, #0000 47%, #fff 50%, #0000 53%); -webkit-mask: radial-gradient(closest-side, #000, #0000); mask: radial-gradient(closest-side, #000, #0000); }
 .mount:not(.deploy) .mount-x, .mount:not(.skips) .mount-skip { display: none; }
-.mount.r .mount-gem b { -webkit-text-stroke-color: #5e0509; text-shadow: 0 2px 0 #3c0205; }
+.mount.r .mount-gem b, .mount.f .mount-gem b { -webkit-text-stroke-color: #5e0509; text-shadow: 0 2px 0 #3c0205; }
 .mount.p .mount-gem b { -webkit-text-stroke-color: #2f0b73; text-shadow: 0 2px 0 #1c0549; }
 .mount.c .mount-gem b { -webkit-text-stroke-color: #053a63; text-shadow: 0 2px 0 #032642; }
 .mount.spelt .mount-gem b { white-space: pre; text-align: center; -webkit-text-stroke-width: .24em; }
@@ -936,7 +936,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .mount-gem.down span::before { opacity: 1; transition: none; }
 .mount-gem span::after { background: radial-gradient(circle, #ffffffe0, var(--spark) 55%); }
 .mount-gem b { z-index: 2; }
-.mount { --spark: #7dff8a; } .mount.r { --spark: #ff7a6b; } .mount.p { --spark: #d79bff; } .mount.c { --spark: #7de9ff; }
+.mount { --spark: #7dff8a; } .mount.r, .mount.f { --spark: #ff7a6b; } .mount.p { --spark: #d79bff; } .mount.c { --spark: #7de9ff; }
 .mount > u { position: absolute; left: 0; top: 0; width: 2px; height: 24px; margin: -12px 0 0 -1px; border-radius: 50% 50% 50% 50% / 14% 14% 86% 86%; opacity: 0; pointer-events: none; background: linear-gradient(#fff 12%, #fff6cf 30%, #ffcf52 55%, #ff8a1fb0 80%, #ff5a0000); box-shadow: 0 -3px 5px 0 #ff9d2a99; }
 .hit .mount-gem span { animation: gemHit .42s; }
 .hit .mount-gem span::after { animation: gemFlash .42s ease-out; }

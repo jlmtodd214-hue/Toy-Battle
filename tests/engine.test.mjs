@@ -187,7 +187,7 @@ test('Rapunzel\'s Tower keeps a card for one turn', async () => {
   assert.equal(hit.size, 3);
 });
 
-test('the Golden Palace brings back a card of your choice', () => {
+test('the Golden Palace and the castle with the rose bring back a card of your choice', () => {
   for (const mapId of ['princess', 'princess2d']) {
     let s = bare(mapId, { red: ['r7a'], blue: ['b7a'] }); Object.assign(s.stacks, { R4: ['r2a'], N3: ['r3a'] }); s.discard = ['r6a', 'b4a', 'r1a'];
     const t = E.apply(s, { type: 'place', id: 'r7a', node: 'R3' }); assert.equal(t.pending.kind, 'revive'); assert.deepEqual(t.pending.targets, ['r6a', 'r1a']);
@@ -195,6 +195,10 @@ test('the Golden Palace brings back a card of your choice', () => {
     const a = E.apply(t, { type: 'choose', id: 'r1a' }); assert.deepEqual(a.players.red.rack, ['r1a']); assert.deepEqual(a.discard, ['r6a', 'b4a']);
     assert.deepEqual(E.apply(t, { type: 'choose', skip: true }).players.red.rack, []);
     s.discard = ['b4a']; assert.equal(E.apply(s, { type: 'place', id: 'r7a', node: 'R3' }).pending, null); // nothing to bring back
+    // the castle with the rose does the same, and each says which of them it was
+    const l = bare(mapId, { red: ['r7a'], blue: ['b7a'] }); Object.assign(l.stacks, { L4: ['r2a'], M3: ['r3a'], L2: ['r0a'], M1: ['r0b'] }); l.discard = ['r6a', 'b4a'];
+    const q = E.apply(l, { type: 'place', id: 'r7a', node: 'L1' }); assert.equal(q.pending.kind, 'revive'); assert.deepEqual(q.pending.targets, ['r6a']);
+    const e = (x) => x.log.findLast((y) => y.kind === 'revive').node; assert.equal(e(E.apply(q, { type: 'choose', id: 'r6a' })), 'L1'); assert.equal(e(a), 'R3');
   }
 });
 
