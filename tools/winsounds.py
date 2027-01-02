@@ -1,6 +1,6 @@
 """The sounds of the win animations (js/win.js), one file for each board: assets/win/<board>.mp3, and where its parts are: js/win-sounds.js.
   python3 -B tools/winsounds.py <folder with the unpacked recordings> [board ...]
-The times are those of the animation. Recordings are CC0 (tools/sounds.py says which); all else is made here. Most phones play
+The times are those of the animation. Recordings are CC0 (tools/sounds.py says which; the blasts are from the npm packages game-sound-effects, @fastmotion/sfx and media-cut-workbench-sounds-sfx); all else is made here. Most phones play
 next to nothing below 200 Hz, so whatever is deep also has its overtones."""
 from scipy.ndimage import maximum_filter1d
 import sys,os,json,glob,subprocess,zlib,numpy as np,scipy.signal as sg
@@ -77,8 +77,7 @@ def mix(*p):
     return o
 fade=lambda a,i=.05,o=.2:a*np.minimum(1,np.minimum(np.arange(len(a))/(i*SR),np.arange(len(a),0,-1)/(o*SR)))
 
-# ---- blasts, in four kinds (STYLE): A recorded ones, B as in an arcade game, C deep ones as in a film, D small ones, as toys would make them
-STYLE=os.environ.get('STYLE','A')
+# ---- blasts, out of recordings: fireworks, and shots slowed down until they are cannons
 def bit(name,a=0.,b=None,rate=1.,lo=60,hi=None,out=.35):   # from a to b seconds of a recording, slowed down by `rate`, from its loudest start on, dying away at the end
     x=rec(name,1,20); x=x[int(a*SR):int(b*SR) if b else None]; x=np.interp(np.arange(0,len(x)-1,rate),np.arange(len(x)),x); x=x[max(0,np.argmax(abs(x)>abs(x).max()*.12)-60):]; x=flt(x,lo,hi); n=min(len(x),int(out*len(x))+1); x[-n:]*=np.linspace(1,0,n)**1.5; return N1(x)
 warm=lambda a,g=2.2:N1(np.tanh(g*N1(a)))                 # overtones, so that a small loudspeaker has something of the deep part
@@ -87,29 +86,17 @@ SHOTS=(('gunshot-1',2.0,3.25),('gunshot-1',3.38,4.45),('gunshot-3',.66,1.4),('gu
 pick=lambda q:q[R.integers(len(q))]
 def cannon(k=1.):
     r=R.uniform(.94,1.07)*k
-    if STYLE=='A': return warm(mix((bit(*pick(SHOTS),.42*r),1,0),(ring(bit('033-explosion',0,1.2,.9*r),.9),.45,.01),(ring(bit('thunder-1',.5,2.,.8),1.5),.22,.12)),1.5)
-    if STYLE=='B': return warm(mix((ring(bit('explosionCrunch_000',0,.6,.85*r),.75),1,0),(bit('slam_04',0,.3,.7*r),.5,0),(ring(bit('lowFrequency_explosion_001',0,1,1.3*r),.7),.6,0)),1.5)
-    if STYLE=='C': return warm(mix((bit('boom-hit-strong',0,1.5,1.25*r),1,0),(bit('impact-deep-hard',0,1,1.5*r),.5,0),(ring(bit('035-explosion',.08,1.6,1.2*r),1.1),.7,0),(bit(*SHOTS[2],.5*r),.25,0)),2.6)
-    return warm(mix((bit('gunshot-4',.42,.8,.5*r,70,3200),.9,0),(bit('slam_02',0,.4,1.15*r,80,2500),.6,0),(bit('plop_02',0,None,.55*r),.35,.01)),1.3)
+    return warm(mix((bit(*pick(SHOTS),.42*r),1,0),(ring(bit('033-explosion',0,1.2,.9*r),.9),.45,.01),(ring(bit('thunder-1',.5,2.,.8),1.5),.22,.12)),1.5)
 def boom(s=1.2,k=1.,crack=1.):
     r=R.uniform(.95,1.05)*min(1.25,k)**-.5
     if s<=1.05:                                            # a thing that hits or bursts, not so big
-        if STYLE=='A': return warm(mix((ring(bit('034-explosion',0,1.3,1.1*r),s),.8,0),(bit(*pick(SHOTS),.5*r),.25+.25*crack,0),(bit('slam_03',0,.5,.8*r),.5,0)),1.4)
-        if STYLE=='B': return warm(mix((ring(bit('explosionCrunch_002',0,1,1.1*r),s),.8,0),(bit('slam_06',0,.4,.8*r),.6,0)),1.5)
-        if STYLE=='C': return warm(mix((ring(bit('boom-hit-medium',0,1.2,1.3*r),s*1.1),1,0),(bit('impact-deep-firm',0,1,1.6*r),.5,0),(ring(bit('lowFrequency_explosion_001',0,1,1.3*r),s),.5,0)),2.6)
-        return warm(mix((bit('slam_02',0,.5,1.1*r,80,3000),.9,0),(bit('gunshot-2',1.36,2.,.55*r,70,2800),.45,0)),1.3)
+        return warm(mix((ring(bit('034-explosion',0,1.3,1.1*r),s),.8,0),(bit(*pick(SHOTS),.5*r),.25+.25*crack,0),(bit('slam_03',0,.5,.8*r),.5,0)),1.4)
     L=s*1.25
-    if STYLE=='A': return warm(mix((ring(bit('car_crash-1',0,.5,.55*r),.8),.35,0),(ring(bit('034-explosion',0,1.5,.72*r),L*.8),1,0),(bit(*SHOTS[0],.36),.7,0),(ring(bit('cinematic-thunder-big',0,3.4,.9),L*1.2),.8,.05),(ring(bit('033-explosion',0,1.5,.9),L*.7),.45,.28)),1.7)
-    if STYLE=='B': return warm(mix((ring(bit('explosionCrunch_003',0,1.35,.72*r),L*.85),1,0),(ring(bit('explosionCrunch_004',0,1.8,.9*r),L),.6,.12),(ring(bit('lowFrequency_explosion_000',0,1.9,1.1),L),.8,0)),1.7)
-    if STYLE=='C': return warm(mix((ring(bit('cinematic-thunder-massive',0,4.5,1.),L*1.5,1),1,0),(ring(bit('035-explosion',.08,1.9,.9),L),.8,0),(bit('boom-hit-strong',0,1.6,1.1),.8,0),(ring(bit('lowFrequency_explosion_000',0,1.9,1.),L),.5,.1)),2.8)
-    return warm(mix((ring(bit('explosionCrunch_000',0,.7,.7*r,70,3500),.9),.7,0),(bit('slam_02',0,.6,.75*r,70,3000),.8,0),(ring(bit('explosionCrunch_002',0,1,.8,90,2600),1.2),.35,.05)),1.3)
+    return warm(mix((ring(bit('car_crash-1',0,.5,.55*r),.8),.35,0),(ring(bit('034-explosion',0,1.5,.72*r),L*.8),1,0),(bit(*SHOTS[0],.36),.7,0),(ring(bit('cinematic-thunder-big',0,3.4,.9),L*1.2),.8,.05),(ring(bit('033-explosion',0,1.5,.9),L*.7),.45,.28)),1.7)
 def firework(k=1.,crackle=0):
     r=R.uniform(.88,1.12)*k
-    if STYLE=='A': a=[(bit(*pick(FIRE),.8*r),1,0),(ring(bit('thunder-1',.5,2.,1.1),1.),.14,.08)]; c=[(bit('firework-2',3.25,4.9,1,1200),.35,.25)]
-    elif STYLE=='B': a=[(ring(bit('185-fireworks',.97,3.,1.*r),1.1),1,0),(bit('slam_04',0,.3,1.*r),.5,0)]; c=[(ring(bit('185-fireworks',1.05,3.,1.5,2500),1.1),.5,.1)]
-    elif STYLE=='C': a=[(bit('boom-hit-medium',0,1.2,1.5*r),.9,0),(bit(*pick(FIRE),.62*r),.8,0),(ring(bit('cinematic-thunder-big',0,2,1.3),1.3),.35,.03)]; c=[(bit('firework-2',3.25,4.9,.8,1200),.28,.25)]
-    else: a=[(bit('gunshot-4',.42,.8,.8*r,120,4500),.8,0),(bit('plop_01',0,None,1.*r),.5,0),(twinkle(.5,5),.22,.06)]; c=[(twinkle(.8,12),.3,.1)]
-    return warm(mix(*a,*(c if crackle>.4 else [])),1.3 if STYLE!='C' else 2.)
+    a=[(bit(*pick(FIRE),.8*r),1,0),(ring(bit('thunder-1',.5,2.,1.1),1.),.14,.08)]; c=[(bit('firework-2',3.25,4.9,1,1200),.35,.25)]
+    return warm(mix(*a,*(c if crackle>.4 else [])),1.3)
 
 # ---- the boards: {part: sound}. `all` starts with the show.
 def pool():
@@ -154,10 +141,24 @@ def bay():
     L+=[(splash(1.3,1.2),.8,5.83),(whoosh(.5,300,1400,900,.6),.35,5.83),(splash(.9,1.),.5,6.44),(rec('creak2',.9),.2,6.45)]
     L+=[(rec('coin.%d'%R.integers(1,10),R.uniform(.5,.75),hi=9500,cut=.35),R.uniform(.10,.22),6.15+1.35*(i/26)) for i in range(26)]
     return dict(all=mix(*L),shot=mix((shot(),1.1,0),(crash(),.55,.64))),7.65
+def eruption(kind):                                      # from the first tremor to when the volcano is spent, 3.9 s in
+    long=lambda name,s,rate=1.,a=0.,**k:fade(bit(name,a,a+s*rate+.3,rate,out=.05,**k)[:int(s*SR)],.03,.1)
+    dark=lambda s:air(s,[(0,420),(.3*s,560),(s,330)],1.3)
+    if kind=='1':                                        # one great blast, and a jet that roars on
+        return [(rumble(1.,85,11)*env(1.,(0,0),(.8,1),(1,.6)),.5,0),(grit(.8,40,250,1500,.015,[.3,1,2]),.25,0),(boom(2.6,1.3,1.4),1.5,.8),(cannon(.8),.7,.8),(long('campfire-1',3.2,1.5)*env(3.2,(0,1),(2.2,.7),(3.2,0)),.34,.85),(dark(3.2)*env(3.2,(0,1),(2,.6),(3.2,0)),.34,.85)]
+    if kind=='2':                                        # thunder that rolls round the mountain
+        return [(long('146-thunder',1.,1.3,4.)*env(1.,(0,0),(.9,1),(1,1)),.6,0),(rumble(1.,70,8)*env(1.,(0,0),(.9,1),(1,.5)),.4,0),(warm(ring(bit('cinematic-thunder-massive',0,4.8,1.05),4.,.8),3.),1.45,.8),(bit(*SHOTS[0],.3),.75,.8),(warm(ring(bit('cinematic-thunder-big',0,3.6,1.2),2.2),2.5),.65,1.55),(warm(ring(bit('thunder-1',.5,3.9,1.1),2.2),2.),.6,2.1)]
+    if kind=='3':                                        # a fountain: a deep whoomp, then lava that gushes and spatters
+        t=T(3.2); gush=.55+.45*np.sin(2*pi*(2.1*t+.25*np.sin(2*pi*.7*t)))**2
+        return [(fade(bubbles(.85,18,90,260),.1,.02),.7,0),(rumble(.9,80,7)*env(.9,(0,0),(.8,1),(.9,.5)),.35,0),(whoosh(.35,200,900,1400,.9),.4,.5),(warm(ring(bit('lowFrequency_explosion_000',0,1.9,1.),1.5),3.),.9,.78),(ring(bit('035-explosion',.08,1.9,1.1),1.2),.7,.8),(mix((air(3.2,[(0,700),(.6,1100),(3.2,450)],1.2),1,0),(long('campfire-1',3.2,2.,3.),.6,0))*gush*env(3.2,(0,.6),(.2,1),(2.3,.8),(3.2,0)),.75,.82),(fade(air(3.,[(0,5200),(3,3800)],.7),.2,1.2),.14,.95)]+[(squelch_(R.uniform(.8,1.4)),R.uniform(.35,.6),x) for x in np.arange(1.,3.5,.27)]
+    L=[(rumble(1.,85,11)*env(1.,(0,0),(.8,1),(1,.6)),.45,0),(grit(.8,40,250,1500,.015,[.3,1,2]),.3,0),(long('campfire-1',3.1,1.3)*env(3.1,(0,1),(2.4,.7),(3.1,0)),.24,.85)]   # burst after burst, and stones that rain down
+    for x,g,q in ((.8,1.35,.85),(1.25,1.1,1.1),(1.62,1.35,.95),(2.1,1.05,1.2),(2.42,1.3,1.),(2.95,.9,1.25)): L+=[(boom(1.,1.,1.4),g*.7,x),(cannon(q),g*.8,x),(whoosh(.5,500,1900,700,.25),.25*g,x+.03)]
+    return L+[(grit(3.,230,300,2600,.014,[.2,1,1.6,1.8,1.2,.3]),.42,1.)]
+squelch_=lambda k=1.:mix((splash(.8,1.7*k),.6,0),(thud(85/k),.6,0))
 def lava():
     squelch=lambda k=1.:mix((splash(.8,1.7*k),.6,0),(thud(85/k),.6,0),(air(.8,[(0,3800),(.8,6000)],.6)*np.exp(-T(.8)/.25),.25,.03))
     rock=lambda k=1.:mix((boom(.8,k,1.2),.8,0),(rec('slam_05',.7),.4,0),(grit(.7,70,300,2000,.016,[2,1,.5,.2]),.5,.03))
-    jet=fade(mix((air(3.2,[(0,420),(1,560),(3.2,330)],1.3),.9,0),(rumble(3.2,95,15),.55,0)),.03,1.2); L=[(rumble(1.,85,11)*env(1.,(0,0),(.8,1),(1,.6)),.55,0),(grit(.8,40,250,1500,.015,[.3,1,2]),.25,0),(boom(2.,1.3,1.4),1.1,.8),(jet,.50,.82)]
+    L=eruption(os.environ.get('VOLCANO','1'))
     for i,t in enumerate((1.13,1.33,1.6,1.85,2.18)): L+=[(whoosh(.5,500,1600,700,.3),.2,t)]
     for t,st in ((2.02,0),(2.18,0),(2.33,1),(2.48,0),(2.66,1),(2.8,0),(2.96,1),(3.11,0),(3.27,0)): L+=[(rock(.9),.62,t) if st else (squelch(),.42,t)]
     L+=[(whoosh(.5,1500,700,300,.85),.35,3.08),(rock(1.3),1.15,3.56),(grind(.9),.4,3.66),(squelch(1.2),.75,4.38),(fade(air(1.5,[(0,5200),(1.5,3000)],.7),.05,1.),.28,4.0),(fade(bubbles(1.7,34,110,330),.1,.2),.55,4.6),(fade(rumble(1.6,80,7),.2,.4),.2,4.5)]
@@ -196,7 +197,7 @@ def clouds():
     L+=[(boom(2.2,1.3,1.5),1.05,1.92),(fade(rumble(1.9,100,6),.05,1.4),.34,2.05),(grit(.8,110,2200,9000,.003,[3,1,.4]),.34,1.92),(mix(*[(bell(NOTE(n),1.4),.5,.055*i) for i,n in enumerate((72,74,76,79,81,84,86,88,91,93,96,98,100,103))]),.26,2.05),(twinkle(1.5,18,(91,96,98,100,103,108)),.14,2.3),(boom(.5,1,.8),.24,2.67),(twinkle(.3,5),.22,2.67),(boom(.5,1,.8),.22,3.07),(twinkle(.3,5),.2,3.07)]
     return dict(all=mix(*L)),4.5
 BOARDS=dict(pool2d=pool,rocket2d=rocket,hills2d=hills,trenches2d=trenches,bay2d=bay,lava2d=lava,winter2d=winter,attic2d=attic,stadium2d=stadium,fort2d=fort,clouds2d=clouds)
-OUT=os.environ.get('OUT','assets/win'); LOUD=.24; MARK=.05
+OUT=os.environ.get('OUT','assets/win'); LOUD=.22; MARK=.05
 def room(a):
     o=np.r_[a,np.zeros(int(.25*SR))]
     for t,g in ((.013,.12),(.023,.10),(.037,.08),(.059,.06),(.097,.045),(.151,.03)): i=int(t*SR);o[i:i+len(a)]+=a*g
