@@ -1,0 +1,354 @@
+diff --git a/challenge.html b/challenge.html
+index 68838a4..2cb5b17 100644
+--- a/challenge.html
++++ b/challenge.html
+@@ -80,6 +80,7 @@
+   <link rel="modulepreload" href="js/bolt.js">
+   <link rel="modulepreload" href="js/ice.js">
+   <link rel="modulepreload" href="js/hair.js">
++  <link rel="modulepreload" href="js/carpet.js">
+   <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/link.js">
+   <link rel="modulepreload" href="js/sounds.js">
+diff --git a/challenged.html b/challenged.html
+index f48ac8b..d19017b 100644
+--- a/challenged.html
++++ b/challenged.html
+@@ -80,6 +80,7 @@
+   <link rel="modulepreload" href="js/bolt.js">
+   <link rel="modulepreload" href="js/ice.js">
+   <link rel="modulepreload" href="js/hair.js">
++  <link rel="modulepreload" href="js/carpet.js">
+   <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/link.js">
+   <link rel="modulepreload" href="js/sounds.js">
+diff --git a/end.html b/end.html
+index b610caa..a0f89c1 100644
+--- a/end.html
++++ b/end.html
+@@ -80,6 +80,7 @@
+   <link rel="modulepreload" href="js/bolt.js">
+   <link rel="modulepreload" href="js/ice.js">
+   <link rel="modulepreload" href="js/hair.js">
++  <link rel="modulepreload" href="js/carpet.js">
+   <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/link.js">
+   <link rel="modulepreload" href="js/sounds.js">
+diff --git a/index.html b/index.html
+index 98e0d7c..b25bf9a 100644
+--- a/index.html
++++ b/index.html
+@@ -80,6 +80,7 @@
+   <link rel="modulepreload" href="js/bolt.js">
+   <link rel="modulepreload" href="js/ice.js">
+   <link rel="modulepreload" href="js/hair.js">
++  <link rel="modulepreload" href="js/carpet.js">
+   <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/link.js">
+   <link rel="modulepreload" href="js/sounds.js">
+diff --git a/js/app.js b/js/app.js
+index 9ecfe7e..e78b708 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -13,6 +13,7 @@ import { openTutorial } from './tutorial.js';
+ import * as Bug from './bug.js';
+ import * as Stats from './stats.js';
+ import * as Learn from './learn.js';
++import { CARPET } from './carpet.js';
+ import { record, fillIn } from './record.js';
+ import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
+ import { makeCoach, FACE, STRENGTHS } from './coach.js';
+@@ -560,6 +561,7 @@ function think(s, level) {
+   }).then((a) => a || botAction(s, level));
+ }
+ 
++const rugIn = (s, turn) => !calm() && MAPS[s.mapId]?.freeze && s.log.some((e) => e.kind === 'revive' && e.turn === turn); // (the Golden Palace's carpet)
+ const blastedIn = (s, turn) => !calm() && s.log.some((e) => (['steal', 'pick'].includes(e.kind) || (e.kind === 'snipe' && MAPS[s.mapId]?.freeze)) && e.turn === turn);
+ function runBot(v, g) {
+   // the bot starts thinking right away; the pause only keeps its moves easy to follow
+@@ -583,7 +585,7 @@ function runBot(v, g) {
+       // told once it has been seen, and not over a card you have already picked up
+       const tell = () => { v.noting = false; if (v !== view || v.s !== next) return; v.hush = false; if (!v.sel && !v.asks && !v.shown) v.showRecapFor(next); if (v.coach) v.coach.before(v); v.render(); };
+       if (calm() || next.phase === 'over') return tell();
+-      setTimeout(tell, blastedIn(next, next.turn - 1) ? BLAST : drew.length ? land + 1200 : 850);
++      setTimeout(tell, rugIn(next, next.turn - 1) ? CARPET : blastedIn(next, next.turn - 1) ? BLAST : drew.length ? land + 1200 : 850);
+       return;
+     }
+     later(drew.length ? land + 1200 : 750);
+@@ -591,7 +593,7 @@ function runBot(v, g) {
+   clearTimeout(v.botTimer);
+   // the coach leaves a second or two more to read what it said about your move, when it said something
+   const read = v.coach && g.acts.length && v.say ? Math.min(2000, 700 + 10 * v.say.text.length) : 0;
+-  if (v.s.current !== g.human && v.s.phase !== 'over') later(Math.max(blastedIn(v.s, v.s.turn - 1) ? BLAST + 150 : 900, (v.coinsDone || 0) - performance.now()) + read);
++  if (v.s.current !== g.human && v.s.phase !== 'over') later(Math.max(rugIn(v.s, v.s.turn - 1) ? CARPET + 150 : blastedIn(v.s, v.s.turn - 1) ? BLAST + 150 : 900, (v.coinsDone || 0) - performance.now()) + read);
+ }
+ 
+ function forfeit(s, loser) {
+@@ -930,7 +932,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
+       record(g, g.state, s); g.state = s; g.made = reached(g); Msg.save(g); const sent = putLive(g);
+       if (s.phase === 'over') { v.afterResult(() => { if (v === view) deliver(v, g, sent); }); return; }
+       clearTimeout(v.sendTimer);
+-      v.sendTimer = setTimeout(() => { if (v === view) deliver(v, g, sent); }, blastedIn(s, s.turn - 1) ? BLAST + 250 : s.log.some((e) => ['region', 'draw'].includes(e.kind) && e.turn === s.turn - 1) ? 1400 : 600); // just long enough to see the toy land (or the coins, a card blasted, the cards drawn)
++      v.sendTimer = setTimeout(() => { if (v === view) deliver(v, g, sent); }, rugIn(s, s.turn - 1) ? CARPET + 250 : blastedIn(s, s.turn - 1) ? BLAST + 250 : s.log.some((e) => ['region', 'draw'].includes(e.kind) && e.turn === s.turn - 1) ? 1400 : 600); // just long enough to see the toy land (or the coins, a card blasted, the cards drawn)
+     },
+     onExit: leaveGame,
+     onMenu: (v) => gameMenu(v, {
+diff --git a/js/board.js b/js/board.js
+index de97a64..b2a4ad3 100644
+--- a/js/board.js
++++ b/js/board.js
+@@ -31,6 +31,7 @@ export const SPECIAL_ICON = {
+   pick: '<g transform="rotate(-22 12 12)"><ellipse cx="12" cy="13.6" rx="8.6" ry="5.6" fill="none" stroke="#4d2900" stroke-width="5.6"/><ellipse cx="12" cy="11.4" rx="8.6" ry="5.6" fill="none" stroke="#4d2900" stroke-width="5.6"/><ellipse cx="12" cy="13.6" rx="8.6" ry="5.6" fill="none" stroke="#d98a10" stroke-width="3.2"/><ellipse cx="12" cy="11.4" rx="8.6" ry="5.6" fill="none" stroke="#ffc22e" stroke-width="2.8"/><path d="M4 9.6A8.6 5.6 0 0 1 12.5 5.8" fill="none" stroke="#fff6c8" stroke-width="1.4" stroke-linecap="round"/></g>',
+   snipe: '<circle cx="12" cy="12" r="7" fill="none" stroke="#1d1d1d" stroke-width="2"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="#1d1d1d" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="#e5484d"/>',
+   ice: '<g fill="none" stroke-linecap="round"><g stroke="#0b4f9e" stroke-width="4.4"><path d="M12 2.4v19.2M3.7 7.2l16.6 9.6M20.3 7.2L3.7 16.8M9.4 3.8L12 6.4l2.6-2.6M9.4 20.2l2.6-2.6 2.6 2.6M3.6 10.6l3.5-1-1-3.4M20.4 13.4l-3.5 1 1 3.4M20.4 10.6l-3.5-1 1-3.4M3.6 13.4l3.5 1-1 3.4"/></g><path d="M12 2.4v19.2M3.7 7.2l16.6 9.6M20.3 7.2L3.7 16.8M9.4 3.8L12 6.4l2.6-2.6M9.4 20.2l2.6-2.6 2.6 2.6M3.6 10.6l3.5-1-1-3.4M20.4 13.4l-3.5 1 1 3.4M20.4 10.6l-3.5-1 1-3.4M3.6 13.4l3.5 1-1 3.4" stroke="#7fe6ff" stroke-width="1.9"/></g>',
++  carpet: '<path d="M4 9.500C8 6.500 11 11 14.500 8.500 17 6.800 18.500 7.200 20.500 8.500L19 17C15.500 14.500 13 18.500 9.500 16.500 7 15.200 5 16 3.500 17.500Z" fill="#5a3bd6" stroke="#3a1d00" stroke-width="3.600" stroke-linejoin="round"/><path d="M4 9.500C8 6.500 11 11 14.500 8.500 17 6.800 18.500 7.200 20.500 8.500L19 17C15.500 14.500 13 18.500 9.500 16.500 7 15.200 5 16 3.500 17.500Z" fill="#5a3bd6" stroke="#ffc638" stroke-width="1.700" stroke-linejoin="round"/><path d="M12 10.200l2 2.400-2.300 2.400-2-2.300z" fill="#e2343f" stroke="#ffc638" stroke-width="1"/>',
+   hair: '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 14.4c-5 .6-9-1.4-9-5 0-3.500 4-6.200 8.700-6.200s8.300 2.600 8.300 5.800c0 3-3.400 5.200-8 5.400-1.500 2.800 1.700 3.500 1 6.400" stroke="#6b3600" stroke-width="5"/><path d="M12.6 14.4c-5 .6-9-1.4-9-5 0-3.500 4-6.200 8.700-6.200s8.300 2.600 8.300 5.800c0 3-3.400 5.200-8 5.400-1.500 2.800 1.700 3.500 1 6.400" stroke="#ffc638" stroke-width="2.700"/></g>',
+   mystery: '<rect x="4" y="4" width="16" height="16" rx="4" fill="#ffd23f" stroke="#1d1d1d" stroke-width="1.5"/><text x="12" y="17.5" font-size="14" font-weight="900" text-anchor="middle" fill="#1d1d1d" font-family="Nunito, sans-serif">?</text>',
+   shield: '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#7df9ff" stroke="#1d1d1d" stroke-width="1.5"/><path d="M9 9l6 6M15 9l-6 6" stroke="#e5484d" stroke-width="2.2" stroke-linecap="round"/>',
+diff --git a/js/game.js b/js/game.js
+index 10532bc..447c069 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -8,6 +8,7 @@ import { playShow } from './show.js';
+ import { lastTurn } from './replay.js';
+ import { between, change, calm, throwCard, throwFoe, spell, comesBack, BLAST } from './moves.js';
+ import { ICE } from './ice.js';
++import { carpetReady, CARPET } from './carpet.js';
+ import { hairReady, windowOf, CARD, LASSO } from './hair.js';
+ import { setArmies, wearArmies, dressed, dressAll, tone } from './army.js';
+ import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, actsOf, actSrc, sheetFor, got } from './troops.js';
+@@ -221,13 +222,13 @@ export class GameView {
+       if (!on()) return;
+       const e = events[0], was = this.shown;
+       clear();
+-      for (const x of events) if (x.kind === 'draw') this.drewNote(x); else if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'snipe' && this.m.freeze) && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names, this.m), x.kind === 'region' ? 'gold' : '');
++      for (const x of events) if (x.kind === 'draw') this.drewNote(x); else if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(['snipe', 'revive'].includes(x.kind) && this.m.freeze) && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names, this.m), x.kind === 'region' ? 'gold' : '');
+       const go = () => change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
+       if (this.foePlays(events, was, () => { if (on()) go(); })) { await pause(this.foeCard.ms + 10); if (!on()) return; } else go();
+       if (i === steps.length - 1) run.made = true; // all of it is on the board now
+       if (e.kind === 'place') at = e.node;
+       if (e.kind === 'draw' && e.src === 'draw' && at) this.beam(at);
+-      await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : ['steal', 'pick'].includes(e.kind) || (e.kind === 'snipe' && this.m.freeze) ? 2200 : 1300);
++      await pause(i < steps.length - 1 && !(e.kind === 'revive' && this.m.freeze) ? 1350 : e.kind === 'place' ? 1000 : e.kind === 'revive' && this.m.freeze && !calm() ? CARPET + 250 : ['steal', 'pick'].includes(e.kind) || (e.kind === 'snipe' && this.m.freeze) ? 2200 : 1300);
+     }
+     if (!on()) return;
+     if (steps.at(-1).events.every((e) => e.kind === 'draw')) run.tail = true; // (what was drawn can still be read as you go on)
+@@ -543,7 +544,7 @@ export class GameView {
+   // The cards in Rapunzel's tower look out of its window: yours shows who it is, theirs only its back. One that is let go flies home.
+   tower(held) {
+     const box = this.$('.bl-held');
+-    if (this.haired !== this.viewer) { this.haired = this.viewer; hairReady(this.viewer === 'blue'); }
++    if (this.haired !== this.viewer) { this.haired = this.viewer; hairReady(this.viewer === 'blue'); carpetReady(); }
+     const s = this.s, me = this.viewer, [x, y, k] = windowOf(me === 'blue'), p = (v) => `${+(v / 16).toFixed(3)}%`, w = CARD * k, was = this.kept; held = held.filter((id) => id !== this.pulling);
+     patch(box, held.map((id, i) => `<div class="kept" data-k="${id}" style="left:${p(x - w / 2 + 7 * k * i)};top:${p(y - w * .67)};width:${p(w)};height:${p(w * 1.335)}">${E.ownerOf(id) === me ? `<div class="dcard ${me}" style="--v:${wear(id)}">${flatCardImg(id)}</div>` : cardBackHTML(E.ownerOf(id), false, 0, wear(id))}</div>`).join(''));
+     this.kept = { ids: held, me, turn: s.turn, shown: !!this.shown };
+@@ -611,7 +612,8 @@ export class GameView {
+         case 'retreat': html = ask('Bring a Troop back', 'Tap one of your other Troops to return it to your rack.'); break;
+         case 'push': html = this.pushFrom ? ask('Push it where?', 'Tap a glowing base.', btn('push-back', 'Back', 'quiet'))
+           : ask('Push an enemy Troop', 'Tap one right next to your Troop.'); break;
+-        case 'revive': jewel('g', 'revive', 'Revive', 'Revive a Troop?', 'Brings one of yours back from the discard.', 'From your discard pile.', 'Bring one back from your discards.'); break;
++        case 'revive': if (lookOf(this.m, '', pd.node) === 'carpet') { carpetReady(); jewel('p', 'revive', 'Revive', 'Revive a Troop?', 'Pick 1 of your discards.'); break; }
++          jewel('g', 'revive', 'Revive', 'Revive a Troop?', 'Brings one of yours back from the discard.', 'From your discard pile.', 'Bring one back from your discards.'); break;
+         case 'pick': if (pd.src === 'pick') { // the ring of the Shire: first the jewel fetches it, then it lies in the jewel's place
+           const have = this.ringOf === s; if (!have && !calm()) ringReady();
+           lid = { pic, tag: src, title: have ? 'Use the ring?' : 'A gold ring!', text: have ? 'Pick a card to discard.' : 'Tap to collect it.', color: 'g', act: have ? 'pick' : 'ring', label: have ? 'Use\nRing' : 'Collect\nRing', skip: true, ring: have ? 'ring' : this.ringing ? 'ring bare' : 'two' }; break;
+@@ -746,7 +748,7 @@ export class GameView {
+   // How long a move goes on after its last tap, for the phone to be handed over only then: a shot, the coins, or a look at the cards that came
+   seenIn(s, prev) {
+     const kinds = s.log.slice(prev.log.length).map((e) => e.kind), has = (...k) => kinds.some((x) => k.includes(x));
+-    return Math.max(has('steal', 'pick') && !calm() ? BLAST + 500 : has('snipe') && this.m.freeze && !calm() ? Math.max(ICE, LASSO) + 500 : 0, has('draw', 'revive', 'retreat') ? 2000 : 1200, (this.coinsDone || 0) - performance.now() + 500);
++    return Math.max(has('steal', 'pick') && !calm() ? BLAST + 500 : has('snipe') && this.m.freeze && !calm() ? Math.max(ICE, LASSO) + 500 : 0, has('revive') && this.m.freeze && !calm() ? CARPET + 300 : 0, has('draw', 'revive', 'retreat') ? 2000 : 1200, (this.coinsDone || 0) - performance.now() + 500);
+   }
+ 
+   // The opponent drew cards: said as it happens (your own just come into your hand).
+diff --git a/js/maps.js b/js/maps.js
+index 98b9703..1503ce1 100644
+--- a/js/maps.js
++++ b/js/maps.js
+@@ -14,6 +14,7 @@ export const SPECIALS = {
+   revive: { name: 'Jack-o\'-Lantern', text: 'You may return 1 of your Troops from the discard to your rack.' },
+   snipe: { name: 'Lookout Post', text: 'Point to 1 Troop on your opponent\'s rack. They cannot place it on their next turn.' },
+   ice: { name: 'Ice Castle', text: 'Freezes 1 random card in your opponent\'s hand. They cannot play it on their next turn.' }, // (a Lookout Post that picks by luck: `freeze`)
++  carpet: { name: 'Golden Palace', text: 'A magic carpet may bring 1 Troop of your choice from your discard pile back to your hand.' },
+   hair: { name: 'Rapunzel\'s Tower', text: 'Lassoes 1 random card from your opponent\'s hand into the tower. They get it back after their next turn.' },
+   mystery: { name: 'Mystery Tower', text: 'Gives you 1 of 3 random abilities.' },
+   pick: { name: 'Pantry Burrow', text: 'A gold ring waits here. You may use it to see your opponent\'s hand and choose 1 Troop to discard.' },
+@@ -419,9 +420,10 @@ M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'pool'))), id: 'poo
+ M.push({ ...JSON.parse(JSON.stringify(M.find((m) => m.id === 'lava'))), id: 'lava2d', art: '-2', flat: true, tilted: true, painted: true, tall: [-55, 1560], room: [100, 1500], hidden: true });
+ 
+ // Princesses: Castle Field's bases, paths and areas; the four Towers are princesses' castles. From either end each castle keeps its base.
+-M.push({ ...JSON.parse(JSON.stringify(M[0])), id: 'princess', name: 'Princesses', theme: 'princess', blurb: 'The Ice Castle freezes a card, the tower lassoes one. The other castles draw 1 Troop.', specialNames: { draw: 'Princess Castle' }, freeze: true });
++M.push({ ...JSON.parse(JSON.stringify(M[0])), id: 'princess', name: 'Princesses', theme: 'princess', blurb: 'Freeze a card, lasso a card, or bring one of your own back by magic carpet. The last castle draws 1 Troop.', specialNames: { draw: 'Princess Castle' }, freeze: true });
+ for (const n of ['L1', 'R1', 'L3', 'R3']) M.at(-1).nodes[n].special = 'draw';
+ Object.assign(M.at(-1).nodes.R1, { special: 'snipe', look: 'ice' }); Object.assign(M.at(-1).nodes.L3, { special: 'snipe', look: 'hair' }); // both keep a card from being played; `freeze`: luck decides which
++Object.assign(M.at(-1).nodes.R3, { special: 'revive', look: 'carpet' });
+ M.push({ ...JSON.parse(JSON.stringify(M.at(-1))), id: 'princess2d', flat: true, tilted: true, tall: [-32, 1592], hidden: true });
+ 
+ // A map can give its special bases a themed name (same effect).
+diff --git a/js/moves.js b/js/moves.js
+index ae9e7e1..41f0d08 100644
+--- a/js/moves.js
++++ b/js/moves.js
+@@ -5,6 +5,7 @@ import { lay, flatCardImg, groundPatch, standing } from './board.js';
+ import { sfx, buzz } from './sfx.js';
+ import { bolt, STRIKE, RED, CYAN } from './bolt.js';
+ import { iceBurst, FROZEN, ICE } from './ice.js';
++import { flyCarpet, LANDED, CARPET } from './carpet.js';
+ import { throwHair, windowOf, CARD, CAUGHT, TAKEN, INSIDE, LASSO } from './hair.js';
+ import { cardBackHTML, wear, sheetFor, fireToy } from './troops.js';
+ 
+@@ -54,6 +55,7 @@ export function change(view, events, a, b, draw) {
+   // have the toys underneath ready for when the ones above them go
+   if (['smash', 'retreat', 'push'].includes(b.pending?.kind)) view.under = b.pending.targets.map((n) => b.stacks[n].at(-2)).filter(Boolean).map((id) => { const im = new Image(); im.src = sheetFor(id, ownerOf(id) === me); im.decode().catch(() => {}); return im; });
+   const roped = view.m.freeze && events.find((e) => e.kind === 'snipe' && view.m.nodes[e.node].look === 'hair'); if (roped) view.pulling = roped.id; // it lies in the hand until it is pulled out
++  const rug = view.m.freeze && events.find((e) => e.kind === 'revive'), lay0 = rug && inPile(view, rug.id);
+   draw(placed);
+   if (view.viewer !== me) { view.pulling = null; return; } // one phone for two: the board turned round, behind the "pass the phone" screen
+   for (const { how } of leaving) sfx(how === 'smash' ? 'smash' : 'lift', { wait: 60 });
+@@ -79,7 +81,8 @@ export function change(view, events, a, b, draw) {
+   if (view.m.freeze) for (const e of events) if (e.kind === 'snipe') (e === roped ? lassoed : frozen)(view, e);
+   let late = 0;
+   for (const { e, node } of spells) { spell(view, node, e.kind, e.color, e.kind === 'pick' ? lost.find((x) => x.e === e)?.from : null); if (e.kind === 'revive' && e.color !== me) { risen(view, e); late = STRIKE + 420; } }
+-  if (view.shownHand && hand && view.shownHand.color === hand.color) dealt(view, hand, events);
++  if (view.shownHand && hand && view.shownHand.color === hand.color) dealt(view, hand, events, rug);
++  if (rug) { carpet(view, rug, lay0); if (rug.color !== me) late = LANDED - 40; }
+   const foe = me === 'red' ? 'blue' : 'red', more = b.players[foe].rack.length - a.players[foe].rack.length;
+   for (let i = 0; i < Math.min(more, 4); i++) sfx('deal', { wait: late + 40 + i * 110, soft: .6 });
+   if (more > 0) [...view.root.querySelectorAll('.op-rack .card-back')].slice(-more).forEach((el, i) => el.animate([{ transform: 'translate(14px, -30px) rotate(12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: late + i * 110, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'backwards' }));
+@@ -339,6 +342,19 @@ export function comesBack(view, id) {
+   card.animate([{ opacity: 0 }, { opacity: 0 }], wait + long - 10); sfx('lift', { wait }); sfx(mine ? 'land' : 'deal', { wait: wait + long - 30 });
+ }
+ // Where the first of the discards lies beside the board (or would: the Quidditch pitch shows none).
++// The Golden Palace's carpet fetches a card from the discards: [x, y, width, turn] of it there, as long as it lies there.
++function inPile(view, id) {
++  const own = ownerOf(id) === view.viewer, o = view.$('.fx-layer').getBoundingClientRect(), r = view.$(`.dcol [data-k="${id}"]`)?.getBoundingClientRect();
++  return [...(r ? [r.x + r.width / 2 - o.x, r.y + r.height / 2 - o.y] : pileSpot(view, own)), 36, own ? 0 : 180];
++}
++function carpet(view, e, pile) {
++  const own = e.color === view.viewer, card = own ? view.$(`.hand .card[data-id="${e.id}"]`) : view.root.querySelectorAll('.op-rack .card-back')[view.s.players[e.color].rack.indexOf(e.id)], node = Object.keys(view.m.nodes).find((n) => view.m.nodes[n].look === 'carpet'); if (!card || !node) return;
++  const o = view.$('.fx-layer').getBoundingClientRect(), r = card.getBoundingClientRect(), b = boardIn(view), [x, y, k] = lay(view.m, view.viewer === 'blue').nodes[node], el = document.createElement('div');
++  const to = own ? [...inHand(view, card), card.offsetWidth] : [r.x + r.width / 2 - o.x, r.y + r.height / 2 - o.y, 30], w = Math.max(36, to[2]);
++  el.className = 'blast-card'; el.style.cssText = `left:${pile[0] - w / 2}px;top:${pile[1] - w * .667}px;width:${w}px;height:${w * 1.335}px`; el.innerHTML = `<div class="dcard ${ownerOf(e.id)}" style="--v:${wear(e.id)}">${flatCardImg(e.id)}</div>`;
++  flyCarpet(view.$('.fx-layer'), { from: [b.a * x + b.e, b.d * (y - 150 * k) + b.f], pile, to, card: el, size: own ? 132 : 104, below: own });
++  signAfter(view, CARPET);
++}
+ function pileSpot(view, own) {
+   const o = view.$('.fx-layer').getBoundingClientRect(), r = view.$(`.dcol.${own ? 'mine' : 'theirs'}`).getBoundingClientRect();
+   return [r.x + r.width / 2 - o.x, (own ? r.bottom - 24 : r.top + 24) - o.y];
+@@ -372,7 +388,7 @@ function shaken(view, from, mine, delay) {
+ }
+ 
+ // New cards in the hand on the screen: drawn ones come off the pile face down and turn over, others drop in.
+-function dealt(view, before, events) {
++function dealt(view, before, events, rug) {
+   const cards = [...view.root.querySelectorAll('.hand .card')], had = [...before.ids];
+   const fresh = cards.filter((c) => { const i = had.indexOf(c.dataset.id); if (i >= 0) had.splice(i, 1); return i < 0; }); if (!fresh.length) return;
+   const back = new Set(events.filter((e) => e.kind === 'retreat' || e.kind === 'revive').map((e) => e.id)), at = fresh.map((c) => cards.indexOf(c));
+@@ -386,6 +402,7 @@ function dealt(view, before, events) {
+       { offset: t(touch), transform: `${put} translateY(4px) scale(1.03, .955) rotate(${lean}deg)`, easing: 'cubic-bezier(.2, .6, .4, 1)' },
+       { offset: t(touch + (1 - touch) * .4), transform: `${put} translateY(-4px) scale(.995, 1.01) rotate(${-lean * .7}deg)`, easing: 'cubic-bezier(.6, 0, .8, .5)' },
+       { offset: t(touch + (1 - touch) * .74), transform: `${put} translateY(1px) scale(1.006, .99) rotate(${lean * .25}deg)`, easing: 'ease-out' }, { transform: put }]; };
++    if (rug?.id === card.dataset.id) { card.animate([{ opacity: 0 }, { opacity: 0 }], LANDED - 10); card.animate([{ transform: put }, ...land(0, .3)], { duration: 420, delay: LANDED - 20 }); sfx('land', { wait: LANDED }); return; } // (the carpet brings it)
+     if (back.has(card.dataset.id)) { card.animate([{ transform: `${put} translateY(-60px) scale(1.08)`, opacity: 0, easing: 'ease-in' }, ...land(0, .36)], { duration: 560, delay: 260, fill: 'backwards' }); sfx('land', { wait: 460 }); return; }
+     const delay = 60 + 150 * k++; sfx('deal', { wait: delay + 40 }); sfx('land', { wait: delay + 725 }); // as it touches the bottom
+     const w = card.offsetWidth, left = win.x + 10 + (at[i] - view.handPos) * step - box.x, h = w * 267 / 200, top = pile.bottom - box.y - h;
+diff --git a/move.html b/move.html
+index d769ac7..cb6efab 100644
+--- a/move.html
++++ b/move.html
+@@ -80,6 +80,7 @@
+   <link rel="modulepreload" href="js/bolt.js">
+   <link rel="modulepreload" href="js/ice.js">
+   <link rel="modulepreload" href="js/hair.js">
++  <link rel="modulepreload" href="js/carpet.js">
+   <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/link.js">
+   <link rel="modulepreload" href="js/sounds.js">
+diff --git a/new.html b/new.html
+index f48ac8b..d19017b 100644
+--- a/new.html
++++ b/new.html
+@@ -80,6 +80,7 @@
+   <link rel="modulepreload" href="js/bolt.js">
+   <link rel="modulepreload" href="js/ice.js">
+   <link rel="modulepreload" href="js/hair.js">
++  <link rel="modulepreload" href="js/carpet.js">
+   <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/link.js">
+   <link rel="modulepreload" href="js/sounds.js">
+diff --git a/over.html b/over.html
+index b610caa..a0f89c1 100644
+--- a/over.html
++++ b/over.html
+@@ -80,6 +80,7 @@
+   <link rel="modulepreload" href="js/bolt.js">
+   <link rel="modulepreload" href="js/ice.js">
+   <link rel="modulepreload" href="js/hair.js">
++  <link rel="modulepreload" href="js/carpet.js">
+   <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/link.js">
+   <link rel="modulepreload" href="js/sounds.js">
+diff --git a/result.html b/result.html
+index b834a72..d49671b 100644
+--- a/result.html
++++ b/result.html
+@@ -80,6 +80,7 @@
+   <link rel="modulepreload" href="js/bolt.js">
+   <link rel="modulepreload" href="js/ice.js">
+   <link rel="modulepreload" href="js/hair.js">
++  <link rel="modulepreload" href="js/carpet.js">
+   <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/link.js">
+   <link rel="modulepreload" href="js/sounds.js">
+diff --git a/sw.js b/sw.js
+index d854610..a30c325 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,11 +1,11 @@
+ // Opens the app from a saved copy, so launching never waits for the network. Bump VERSION when you deploy changes:
+ // phones then fetch the new files in the background and switch over (see the end of js/app.js).
+-const VERSION = 'tt-v487';
++const VERSION = 'tt-v488';
+ const PICTURES = 'tt-pictures-7'; // kept from version to version; change the name when the pictures are redrawn
+ const SHELL = [
+   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+   'js/app.js', 'js/models.js', 'js/engine.js', 'js/maps.js', 'js/board.js', 'js/troops.js', 'js/looks.js', 'js/army.js', 'js/armies.js', 'js/game.js', 'js/tutorial.js', 'js/lesson.js', 'js/bug.js', 'js/stats.js', 'js/learn.js', 'js/oldrules.js', 'js/ring.js', 'js/net.js', 'js/config.js',
+-  'js/msg.js', 'js/trophies.js', 'js/leaders.js', 'js/avatar.js', 'js/carry.js', 'js/link.js', 'js/live.js', 'js/react.js', 'js/record.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/bolt.js', 'js/ice.js', 'js/hair.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
++  'js/msg.js', 'js/trophies.js', 'js/leaders.js', 'js/avatar.js', 'js/carry.js', 'js/link.js', 'js/live.js', 'js/react.js', 'js/record.js', 'js/names.js', 'js/abilities.js', 'js/sfx.js', 'js/sounds.js', 'js/paint.js', 'js/layout.js', 'js/layout-flat.js', 'js/flow.js', 'js/glow.js', 'js/wind.js', 'js/lava.js', 'js/pitch.js', 'js/pool.js', 'js/show.js', 'js/replay.js', 'js/moves.js', 'js/bolt.js', 'js/ice.js', 'js/hair.js', 'js/carpet.js', 'js/win.js', 'js/sparks.js', 'js/kraken.js', 'js/morph.js', 'js/icons.js', 'js/bot.js', 'js/bot-sim.js', 'js/bot-mind.js', 'js/bot-worker.js', 'js/bot-master.js', 'js/bot-eye.js', 'js/bot-net.js', 'js/review.js', 'js/review-mind.js', 'js/review-words.js', 'js/review-worker.js', 'js/weigh.js', 'js/coach.js', 'js/coach-tips.js',
+   'assets/fonts/lilita-one-latin-400-normal.woff2', 'assets/fonts/nunito-latin-600-normal.woff2',
+   'assets/fonts/nunito-latin-800-normal.woff2', 'assets/fonts/nunito-latin-900-normal.woff2',
+   'assets/ui/chest-top.webp', 'assets/ui/chest-mid.webp', 'assets/ui/chest-box2.webp', 'assets/ui/hud-rim.webp', 'assets/ui/trophy.webp', 'assets/ui/ring.webp', 'assets/ui/deploy-lid.webp', 'assets/ui/deploy-plate2.webp', 'assets/ui/deploy-gem2.webp', 'assets/ui/ask-g.webp', 'assets/ui/ask-r.webp', 'assets/ui/ask-c.webp', 'assets/ui/ask-r2.webp', 'assets/ui/ask-c2.webp', 'assets/ui/ice.webp', 'assets/ui/gem-y.webp', 'assets/ui/gem-c.webp', 'assets/ui/ask-p.webp', 'assets/ui/gem-r.webp', 'assets/ui/gem-p.webp', 'assets/ui/slim.webp', 'assets/ui/draw-plate.webp', 'assets/ui/carved.webp', 'assets/ui/chain.webp', 'assets/ui/dust.webp', 'assets/ui/menu-wood.webp', 'assets/ui/menu-velvet.webp', 'assets/ui/menu-frame.webp', 'assets/ui/menu-night.webp', 'assets/ui/rim.webp', 'assets/ui/mode-bot.webp', 'assets/ui/die.webp', 'assets/ui/cards2-red.webp', 'assets/ui/cards2-blue.webp', 'assets/ui/wear-red.webp', 'assets/ui/wear-blue.webp', 'assets/ui/card-board2.webp', 'assets/ui/level-cards.webp', 'assets/ui/level-wear.webp', 'assets/cards/robot4-purple-toon2.webp', 'assets/cards/capn-brown-toon2.webp', 'assets/ui/chip.webp', 'assets/ui/chip-big.webp', 'assets/sounds6.mp3', 'assets/ui/mode-msg.webp', 'assets/ui/mode-local.webp', 'assets/coin.webp', 'assets/ring-r.webp', 'assets/ring-b.webp', 'assets/badge-r.webp', 'assets/badge-b.webp', 'assets/badge-n.webp',
+diff --git a/tests/engine.test.mjs b/tests/engine.test.mjs
+index 095c3b6..8aaea59 100644
+--- a/tests/engine.test.mjs
++++ b/tests/engine.test.mjs
+@@ -187,6 +187,17 @@ test('Rapunzel\'s Tower keeps a card for one turn', async () => {
+   assert.equal(hit.size, 3);
+ });
+ 
++test('the Golden Palace brings back a card of your choice', () => {
++  for (const mapId of ['princess', 'princess2d']) {
++    let s = bare(mapId, { red: ['r7a'], blue: ['b7a'] }); Object.assign(s.stacks, { R4: ['r2a'], N3: ['r3a'] }); s.discard = ['r6a', 'b4a', 'r1a'];
++    const t = E.apply(s, { type: 'place', id: 'r7a', node: 'R3' }); assert.equal(t.pending.kind, 'revive'); assert.deepEqual(t.pending.targets, ['r6a', 'r1a']);
++    assert.throws(() => E.apply(t, { type: 'choose', id: 'b4a' }));
++    const a = E.apply(t, { type: 'choose', id: 'r1a' }); assert.deepEqual(a.players.red.rack, ['r1a']); assert.deepEqual(a.discard, ['r6a', 'b4a']);
++    assert.deepEqual(E.apply(t, { type: 'choose', skip: true }).players.red.rack, []);
++    s.discard = ['b4a']; assert.equal(E.apply(s, { type: 'place', id: 'r7a', node: 'R3' }).pending, null); // nothing to bring back
++  }
++});
++
+ test('magnet steals from rack, lookout pins a troop', () => {
+   let s = bare('trenches', { red: ['r5a', 'r1a'], blue: ['b7a', 'b6a'] });
+   s.stacks.k = ['r3a']; s.stacks.i = ['r7a'];
+diff --git a/turn.html b/turn.html
+index d769ac7..cb6efab 100644
+--- a/turn.html
++++ b/turn.html
+@@ -80,6 +80,7 @@
+   <link rel="modulepreload" href="js/bolt.js">
+   <link rel="modulepreload" href="js/ice.js">
+   <link rel="modulepreload" href="js/hair.js">
++  <link rel="modulepreload" href="js/carpet.js">
+   <link rel="modulepreload" href="js/config.js">
+   <link rel="modulepreload" href="js/link.js">
+   <link rel="modulepreload" href="js/sounds.js">
