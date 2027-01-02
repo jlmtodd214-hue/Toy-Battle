@@ -13,6 +13,10 @@ X,I1,V1,S1=split(tr);XT,IT,VT,ST=split(te);z=te[:,94];Y=.6*tr[:,93]+.4*tr[:,94]
 print('search',ll(np.clip(te[:,93],.005,.995),z))
 r=np.random.default_rng(1);M=11*2*NB*2
 P=[(r.normal(0,.12,(n+1,h))).astype(np.float32),r.normal(0,.2,h+1).astype(np.float32),np.zeros((M,h),np.float32),np.zeros((M,h),np.float32)];P[1][h]=0
+import os
+LR=float(os.environ.get('LR','.003'))
+if os.environ.get('INIT'): # goes on from a network there is
+    o=json.load(open(os.environ['INIT']));P[0]=np.array(o['a'],np.float32).reshape(n+1,h);P[1]=np.array(o['b'],np.float32);p0=sg(np.maximum(XT@P[0],0)@P[1][:h]+P[1][h]);print('before',round(float(ll(p0,z)),4),'vs search',round(float(np.mean((p0-te[:,93])**2)),5),flush=True)
 m=[np.zeros_like(p) for p in P];v=[np.zeros_like(p) for p in P];t=0;bs=1024;tot=ep*(len(X)//bs)
 def fw(x,i,a,s):
     Z=x@P[0]
@@ -26,7 +30,7 @@ for e in range(ep):
         if wn:
             for w in (a,s):
                 q=np.zeros((M,h),np.float32);np.add.at(q,i.ravel(),(w[:,:,None]*G[:,None,:]).reshape(-1,h));g.append(q)
-        t+=1;lr=.003*(.5+.5*np.cos(np.pi*t/tot))+1e-5
+        t+=1;lr=LR*(.5+.5*np.cos(np.pi*t/tot))+1e-5
         for j,gg in enumerate(g):
             m[j]=.9*m[j]+.1*gg;v[j]=.999*v[j]+.001*gg*gg;P[j]-=(lr*(m[j]/(1-.9**t)/(np.sqrt(v[j]/(1-.999**t))+1e-8)+(1e-3 if j>1 else 2e-5)*P[j])).astype(np.float32)
     p=np.concatenate([sg(np.maximum(fw(XT[c:c+4096],IT[c:c+4096],VT[c:c+4096],ST[c:c+4096]),0)@P[1][:h]+P[1][h]) for c in range(0,len(XT),4096)]);print(e,'test',round(float(ll(p,z)),4),'vs search',round(float(np.mean((p-te[:,93])**2)),5),flush=True)

@@ -35,7 +35,7 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
       allow read, delete: if request.auth != null && request.auth.uid == 'kQgPG1XVu5fdbnDIhguyaoah05y2';
     }
-    // finished games with friends, without names, for the bots and the Coach to learn from: only the owner's player can read them
+    // finished games with friends and bots, without names, for the bots and the Coach to learn from: only the owner's player can read them
     match /plays/{id} {
       allow create, update: if request.auth != null && id.matches('[0-9a-f]{32}')
         && request.resource.data.keys().hasOnly(['map', 'game', 'at']) && request.resource.data.keys().hasAll(['map', 'game', 'at'])

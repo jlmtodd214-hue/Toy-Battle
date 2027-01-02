@@ -4,7 +4,7 @@ import { pop } from './bot-sim.js';
 import { features } from './bot-mind.js';
 import { MAP_LIST } from './maps.js';
 
-const MAPNO = Object.fromEntries(MAP_LIST.map((m, i) => [m.id, i])); MAPNO.princess2d = MAPNO.fort2d; // (newer than the network; the same bases and paths)
+const MAPNO = Object.fromEntries(MAP_LIST.map((m, i) => [m.id, i])); MAPNO.princess2d = MAPNO.fort2d; // (newer than the network, and with one of its own, which began from that one)
 const low = (x) => 31 - Math.clz32(x & -x);
 export const SIZE = 16 + 32 + 6 + 14 + 2 + 11 + 12;
 export function facts(x, out = new Float32Array(SIZE)) {
@@ -25,12 +25,17 @@ export function facts(x, out = new Float32Array(SIZE)) {
   out[70 + (x.pk < 11 ? x.pk : 0)] = 1; out[81 + (MAPNO[M.id] ?? 0)] = 1;
   return out;
 }
-let NET = null; const buf = new Float32Array(SIZE); let hid = null;
-export const load = (net) => { NET = net; hid = new Float32Array(net.h); };
+const NETS = {}; const buf = new Float32Array(SIZE); let hid = null;
+// map: for that one alone. Such a network may also weigh every base, by who is to move and who holds it: n, and s by the toy's strength.
+export const load = (net, map = '') => { NETS[map] = net; hid = new Float32Array(net.h); };
 export function judge2(x, c) {
   if (x.win >= 0) return x.win === c ? 1 : 0;
-  facts(x, buf); const { a, b, h } = NET; let v = b[h]; hid.fill(0);
+  facts(x, buf); const { a, b, h, n, s } = NETS[x.M.id] || NETS['']; let v = b[h]; hid.fill(0);
   for (let i = 0; i < SIZE; i++) { const f = buf[i]; if (f) for (let j = 0, k = i * h; j < h; j++) hid[j] += f * a[k + j]; }
+  if (n) for (let i = 0, N = x.M.N; i < N; i++) {
+    const t = x.st[i]; if (!t) continue; const k = ((x.cur * N + i) * 2 + (t.c >> 3 === x.cur ? 0 : 1)) * h, f = (t.c & 7) / 14;
+    for (let j = 0; j < h; j++) hid[j] += .5 * n[k + j] + f * s[k + j];
+  }
   for (let j = 0, k = SIZE * h; j < h; j++) { const z = hid[j] + a[k + j]; if (z > 0) v += z * b[j]; }
   const p = 1 / (1 + Math.exp(-v)); return x.cur === c ? p : 1 - p;
 }

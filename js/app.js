@@ -484,7 +484,7 @@ function setupBot(mapId, level = botLevel()) {
   el.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); sfx('tap'); startBot(mapId, level); });
 }
 
-const saveBot = (g) => store.set('tt.bot', g); // (no trophies: those are for games with friends)
+const saveBot = (g) => { Learn.keepBot(g); store.set('tt.bot', g); }; // (no trophies: those are for games with friends)
 
 function startBot(mapId, level = botLevel()) {
   const mine = colourFor([ARMY[level]]), human = sideOf(mine, ARMY[level]);
@@ -683,7 +683,7 @@ async function bugList(back) {
   try { all = await Bug.list(); if (el.isConnected) show(); } catch { if (el.isConnected) box.innerHTML = '<p class="note">The reports could not be loaded.</p><button class="btn go big" data-act="again">Try again</button>'; }
 }
 
-// For the owner: the friend games saved so far (js/learn.js), to hand on in one file
+// For the owner: the games with friends and with bots saved so far (js/learn.js), to hand on in one file
 async function playList(back) {
   const el = screen(`<header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${icon('back')}</button><h2>Saved games</h2></header><div class="bugs"><div class="lb-wait"><div class="spinner"></div></div></div>`), box = el.querySelector('.bugs'); let file;
   el.addEventListener('click', async (ev) => {
@@ -695,10 +695,10 @@ async function playList(back) {
     }
   });
   try {
-    const all = await Learn.saved(), maps = {}; for (const { map } of all) maps[map] = (maps[map] || 0) + 1; if (!el.isConnected) return;
-    if (!all.length) { box.innerHTML = '<p class="note">No games saved yet. They show up here as friend games finish.</p>'; return; }
+    const all = await Learn.saved(), maps = {}, bots = all.filter((p) => JSON.parse(p.game).b).length; for (const { map } of all) maps[map] = (maps[map] || 0) + 1; if (!el.isConnected) return;
+    if (!all.length) { box.innerHTML = '<p class="note">No games saved yet. They show up here as games finish.</p>'; return; }
     file = new File([all.map((p) => JSON.stringify({ at: p.at, ...JSON.parse(p.game) })).join('\n')], 'toybox-games.txt', { type: 'text/plain' });
-    box.innerHTML = `<div class="bug-row plays"><h3>${all.length} game${all.length === 1 ? '' : 's'}</h3>${Object.entries(maps).sort((a, b) => b[1] - a[1]).map(([m, n]) => `<div><span>${esc(MAPS[m]?.name || m)}</span><b>${n}</b></div>`).join('')}</div>
+    box.innerHTML = `<div class="bug-row plays"><h3>${all.length} game${all.length === 1 ? '' : 's'}</h3><div><span>With friends</span><b>${all.length - bots}</b></div><div><span>With bots</span><b>${bots}</b></div></div><div class="bug-row plays"><h3>Boards</h3>${Object.entries(maps).sort((a, b) => b[1] - a[1]).map(([m, n]) => `<div><span>${esc(MAPS[m]?.name || m)}</span><b>${n}</b></div>`).join('')}</div>
       <button class="btn go big" data-act="file">Share the file</button><p class="note">Save it, then add it to your chat with Claude.</p>`;
   } catch { if (el.isConnected) box.innerHTML = '<p class="note">The games could not be loaded.</p><button class="btn go big" data-act="again">Try again</button>'; }
 }
@@ -1384,7 +1384,7 @@ function settings(fromOnline = false) {
       <button class="btn" data-act="cast">${icon('bear')}Edit characters</button>
       <button class="btn" data-act="abilities">${icon('spark')}Name tower abilities</button>
       <label class="toggle">${icon('sound')}<span>Sound effects</span><input type="checkbox" role="switch" name="mute" ${isMuted() ? '' : 'checked'}></label>
-      <label class="toggle">${icon('book')}<span>Help the Coach learn<small>Saves your finished friend games, without names, so the bots and the Coach can get better.</small></span><input type="checkbox" role="switch" name="learn" ${Msg.quiet() ? '' : 'checked'}></label>
+      <label class="toggle">${icon('book')}<span>Help the Coach learn<small>Saves your finished games with friends and bots, without names, so the bots and the Coach can get better.</small></span><input type="checkbox" role="switch" name="learn" ${Msg.quiet() ? '' : 'checked'}></label>
       <button class="btn" data-act="bug">${icon('bug')}Report a bug</button>
       ${Bug.isOwner() ? `<button class="btn" data-act="bugs">${icon('bug')}Bug reports</button><button class="btn" data-act="plays">${icon('book')}Saved games</button>` : ''}
       <div class="ver" hidden><span></span><b role="status"></b></div>

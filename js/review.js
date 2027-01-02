@@ -9,7 +9,7 @@ import { turnsOf, measure } from './review-mind.js';
 import { pin } from './coach.js';
 import { CLASSES, classOf, accuracy, explain, told } from './review-words.js';
 
-const GRADED = 2; // (the same as in js/weigh.js, which is only loaded to do the thinking)
+const GRADED = 3; // (the same as in js/weigh.js, which is only loaded to do the thinking)
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const name = (t) => TROOPS[t].name, mark = (cls) => `<i class="rv-mark ${cls}">${CLASSES[cls][1]}</i>`;
 const arrow = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d < 0 ? 'M15 4L7 12L15 20' : 'M9 4L17 12L9 20'}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
