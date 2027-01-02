@@ -13,6 +13,7 @@ import { openTutorial } from './tutorial.js';
 import * as Bug from './bug.js';
 import * as Stats from './stats.js';
 import * as Learn from './learn.js';
+import { CARPET } from './carpet.js';
 import { record, fillIn } from './record.js';
 import { ARMY, COLOURS, setArmies, callArmy } from './army.js';
 import { makeCoach, FACE, STRENGTHS } from './coach.js';
@@ -560,6 +561,7 @@ function think(s, level) {
   }).then((a) => a || botAction(s, level));
 }
 
+const rugIn = (s, turn) => !calm() && MAPS[s.mapId]?.freeze && s.log.some((e) => e.kind === 'revive' && e.turn === turn); // (the Golden Palace's carpet)
 const blastedIn = (s, turn) => !calm() && s.log.some((e) => (['steal', 'pick'].includes(e.kind) || (e.kind === 'snipe' && MAPS[s.mapId]?.freeze)) && e.turn === turn);
 function runBot(v, g) {
   // the bot starts thinking right away; the pause only keeps its moves easy to follow
@@ -583,7 +585,7 @@ function runBot(v, g) {
       // told once it has been seen, and not over a card you have already picked up
       const tell = () => { v.noting = false; if (v !== view || v.s !== next) return; v.hush = false; if (!v.sel && !v.asks && !v.shown) v.showRecapFor(next); if (v.coach) v.coach.before(v); v.render(); };
       if (calm() || next.phase === 'over') return tell();
-      setTimeout(tell, blastedIn(next, next.turn - 1) ? BLAST : drew.length ? land + 1200 : 850);
+      setTimeout(tell, rugIn(next, next.turn - 1) ? CARPET : blastedIn(next, next.turn - 1) ? BLAST : drew.length ? land + 1200 : 850);
       return;
     }
     later(drew.length ? land + 1200 : 750);
@@ -591,7 +593,7 @@ function runBot(v, g) {
   clearTimeout(v.botTimer);
   // the coach leaves a second or two more to read what it said about your move, when it said something
   const read = v.coach && g.acts.length && v.say ? Math.min(2000, 700 + 10 * v.say.text.length) : 0;
-  if (v.s.current !== g.human && v.s.phase !== 'over') later(Math.max(blastedIn(v.s, v.s.turn - 1) ? BLAST + 150 : 900, (v.coinsDone || 0) - performance.now()) + read);
+  if (v.s.current !== g.human && v.s.phase !== 'over') later(Math.max(rugIn(v.s, v.s.turn - 1) ? CARPET + 150 : blastedIn(v.s, v.s.turn - 1) ? BLAST + 150 : 900, (v.coinsDone || 0) - performance.now()) + read);
 }
 
 function forfeit(s, loser) {
@@ -930,7 +932,7 @@ function playMsg(g, { invite = false, send = invite, celebrate = false, arrive =
       record(g, g.state, s); g.state = s; g.made = reached(g); Msg.save(g); const sent = putLive(g);
       if (s.phase === 'over') { v.afterResult(() => { if (v === view) deliver(v, g, sent); }); return; }
       clearTimeout(v.sendTimer);
-      v.sendTimer = setTimeout(() => { if (v === view) deliver(v, g, sent); }, blastedIn(s, s.turn - 1) ? BLAST + 250 : s.log.some((e) => ['region', 'draw'].includes(e.kind) && e.turn === s.turn - 1) ? 1400 : 600); // just long enough to see the toy land (or the coins, a card blasted, the cards drawn)
+      v.sendTimer = setTimeout(() => { if (v === view) deliver(v, g, sent); }, rugIn(s, s.turn - 1) ? CARPET + 250 : blastedIn(s, s.turn - 1) ? BLAST + 250 : s.log.some((e) => ['region', 'draw'].includes(e.kind) && e.turn === s.turn - 1) ? 1400 : 600); // just long enough to see the toy land (or the coins, a card blasted, the cards drawn)
     },
     onExit: leaveGame,
     onMenu: (v) => gameMenu(v, {

@@ -187,6 +187,17 @@ test('Rapunzel\'s Tower keeps a card for one turn', async () => {
   assert.equal(hit.size, 3);
 });
 
+test('the Golden Palace brings back a card of your choice', () => {
+  for (const mapId of ['princess', 'princess2d']) {
+    let s = bare(mapId, { red: ['r7a'], blue: ['b7a'] }); Object.assign(s.stacks, { R4: ['r2a'], N3: ['r3a'] }); s.discard = ['r6a', 'b4a', 'r1a'];
+    const t = E.apply(s, { type: 'place', id: 'r7a', node: 'R3' }); assert.equal(t.pending.kind, 'revive'); assert.deepEqual(t.pending.targets, ['r6a', 'r1a']);
+    assert.throws(() => E.apply(t, { type: 'choose', id: 'b4a' }));
+    const a = E.apply(t, { type: 'choose', id: 'r1a' }); assert.deepEqual(a.players.red.rack, ['r1a']); assert.deepEqual(a.discard, ['r6a', 'b4a']);
+    assert.deepEqual(E.apply(t, { type: 'choose', skip: true }).players.red.rack, []);
+    s.discard = ['b4a']; assert.equal(E.apply(s, { type: 'place', id: 'r7a', node: 'R3' }).pending, null); // nothing to bring back
+  }
+});
+
 test('magnet steals from rack, lookout pins a troop', () => {
   let s = bare('trenches', { red: ['r5a', 'r1a'], blue: ['b7a', 'b6a'] });
   s.stacks.k = ['r3a']; s.stacks.i = ['r7a'];

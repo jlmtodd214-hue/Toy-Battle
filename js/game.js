@@ -8,6 +8,7 @@ import { playShow } from './show.js';
 import { lastTurn } from './replay.js';
 import { between, change, calm, throwCard, throwFoe, spell, comesBack, BLAST } from './moves.js';
 import { ICE } from './ice.js';
+import { carpetReady, CARPET } from './carpet.js';
 import { hairReady, windowOf, CARD, LASSO } from './hair.js';
 import { setArmies, wearArmies, dressed, dressAll, tone } from './army.js';
 import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, actsOf, actSrc, sheetFor, got } from './troops.js';
@@ -221,13 +222,13 @@ export class GameView {
       if (!on()) return;
       const e = events[0], was = this.shown;
       clear();
-      for (const x of events) if (x.kind === 'draw') this.drewNote(x); else if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(x.kind === 'snipe' && this.m.freeze) && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names, this.m), x.kind === 'region' ? 'gold' : '');
+      for (const x of events) if (x.kind === 'draw') this.drewNote(x); else if (x.kind !== 'place' && (calm() || (x.kind !== 'region' && !(['snipe', 'revive'].includes(x.kind) && this.m.freeze) && !(x.kind === 'steal' && x.color === this.viewer)))) this.toast(describeEvent(x, this.viewer, this.o.names, this.m), x.kind === 'region' ? 'gold' : '');
       const go = () => change(this, events, was, after, (placed) => { this.shown = after; this.fresh = placed; this.render(); });
       if (this.foePlays(events, was, () => { if (on()) go(); })) { await pause(this.foeCard.ms + 10); if (!on()) return; } else go();
       if (i === steps.length - 1) run.made = true; // all of it is on the board now
       if (e.kind === 'place') at = e.node;
       if (e.kind === 'draw' && e.src === 'draw' && at) this.beam(at);
-      await pause(i < steps.length - 1 ? 1350 : e.kind === 'place' ? 1000 : ['steal', 'pick'].includes(e.kind) || (e.kind === 'snipe' && this.m.freeze) ? 2200 : 1300);
+      await pause(i < steps.length - 1 && !(e.kind === 'revive' && this.m.freeze) ? 1350 : e.kind === 'place' ? 1000 : e.kind === 'revive' && this.m.freeze && !calm() ? CARPET + 250 : ['steal', 'pick'].includes(e.kind) || (e.kind === 'snipe' && this.m.freeze) ? 2200 : 1300);
     }
     if (!on()) return;
     if (steps.at(-1).events.every((e) => e.kind === 'draw')) run.tail = true; // (what was drawn can still be read as you go on)
@@ -543,7 +544,7 @@ export class GameView {
   // The cards in Rapunzel's tower look out of its window: yours shows who it is, theirs only its back. One that is let go flies home.
   tower(held) {
     const box = this.$('.bl-held');
-    if (this.haired !== this.viewer) { this.haired = this.viewer; hairReady(this.viewer === 'blue'); }
+    if (this.haired !== this.viewer) { this.haired = this.viewer; hairReady(this.viewer === 'blue'); carpetReady(); }
     const s = this.s, me = this.viewer, [x, y, k] = windowOf(me === 'blue'), p = (v) => `${+(v / 16).toFixed(3)}%`, w = CARD * k, was = this.kept; held = held.filter((id) => id !== this.pulling);
     patch(box, held.map((id, i) => `<div class="kept" data-k="${id}" style="left:${p(x - w / 2 + 7 * k * i)};top:${p(y - w * .67)};width:${p(w)};height:${p(w * 1.335)}">${E.ownerOf(id) === me ? `<div class="dcard ${me}" style="--v:${wear(id)}">${flatCardImg(id)}</div>` : cardBackHTML(E.ownerOf(id), false, 0, wear(id))}</div>`).join(''));
     this.kept = { ids: held, me, turn: s.turn, shown: !!this.shown };
@@ -611,7 +612,8 @@ export class GameView {
         case 'retreat': html = ask('Bring a Troop back', 'Tap one of your other Troops to return it to your rack.'); break;
         case 'push': html = this.pushFrom ? ask('Push it where?', 'Tap a glowing base.', btn('push-back', 'Back', 'quiet'))
           : ask('Push an enemy Troop', 'Tap one right next to your Troop.'); break;
-        case 'revive': jewel('g', 'revive', 'Revive', 'Revive a Troop?', 'Brings one of yours back from the discard.', 'From your discard pile.', 'Bring one back from your discards.'); break;
+        case 'revive': if (lookOf(this.m, '', pd.node) === 'carpet') { carpetReady(); jewel('p', 'revive', 'Revive', 'Revive a Troop?', 'Pick 1 of your discards.'); break; }
+          jewel('g', 'revive', 'Revive', 'Revive a Troop?', 'Brings one of yours back from the discard.', 'From your discard pile.', 'Bring one back from your discards.'); break;
         case 'pick': if (pd.src === 'pick') { // the ring of the Shire: first the jewel fetches it, then it lies in the jewel's place
           const have = this.ringOf === s; if (!have && !calm()) ringReady();
           lid = { pic, tag: src, title: have ? 'Use the ring?' : 'A gold ring!', text: have ? 'Pick a card to discard.' : 'Tap to collect it.', color: 'g', act: have ? 'pick' : 'ring', label: have ? 'Use\nRing' : 'Collect\nRing', skip: true, ring: have ? 'ring' : this.ringing ? 'ring bare' : 'two' }; break;
@@ -746,7 +748,7 @@ export class GameView {
   // How long a move goes on after its last tap, for the phone to be handed over only then: a shot, the coins, or a look at the cards that came
   seenIn(s, prev) {
     const kinds = s.log.slice(prev.log.length).map((e) => e.kind), has = (...k) => kinds.some((x) => k.includes(x));
-    return Math.max(has('steal', 'pick') && !calm() ? BLAST + 500 : has('snipe') && this.m.freeze && !calm() ? Math.max(ICE, LASSO) + 500 : 0, has('draw', 'revive', 'retreat') ? 2000 : 1200, (this.coinsDone || 0) - performance.now() + 500);
+    return Math.max(has('steal', 'pick') && !calm() ? BLAST + 500 : has('snipe') && this.m.freeze && !calm() ? Math.max(ICE, LASSO) + 500 : 0, has('revive') && this.m.freeze && !calm() ? CARPET + 300 : 0, has('draw', 'revive', 'retreat') ? 2000 : 1200, (this.coinsDone || 0) - performance.now() + 500);
   }
 
   // The opponent drew cards: said as it happens (your own just come into your hand).
