@@ -1,7 +1,8 @@
 // A player's avatar: one of the characters, in any of the colours, on a background of their choice. It is one number (`pic`)
 // everywhere: on this phone, in message links and on the leaderboard. 0 to 15 are from before there was a choice of
 // colours: a character in red on red, or in blue on blue.
-import { TROOPS, avatarSrc } from './troops.js';
+import { avatarSrc } from './troops.js';
+import { usual } from './looks.js';
 import { COLOURS, inColour } from './army.js';
 
 export const TONES = Object.keys(COLOURS);
@@ -21,4 +22,4 @@ export const art = (pic) => { if (pic === COACH) return FACE; const a = unpack(p
 export const full = (pic) => { const a = pic === COACH ? {} : unpack(pic); return a.toy === 2 && /capn/.test(art(pic)) ? `<img class="whole" src="${inColour('assets/troops/capn2-red.webp', 'assets/troops/capn2-blue.webp', TONES[a.tone])}" alt="" draggable="false">` : `<img src="${art(pic)}" alt="" draggable="false">`; };
 export const paint = (ground) => `radial-gradient(circle at 50% 28%, ${GROUNDS[ground][1]}, ${GROUNDS[ground][2]} 85%)`;
 export const face = (pic, cls = '') => { const a = pic === COACH ? { toy: COACH, ground: 4 } : unpack(pic); return `<span class="face t${a.toy} ${cls}" style="background:${paint(a.ground)}"><img src="${art(pic)}" alt="" draggable="false"></span>`; };
-export const called = (pic) => { const a = unpack(pic); return `${TROOPS[a.toy].name}, ${COLOURS[TONES[a.tone]].name}, on ${GROUNDS[a.ground][0]}`; };
+export const called = (pic) => { const a = unpack(pic); return `${usual(a.toy).name}, ${COLOURS[TONES[a.tone]].name}, on ${GROUNDS[a.ground][0]}`; };

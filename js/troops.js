@@ -1,4 +1,4 @@
-import { LOOKS, slot, fileFor } from './looks.js';
+import { LOOKS, slot, usual, fileFor } from './looks.js';
 import { typeOf, ownerOf } from './engine.js';
 import { dressed, inColour } from './army.js';
 
@@ -41,13 +41,14 @@ const troop = (t) => ({
 });
 export const TROOPS = Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((t) => [t, troop(t)]));
 
-export const src = (type, color) => dressed(`assets/troops/${fileFor(type)}-${color}.webp`);
-export const sheetSrc = (type, color) => dressed(`assets/troops/${fileFor(type)}-${color}-anim.webp`);
+const pic = (type, file, color, end = '') => dressed(`assets/troops/${file}${LOOKS[slot(type).look].plain ? '' : `-${color}`}${end}.webp`); // (plain: the same in both colours)
+export const src = (type, color) => pic(type, fileFor(type), color);
+export const sheetSrc = (type, color) => pic(type, fileFor(type), color, '-anim');
 // Same toy seen from behind: used for the viewer's own pieces on the board (they face the opponent).
-export const backSheetSrc = (type, color) => dressed(`assets/troops/${fileFor(type)}-${color}-back-anim.webp`);
+export const backSheetSrc = (type, color) => pic(type, fileFor(type), color, '-back-anim');
 // The other things a toy may be seen doing (looks.js: acts), number 1 on; 0 is what it usually does. Drawn by tools/render/acts.py.
 export const actsOf = (type) => LOOKS[slot(type).look].acts || [];
-export const actSrc = (type, color, act, back) => (act ? dressed(`assets/troops/${actsOf(type)[act - 1].file}-${color}${back ? '-back' : ''}-anim.webp`) : (back ? backSheetSrc : sheetSrc)(type, color));
+export const actSrc = (type, color, act, back) => (act ? pic(type, actsOf(type)[act - 1].file, color, `${back ? '-back' : ''}-anim`) : (back ? backSheetSrc : sheetSrc)(type, color));
 export const lookSrc = (look, color, anim = false) => `assets/troops/${LOOKS[look].file}-${color}${anim ? '-anim.webp' : '.webp'}`;
 export const FRAMES = 20, LOOP_S = 1.6, FRAME_PX = 384, TALL = 1.25;
 // Phase offset tied to a shared clock, so a redraw continues the loop instead of restarting it.
@@ -67,13 +68,16 @@ const CARD_ART = {
   commando: { red: 'assets/cards/capn-red.webp', blue: 'assets/cards/capn-blue.webp', sides: true }, // Cap'n's card
   volt: { red: 'assets/cards/robot4-red.webp', blue: 'assets/cards/robot4-blue.webp', zoom: 1.25, sides: true }, // XB-42's card
 };
+for (const k in LOOKS) if (LOOKS[k].plain) { const f = `assets/cards/${k}.webp`; CARD_ART[k] = { red: f, blue: f, asis: true, ...(/belle|aurora/.test(k) ? { sides: true } : {}) }; } // (shown as it was drawn)
 // Path of a look's still card picture for this team, or null when it has none.
-const artSrc = (type, color) => CARD_ART[slot(type).look]?.[color] || null;
-export const cardArtSrc = (type, color = 'red') => (typeof type === 'string' ? type : dressed(artSrc(type, color))); // (or a picture of its own: the Coach)
-export const avatarSrc = (type, c) => inColour(artSrc(type, 'red'), artSrc(type, 'blue'), c);
+const artSrc = (type, color, of = slot) => CARD_ART[of(type).look]?.[color] || null;
+export const cardArtSrc = (type, color = 'red') => dressed(artSrc(type, color));
+// a toy that stands for someone is itself on every map
+export const faceArtSrc = (type, color = 'red') => (typeof type === 'string' ? type : dressed(artSrc(type, color, usual))); // (or a picture of its own: the Coach)
+export const avatarSrc = (type, c) => inColour(artSrc(type, 'red', usual), artSrc(type, 'blue', usual), c);
 
 // The same picture painted on the card's board (tools/render/painted.py, then toon.py 1): hand cards and discards
-export const paintedSrc = (type, color = 'red') => dressed(artSrc(type, color)?.replace('.webp', '-toon2.webp') || null);
+export const paintedSrc = (type, color = 'red') => (CARD_ART[slot(type).look]?.asis ? artSrc(type, color) : dressed(artSrc(type, color)?.replace('.webp', '-toon2.webp') || null));
 
 // Still card picture and its overlap options (sides / zoom / dx) for the 2D boards.
 export function cardArtInfo(type, color = 'red') {
@@ -121,6 +125,8 @@ export function fireToy(token, type, back) {
   drawSprites(token);
   return { at: gun[back ? 'back' : 'front'], ms: (at + shot - from) * BEAT - now };
 }
+// Where the hand is that one without a blaster throws from (as parts of its picture).
+export const handOf = (type, back) => LOOKS[slot(type).look].hand?.[back ? 'back' : 'front'];
 // Which of its acts each toy on the board is doing: toys of a kind that can be seen together do different things as far as
 // there are any left, and a toy goes on with its own for as long as it can be seen.
 const guns = {}, doing = new Map(), shooting = new Set(), have = new Set(); let seen = new Set();
@@ -190,8 +196,8 @@ const ICON = {
   6: '<rect x="5" y="5" width="11" height="15" rx="2" fill="#fff" stroke="#1d1d1d" stroke-width="1.5"/><text x="19" y="22" font-size="9" font-weight="900" text-anchor="middle" fill="#1d1d1d">+1</text>',
   7: '<path d="M6 20V9l6-5 6 5v11z" fill="#9aa3ad" stroke="#1d1d1d" stroke-width="1.5"/>',
 };
-export const effectIcon = (t) => `<svg viewBox="0 0 24 24" class="fx-icon">${ICON[t]}</svg>`;
-export const effectIconInner = (t) => ICON[t];
+export const effectIconInner = (t) => (t ? ICON[t] : ICON[0].replace(/d="[^"]*"/, `d="${wildPath()}"`));
+export const effectIcon = (t) => `<svg viewBox="0 0 24 24" class="fx-icon">${effectIconInner(t)}</svg>`;
 
 // The piece of worn board a card is printed on (assets/ui/cards-*.webp): six of them, each worn in its own way.
 // A toy's three copies get three different ones, and each card keeps its own.
@@ -200,8 +206,11 @@ export const wear = (id) => (+id[1] + 'abc'.indexOf(id[2])) % 6;
 
 // Small white duck silhouette used instead of a number for the wild card (strength 0).
 export const DUCK_PATH = 'M3 9.5C4.6 10.6 6 11 7.6 10.9C8.6 9.6 10.4 8.9 12.6 9.2C12 8.1 11.8 6.9 12.2 5.7C12.9 3.7 15 2.6 17 3.1C18.6 3.5 19.6 4.7 19.9 6.1L23 6.9L20 8.4C19.6 9.6 18.7 10.6 17.6 11.1C19.6 12.1 20.9 13.8 20.8 15.8C20.6 19 17.4 21 13 21H9C5.3 21 2.6 18.7 2.4 15.4C2.3 13.2 2.6 11.3 3 9.5Z';
+// On a map with a cast of its own, a fairy's star and its sparkles.
+const STAR_PATH = 'M10.8 3.2C12.6 9.1 14.9 11.4 20.8 13.2C14.9 15.0 12.6 17.3 10.8 23.2C9.0 17.3 6.7 15.0 0.8 13.2C6.7 11.4 9.0 9.1 10.8 3.2ZM20 0.4C20.7 3.0 21.6 3.9 24.2 4.6C21.6 5.3 20.7 6.2 20 8.8C19.3 6.2 18.4 5.3 15.8 4.6C18.4 3.9 19.3 3.0 20 0.4Z';
+export const wildPath = () => (LOOKS[slot(0).look].plain ? STAR_PATH : DUCK_PATH);
 export function duckIcon(cls = 'duck-ico') {
-  return `<svg class="${cls}" viewBox="0 0 24 24" aria-label="wild"><path d="${DUCK_PATH}" fill="#fff" stroke="#0b1024" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+  return `<svg class="${cls}" viewBox="0 0 24 24" aria-label="wild"><path d="${wildPath()}" fill="#fff" stroke="#0b1024" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 }
 export const badgeHTML = (t) => (t === 0 ? duckIcon() : t);
 

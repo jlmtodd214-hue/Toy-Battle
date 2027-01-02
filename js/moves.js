@@ -9,7 +9,7 @@ import { iceBurst, FROZEN, ICE } from './ice.js';
 import { flyCarpet, LANDED, CARPET } from './carpet.js';
 import { bloomRose, carryCard, BLOOM, CARRY } from './rose.js';
 import { throwHair, windowOf, CARD, CAUGHT, TAKEN, INSIDE, LASSO } from './hair.js';
-import { cardBackHTML, wear, sheetFor, fireToy } from './troops.js';
+import { cardBackHTML, wear, sheetFor, fireToy, handOf } from './troops.js';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NS = 'http://www.w3.org/2000/svg', soft = 'ease-in-out';
@@ -228,7 +228,7 @@ function blasted(view, e, from, s, stack, lead = 0) { // lead: ms until somethin
   const slot = view.$(`.dcol.${mine ? 'mine' : 'theirs'} .dcard[data-k="${e.id}"]`), end = (slot || view.$(`.dcol.${mine ? 'mine' : 'theirs'}`)).getBoundingClientRect(), tx = end.x + end.width / 2 - o.x, ty = end.y + end.height / 2 - o.y;
   // the toy that did it, if one did
   const i = s.log.findLastIndex((x) => x.kind === e.kind && x.id === e.id && x.turn === e.turn), did = s.log.slice(0, Math.max(0, i)).findLast((x) => x.kind === 'place' && x.color === e.color && x.turn === e.turn);
-  const toy = e.kind === 'steal' && did && topOf(s, did.node) === did.id && stack(did.node)?.querySelector('.token'), gun = toy && fireToy(toy, typeOf(did.id), !mine), wait = gun ? gun.ms : lead;
+  const toy = e.kind === 'steal' && did && topOf(s, did.node) === did.id && stack(did.node)?.querySelector('.token'), gun = toy && fireToy(toy, typeOf(did.id), !mine), hand = toy && !gun && handOf(typeOf(did.id), !mine), wait = gun ? gun.ms : lead;
   const sx = Math.min(o.width - W / 2 - 14, Math.max(W / 2 + 14, mine ? X : o.width - W / 2 - 62)), sy = mine ? Y - 150 : Y + 150; // where the card is shown
   const add = (cls, x, y, w, h, html = '') => { const el = document.createElement('div'); el.className = `${cls} by-${e.color}`; el.style.cssText = `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px`; el.innerHTML = html; layer.append(el); return el; };
   const at = (x, y, k, r) => `translate(${x - sx}px, ${y - sy}px) rotate(${r}deg) scale(${k})`, k0 = from.w / W, t = { duration: OUT, delay: wait, fill: 'both' };
@@ -260,10 +260,10 @@ function blasted(view, e, from, s, stack, lead = 0) { // lead: ms until somethin
   if (sign) { sign.remove(); setTimeout(() => { if (view.s === now && view.wasMine && sign.ownerDocument.contains(view.root)) view.$('.turn-banner').replaceChildren(sign); }, wait + OUT); }
   const boom = (cls, x, y, size, k, ms, delay) => { const el = add(cls, x, y, size, size); gone(el.animate([{ transform: 'scale(.15)', opacity: 0 }, { offset: .12, transform: `scale(${k * .6})`, opacity: 1, easing: 'ease-out' }, { transform: `scale(${k})`, opacity: 0 }], { duration: ms, delay, fill: 'both' }), el); };
   if (toy) { // the bolt, out of the end of the blaster
-    const pic = toy.querySelector('svg'), [fx, fy] = gun?.at || [.5, .5], of = (a) => +pic.getAttribute(a), m = toy.getScreenCTM();
+    const pic = toy.querySelector('svg'), [fx, fy] = gun?.at || hand || [.5, .5], of = (a) => +pic.getAttribute(a), m = toy.getScreenCTM();
     const p = new DOMPoint(of('x') + of('width') * fx, of('y') + of('height') * fy).matrixTransform(m), x = p.x - o.x, y = p.y - o.y, turn = Math.atan2(Y - y, X - x) * 180 / Math.PI, far = Math.hypot(X - x, Y - y) || 1, kick = [(x - X) / far * 9, (y - Y) / far * 9];
     toy.animate([{ transform: 'none', easing: 'ease-out' }, { offset: .25, transform: `translate(${kick[0]}px, ${kick[1]}px)`, easing: soft }, { transform: 'none' }], { duration: 380, delay: wait });
-    const bolt = add('blast-bolt', x, y, 54, 16); bolt.style.left = `${x}px`; // its tail at the barrel
+    const bolt = add(`blast-bolt${hand ? ' wave' : ''}`, x, y, 54, 16); bolt.style.left = `${x}px`; // its tail at the barrel
     gone(bolt.animate([{ transform: `rotate(${turn}deg) scale(.3, .7)`, opacity: 1 }, { offset: .22, transform: `translate(${(X - x) * .1}px, ${(Y - y) * .1}px) rotate(${turn}deg)`, opacity: 1 }, { transform: `translate(${X - x}px, ${Y - y}px) rotate(${turn}deg) translateX(-40px)`, opacity: 1 }], { duration: HIT, delay: wait, easing: 'cubic-bezier(.4, .1, .8, .8)' }), bolt);
     bolt.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], wait);
     boom('blast-flash', x, y, 46, 1.2, 260, wait - 30);

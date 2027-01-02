@@ -12,7 +12,8 @@ import { carpetReady } from './carpet.js';
 import { roseReady, bloomRose, BLOOM } from './rose.js';
 import { hairReady, windowOf, CARD, LASSO } from './hair.js';
 import { setArmies, wearArmies, dressed, dressAll, tone } from './army.js';
-import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, paintedSrc, drawSprites, playSprites, actsOf, actSrc, sheetFor, got } from './troops.js';
+import { TROOPS, TEAM, wear, cardHTML, cardBackHTML, piece, troopArt, badgeHTML, cardArtSrc, faceArtSrc, paintedSrc, drawSprites, playSprites, actsOf, actSrc, sheetFor, got } from './troops.js';
+import { setStage } from './looks.js';
 import { patch } from './morph.js';
 import { show as cupCount } from './trophies.js';
 import { face as avatar, art as avatarArt, unpack } from './avatar.js';
@@ -74,7 +75,7 @@ export class GameView {
     this.recent = new Set();
     this.recap = null;
     this.busy = false;
-    setArmies(opts.colours); // { red, blue }: what each side is shown in
+    setStage(this.m.theme); setArmies(opts.colours); // { red, blue }: what each side is shown in
     this.root.innerHTML = this.shell();
     wearArmies(this.$('.game'));
     this.bind();
@@ -363,7 +364,7 @@ export class GameView {
     this.$('.game').dataset.theme = m.theme;
     // The opponent's side is built into a wooden rim that matches your chest: portrait, inlaid name, carved
     // coin sockets with the total, and their cards face down over the number still in their reserve.
-    const held = P[op].rack.length, face = this.o.face ?? 7, faceSrc = cardArtSrc(face, op), turnOp = s.current === op && s.phase !== 'over';
+    const held = P[op].rack.length, face = this.o.face ?? 7, faceSrc = faceArtSrc(face, op), turnOp = s.current === op && s.phase !== 'over';
     const sock = (c) => Array.from({ length: m.objective }, (_, i) => `<i class="${i < P[c].medals ? 'won' : ''}"></i>`).join('');
     patch(this.$('.hud-top'), `
       <div class="rim"></div>
@@ -572,7 +573,7 @@ export class GameView {
   renderPrompt() {
     const el = this.$('.prompt');
     const s = this.s, pd = s.pending;
-    const face = (t, color) => { const src = cardArtSrc(t, color); return `<div class="msg-pic ${color}">${src ? `<img src="${src}" alt="" decoding="sync">` : troopArt(t, color)}</div>`; };
+    const face = (t, color, src = cardArtSrc(t, color)) => { return `<div class="msg-pic ${color}">${src ? `<img src="${src}" alt="" decoding="sync">` : troopArt(t, color)}</div>`; };
     const icon = (k) => `<div class="msg-pic base">${SPECIAL_ICON[k] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${SPECIAL_ICON[k]}</svg>` : '<b>★</b>'}</div>`;
     const btn = (act, label, cls = '') => `<button class="msg-btn ${cls}" data-act="${act}">${label}</button>`;
     const panel = (kind, pic, tag, title, text, btns = '', close = '') => `<div class="msg ${kind}">${pic}<div class="msg-txt">${tag ? `<small>${tag}</small>` : ''}<h4>${title}</h4>${text ? `<p>${text}</p>` : ''}</div>${btns ? `<div class="msg-btns">${btns}</div>` : ''}${close ? `<button class="msg-x" data-act="${close}" aria-label="Cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>` : ''}</div>`;
@@ -587,7 +588,7 @@ export class GameView {
     }, 3200);
     if (this.shown) html = '';
     else if (this.say && s.phase !== 'over' && (this.say.stay || (!this.sel && !this.ghost && !this.asks))) { // the coach speaks (js/coach.js)
-      const w = this.say; html = panel(`recap says ${w.cls || ''}`, face(this.o.face, E.other(this.viewer)), '', w.title, esc(w.text), w.btns.map(([a, l, c = '']) => btn(a, l, c)).join('')) + (w.step ? `<i class="tut-way" style="--way:${w.step.toFixed(3)}"></i>` : '');
+      const w = this.say; html = panel(`recap says ${w.cls || ''}`, face(this.o.face, E.other(this.viewer), faceArtSrc(this.o.face, E.other(this.viewer))), '', w.title, esc(w.text), w.btns.map(([a, l, c = '']) => btn(a, l, c)).join('')) + (w.step ? `<i class="tut-way" style="--way:${w.step.toFixed(3)}"></i>` : '');
     }
     else if (this.recap && !this.ghost) {
       const { color, lines, id } = this.recap;
@@ -660,9 +661,9 @@ export class GameView {
       const won = this.o.mode === 'local' ? null : s.winner === this.viewer, tally = this.o.tally?.(), gain = this.o.gain?.();
       const reason = { told: 'This game ended on your friend\'s phone, and its last move never got here.', hq: 'H.Q. captured!', medals: 'Medal objective reached!', stuck: 'A player could not draw or place — most medals wins (ties go against the stuck player).', resign: won === null ? `${esc(this.o.names[E.other(s.winner)])} resigned.` : won ? 'Your opponent resigned.' : 'You resigned.' }[s.reason] || '';
       layer.innerHTML = `<div class="overlay over"><div class="panel ${s.winner}">
-        <div class="trophy">${this.o.avatars?.[s.winner] != null ? `<img src="${avatarArt(this.o.avatars[s.winner])}" alt="">` : ((t) => (cardArtSrc(t, s.winner) ? `<img src="${cardArtSrc(t, s.winner)}" alt="">` : troopArt(t, s.winner)))(won === false ? this.o.face ?? 7 : 7)}</div>
+        <div class="trophy">${this.o.avatars?.[s.winner] != null ? `<img src="${avatarArt(this.o.avatars[s.winner])}" alt="">` : ((t) => (faceArtSrc(t, s.winner) ? `<img src="${faceArtSrc(t, s.winner)}" alt="">` : troopArt(t, s.winner)))(won === false ? this.o.face ?? 7 : 7)}</div>
         <h2>${won === null ? `${esc(this.o.names[s.winner])} wins!` : won ? 'Victory!' : 'Defeat'}</h2>
-        <p>${reason}</p>${this.o.note ? `<div class="coach-note"><img src="${cardArtSrc(this.o.face, E.other(this.viewer))}" alt=""><p>${esc(this.o.note())}</p></div>` : ''}${gain ? `<div class="gain" role="img" aria-label="${gain.n} trophies, ${gain.d < 0 ? 'down' : 'up'} ${Math.abs(gain.d)}"><img src="assets/ui/trophy.webp" alt=""><b>${cupCount(gain.n)}</b><em class="${gain.d < 0 ? 'down' : 'up'}">${gain.d < 0 ? '−' : '+'}${Math.abs(gain.d)}</em></div>` : ''}<div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${this.o.avatars?.[c] != null ? avatar(this.o.avatars[c]) : ''}<span>${esc(this.o.names[c])}</span></small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
+        <p>${reason}</p>${this.o.note ? `<div class="coach-note"><img src="${faceArtSrc(this.o.face, E.other(this.viewer))}" alt=""><p>${esc(this.o.note())}</p></div>` : ''}${gain ? `<div class="gain" role="img" aria-label="${gain.n} trophies, ${gain.d < 0 ? 'down' : 'up'} ${Math.abs(gain.d)}"><img src="assets/ui/trophy.webp" alt=""><b>${cupCount(gain.n)}</b><em class="${gain.d < 0 ? 'down' : 'up'}">${gain.d < 0 ? '−' : '+'}${Math.abs(gain.d)}</em></div>` : ''}<div class="score">${['red', 'blue'].map((c) => `<div class="${c}${c === s.winner ? ' won' : ''}"><small>${this.o.avatars?.[c] != null ? avatar(this.o.avatars[c]) : ''}<span>${esc(this.o.names[c])}</span></small><b><i></i>${s.players[c].medals}</b></div>`).join('')}</div>
         ${tally ? `<div class="tally"><small>Games won</small>${['red', 'blue'].map((c) => `<b class="${c}${c === s.winner ? ' up' : ''}">${tally[c]}</b>`).join('')}</div>` : ''}
         ${this.o.onReact && this.o.here?.() ? `<button class="btn small react-btn" data-act="react">${ICON_SAY}React</button>` : ''}
         ${this.o.onReview ? '<button class="btn review-btn" data-act="review">Game review</button>' : ''}

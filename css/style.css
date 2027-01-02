@@ -1018,6 +1018,7 @@ html, body, #app, .screen, .game { height: var(--app-h, 100dvh); }
 .by-red { --shot: 255, 59, 66; --pale: 255, 196, 190; }
 .by-blue { --shot: 41, 150, 255; --pale: 190, 232, 255; }
 .blast-bolt { transform-origin: 0 50%; border-radius: 8px; background: linear-gradient(90deg, rgb(var(--shot), 0), rgb(var(--shot)) 45%, #fff 82%); filter: drop-shadow(0 0 6px rgb(var(--shot))); }
+.blast-bolt.wave { --shot: 64, 205, 222; }
 .blast-flash { border-radius: 50%; background: radial-gradient(closest-side, #fff 0 22%, rgb(var(--pale)) 38%, rgb(var(--shot), .66) 60%, rgb(var(--shot), 0)); }
 .card > .cboard.shock, .card-back > .cboard.shock { z-index: 6; filter: brightness(2.1) saturate(.55); }
 .spell { position: absolute; inset: 0; width: 100%; height: 100%; }

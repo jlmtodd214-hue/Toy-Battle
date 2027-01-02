@@ -55,7 +55,7 @@ let unsub = []; // firestore listeners
 let profile = null;
 
 function cleanup() {
-  view?.destroy?.(); view = null; playing = null; setArmies(); queueMicrotask(unfollow);
+  view?.destroy?.(); view = null; playing = null; setArmies(); Looks.setStage(); queueMicrotask(unfollow);
   if (navigator.standalone) window.scrollTo(0, 0);
   unsub.forEach((u) => { try { u(); } catch { /* ignore */ } });
   unsub = [];
@@ -1186,7 +1186,7 @@ function playerCard(r) {
     <div class="who-pic">${Avatar.full(r.pic)}</div><h2>${esc(r.name)}</h2>
     <div class="who-at"><span class="${METAL[r.rank] || ''}">${nth(r.rank)} place</span>${cups(r.n)}</div>
     ${s?.c ? `<div class="who-st">${box(s.w, s.w === 1 ? 'Win' : 'Wins')}${box(games, one)}${box(`${Math.round(100 * s.w / s.c)}%`, 'Won')}${box(Trophies.show(Math.max(s.best, r.n)), 'Most trophies')}${box(s.run, 'Win streak')}${box(s.top, 'Best streak')}</div>
-      ${s.toy !== null || map ? `<div class="who-fav">${s.toy !== null ? `<div><img class="toy" src="${Avatar.art(Avatar.pack({ toy: s.toy, tone: Avatar.unpack(r.pic).tone, ground: 0 }))}" alt=""><span><small>Favorite Troop</small><b>${esc(TROOPS[s.toy].name)}</b></span></div>` : ''}${map ? `<div><img src="assets/home/${ART[s.map] || s.map}.webp" alt=""><span><small>Favorite map</small><b>${esc(map.name)}</b></span></div>` : ''}</div>` : ''}`
+      ${s.toy !== null || map ? `<div class="who-fav">${s.toy !== null ? `<div><img class="toy" src="${Avatar.art(Avatar.pack({ toy: s.toy, tone: Avatar.unpack(r.pic).tone, ground: 0 }))}" alt=""><span><small>Favorite Troop</small><b>${esc(Looks.usual(s.toy).name)}</b></span></div>` : ''}${map ? `<div><img src="assets/home/${ART[s.map] || s.map}.webp" alt=""><span><small>Favorite map</small><b>${esc(map.name)}</b></span></div>` : ''}</div>` : ''}`
       : `<p>${!games ? 'No games with friends yet.' : `${games} ${one.toLowerCase()} with friends.${r.me ? '' : ' The rest shows once they play on the newest version.'}`}</p>`}
     ${vs ? `<div class="who-vs"><b>${vs.me}</b><small>You against ${esc(r.name)}</small><b>${vs.them}</b></div>` : ''}
     ${r.me ? `<button class="btn" data-act="edit">${icon('pencil')}Edit your player</button>` : ''}</div>`;
@@ -1534,7 +1534,7 @@ function lookPicker(t, draft, back) {
   const el = screen(`
     <header class="topbar"><button class="icon-btn" data-act="back" aria-label="Back">${icon('back')}</button><h2>${badgeHTML(t)} · ${esc(cur.name)}</h2></header>
     <p class="note pick-note">Choose a toy for this character.</p>
-    <div class="look-grid">${Object.entries(Looks.LOOKS).map(([k, l]) => `
+    <div class="look-grid">${Object.entries(Looks.LOOKS).filter(([, l]) => !l.plain).map(([k, l]) => `
       <button class="look ${k === cur.look ? 'on' : ''}" data-look="${k}"><img src="${lookSrc(k, 'red')}" alt="" loading="lazy"><b>${esc(l.name)}</b><small>${esc(l.title)}</small></button>`).join('')}
     </div>`, 'looks');
   el.addEventListener('click', (ev) => {

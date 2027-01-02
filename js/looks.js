@@ -36,6 +36,20 @@ export const LOOKS = {
   rocket: { file: 'rocket', name: 'Zoom', title: 'Toy Rocket', quote: '3, 2, 1… blast off!' },
   top: { file: 'top', name: 'Whirl', title: 'Spinning Top', quote: 'Round and round!' },
 };
+// A map may have a cast of its own (from the user's drawings: tools/render/princess/cast.py), in slots ★, 1–7. They look the same in either army.
+const CASTS = { princess: ['tink', 'belle', 'tiana', 'jasmine', 'rapunzel', 'ariel', 'ella', 'aurora'] };
+Object.assign(LOOKS, {
+  tink: { file: 'princess/tink', plain: true, frames: 40, badges: { front: [-62, -158], back: [-76, -150] }, acts: [{ file: 'princess/tink-b', frames: 50, badges: { front: [-92, -124], back: [-86, -128] } }], name: 'Tink', title: 'Garden Fairy', quote: "A little dust goes a long way!" },
+  belle: { file: 'princess/belle', plain: true, frames: 40, badges: { front: [-52, -142], back: [-52, -142] }, acts: [{ file: 'princess/belle-b', frames: 50, badges: { front: [-52, -142], back: [-52, -142] } }], name: 'Belle', title: 'Book Lover', quote: "Just one more chapter!" },
+  tiana: { file: 'princess/tiana', plain: true, frames: 40, badges: { front: [-52, -142], back: [-52, -142] }, acts: [{ file: 'princess/tiana-b', frames: 50, badges: { front: [-54, -142], back: [-52, -142] } }], name: 'Tiana', title: 'Frog Friend', quote: "Hop to it!" },
+  jasmine: { file: 'princess/jasmine', plain: true, frames: 40, badges: { front: [-56, -144], back: [-54, -142] }, acts: [{ file: 'princess/jasmine-b', frames: 50, badges: { front: [-60, -144], back: [-56, -142] } }], name: 'Jasmine', title: 'Keeper of the Lamp', quote: "Be careful what you wish for!" },
+  rapunzel: { file: 'princess/rapunzel', plain: true, frames: 40, badges: { front: [-54, -142], back: [-54, -142] }, acts: [{ file: 'princess/rapunzel-b', frames: 50, badges: { front: [-54, -142], back: [-52, -144] } }], name: 'Rapunzel', title: 'Lantern Light', quote: "There is nowhere I can't reach!" },
+  ariel: { file: 'princess/ariel', plain: true, frames: 40, badges: { front: [-60, -144], back: [-52, -142] }, hand: { front: [.33, .33], back: [.64, .33] }, acts: [{ file: 'princess/ariel-b', frames: 50, badges: { front: [-80, -142], back: [-60, -146] } }], name: 'Ariel', title: 'Little Mermaid', quote: "Finders, keepers!" },
+  ella: { file: 'princess/ella', plain: true, frames: 40, badges: { front: [-54, -144], back: [-52, -142] }, acts: [{ file: 'princess/ella-b', frames: 50, badges: { front: [-58, -144], back: [-52, -142] } }], name: 'Cinderella', title: 'Glass Slipper', quote: "Home before midnight!" },
+  aurora: { file: 'princess/aurora', plain: true, frames: 40, badges: { front: [-52, -142], back: [-52, -142] }, acts: [{ file: 'princess/aurora-b', frames: 50, badges: { front: [-52, -142], back: [-52, -142] } }], name: 'Aurora', title: 'Sleeping Beauty', quote: "Well rested and ready!" },
+});
+let stage = null; // the cast of the map that is on
+export const setStage = (theme) => { stage = CASTS[theme] || null; };
 export const DEFAULT_LOOK = ['bop', 'rattles', 'rumble', 'cosmo', 'dusty', 'volt', 'cuddles', 'treads'];
 export const MAX_NAME = 16;
 export const FILE = 'assets/cast.json';
@@ -48,7 +62,7 @@ export function clean(c = {}) {
   const out = {};
   for (let t = 0; t < 8; t++) {
     const e = c[t] || {};
-    const look = LOOKS[e.look] ? e.look : DEFAULT_LOOK[t];
+    const look = LOOKS[e.look] && !LOOKS[e.look].plain ? e.look : DEFAULT_LOOK[t];
     let name = typeof e.name === 'string' ? e.name.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME) : '';
     if (name === LOOKS[look].name) name = '';
     if (look !== DEFAULT_LOOK[t] || name) out[t] = name ? { look, name } : { look };
@@ -65,10 +79,12 @@ export async function loadCast() {
   } catch { /* offline: keep the originals */ }
 }
 
-// { look, name } for a slot (from the shared cast, or from a draft being edited).
-export function slot(t, c = cast) {
+// { look, name } for a slot (from the map's cast or the shared one, or from a draft being edited).
+export const slot = (t, c = null) => (stage && !c ? { look: stage[t], name: LOOKS[stage[t]].name } : usual(t, c || cast));
+// the toy itself, whatever map is on: for the players' and bots' own pictures, reactions ...
+export function usual(t, c = cast) {
   const e = c[t] || {};
-  const look = LOOKS[e.look] ? e.look : DEFAULT_LOOK[t];
+  const look = LOOKS[e.look] && !LOOKS[e.look].plain ? e.look : DEFAULT_LOOK[t];
   return { look, name: (e.name || '').trim() || LOOKS[look].name };
 }
 export const fileFor = (t) => LOOKS[slot(t).look].file;

@@ -3,7 +3,7 @@
 //  - dynamic: medals, troops, highlights and tap targets — re-rendered every update
 import { LOOKS, slot } from './looks.js';
 import { dressed, nearBase, tone } from './army.js';
-import { TEAM, TROOPS, troopSpriteSVG, actsOf, actNow, settle, src, DUCK_PATH, cardArtInfo, effectIconInner, piece } from './troops.js';
+import { TEAM, TROOPS, troopSpriteSVG, actsOf, actNow, settle, src, wildPath, cardArtInfo, effectIconInner, piece } from './troops.js';
 import { topOf, ownerOf, typeOf } from './engine.js';
 import { C, P } from './paint.js';
 import { LAYOUT } from './layout.js';
@@ -45,7 +45,7 @@ const badge = (x, y, kind, r = 25) => `<g transform="translate(${x} ${y})" filte
 
 const allowTag = (x, y, allow) => `<g transform="translate(${x} ${y})" filter="url(#b-drop-s)">
   ${P('M-46 -20 h92 l-10 40 h-72 z', '#f39a1d', 'v')}
-  <path d="${DUCK_PATH}" transform="translate(${allow.length > 2 ? -45 : -38} -12) scale(0.95)" fill="#fff" stroke="#8a4a00" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="${wildPath()}" transform="translate(${allow.length > 2 ? -45 : -38} -12) scale(0.95)" fill="#fff" stroke="#8a4a00" stroke-width="1.4" stroke-linejoin="round"/>
   <text x="${allow.length > 2 ? 12 : 8}" y="10" text-anchor="middle" font-size="27" font-weight="900" fill="#fff" stroke="#8a4a00" stroke-width="1.2" font-family="Nunito, sans-serif">${allow.join('/')}</text></g>`;
 
 // ------------------------------------------------------------------ shared defs (board only)
@@ -365,7 +365,7 @@ const CARD_W = 112, CARD_H = 149;
 // the number, the name and the ability, which lie in front of the picture (see flatCardImg)
 function flatCardSVG(id) {
   const t = +id[1];
-  const badge = t === 0 ? `<path d="${DUCK_PATH}" transform="translate(36 -16) scale(.75)" fill="#fff3d6"/>`
+  const badge = t === 0 ? `<path d="${wildPath()}" transform="translate(36 -16) scale(.75)" fill="#fff3d6"/>`
     : `<text x="45" y="-2" text-anchor="middle" font-size="17" fill="#fff3d6" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`;
   const fx = t === 7 ? '' : `<g><rect x="63.5" y="72.5" width="19" height="19" rx="5" fill="#f5e6c2" stroke="#4a3326" stroke-width="1.5"/><g transform="translate(64 73) scale(${(18 / 24).toFixed(4)})">${effectIconInner(t)}</g></g>`;
   const over = `${badge}
@@ -417,7 +417,7 @@ function tokenSVG(s, nodeId, [x, y, sx, sy], opts) {
   const toy = `<g class="token" data-card="${top}">${troopSpriteSVG(t, color, -110 * k, -186 * k, 220 * k, beatOf(nodeId), mine, act)}</g>`;
   const badge = `<g transform="translate(${bx * k} ${ay * k}) scale(${k})">
       <image href="${dressed(`assets/badge-${color[0]}.webp`)}" x="${-BADGE}" y="${-BADGE}" width="${2 * BADGE}" height="${2 * BADGE}"/>
-      ${t === 0 ? `<path d="${DUCK_PATH}" transform="scale(${BADGE / 19}) translate(-12.5 -13.5)" fill="#fff" stroke="${c.dark}" stroke-width="1.8" stroke-linejoin="round"/>`
+      ${t === 0 ? `<path d="${wildPath()}" transform="scale(${BADGE / 19}) translate(-12.5 -13.5)" fill="#fff" stroke="${c.dark}" stroke-width="1.8" stroke-linejoin="round"/>`
         : `<text y="${BADGE * .43}" text-anchor="middle" font-size="${BADGE * 1.24}" font-weight="900" fill="#fff" stroke="${c.dark}" stroke-width="${BADGE * .13}" stroke-linejoin="round" paint-order="stroke" font-family="'Lilita One', Nunito, sans-serif">${t}</text>`}
     </g>`;
   return `<g class="stack" data-node="${nodeId}" data-side="${color[0]}" transform="translate(${x} ${y})">
