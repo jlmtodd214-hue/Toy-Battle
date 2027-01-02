@@ -2,6 +2,7 @@
   python3 -B tools/winsounds.py <folder with the unpacked recordings> [board ...]
 The times are those of the animation. Recordings are CC0 (tools/sounds.py says which); all else is made here. Most phones play
 next to nothing below 200 Hz, so whatever is deep also has its overtones."""
+from scipy.ndimage import maximum_filter1d
 import sys,os,json,glob,subprocess,zlib,numpy as np,scipy.signal as sg
 from concurrent.futures import ProcessPoolExecutor
 SR=44100;D=sys.argv[1] if len(sys.argv)>1 else '';R=np.random.default_rng(1);pi=np.pi
@@ -12,7 +13,7 @@ def flt(a,lo=None,hi=None,o=2):
     return sg.sosfilt(sg.butter(o,lo,'high',fs=SR,output='sos'),a) if lo else a
 N1=lambda a:a/max(1e-9,abs(a).max())
 def rec(name,rate=1.,lo=70,hi=None,cut=None):
-    f=[x for x in glob.glob(f'{D}/**/{name}.*',recursive=True) if x.endswith(('.ogg','.wav','.mp3')) and '__MACOSX' not in x][0]
+    f=[x for x in glob.glob(f'{D}/**/{name}.*',recursive=True) if x.endswith(('.ogg','.wav','.mp3','.flac')) and '__MACOSX' not in x][0]
     a=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).astype(float)
     if rate!=1: a=np.interp(np.arange(0,len(a)-1,rate),np.arange(len(a)),a)
     a=a[max(0,np.argmax(abs(a)>abs(a).max()*.08)-90):]; a=flt(a,lo,hi)
@@ -26,9 +27,6 @@ def tone(s,f,parts=((1,1),),vib=0,rate=6):
 SAW=tuple((k,1/k) for k in range(1,22)); NOTE=lambda n:440*2**((n-69)/12)
 def hump(s,at=.4,p=1.5): x=T(s)/s; return np.where(x<at,np.sin(pi/2*x/at),np.cos(pi/2*(x-at)/(1-at)))**p
 def whoosh(s,f0,f1,f2=None,at=.45,w=.7): return air(s,[(0,f0),(s*at,f1),(s,f2 or f0)],w)*hump(s,at)
-def boom(s=1.2,k=1.,crack=1.):                           # a blast: crack, body, growl that dies away
-    t=T(s); b=np.sin(2*pi*(42*t+75*k*.06*(1-np.exp(-t/.06))*2))*np.exp(-t/(.16*s)); g=air(s,[(0,1400),(.1*s,520),(s,170)],1.3)*np.exp(-t/(.22*s)); c=flt(R.normal(0,1,len(t)),900)*np.exp(-t/.012)*.5*crack
-    return N1(np.tanh(2.6*(b*.8+g*1.3+c))*np.minimum(1,t/.002)*np.minimum(1,(s-t)/(.25*s)))
 def rumble(s,f=90,rough=9):                              # the ground shakes
     a=air(s,[(0,f),(s,f)],.7); m=.55+.45*np.sin(2*pi*rough*T(s)+2*np.sin(2*pi*1.3*T(s))); return N1(np.tanh(3.2*a*m)+.35*air(s,[(0,f*4),(s,f*4)],.8)*m)
 def grit(s,n,lo=500,hi=4000,long=.01,ev=None):           # crumbs, crackles, pebbles
@@ -50,7 +48,6 @@ def bell(f,s=.9,wood=0.):
 def twinkle(s,n,notes=(84,88,91,96,100,103),up=False):
     return mix(*[(bell(NOTE(notes[int(i/n*len(notes)) if up else R.integers(len(notes))]),R.uniform(.5,1.1)),R.uniform(.25,.7),i/n*s) for i in range(n)])
 def whistle(s,f0,f1,nz=.3): a=tone(s,[(0,f0),(s,f1)],((1,1),(2,.18)),.012,28); return N1(a*hump(s,.5,.6)+nz*air(s,[(0,f0*1.6),(s,f1*1.6)],.5)*hump(s,.5,.6))
-def firework(k=1.,crackle=0): s=1.1; return N1(mix((boom(.8,k,1.3),1,0),(whoosh(.9,2400,1500,800,.1),.25,.02),(grit(s,int(130*crackle)+25,2200,8500,.004,[.2,1,2,1.4,.6,.2]),.3+.35*crackle,.08)))
 def formants(a,fs): return sum(g*sg.sosfilt(sg.butter(1,[f/1.13,min(f*1.13,SR*.45)],'band',fs=SR,output='sos'),a) for f,g in fs)
 def roar(s,f=95,bright=1.,at=.3):                        # a big throat
     n=int(s*SR); j=np.cumsum(R.normal(0,1,n//400+2)); j=np.interp(np.arange(n),np.arange(len(j))*400,j-np.linspace(0,j[-1],len(j))); j=j/(abs(j).max()+1e-9)*.10
@@ -80,6 +77,40 @@ def mix(*p):
     return o
 fade=lambda a,i=.05,o=.2:a*np.minimum(1,np.minimum(np.arange(len(a))/(i*SR),np.arange(len(a),0,-1)/(o*SR)))
 
+# ---- blasts, in four kinds (STYLE): A recorded ones, B as in an arcade game, C deep ones as in a film, D small ones, as toys would make them
+STYLE=os.environ.get('STYLE','A')
+def bit(name,a=0.,b=None,rate=1.,lo=60,hi=None,out=.35):   # from a to b seconds of a recording, slowed down by `rate`, from its loudest start on, dying away at the end
+    x=rec(name,1,20); x=x[int(a*SR):int(b*SR) if b else None]; x=np.interp(np.arange(0,len(x)-1,rate),np.arange(len(x)),x); x=x[max(0,np.argmax(abs(x)>abs(x).max()*.12)-60):]; x=flt(x,lo,hi); n=min(len(x),int(out*len(x))+1); x[-n:]*=np.linspace(1,0,n)**1.5; return N1(x)
+warm=lambda a,g=2.2:N1(np.tanh(g*N1(a)))                 # overtones, so that a small loudspeaker has something of the deep part
+ring=lambda a,s,p=1.3:a[:int(s*SR)]*np.maximum(0,1-np.arange(len(a[:int(s*SR)]))/(s*SR))**p
+SHOTS=(('gunshot-1',2.0,3.25),('gunshot-1',3.38,4.45),('gunshot-3',.66,1.4),('gunshot-2',.66,1.38)); FIRE=(('firework-1',0,1.2),('firework-3',0,1.6),('firework-4',0,1.3),('firework-2',0,1.4),('firework-4',1.5,2.9))
+pick=lambda q:q[R.integers(len(q))]
+def cannon(k=1.):
+    r=R.uniform(.94,1.07)*k
+    if STYLE=='A': return warm(mix((bit(*pick(SHOTS),.42*r),1,0),(ring(bit('033-explosion',0,1.2,.9*r),.9),.45,.01),(ring(bit('thunder-1',.5,2.,.8),1.5),.22,.12)),1.5)
+    if STYLE=='B': return warm(mix((ring(bit('explosionCrunch_000',0,.6,.85*r),.75),1,0),(bit('slam_04',0,.3,.7*r),.5,0),(ring(bit('lowFrequency_explosion_001',0,1,1.3*r),.7),.6,0)),1.5)
+    if STYLE=='C': return warm(mix((bit('boom-hit-strong',0,1.5,1.25*r),1,0),(bit('impact-deep-hard',0,1,1.5*r),.5,0),(ring(bit('035-explosion',.08,1.6,1.2*r),1.1),.7,0),(bit(*SHOTS[2],.5*r),.25,0)),2.6)
+    return warm(mix((bit('gunshot-4',.42,.8,.5*r,70,3200),.9,0),(bit('slam_02',0,.4,1.15*r,80,2500),.6,0),(bit('plop_02',0,None,.55*r),.35,.01)),1.3)
+def boom(s=1.2,k=1.,crack=1.):
+    r=R.uniform(.95,1.05)*min(1.25,k)**-.5
+    if s<=1.05:                                            # a thing that hits or bursts, not so big
+        if STYLE=='A': return warm(mix((ring(bit('034-explosion',0,1.3,1.1*r),s),.8,0),(bit(*pick(SHOTS),.5*r),.25+.25*crack,0),(bit('slam_03',0,.5,.8*r),.5,0)),1.4)
+        if STYLE=='B': return warm(mix((ring(bit('explosionCrunch_002',0,1,1.1*r),s),.8,0),(bit('slam_06',0,.4,.8*r),.6,0)),1.5)
+        if STYLE=='C': return warm(mix((ring(bit('boom-hit-medium',0,1.2,1.3*r),s*1.1),1,0),(bit('impact-deep-firm',0,1,1.6*r),.5,0),(ring(bit('lowFrequency_explosion_001',0,1,1.3*r),s),.5,0)),2.6)
+        return warm(mix((bit('slam_02',0,.5,1.1*r,80,3000),.9,0),(bit('gunshot-2',1.36,2.,.55*r,70,2800),.45,0)),1.3)
+    L=s*1.25
+    if STYLE=='A': return warm(mix((ring(bit('car_crash-1',0,.5,.55*r),.8),.35,0),(ring(bit('034-explosion',0,1.5,.72*r),L*.8),1,0),(bit(*SHOTS[0],.36),.7,0),(ring(bit('cinematic-thunder-big',0,3.4,.9),L*1.2),.8,.05),(ring(bit('033-explosion',0,1.5,.9),L*.7),.45,.28)),1.7)
+    if STYLE=='B': return warm(mix((ring(bit('explosionCrunch_003',0,1.35,.72*r),L*.85),1,0),(ring(bit('explosionCrunch_004',0,1.8,.9*r),L),.6,.12),(ring(bit('lowFrequency_explosion_000',0,1.9,1.1),L),.8,0)),1.7)
+    if STYLE=='C': return warm(mix((ring(bit('cinematic-thunder-massive',0,4.5,1.),L*1.5,1),1,0),(ring(bit('035-explosion',.08,1.9,.9),L),.8,0),(bit('boom-hit-strong',0,1.6,1.1),.8,0),(ring(bit('lowFrequency_explosion_000',0,1.9,1.),L),.5,.1)),2.8)
+    return warm(mix((ring(bit('explosionCrunch_000',0,.7,.7*r,70,3500),.9),.7,0),(bit('slam_02',0,.6,.75*r,70,3000),.8,0),(ring(bit('explosionCrunch_002',0,1,.8,90,2600),1.2),.35,.05)),1.3)
+def firework(k=1.,crackle=0):
+    r=R.uniform(.88,1.12)*k
+    if STYLE=='A': a=[(bit(*pick(FIRE),.8*r),1,0),(ring(bit('thunder-1',.5,2.,1.1),1.),.14,.08)]; c=[(bit('firework-2',3.25,4.9,1,1200),.35,.25)]
+    elif STYLE=='B': a=[(ring(bit('185-fireworks',.97,3.,1.*r),1.1),1,0),(bit('slam_04',0,.3,1.*r),.5,0)]; c=[(ring(bit('185-fireworks',1.05,3.,1.5,2500),1.1),.5,.1)]
+    elif STYLE=='C': a=[(bit('boom-hit-medium',0,1.2,1.5*r),.9,0),(bit(*pick(FIRE),.62*r),.8,0),(ring(bit('cinematic-thunder-big',0,2,1.3),1.3),.35,.03)]; c=[(bit('firework-2',3.25,4.9,.8,1200),.28,.25)]
+    else: a=[(bit('gunshot-4',.42,.8,.8*r,120,4500),.8,0),(bit('plop_01',0,None,1.*r),.5,0),(twinkle(.5,5),.22,.06)]; c=[(twinkle(.8,12),.3,.1)]
+    return warm(mix(*a,*(c if crackle>.4 else [])),1.3 if STYLE!='C' else 2.)
+
 # ---- the boards: {part: sound}. `all` starts with the show.
 def pool():
     s=7.; w=air(s,[(0,380),(1.6,620),(4,900),(s,1150)],.9)*(.62+.38*np.sin(2*pi*np.cumsum(np.interp(T(s),[0,2,s],[.7,1.5,2.6]))/SR))*env(s,(0,0),(1.4,.75),(5,1),(s,1)); low=tone(s,[(0,60),(3,95),(s,130)],((1,1),(2,.7),(3,.5),(4,.3)))*env(s,(0,0),(1.5,.3),(s,.5))
@@ -94,7 +125,7 @@ def rocket():
     L=[]
     for i,t in enumerate(.48+.095*np.arange(6)): d=2.83-t; n=(45,52,57,60,64,69)[i]; L+=[(fade(tone(d,[(0,NOTE(n)*.97),(.2,NOTE(n)),(1.4,NOTE(n)*1.01),(d,NOTE(n+7))],SAW[:9],.006,11),.03,.05)*env(d,(0,.5),(1,.5),(d,1)),.10,t),(rec('laser4',.8+.06*i),.14,t)]
     charge=air(1.7,[(0,500),(1.7,4200)],.5)*env(1.7,(0,0),(1.65,1),(1.7,.2)); b=.85; t=T(b); beam=N1(np.tanh(2.2*(tone(b,[(0,190),(.1,140),(b,118)],SAW)*(1+.5*np.sin(2*pi*37*t))+1.1*air(b,[(0,3000),(b,1500)],1.))))
-    return dict(turn=turn,rest=mix((tone(.5,[(0,420),(.5,90)],((1,1),(3,.3))),.16,.05),*L,(charge,.42,1.15),(boom(.5,1.,2),.5,2.9),(fade(beam,.004,.15),.72,2.9),(grit(.65,110,1800,8000,.004),.34,3.03),(boom(2.6,1.3,1.5),1.25,3.63),(rec('explosion',.8),.55,3.65),(boom(.9,1.),.5,4.19),(boom(.9,1.1),.46,4.45),(boom(1.,.9),.5,4.68),*[(mix((thud(R.uniform(110,190)),1,0),(rec(f'metal_0{R.integers(1,9)}',R.uniform(.7,1.2),cut=.3),.5,0)),R.uniform(.14,.3),4.3+i*.085) for i in range(13)],(fade(grit(3.,150,500,3500,.006,[1,1.5,1,.6,.3]),.3,1.),.2,3.95),(fade(air(3.,[(0,500),(3,260)],.9),.3,1.5),.2,3.9))),None
+    return dict(turn=turn,rest=mix((tone(.5,[(0,420),(.5,90)],((1,1),(3,.3))),.16,.05),*L,(charge,.42,1.15),(boom(.5,1.,2),.3,2.9),(fade(beam,.004,.15),.26,2.9),(grit(.65,110,1800,8000,.004),.34,3.03),(boom(2.6,1.3,1.5),1.25,3.63),(boom(.9,1.),.5,4.19),(boom(.9,1.1),.46,4.45),(boom(1.,.9),.5,4.68),*[(mix((thud(R.uniform(110,190)),1,0),(rec(f'metal_0{R.integers(1,9)}',R.uniform(.7,1.2),cut=.3),.5,0)),R.uniform(.14,.3),4.3+i*.085) for i in range(13)],(fade(grit(3.,150,500,3500,.006,[1,1.5,1,.6,.3]),.3,1.),.2,3.95),(fade(air(3.,[(0,500),(3,260)],.9),.3,1.5),.2,3.9))),None
 def hills():
     wheels=mix(*[(mix((rec('wooden_02',R.uniform(1.,1.3),cut=.1),.7,0),(thud(170,.1),.4,0)),.3*(.5+t/3),t) for t in np.arange(.1,1.72,.115)],*[(rec('creak2',1.5,cut=.25),.12,t) for t in (.3,.85,1.4)],(grit(1.65,90,300,1800,.008),.10,.08))
     L=[(wheels,1,0),(rec('wooden_01',.8,cut=.3),.4,1.75),(fade(grit(.75,170,3000,9500,.003),.1,.05),.26,1.6),(fade(air(.75,[(0,4200),(.75,6500)],.5)),.18,1.6)]
@@ -112,24 +143,24 @@ def trenches():
     for i in range(4): t=6.42+.21*i; L+=[(whistle(.45,1000,2500,.8),.13,t),(firework(.75,.5),.36,t+.5)]
     return dict(all=mix(*L)),8.3
 def bay():
-    shot=lambda:mix((boom(1.,1.1,1.6),1,0),(whistle(.58,1500,620,.5),.10,.05))
+    shot=lambda:mix((cannon(),1,0),(whistle(.58,1500,620,.5),.10,.05))
     crash=lambda:mix((boom(.7,.9,1),.6,0),(rec('wooden_01',.7),.6,0),(rec('wooden_03',.8),.5,.05),(grit(.7,60,400,2200,.015,[2,1,.5]),.35,.04))
     L=[(grind(.45),.3,.08),(rec('creak1',.8),.24,.1),(rec('slam_04',1.),.3,.5)]
-    for t in (.6,.98,1.36): L+=[(shot(),.8,t)]
-    L+=[(splash(1.,1.1),.6,1.24),(crash(),.7,1.62),(crash(),.72,2.)]
+    for t in (.6,.98,1.36): L+=[(shot(),1.35,t)]
+    L+=[(splash(1.,1.1),.6,1.24),(crash(),.55,1.62),(crash(),.55,2.)]
     L+=[(rumble(1.7,75,5)*env(1.7,(0,0),(1.3,1),(1.7,.5)),.36,1.3),(tone(1.6,[(0,62),(1.6,98)],SAW[:10],.01,4)*env(1.6,(0,0),(1.3,1),(1.6,0)),.14,1.35),(bubbles(1.,30,200,700,[.3,1,2]),.3,1.9)]
     L+=[(splash(1.3,1.5),.8,2.66),(splash(1.,1.1),.5,2.82),(roar(1.5,62,.8),.85,2.75),(whoosh(.5,300,1300,700,.7),.4,3.45),(boom(1.,1.1,1),.8,3.88),(splash(1.2,1.3),.75,3.88),(rec('wooden_03',.6),.5,3.9)]
     L+=[(rec('creak1',.55),.55,4.1),(rec('creak3',.5),.55,4.45),(crash(),.5,4.56),(grit(.9,70,300,1800,.02),.3,4.5),(roar(1.,52,.75),.5,4.45),(splash(1.6,1.8),.95,5.08),(bubbles(1.1,40,200,720,[1,2,2,1]),.45,5.3)]
     L+=[(splash(1.3,1.2),.8,5.83),(whoosh(.5,300,1400,900,.6),.35,5.83),(splash(.9,1.),.5,6.44),(rec('creak2',.9),.2,6.45)]
     L+=[(rec('coin.%d'%R.integers(1,10),R.uniform(.5,.75),hi=9500,cut=.35),R.uniform(.10,.22),6.15+1.35*(i/26)) for i in range(26)]
-    return dict(all=mix(*L),shot=mix((shot(),.7,0),(crash(),.55,.64))),7.65
+    return dict(all=mix(*L),shot=mix((shot(),1.1,0),(crash(),.55,.64))),7.65
 def lava():
     squelch=lambda k=1.:mix((splash(.8,1.7*k),.6,0),(thud(85/k),.6,0),(air(.8,[(0,3800),(.8,6000)],.6)*np.exp(-T(.8)/.25),.25,.03))
     rock=lambda k=1.:mix((boom(.8,k,1.2),.8,0),(rec('slam_05',.7),.4,0),(grit(.7,70,300,2000,.016,[2,1,.5,.2]),.5,.03))
     jet=fade(mix((air(3.2,[(0,420),(1,560),(3.2,330)],1.3),.9,0),(rumble(3.2,95,15),.55,0)),.03,1.2); L=[(rumble(1.,85,11)*env(1.,(0,0),(.8,1),(1,.6)),.55,0),(grit(.8,40,250,1500,.015,[.3,1,2]),.25,0),(boom(2.,1.3,1.4),1.1,.8),(jet,.50,.82)]
     for i,t in enumerate((1.13,1.33,1.6,1.85,2.18)): L+=[(whoosh(.5,500,1600,700,.3),.2,t)]
     for t,st in ((2.02,0),(2.18,0),(2.33,1),(2.48,0),(2.66,1),(2.8,0),(2.96,1),(3.11,0),(3.27,0)): L+=[(rock(.9),.62,t) if st else (squelch(),.42,t)]
-    L+=[(whoosh(.5,1500,700,300,.85),.35,3.08),(rock(1.3),1.15,3.56),(rec('explosion',.7),.4,3.58),(grind(.9),.4,3.66),(squelch(1.2),.75,4.38),(fade(air(1.5,[(0,5200),(1.5,3000)],.7),.05,1.),.28,4.0),(fade(bubbles(1.7,34,110,330),.1,.2),.55,4.6),(fade(rumble(1.6,80,7),.2,.4),.2,4.5)]
+    L+=[(whoosh(.5,1500,700,300,.85),.35,3.08),(rock(1.3),1.15,3.56),(grind(.9),.4,3.66),(squelch(1.2),.75,4.38),(fade(air(1.5,[(0,5200),(1.5,3000)],.7),.05,1.),.28,4.0),(fade(bubbles(1.7,34,110,330),.1,.2),.55,4.6),(fade(rumble(1.6,80,7),.2,.4),.2,4.5)]
     L+=[(squelch(1.1),.9,5.93),(grind(.7),.5,5.95),(whoosh(.7,250,1100,800,.85),.35,5.95),(thud(75,.45),.6,6.65),(rec('slam_06',.7),.35,6.65),(twinkle(.9,11),.18,6.6),(fade(bubbles(1.2,14,110,300),.1,.6),.25,6.9)]
     return dict(all=mix(*L)),8.4
 def winter():
@@ -165,7 +196,7 @@ def clouds():
     L+=[(boom(2.2,1.3,1.5),1.05,1.92),(fade(rumble(1.9,100,6),.05,1.4),.34,2.05),(grit(.8,110,2200,9000,.003,[3,1,.4]),.34,1.92),(mix(*[(bell(NOTE(n),1.4),.5,.055*i) for i,n in enumerate((72,74,76,79,81,84,86,88,91,93,96,98,100,103))]),.26,2.05),(twinkle(1.5,18,(91,96,98,100,103,108)),.14,2.3),(boom(.5,1,.8),.24,2.67),(twinkle(.3,5),.22,2.67),(boom(.5,1,.8),.22,3.07),(twinkle(.3,5),.2,3.07)]
     return dict(all=mix(*L)),4.5
 BOARDS=dict(pool2d=pool,rocket2d=rocket,hills2d=hills,trenches2d=trenches,bay2d=bay,lava2d=lava,winter2d=winter,attic2d=attic,stadium2d=stadium,fort2d=fort,clouds2d=clouds)
-LOUD=.20; MARK=.05
+OUT=os.environ.get('OUT','assets/win'); LOUD=.24; MARK=.05
 def room(a):
     o=np.r_[a,np.zeros(int(.25*SR))]
     for t,g in ((.013,.12),(.023,.10),(.037,.08),(.059,.06),(.097,.045),(.151,.03)): i=int(t*SR);o[i:i+len(a)]+=a*g
@@ -173,16 +204,16 @@ def room(a):
 def make(b):
     global R; R=np.random.default_rng(zlib.crc32(b.encode())); parts,end=BOARDS[b](); w=int(.05*SR); phone=lambda a:flt(a,220); level=lambda a,w=w:np.sqrt(np.convolve(phone(a)**2,np.ones(w)/w,'same'))
     A={k:flt(room(a),60) for k,a in parts.items()}; top=max(np.percentile(level(a),99.5) for a in A.values()); A={k:a/top for k,a in A.items()}
-    near=lambda a:np.convolve(a,np.ones(3*w)/3/w,'same'); A={k:a*near(np.minimum(2.4,(.5/np.maximum(level(a,2*w),.01))**.5)) for k,a in A.items()}   # quiet stretches come up, loud ones a little down: a phone is small
+    near=lambda a:np.convolve(a,np.ones(3*w)/3/w,'same'); A={k:a*near(np.clip((.28/np.maximum(maximum_filter1d(level(a,2*w)[::64],int(.3*SR/64)).repeat(64)[:len(a)],.01))**.5,1,2.4)) for k,a in A.items()}   # quiet stretches come up, for a phone is small; blasts stay as they are
     top=max(np.percentile(level(a),99.5) for a in A.values())
     out=[np.zeros(int(MARK*SR)),np.sin(np.arange(220)*.35)*.8,np.zeros(int(.05*SR))]; at=sum(map(len,out)); where={}; note=[]
     for k,a in A.items():
         if end and k=='all': a=fade(a[:int(end*SR)],.002,.35)
         a=a*LOUD/top; a=np.where(abs(a)>.55,np.sign(a)*(.55+.37*np.tanh((abs(a)-.55)/.37)),a); e=np.nonzero(abs(a)>.0012)[0][-1]; a=a[:e+1]; a[-400:]*=np.linspace(1,0,400)
         where[k]=[round(at/SR,4),round(len(a)/SR,3)]; out+=[a,np.zeros(int(.05*SR))]; at+=len(a)+int(.05*SR); note.append(f'{k} {len(a)/SR:.2f}s peak {abs(a).max():.2f}')
-    os.makedirs('assets/win',exist_ok=True); subprocess.run(['ffmpeg','-y','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-b:a','96k',f'assets/win/{b}.mp3'],input=np.concatenate(out).astype(np.float32).tobytes(),check=True); return b,where,note
+    os.makedirs(OUT,exist_ok=True); subprocess.run(['ffmpeg','-y','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-b:a','96k',f'{OUT}/{b}.mp3'],input=np.concatenate(out).astype(np.float32).tobytes(),check=True); return b,where,note
 if __name__=='__main__':
-    names=[x for x in sys.argv[2:] if x in BOARDS] or list(BOARDS); f='js/win-sounds.js'; old=json.loads(open(f).read().split('WHERE = ')[1].rstrip().rstrip(';')) if os.path.exists(f) else {}
+    names=[x for x in sys.argv[2:] if x in BOARDS] or list(BOARDS); f='js/win-sounds.js' if OUT=='assets/win' else OUT+'/where.js'; old=json.loads(open(f).read().split('WHERE = ')[1].rstrip().rstrip(';')) if os.path.exists(f) else {}
     with ProcessPoolExecutor(4) as p:
         for b,w,n in p.map(make,names): old[b]=w; print(b,*n,sep=' | ',flush=True)
     open(f,'w').write('// Made by tools/winsounds.py: where each part is in assets/win/<board>.mp3: [start, length] in seconds after the short tone at the front.\nexport const WHERE = '+json.dumps({b:old[b] for b in BOARDS if b in old})+';\n')
