@@ -1,4 +1,4 @@
-# The toybox frame around the board as it shrinks into the menu (assets/ui/rim.webp): the wood of menu-frame.webp on all four sides
+# The toybox frame around the board as it shrinks into the menu (assets/ui/rim2.webp): the wood of menu-frame.webp on all four sides
 # and bent round the corners, so that the grain runs on. No gold on it.
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
@@ -25,4 +25,7 @@ seam = np.where(round_, np.abs(ang - np.pi / 4) * dist, 1e9); pic *= np.interp(s
 out[..., :3] = np.clip(pic, 0, 255) * on[..., None]; out[..., 3] = on * 255; full = Image.fromarray(out)
 mask = Image.new('L', (n, n), 0); ImageDraw.Draw(mask).rounded_rectangle((T * K, T * K, n - T * K, n - T * K), (R - T) * K, fill=255)  # a soft shadow inwards, on the board
 sh = mask.point(lambda q: 255 - q).filter(ImageFilter.GaussianBlur(9 * K)); base = Image.new('RGBA', (n, n), (20, 6, 0, 0)); base.putalpha(sh.point(lambda q: int(q * .8)))
-base.alpha_composite(full); base.resize((N, N), Image.LANCZOS).save('assets/ui/rim.webp', quality=86, method=6)
+base.alpha_composite(full)
+edge = Image.new('L', (n, n), 0); ImageDraw.Draw(edge).rounded_rectangle((0, 0, n - 1, n - 1), R * K, fill=255)  # nothing outside the round corners
+base.putalpha(Image.fromarray(np.minimum(np.array(base.getchannel('A')), np.array(edge))))
+base.resize((N, N), Image.LANCZOS).save('assets/ui/rim2.webp', quality=86, method=6)

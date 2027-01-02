@@ -187,9 +187,11 @@ h1, h2, h3, h4 { text-wrap: balance; }
 @media (max-width: 400px) { .hm-cups { max-width: calc(100% - 182px); } }
 @media (max-width: 350px) { .hm-games { padding-left: 7px; } .hm-games span { display: none; } .hm-cups { max-width: calc(100% - 92px); } .hm-stage .hm-sent { top: 4px; right: 84px; } .hm-stage:has(.hm-sent) .hm-new { top: 68px; } .hm-stage:has(.hm-sent) .hm-cups { max-width: calc(100% - 166px); } }
 @media (max-width: 400px) { .hm-sent { gap: 6px; padding-left: 9px; max-width: calc(100% - 214px); font-size: 14.5px; } .hm-sent em { font-size: 13px; } .hm-sent button { padding: 0 6px; font-size: 13px; } } @media (max-width: 350px) { .hm-sent span { display: none; } .hm-sent { padding-left: 7px; } }
-.screen.going { position: fixed; inset: 0; z-index: 30; width: 100%; overflow: hidden; border-radius: 68px; box-shadow: 0 18px 50px #000b; will-change: transform; pointer-events: none; }
-/* its frame, of the toybox's wood (tools/render/rim.py): drawn once, then only faded in, and it shrinks along with the board */
-.going-rim { position: absolute; z-index: 99; inset: 0; border: 100px solid #0000; border-image: url(../assets/ui/rim.webp) 200 / 100px stretch; will-change: opacity; }
+.screen.going { position: fixed; inset: 0; z-index: 30; width: 100%; overflow: hidden; will-change: transform; pointer-events: none; }
+/* its frame, of the toybox's wood (tools/render/rim.py), lies round the board, outside the screen, and shrinks along with it: the round corners are the wood's, the board keeps its own under them. i: what shows between the two until the wood has closed on the board */
+.going-frame { position: fixed; z-index: 31; inset: 0; will-change: transform; pointer-events: none; }
+.going-frame i, .going-frame b { position: absolute; } .going-frame i { inset: -23px; border: 24px solid #1d0902; border-radius: 52px; }
+.going-frame b { inset: -32px; border: 100px solid #0000; border-image: url(../assets/ui/rim2.webp) 200 / 100px stretch; border-radius: 68px; box-shadow: 0 18px 50px #000b; will-change: transform; }
 .home.came { animation: came .7s cubic-bezier(.2, .7, .3, 1) both; } .home.waits { transform: scale(1.07); } .home.waits .hm-sent { opacity: 0; } .came .hm-sent { animation: sentIn .42s .52s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes came { from { transform: scale(1.07); } } @keyframes sentIn { from { opacity: 0; transform: scale(.55); } }
 .hm-play { padding: 6px 24px 18px; }
