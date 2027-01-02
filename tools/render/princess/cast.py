@@ -122,6 +122,10 @@ P = {
  'tink-back': dict(head=(rect(480, 10, 760, 290), (600, 330)), hair=[(rect(500, 230, 555, 350), (525, 240), (0, 90), 8), (rect(680, 230, 745, 350), (705, 240), (0, 90), 8)], arm=None, fx=(790, 300),
    wings=[(rect(220, 140, 590, 400), (590, 400)), (rect(280, 401, 570, 520), (580, 410)), (rect(640, 170, 980, 400), (620, 400)), (rect(640, 401, 960, 520), (630, 410))], legs=([(500, 690), (800, 690), (820, 1080), (660, 1080)], (600, 650))),
 }
+# the cloth: y from where to where, folds (how many in sight), how far it swings, folds, puffs out and lifts at the hem, how much light it catches; not: the hair that hangs over it
+CLOTH = {n: dict(dict(y=(560, 1000), folds=3.6, swing=17, fold=13, puff=9, lift=15, light=.11), **q) for n, q in dict(
+    tink=dict(y=(520, 720), folds=4.4, swing=9, fold=9, puff=7, lift=11, light=.08), belle={}, tiana=dict(folds=3.2, fold=11), jasmine=dict(y=(560, 960), swing=9, fold=9, puff=11, lift=5, light=.10),
+    rapunzel=dict(**{'not': [0]}), ariel=dict(y=(640, 1040), swing=0, fold=0, puff=0, lift=0, light=.0), ella={}, aurora=dict(folds=3.3)).items()}
 class Figure:
     def __init__(s, name, side):
         s.name, s.side = name, side; s.p = p = dict(waist=560, feet=None, piece=None, tail=None, arm2=None, wings=[], legs=None); p.update(P[f'{name}-{side}']); full = load(f'{name}-{side}')
@@ -133,8 +137,26 @@ class Figure:
         s.art = [half(blink(full, s.eyes, k)) if k else half(full) for k in (0, .55, 1)] if s.eyes else [half(full)]
         s.M = dict(head=mask(p['head'][0], 26), hair=[mask(h[0], 20) for h in p['hair']], arm=mask(p['arm'][0], 16) if p['arm'] else None, arm2=mask(p['arm2'][0], 16) if p['arm2'] else None, feet=mask(p['feet'], 10) if p['feet'] else 0, wings=[mask(w[0], 14, [(p['arm'][0], 9)] if p['arm'] and i < 2 else []) for i, w in enumerate(p['wings'])], legs=mask(p['legs'][0], 24) if p['legs'] else None)
         w = np.clip((YY - p['waist']) / (1000 - p['waist']), 0, 1.1); s.M['gown'] = w ** 1.35 * (1 - s.M['feet'])
-    def bend(s, ph, head=0., arm=0., gown=0., hair=1., swell=0., wing=0., legs=0., tail=0., nod=0., arm2=0., gownph=None, breathe=0.):
-        b, p, M = Bend(), s.p, s.M
+        s.cloth(name, side)
+    def cloth(s, name, side):                             # where the cloth is, how far down, and how far round: folds run round it as round a cone
+        c = CLOTH[name]; al = s.art[0][..., 3]; n = AH; mid, wide = np.full(n, 600., np.float32), np.full(n, 200., np.float32); top, end = c['y']
+        for y in range(top // 2, min(n, end // 2 + 20)):
+            on = np.nonzero(al[y] > .5)[0]
+            if len(on): mid[y], wide[y] = on[0] + on[-1], max(60, on[-1] - on[0])
+        mid, wide = (np.convolve(np.pad(z, 30, 'edge'), np.ones(61) / 61, 'same')[30:-30] for z in (mid, wide))
+        v = np.clip((YY - top) / (end - top), 0, 1); u = np.clip((XX - mid[:, None]) / wide[:, None], -1, 1); m = v ** 1.2
+        if s.M['legs'] is not None: m = m * np.clip((end + 60 - YY) / 90, 0, 1)
+        else: m = m * (1 - s.M['feet'])
+        for h in c.get('not', []): m = m * (1 - mask(s.p['hair'][h][0], 26))
+        s.C = dict(c, v=v, u=u, th=np.arcsin(u * .96), m=m)
+    def flow(s, b, ph, k):                                # a breath of air: folds that wander round, a hem that lifts and sinks, and a swing that comes down late
+        c, v, th = s.C, s.C['v'], s.C['th']; m = c['m'] * k; w = np.sin(c['folds'] * th - ph + 1.3 * v); w2 = np.sin((c['folds'] + 1.6) * th + 2 * ph + 2.1 * v + 1)
+        b.dx += m * (c['swing'] * (np.sin(ph - 1.9 * v) + .22 * np.sin(2 * ph - 2.6 * v + .7)) + c['fold'] * np.cos(th) * (w + .3 * w2) + c['puff'] * s.C['u'] * np.sin(ph - 2.6 * v + 1.2))
+        b.dy -= m * c['lift'] * (.5 + .5 * np.sin(c['folds'] * th - ph + 1.3 * v + .9) + .2 * w2)
+    def lit(s, art, ph, k):                               # the folds catch the light as they pass
+        c = s.C; l = c['m'] * min(k, 1.3) * c['light'] * np.cos(c['folds'] * c['th'] - ph + 1.3 * c['v']); o = art.copy(); o[..., :3] = np.minimum(o[..., :3] * (1 + l[..., None]), 255 * o[..., 3:]); return o
+    def bend(s, ph, head=0., arm=0., gown=0., hair=1., swell=0., wing=0., legs=0., tail=0., nod=0., arm2=0., gownph=None, breathe=0., flow=1., flowph=None):
+        b, p, M = Bend(), s.p, s.M; s.fph = ph if flowph is None else flowph; s.flow(b, s.fph, flow)
         for h, m in zip(p['hair'], M['hair']): b.sway(m, h[1], h[2], h[3] * hair, ph, up=.25)
         if M['arm2'] is not None: b.turn(M['arm2'], p['arm2'][1], arm2)
         if M['arm'] is not None: b.turn(M['arm'], p['arm'][1], arm * s.way)
@@ -149,6 +171,7 @@ class Figure:
     def fin(s, b, t):                                     # Ariel: her tail's end swings up and down, on a curl
         (cx, cy), way = s.p['tail']; d = np.clip(((XX - cx) * way) / 330, 0, 1.3) * np.clip((YY - 560) / 90, 0, 1); a = t * d ** 1.2 * way * pi / 180; x, y = XX + b.dx - cx, YY + b.dy - cy
         b.dx += x * np.cos(a) - y * np.sin(a) - x; b.dy += x * np.sin(a) + y * np.cos(a) - y
+        k = d ** 1.5 * 13; b.dy += k * np.sin(3.4 * d - s.fph + .006 * (YY - cy)); b.dx += k * .5 * np.sin(2.6 * d - s.fph + .009 * (YY - cy) + 1)
     def held(s, arm, own=0., up=0., dx=0., sx=1., sy=1.):  # what it holds goes along with the arm
         b = Bend(); one = np.ones((AH, AW), np.float32); b.turn(one, s.p['piece'][1], own, dx=dx, dy=-up, sx=sx, sy=sy); b.turn(one, s.p['arm'][1], arm * s.way); return b
     def lids(s, f, at):                                   # shut at these frames
@@ -192,7 +215,9 @@ def scene(F, f, n, show):                                 # one moment: behind, 
     elif name == 'aurora':
         q.update(head=-2.4 * S(ph) * way * way, arm=1.3 * S(ph - .6))
         if show: sq = T((0, 0), (11, .065), (16, .06), (26, -.015), (34, 0), (50, 0)); q.update(head=T((0, 0), (11, 7), (16, 7), (27, -5), (38, -3), (47, 0), (50, 0)), nod=T((0, 0), (11, 9), (16, 9), (26, 0), (50, 0)), arm=T((0, 0), (11, 3), (24, -5), (38, -4), (47, 0), (50, 0)), gown=12, swell=T((0, 0), (11, .06), (17, .055), (28, .01), (40, .02), (50, 0)), hair=1.6); lift = T((0, 0), (16, 0), (27, 16), (38, 12), (47, 0), (50, 0))
-    body = Body(tall, H, lift, dx, lean, sq); bend = F.bend(ph, **q); toy = drawn(F.lids(f, lids), bend, body); px = lambda p: body.to(bend.to(p)); u = body.k / K * 1000 / 186  # (about 1)
+    fph, fk = (ph * 2, T((0, 1), (12, 1.55), (34, 1.55), (50, 1))) if show else (ph, 1.); q.update(flow=fk, flowph=fph); q['gown'] = q.get('gown', 7) * .6 if not show else 4.2 + (q.get('gown', 7) - 4.2) * ease(min(f, 50 - f) / 10)
+    if name in ('tink', 'ariel'): q['gown'] = 0
+    body = Body(tall, H, lift, dx, lean, sq); bend = F.bend(ph, **q); toy = drawn(F.lit(F.lids(f, lids), fph, fk), bend, body); px = lambda p: body.to(bend.to(p)); u = body.k / K * 1000 / 186  # (about 1)
     hold = None
     if thing: hb = F.held(thing[0], **thing[1]); hold = drawn(F.thing, hb, body); hx = lambda p: body.to(hb.to(p))
     sil = toy[..., 3] if hold is None else np.maximum(toy[..., 3], hold[..., 3]); shade(a, sil, body, shadow, (.62 if name in ('tink', 'ariel') else .95 if name != 'jasmine' else .8, 0))
@@ -300,7 +325,7 @@ def card(name):
     a = i[..., 3:]; cv2.imwrite(f'{ROOT}/assets/cards/{name}.webp', np.dstack([np.clip(i[..., :3] / np.maximum(a, 1) * 255, 0, 255), a]).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 92])
 if __name__ == '__main__':
     if 'cards' in sys.argv: [card(n) for n in EYES]; sys.exit()     # (then toon.py 1 for the painted ones)
-    out = next((x[4:] for x in sys.argv if x.startswith('out=')), f'{ROOT}/assets/troops/princess'); os.makedirs(out, exist_ok=True); names = [x for x in sys.argv[1:] if x in EYES] or list(EYES)
+    out = next((x[4:] for x in sys.argv if x.startswith('out=')), f'{ROOT}/assets/troops/princess2'); os.makedirs(out, exist_ok=True); names = [x for x in sys.argv[1:] if x in EYES] or list(EYES)
     jobs = [(n, s, b, out) for n in names for s in ('front', 'back') for b in (False, True) if f"--{'back' if s == 'front' else 'front'}" not in sys.argv and not (b and '--idle' in sys.argv) and not (not b and '--act' in sys.argv)]
     with ProcessPoolExecutor(4) as p:
         for r in p.map(make, jobs): print(*r, flush=True)
